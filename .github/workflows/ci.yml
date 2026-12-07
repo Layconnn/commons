@@ -170,6 +170,8 @@ jobs:
         run: pnpm -C apps/commons run test:sessions-api
       - name: Two-step sign-in (real database)
         run: pnpm -C apps/commons run test:two-step-api
+      - name: Google and GitHub sign-in (real database)
+        run: pnpm -C apps/commons run test:oauth-api
       - name: Leave a workspace (real database)
         run: pnpm -C apps/commons run test:leave-workspace-api
       - name: Your data and closing an account (real database)

@@ -36,6 +36,14 @@ const envSchema = z.object({
   // "local" (Redis pub/sub + a stream route) for development and CI. Unset:
   // off, and pages behave as they did before live updates.
   LIVE_DRIVER: z.enum(["ably", "local"]).optional(),
+  // Sign up and sign in with Google and GitHub (Google and GitHub sign-in
+  // TDD). A provider's button shows only when both of its values are set.
+  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  GITHUB_CLIENT_ID: z.string().min(1).optional(),
+  GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
+  // Tests only: the stand-in provider's base URL. Refused in production.
+  OAUTH_TEST_ISSUER: z.string().url().optional(),
   ABLY_API_KEY: z.string().regex(/^[^.:]+\.[^.:]+:.+$/, "ABLY_API_KEY must look like app.key:secret").optional(),
 });
 
