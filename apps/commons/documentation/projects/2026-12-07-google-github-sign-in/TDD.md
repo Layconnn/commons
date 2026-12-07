@@ -1,6 +1,6 @@
 # TDD: Sign up and sign in with Google and GitHub
 
-Status: draft for the author's approval (2026-12-07).
+Status: approved by the author on 2026-12-07; issues #313 to #317.
 
 ## Context
 
@@ -257,10 +257,10 @@ Each pull request is small, tested and merged into `dev` once all checks pass. T
 
 | # | Pull request | Covers |
 | --- | --- | --- |
-| 1 | `Commons: Identity and Access: connected accounts data and the provider sign-in core (FR-2, FR-6, FR-7, FR-10, FR-11, FR-20)`: the migration; `server/auth/providers.ts` with Arctic; `providerStart`, the callback, pending records and `providerTwoStep`; the stand-in provider; unit and real-database tests | FR-2, FR-6, FR-7, FR-10, FR-11, FR-20, FR-21, FR-25 (start and callback), NFR-1, NFR-2, NFR-3, NFR-7 |
-| 2 | `Commons: Identity and Access: sign up and sign in with Google and GitHub (FR-1, FR-3)`: `ProviderButtons` on sign-in, sign-up and the invite step; Choose your username with the photo; `next`; Playwright flows | FR-1, FR-3, FR-4, FR-5, FR-19, FR-22, NFR-4, NFR-5, NFR-6, NFR-8 |
-| 3 | `Commons: Identity and Access: connect a provider to an existing account safely (FR-8, FR-9)`: `/login/connect`, `connectWithPassword`, the other-provider path, FR-12, rate limit | FR-8, FR-9, FR-12, FR-25 (password) |
-| 4 | `Commons: Identity and Access: connected accounts in Settings (FR-13)`: the card, connect, disconnect, add a password, confirm it's you, Sessions and log labels, live rule | FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-23, FR-24 |
-| 5 | `Commons: Identity and Access: export, erasure and the landing pages for provider sign-in (FR-26, FR-27)`: export and erase, the Security page, the Changelog, the canvas Built boards (sign-in, sign-up, the continue pages, Settings; desktop, tablet, phone; light and dark) | FR-26, FR-27 |
+| 1 (#313) | `Commons: Identity and Access: connected accounts data and the provider sign-in core (FR-2, FR-6, FR-7, FR-10, FR-11, FR-20)`: the migration; `server/auth/providers.ts` with Arctic; `providerStart`, the callback, pending records and `providerTwoStep`; the stand-in provider; unit and real-database tests | FR-2, FR-6, FR-7, FR-10, FR-11, FR-20, FR-21, FR-25 (start and callback), NFR-1, NFR-2, NFR-3, NFR-7 |
+| 2 (#314) | `Commons: Identity and Access: sign up and sign in with Google and GitHub (FR-1, FR-3)`: `ProviderButtons` on sign-in, sign-up and the invite step; Choose your username with the photo; `next`; Playwright flows | FR-1, FR-3, FR-4, FR-5, FR-19, FR-22, NFR-4, NFR-5, NFR-6, NFR-8 |
+| 3 (#315) | `Commons: Identity and Access: connect a provider to an existing account safely (FR-8, FR-9)`: `/login/connect`, `connectWithPassword`, the other-provider path, FR-12, rate limit | FR-8, FR-9, FR-12, FR-25 (password) |
+| 4 (#316) | `Commons: Identity and Access: connected accounts in Settings (FR-13)`: the card, connect, disconnect, add a password, confirm it's you, Sessions and log labels, live rule | FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-23, FR-24 |
+| 5 (#317) | `Commons: Identity and Access: export, erasure and the landing pages for provider sign-in (FR-26, FR-27)`: export and erase, the Security page, the Changelog, the canvas Built boards (sign-in, sign-up, the continue pages, Settings; desktop, tablet, phone; light and dark) | FR-26, FR-27 |
 
-Issues are created after approval, one per row.
+One issue per row, created on approval.
