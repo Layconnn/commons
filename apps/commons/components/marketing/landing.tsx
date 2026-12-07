@@ -12,6 +12,14 @@ export const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 foc
 export const primary = `mk-press inline-flex h-12 items-center gap-2 rounded-full bg-[var(--mk-ink)] px-5 text-[15px] font-semibold text-[var(--mk-bg)] ${focus}`;
 export const secondary = `mk-press glass inline-flex h-12 items-center rounded-full px-5 text-[15px] font-semibold text-[var(--mk-ink)] ${focus}`;
 
+// A forest green band (issue 307): full width, on the deep green of the
+// earlier landing page in light mode and invisible in dark mode. `top` runs it
+// up behind the navbar (heroes); `deep` leaves room for a screenshot that
+// straddles its bottom edge.
+export function Band({ top = false, deep = false, children }: { top?: boolean; deep?: boolean; children: ReactNode }) {
+  return <div data-band="" className={`mk-forest${top ? " mk-forest-top" : ""}${deep ? " mk-forest-deep" : ""}`}>{children}</div>;
+}
+
 // A glass card. `compact` drops the icon tile for dense two-column grids;
 // `kicker` is a small coral label above the title (for "Next" items).
 export function Card({ icon: Icon, title, kicker, compact = false, children }: { icon: LucideIcon; title: string; kicker?: string; compact?: boolean; children: ReactNode }) {

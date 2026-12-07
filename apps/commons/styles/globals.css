@@ -685,6 +685,52 @@ select:not([multiple]):not([size]) {
 [data-theme="dark"] .mk-only-dark { display: block; }
 [data-theme="dark"] .mk-only-light { display: none; }
 
+/* Forest bands (issue 307): in light mode the heroes and closing calls to
+   action sit on the deep green of the earlier landing page, with the dark
+   palette inside, so headings, buttons and glass follow on their own. In dark
+   mode a band adds nothing and blends into the page. .mk-forest-top runs a
+   band up behind the floating navbar without moving its content. */
+.mk-forest { display: flow-root; }
+.mk-forest-top {
+  margin-top: calc(-1 * var(--mk-head, 4.75rem));
+  padding-top: var(--mk-head, 4.75rem);
+}
+[data-theme="light"] .mk-forest {
+  --mk-bg: #192d20;
+  --mk-ink: #eee5d2;
+  --mk-muted: #c2cdc5;
+  --mk-faint: #a3b1a7;
+  --mk-coral: #e58a7f;
+  --mk-accent: #9fd3b4;
+  --mk-line: rgb(238 229 210 / 0.16);
+  --lg-fill: linear-gradient(140deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.035) 55%, rgb(255 255 255 / 0.07));
+  --lg-edge: rgb(255 255 255 / 0.16);
+  --lg-highlight: rgb(255 255 255 / 0.32);
+  --lg-sheen: radial-gradient(120% 60% at 15% 0%, rgb(255 255 255 / 0.16), transparent 55%);
+  --lg-shadow: 0 24px 60px -28px rgb(0 0 0 / 0.7);
+  --lg-solid: #24402f;
+  color-scheme: dark;
+  color: var(--mk-ink);
+  padding-bottom: 6rem;
+  background:
+    radial-gradient(55% 75% at 6% 0%, rgb(47 122 85 / 0.45), transparent 70%),
+    radial-gradient(40% 60% at 96% 35%, rgb(180 87 77 / 0.22), transparent 70%),
+    #192d20;
+}
+/* The Home screenshot straddles the hero band's bottom edge. */
+[data-theme="light"] .mk-forest-deep { padding-bottom: 8rem; }
+[data-theme="light"] .mk-straddle { margin-top: -4.5rem; }
+@media (min-width: 640px) {
+  [data-theme="light"] .mk-forest-deep { padding-bottom: 14rem; }
+  [data-theme="light"] .mk-straddle { margin-top: -10rem; }
+}
+[data-theme="light"] .mk-forest .mk-only-dark { display: block; }
+[data-theme="light"] .mk-forest .mk-only-light { display: none; }
+/* Over a band or over cream, the light navbar needs a fuller glass to read. */
+[data-theme="light"] .mk-navbar > .glass {
+  background: linear-gradient(140deg, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.82) 55%, rgb(255 255 255 / 0.88));
+}
+
 /* Two slow lights behind the landing hero; transform only, and still with
    reduced motion. */
 .mk-light {
