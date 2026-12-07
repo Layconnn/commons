@@ -1,6 +1,6 @@
 # FRD: Sign up and sign in with Google and GitHub
 
-Status: draft for the author's approval (2026-12-07). Next: TDD.
+Status: approved by the author on 2026-12-07. Next: TDD.
 
 ## Summary
 
