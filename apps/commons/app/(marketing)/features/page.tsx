@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { ArrowRight, AtSign, Download, FileLock2, GitBranch, History, Inbox, KeyRound, Mail, MessageSquare, MessagesSquare, Network, Pin, RefreshCw, Replace, Scale, Search, ShieldCheck, TrendingUp, Users } from "lucide-react";
 
-import { Card, eyebrow, h2, display, label, primary, secondary, wrap } from "@/components/marketing/landing";
+import { Band, Card, display, eyebrow, h2, label, primary, secondary, wrap } from "@/components/marketing/landing";
 import { ProductShot } from "@/components/marketing/ProductShot";
 
 export const metadata: Metadata = {
@@ -70,14 +70,16 @@ const NEXT: Item[] = [
 
 export default function Features() {
   return <>
-    <section className={`${wrap} pt-16 sm:pt-20`}>
-      <span className={eyebrow}>Product</span>
-      <h1 className={`${display} mt-5 max-w-[15ch] text-[clamp(3rem,7vw,5.5rem)]`}>Everything a team needs to keep its <span className="text-[var(--mk-coral)]">reasoning.</span></h1>
-      <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)] sm:text-[19px]">From the first discussion to the finalized decision. Here is what each part of Commons does today, and what comes next.</p>
-      <nav aria-label="On this page" className="mt-8 flex flex-wrap gap-2.5">
-        {PILLARS.map((pillar) => <a key={pillar.id} href={`#${pillar.id}`} className="glass rounded-full px-3.5 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">{pillar.name}</a>)}
-      </nav>
-    </section>
+    <Band top>
+      <section className={`${wrap} pt-16 sm:pt-20`}>
+        <span className={eyebrow}>Product</span>
+        <h1 className={`${display} mt-5 max-w-[15ch] text-[clamp(3rem,7vw,5.5rem)]`}>Everything a team needs to keep its <span className="text-[var(--mk-coral)]">reasoning.</span></h1>
+        <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)] sm:text-[19px]">From the first discussion to the finalized decision. Here is what each part of Commons does today, and what comes next.</p>
+        <nav aria-label="On this page" className="mt-8 flex flex-wrap gap-2.5">
+          {PILLARS.map((pillar) => <a key={pillar.id} href={`#${pillar.id}`} className="glass rounded-full px-3.5 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">{pillar.name}</a>)}
+        </nav>
+      </section>
+    </Band>
 
     {PILLARS.map((pillar, index) => <section key={pillar.id} id={pillar.id} aria-labelledby={`${pillar.id}-title`} className={`${wrap} mt-24 grid scroll-mt-24 items-center gap-8 sm:mt-28 lg:gap-14 ${index % 2 ? "lg:grid-cols-[1.2fr_1fr]" : "lg:grid-cols-[1fr_1.2fr]"}`}>
       <div className={index % 2 ? "lg:order-2" : ""}>

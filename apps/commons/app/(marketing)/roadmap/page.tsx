@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-import { display, eyebrow, label, primary, secondary, wrap } from "@/components/marketing/landing";
+import { Band, display, eyebrow, label, primary, secondary, wrap } from "@/components/marketing/landing";
 
 export const metadata: Metadata = {
   title: "Roadmap | Commons",
@@ -67,11 +67,13 @@ function Pill({ children, live = false }: { children: string; live?: boolean }) 
 
 export default function Roadmap() {
   return <>
-    <section className={`${wrap} pt-16 sm:pt-20`}>
-      <span className={eyebrow}>Roadmap</span>
-      <h1 className={`${display} mt-5 max-w-[15ch] text-[clamp(3rem,7vw,5.5rem)]`}>Seven horizons, <span className="text-[var(--mk-coral)]">one loop.</span></h1>
-      <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)] sm:text-[19px]">Each horizon deepens the same loop: discuss, decide, document, do, review. A horizon is done when its gate is met by a real team, not when its list is.</p>
-    </section>
+    <Band top>
+      <section className={`${wrap} pt-16 sm:pt-20`}>
+        <span className={eyebrow}>Roadmap</span>
+        <h1 className={`${display} mt-5 max-w-[15ch] text-[clamp(3rem,7vw,5.5rem)]`}>Seven horizons, <span className="text-[var(--mk-coral)]">one loop.</span></h1>
+        <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)] sm:text-[19px]">Each horizon deepens the same loop: discuss, decide, document, do, review. A horizon is done when its gate is met by a real team, not when its list is.</p>
+      </section>
+    </Band>
 
     <ol aria-label="Horizons" className={`${wrap} mt-16 grid gap-5 sm:mt-20`}>
       {HORIZONS.map((horizon) => <li key={horizon.id}>

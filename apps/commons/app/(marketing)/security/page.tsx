@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Accessibility, ArrowRight, Cookie, Download, FileLock2, Fingerprint, GitPullRequest, Gauge, KeyRound, Link2, Mail, ScrollText, ShieldCheck, Trash2, Upload, Code2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-import { Card, display, eyebrow, h2, label, primary, secondary, wrap } from "@/components/marketing/landing";
+import { Band, Card, display, eyebrow, h2, label, primary, secondary, wrap } from "@/components/marketing/landing";
 import { ProductShot } from "@/components/marketing/ProductShot";
 
 export const metadata: Metadata = {
@@ -58,11 +58,13 @@ const GROUPS: Group[] = [
 
 export default function Security() {
   return <>
-    <section className={`${wrap} pt-16 sm:pt-20`}>
-      <span className={eyebrow}>Security</span>
-      <h1 className={`${display} mt-5 max-w-[15ch] text-[clamp(3rem,7vw,5.5rem)]`}>Your record, <span className="text-[var(--mk-coral)]">protected.</span></h1>
-      <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)] sm:text-[19px]">A decision record is only useful if people trust it. Here is how Commons protects your account, your files and the record itself, in plain words.</p>
-    </section>
+    <Band top>
+      <section className={`${wrap} pt-16 sm:pt-20`}>
+        <span className={eyebrow}>Security</span>
+        <h1 className={`${display} mt-5 max-w-[15ch] text-[clamp(3rem,7vw,5.5rem)]`}>Your record, <span className="text-[var(--mk-coral)]">protected.</span></h1>
+        <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)] sm:text-[19px]">A decision record is only useful if people trust it. Here is how Commons protects your account, your files and the record itself, in plain words.</p>
+      </section>
+    </Band>
 
     <section aria-label="Sessions in Commons" className={`${wrap} mt-14 sm:mt-16`}>
       <ProductShot name="sessions" eager alt="Settings, Security, Sessions: every device signed in to the account, with the current one marked" />
@@ -76,15 +78,17 @@ export default function Security() {
       </div>
     </section>)}
 
-    <section className={`${wrap} mt-24 text-center sm:mt-28`}>
-      <div className="glass rounded-[32px] px-6 py-14 sm:px-7 sm:py-16">
-        <h2 className={`${display} text-[clamp(2.25rem,5vw,3.75rem)]`}>Found a security problem?</h2>
-        <p className="mx-auto mt-4 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)]">Please report it privately through GitHub&rsquo;s private vulnerability reporting, not in a public issue, so it can be fixed before anyone else knows.</p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <a href="https://github.com/Layconnn/commons/security/advisories/new" className={primary}>Report a vulnerability<ArrowRight size={17} aria-hidden="true" /></a>
-          <Link href="/privacy" className={secondary}>Read the privacy notice</Link>
+    <Band>
+      <section className={`${wrap} mt-24 text-center sm:mt-28`}>
+        <div className="glass rounded-[32px] px-6 py-14 sm:px-7 sm:py-16">
+          <h2 className={`${display} text-[clamp(2.25rem,5vw,3.75rem)]`}>Found a security problem?</h2>
+          <p className="mx-auto mt-4 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)]">Please report it privately through GitHub&rsquo;s private vulnerability reporting, not in a public issue, so it can be fixed before anyone else knows.</p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <a href="https://github.com/Layconnn/commons/security/advisories/new" className={primary}>Report a vulnerability<ArrowRight size={17} aria-hidden="true" /></a>
+            <Link href="/privacy" className={secondary}>Read the privacy notice</Link>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </Band>
   </>;
 }

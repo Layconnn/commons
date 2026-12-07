@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { RELEASES } from "@/components/marketing/changelog";
-import { display, eyebrow, wrap } from "@/components/marketing/landing";
+import { Band, display, eyebrow, wrap } from "@/components/marketing/landing";
 
 export const metadata: Metadata = {
   title: "Changelog | Commons",
@@ -17,11 +17,13 @@ function formatDate(date: string) {
 // Changelog (landing pages PRD, FR-8): production releases, newest first.
 export default function Changelog() {
   return <>
-    <section className={`${wrap} pt-16 sm:pt-20`}>
-      <span className={eyebrow}>Changelog</span>
-      <h1 className={`${display} mt-5 max-w-[15ch] text-[clamp(3rem,7vw,5.5rem)]`}>What shipped, and <span className="text-[var(--mk-coral)]">when.</span></h1>
-      <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)] sm:text-[19px]">Every release to production, newest first. Each links to its release pull request, so you can read exactly what changed.</p>
-    </section>
+    <Band top>
+      <section className={`${wrap} pt-16 sm:pt-20`}>
+        <span className={eyebrow}>Changelog</span>
+        <h1 className={`${display} mt-5 max-w-[15ch] text-[clamp(3rem,7vw,5.5rem)]`}>What shipped, and <span className="text-[var(--mk-coral)]">when.</span></h1>
+        <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)] sm:text-[19px]">Every release to production, newest first. Each links to its release pull request, so you can read exactly what changed.</p>
+      </section>
+    </Band>
 
     <ol aria-label="Releases" className={`${wrap} mt-16 grid gap-5 sm:mt-20`}>
       {RELEASES.map((release) => <li key={release.pr} className="grid gap-3 md:grid-cols-[11rem_1fr] md:gap-8">
