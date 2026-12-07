@@ -1,6 +1,6 @@
 # PRD: Sign up and sign in with Google and GitHub
 
-Status: draft for the author's approval (2026-12-07). Next: FRD, then TDD.
+Status: approved by the author on 2026-12-07, with the three proposals below accepted (no automatic linking on an email match; Horizon 1; the provider photo offered, ticked by default). Next: FRD, then TDD.
 
 ## Problem
 
@@ -56,7 +56,7 @@ Deferred:
 - Other providers and enterprise SSO: later horizon, if teams ask.
 - Using GitHub data in the product (linking a decision to a pull request, for example): H2 "signature depth" discussion, separate PRD.
 
-Horizon: proposed **H1**, because it removes friction exactly where the H1 gate needs it (getting a test team in). To confirm with the author before `ROADMAP-commons.md` changes.
+Horizon: **H1** (confirmed by the author), because it removes friction exactly where the H1 gate needs it (getting a test team in).
 
 ## Success measures
 
@@ -81,7 +81,7 @@ Horizon: proposed **H1**, because it removes friction exactly where the H1 gate 
 
 ## Risks and open questions
 
-- **Account pre-hijacking.** Because Commons never verifies emails, someone could register `maya@example.com` with a password before Maya ever signs up. If Maya later signs in with Google and Commons silently links her Google identity to that account, the stranger, who knows its password, shares her account. Proposal: a provider sign-in whose verified email matches an existing account does **not** link automatically; the person must first prove they own the existing account (sign in with its password, and two-step if on), then the link is made. The FRD sets the exact rules.
+- **Account pre-hijacking.** Because Commons never verifies emails, someone could register `maya@example.com` with a password before Maya ever signs up. If Maya later signs in with Google and Commons silently links her Google identity to that account, the stranger, who knows its password, shares her account. Decided: a provider sign-in whose verified email matches an existing account does **not** link automatically; the person must first prove they own the existing account (sign in with its password, and two-step if on), then the link is made. The FRD sets the exact rules.
 - **Unverified provider emails.** GitHub accounts can list unverified emails, and a GitHub account can have no public email. Only the provider's verified primary email is used; with none, the person is asked to add one at GitHub, or to sign up with email instead.
 - **Losing the provider.** A person who signed up with GitHub and loses that account has no other way in, and there is no password reset. Mitigation: Settings offers "Add a password", and the page that lists connected accounts says plainly when a provider is the only way in.
 - **Usernames.** Providers do not give a Commons username. The GitHub login or a slug of the Google name is suggested, and the person confirms or changes it before the account exists.
@@ -89,5 +89,5 @@ Horizon: proposed **H1**, because it removes friction exactly where the H1 gate 
 - **Branding and review.** Google shows an "unverified app" screen only for sensitive scopes; identity scopes don't need Google's verification, but the consent screen needs a name, logo and privacy link (the Privacy page exists). Both providers have rules for their sign-in buttons.
 - **Setup the author must do.** Create a Google OAuth client and a GitHub OAuth app (free), register the callback URLs, and add the client ids and secrets to Vercel. The TDD lists the exact steps.
 - **Open: library or hand-written?** Commons' auth has no library so far. A small, dependency-light OAuth helper (for example Arctic) would handle PKCE and the provider differences; hand-writing them is possible but riskier. The TDD decides, within the $0 and "Commons keeps its own sessions" constraints.
-- **Open: photos.** Should a provider photo become the Commons profile photo on sign-up? Proposal: yes, shown on the username step with a "Use this photo" box ticked, so the person can untick it and start with initials; it can be changed later in Settings.
-- **Open: horizon.** Proposed H1 (above).
+- **Photos (decided).** A provider photo can become the Commons profile photo on sign-up: shown on the username step with a "Use this photo" box ticked, so the person can untick it and start with initials; it can be changed later in Settings.
+- **Horizon (decided).** H1 (above).
