@@ -3,12 +3,19 @@ import {
   currentUserSchema,
   loginInputSchema,
   logoutInputSchema,
+  providerStartInputSchema,
+  providerTwoStepInputSchema,
   registerInputSchema,
   verifyTwoStepInputSchema,
 } from "@repo/validators/auth";
 
-import { execute } from "../../errors/app-error";
-import { getSessionCookieToken } from "../../middleware/auth";
+import { AppError, execute, toTRPCError } from "../../errors/app-error";
+import { env } from "../../env";
+import { getSessionCookieToken, isCookieAuth } from "../../middleware/auth";
+import { parseCookies } from "../../middleware/cookies";
+import { requireCsrfToken } from "../../middleware/csrf";
+import { oauthService } from "../../services/oauth.service";
+import { PENDING_COOKIE, buildFlowCookie, clearPendingCookie } from "../../utils/oauth-cookies";
 import { createRateLimitGuardByKey, UNKNOWN_CLIENT } from "../../middleware/rateLimit";
 import { authService } from "../../services/auth.service";
 import { buildAuthCookies, buildLogoutCookies } from "../../utils/auth-cookies";
@@ -25,6 +32,13 @@ const loginRateLimit = createRateLimitGuardByKey({
 const verifyTwoStepRateLimit = createRateLimitGuardByKey({
   routeKey: "auth.verifyTwoStep",
   limit: 10,
+  windowSeconds: 60,
+});
+
+// Google and GitHub sign-in (Google and GitHub sign-in FRD, FR-25).
+const providerStartRateLimit = createRateLimitGuardByKey({
+  routeKey: "auth.providerStart",
+  limit: 20,
   windowSeconds: 60,
 });
 
@@ -53,6 +67,17 @@ const registerProcedure = publicProcedure.use(async ({ ctx, next }) => {
   await registerRateLimit(ip, ctx.requestId);
   return next();
 });
+
+// The site's own address, for the provider's return URL (it must match the one
+// registered at Google and GitHub).
+function siteOrigin(headers: Headers): string {
+  if (env.NEXT_PUBLIC_APP_URL) return env.NEXT_PUBLIC_APP_URL;
+  const host = headers.get("x-forwarded-host") ?? headers.get("host") ?? "localhost:3000";
+  const proto = headers.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
+}
+
+const pendingId = (headers: Headers) => parseCookies(headers.get("cookie"))[PENDING_COOKIE] ?? null;
 
 function appendSetCookies(headers: Headers, cookies: string[]): void {
   for (const cookie of cookies) {
@@ -109,6 +134,50 @@ export const authRouter = createTRPCRouter({
           csrfToken: result.csrfToken,
           expiresInSeconds: result.expiresInSeconds,
         };
+      }),
+    ),
+
+  // Which providers are set up here (FR-1); their buttons show only then.
+  providers: publicProcedure.query(() => oauthService.providers()),
+
+  // Starts a Google or GitHub flow and returns where to send the browser. Signing
+  // in is public; connecting and confirming need the session and CSRF.
+  providerStart: publicProcedure
+    .use(async ({ ctx, next }) => {
+      await providerStartRateLimit(ctx.ip ?? UNKNOWN_CLIENT, ctx.requestId);
+      return next();
+    })
+    .input(providerStartInputSchema)
+    .mutation(({ ctx, input }) =>
+      execute(async () => {
+        if (input.intent !== "signin") {
+          if (!ctx.user) throw new AppError("UNAUTHORIZED", "Authentication required.");
+          if (isCookieAuth(ctx.headers)) {
+            try {
+              requireCsrfToken(ctx.headers, ctx.requestMethod);
+            } catch (error) {
+              throw toTRPCError(error);
+            }
+          }
+        }
+        const { url, state } = await oauthService.start({ ...input, origin: siteOrigin(ctx.headers), user: ctx.user });
+        ctx.responseHeaders.append("set-cookie", buildFlowCookie(state));
+        return { url };
+      }),
+    ),
+
+  // The code step after a provider sign-in, when two-step is on (FR-7).
+  providerTwoStep: publicProcedure
+    .use(async ({ ctx, next }) => {
+      await verifyTwoStepRateLimit(ctx.ip ?? UNKNOWN_CLIENT, ctx.requestId);
+      return next();
+    })
+    .input(providerTwoStepInputSchema)
+    .mutation(({ ctx, input }) =>
+      execute(async () => {
+        const { tokens, to } = await oauthService.twoStep(pendingId(ctx.headers), input.code, clientOf(ctx.headers));
+        appendSetCookies(ctx.responseHeaders, [...buildAuthCookies(tokens), clearPendingCookie()]);
+        return { success: true as const, csrfToken: tokens.csrfToken, expiresInSeconds: tokens.expiresInSeconds, next: to };
       }),
     ),
 

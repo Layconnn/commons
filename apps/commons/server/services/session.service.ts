@@ -1,4 +1,4 @@
-import type { SecurityEventKind } from "../../app/generated/prisma/client";
+import type { SecurityEventKind, SignInMethod } from "../../app/generated/prisma/client";
 import { describeDevice } from "../../lib/device";
 import { redis } from "../cache/redis";
 import { prisma } from "../db/prisma";
@@ -24,18 +24,18 @@ export function clientOf(headers: Headers): Client {
   return { userAgent, device: describeDevice(userAgent), country: country && /^[A-Z]{2}$/.test(country) ? country : null };
 }
 
-export async function recordSecurityEvent(userId: string, kind: SecurityEventKind, details: { sessionId?: string | null; client?: Client | null } = {}) {
+export async function recordSecurityEvent(userId: string, kind: SecurityEventKind, details: { sessionId?: string | null; client?: Client | null; method?: SignInMethod | null } = {}) {
   await prisma.$transaction([
     prisma.securityEvent.create({
-      data: { userId, kind, sessionId: details.sessionId ?? null, device: details.client?.device ?? null, country: details.client?.country ?? null },
+      data: { userId, kind, sessionId: details.sessionId ?? null, device: details.client?.device ?? null, country: details.client?.country ?? null, method: details.method ?? null },
     }),
     prisma.securityEvent.deleteMany({ where: { userId, createdAt: { lt: new Date(Date.now() - LOG_DAYS * DAY) } } }),
   ]);  // Settings > Sessions and the security log update in every tab (live updates FR-13).
   emitLive({ k: "session.changed", u: userId, by: userId });
 }
 
-export async function recordSessionStart(userId: string, sessionId: string, client: Client) {
-  await prisma.userSession.create({ data: { id: sessionId, userId, device: client.device, userAgent: client.userAgent, country: client.country } });
+export async function recordSessionStart(userId: string, sessionId: string, client: Client, signInMethod: SignInMethod = "PASSWORD") {
+  await prisma.userSession.create({ data: { id: sessionId, userId, device: client.device, userAgent: client.userAgent, country: client.country, signInMethod } });
 }
 
 async function endSessions(userId: string, sessionIds: string[]) {

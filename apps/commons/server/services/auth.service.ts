@@ -9,6 +9,7 @@ import type {
   VerifyTwoStepInput,
 } from "@repo/validators/auth";
 
+import type { SignInMethod } from "../../app/generated/prisma/client";
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import {
@@ -31,7 +32,7 @@ type RequestContext = {
   client?: Client;
 };
 
-type AuthTokens = {
+export type AuthTokens = {
   accessToken: string;
   sessionToken: string;
   expiresInSeconds: number;
@@ -41,13 +42,15 @@ type AuthTokens = {
 // With two-step sign-in on, the password alone gives no session (FR-13).
 type TwoStepChallenge = { challengeToken: string };
 
-async function startSession(userId: string, client: Client, kind: "ACCOUNT_CREATED" | "SIGNED_IN"): Promise<AuthTokens> {
+// Every way of signing in ends here: a password, or Google or GitHub (Google
+// and GitHub sign-in FRD, FR-22 and FR-23 record which).
+export async function startSession(userId: string, client: Client, kind: "ACCOUNT_CREATED" | "SIGNED_IN", method: SignInMethod = "PASSWORD"): Promise<AuthTokens> {
   const sessionId = randomUUID();
   const sessionToken = randomUUID();
 
   await persistSession(sessionToken, userId, sessionId, SESSION_TTL_SECONDS);
-  await recordSessionStart(userId, sessionId, client);
-  await recordSecurityEvent(userId, kind, { sessionId, client });
+  await recordSessionStart(userId, sessionId, client, method);
+  await recordSecurityEvent(userId, kind, { sessionId, client, method });
   // Signing in during the 30-day grace period reopens a closed account (FR-18).
   if (kind === "SIGNED_IN") await accountService.restoreIfClosed(userId, { sessionId, client });
 

@@ -91,6 +91,15 @@ export const usernameAvailableInputSchema = z.object({
   username: z.string().max(60),
 });
 
+// Sign up and sign in with Google and GitHub (Google and GitHub sign-in TDD).
+export const providerSchema = z.enum(["google", "github"]);
+export const providerStartInputSchema = z.object({
+  provider: providerSchema,
+  intent: z.enum(["signin", "connect", "reauth"]),
+  next: z.string().max(512).optional(),
+});
+export const providerTwoStepInputSchema = z.object({ code: twoStepCodeSchema });
+
 export type RegisterInput = z.infer<typeof registerInputSchema>;
 export type LoginInput = z.infer<typeof loginInputSchema>;
 export type LogoutInput = z.infer<typeof logoutInputSchema>;
@@ -101,3 +110,6 @@ export type ChangeUsernameInput = z.infer<typeof changeUsernameInputSchema>;
 export type PhotoUploadInput = z.infer<typeof photoUploadInputSchema>;
 export type SetPhotoInput = z.infer<typeof setPhotoInputSchema>;
 export type UsernameAvailableInput = z.infer<typeof usernameAvailableInputSchema>;
+export type Provider = z.infer<typeof providerSchema>;
+export type ProviderStartInput = z.infer<typeof providerStartInputSchema>;
+export type ProviderTwoStepInput = z.infer<typeof providerTwoStepInputSchema>;
