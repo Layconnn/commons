@@ -419,3 +419,146 @@ test("signing in with a connected identity reopens an account in its grace perio
   assert.equal((await prisma.user.findUnique({ where: { id: maya.id } })).closedAt, null);
   assert.ok(await prisma.securityEvent.findFirst({ where: { userId: maya.id, kind: "ACCOUNT_RESTORED" } }));
 });
+
+// PR 3: You already have an account (F3, FR-8, FR-9, FR-12, FR-25).
+async function waitingLink(owner, name = "google") {
+  const { state, nonce } = await begin(name, { next: "/join/tok_9" });
+  if (name === "google") googleSays(nonce, { sub: `g-${suffix()}`, email: owner.email });
+  else githubSays({ email: owner.email });
+  const outcome = await back(name, state);
+  assert.equal(outcome.kind, "pending");
+  assert.equal(outcome.to, "/login/connect");
+  const pending = await oauthService.pending(outcome.pendingId);
+  return { pendingId: outcome.pendingId, providerUserId: pending.identity.providerUserId };
+}
+const connections = (userId) => prisma.oAuthAccount.findMany({ where: { userId }, orderBy: { createdAt: "asc" } });
+const passwordOf = (user) => `pw-${user.username.slice("oauth_".length)}-long`;
+
+test("You already have an account shows the email and the ways to prove it (F3)", async () => {
+  const maya = await signUp();
+  await connect(maya, "github", `gh-${suffix()}`);
+  const waiting = await waitingLink(maya);
+  const view = await authRouter.createCaller(context({ pendingId: waiting.pendingId })).providerPending();
+  assert.deepEqual(view, { kind: "link", provider: "google", email: maya.email, linkWith: { password: true, providers: ["github"] }, next: "/join/tok_9" });
+});
+
+test("a wrong password connects nothing and is a failed sign-in; the right one connects and signs in (FR-9)", async () => {
+  const maya = await signUp();
+  const waiting = await waitingLink(maya);
+  const caller = () => authRouter.createCaller(context({ pendingId: waiting.pendingId }));
+  const before = (await sessions(maya.id)).length;
+
+  await assert.rejects(caller().connectWithPassword({ password: "not-the-password" }), (error) => error.code === "UNAUTHORIZED");
+  assert.equal((await connections(maya.id)).length, 0);
+  assert.equal((await sessions(maya.id)).length, before);
+  assert.ok(await prisma.securityEvent.findFirst({ where: { userId: maya.id, kind: "SIGN_IN_FAILED" } }));
+
+  const ctx = context({ pendingId: waiting.pendingId });
+  const result = await authRouter.createCaller(ctx).connectWithPassword({ password: passwordOf(maya) });
+  assert.equal(result.success, true);
+  assert.equal(result.next, "/join/tok_9");
+  assert.equal(result.connected, "google");
+  const cookies = ctx.responseHeaders.getSetCookie();
+  assert.ok(cookies.some((cookie) => cookie.startsWith("session_token=") && !cookie.startsWith("session_token=;")));
+  assert.ok(cleared(cookies, "oauth_pending"));
+  assert.deepEqual((await connections(maya.id)).map((row) => [row.provider, row.providerUserId, row.email]), [["GOOGLE", waiting.providerUserId, maya.email]]);
+  assert.equal((await sessions(maya.id)).at(-1).signInMethod, "PASSWORD");
+  const event = await prisma.securityEvent.findFirst({ where: { userId: maya.id, kind: "PROVIDER_CONNECTED" } });
+  assert.equal(event.method, "PASSWORD");
+  // Used once; next time Google signs straight in.
+  await assert.rejects(caller().connectWithPassword({ password: passwordOf(maya) }), (error) => error.code === "NOT_FOUND");
+  const { state, nonce } = await begin("google");
+  googleSays(nonce, { sub: waiting.providerUserId, email: maya.email });
+  assert.equal((await back("google", state)).kind, "signed-in");
+});
+
+test("with two-step on, the code is asked after the password, then the provider is connected (FR-9)", async () => {
+  const maya = await signUp();
+  const security = securityRouter.createCaller(context({ user: { id: maya.id } }));
+  const { secret } = await security.beginTwoStep();
+  await security.enableTwoStep({ code: hotp(base32Decode(secret), stepAt(Date.now())) });
+  await prisma.user.update({ where: { id: maya.id }, data: { totpLastStep: stepAt(Date.now()) - 2 } });
+  const waiting = await waitingLink(maya, "github");
+
+  const ctx = context({ pendingId: waiting.pendingId });
+  assert.deepEqual(await authRouter.createCaller(ctx).connectWithPassword({ password: passwordOf(maya) }), { success: false, twoStep: true });
+  const next = ctx.responseHeaders.getSetCookie().find((cookie) => cookie.startsWith("oauth_pending=")).split(";")[0].slice("oauth_pending=".length);
+  assert.ok(next && next !== waiting.pendingId);
+  assert.equal((await connections(maya.id)).length, 0);
+  assert.equal((await authRouter.createCaller(context({ pendingId: next })).providerPending()).kind, "two-step");
+
+  await assert.rejects(authRouter.createCaller(context({ pendingId: next })).providerTwoStep({ code: "000000" }));
+  assert.equal((await connections(maya.id)).length, 0);
+  const done = await authRouter.createCaller(context({ pendingId: next })).providerTwoStep({ code: hotp(base32Decode(secret), stepAt(Date.now())) });
+  assert.equal(done.connected, "github");
+  assert.equal(done.next, "/join/tok_9");
+  assert.deepEqual((await connections(maya.id)).map((row) => row.provider), ["GITHUB"]);
+  assert.equal((await sessions(maya.id)).at(-1).signInMethod, "PASSWORD");
+});
+
+test("signing in with another identity of the same account connects the waiting one (FR-9, F3.5)", async () => {
+  const maya = await signUp();
+  await prisma.user.update({ where: { id: maya.id }, data: { passwordHash: null } });
+  const githubId = Number.parseInt(suffix().slice(0, 8), 16);
+  await connect(maya, "github", String(githubId));
+  const waiting = await waitingLink(maya, "google");
+  const view = await authRouter.createCaller(context({ pendingId: waiting.pendingId })).providerPending();
+  assert.deepEqual(view.linkWith, { password: false, providers: ["github"] });
+
+  const { state } = await begin("github");
+  githubSays({ id: githubId, email: maya.email });
+  const outcome = await oauthService.callback({ provider: "github", code: "code-1", state, cookieState: state, error: null, client, pendingId: waiting.pendingId });
+  assert.equal(outcome.kind, "signed-in");
+  assert.equal(outcome.connected, "google");
+  assert.equal(outcome.to, "/join/tok_9");
+  assert.deepEqual((await connections(maya.id)).map((row) => row.provider).sort(), ["GITHUB", "GOOGLE"]);
+  await assert.rejects(oauthService.pending(waiting.pendingId), (error) => error.code === "NOT_FOUND");
+});
+
+test("another account's identity never finishes someone else's waiting step (FR-8)", async () => {
+  const maya = await signUp();
+  const sam = await signUp();
+  const samGithub = Number.parseInt(suffix().slice(0, 8), 16);
+  await connect(sam, "github", String(samGithub));
+  const waiting = await waitingLink(maya, "google");
+
+  const { state } = await begin("github");
+  githubSays({ id: samGithub, email: sam.email });
+  const outcome = await oauthService.callback({ provider: "github", code: "code-1", state, cookieState: state, error: null, client, pendingId: waiting.pendingId });
+  assert.equal(outcome.kind, "signed-in");
+  assert.equal(outcome.connected, undefined);
+  assert.equal((await connections(maya.id)).length, 0);
+  assert.equal((await oauthService.pending(waiting.pendingId)).kind, "link");
+});
+
+test("an identity connected elsewhere meanwhile is refused and nothing changes (FR-12)", async () => {
+  const maya = await signUp();
+  const sam = await signUp();
+  const waiting = await waitingLink(maya);
+  await connect(sam, "google", waiting.providerUserId, sam.email);
+  await assert.rejects(authRouter.createCaller(context({ pendingId: waiting.pendingId })).connectWithPassword({ password: passwordOf(maya) }), (error) => error.code === "CONFLICT");
+  assert.equal((await connections(maya.id)).length, 0);
+});
+
+test("more than 10 passwords a minute from one address, or 20 starts, are limited (FR-25)", async () => {
+  const counts = new Map();
+  setRateLimitStore({ limit: async (options, identifier) => {
+    const key = `${options.routeKey}:${identifier}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+    return { success: counts.get(key) <= options.limit };
+  } });
+  try {
+    const maya = await signUp();
+    const waiting = await waitingLink(maya);
+    for (let i = 0; i < 10; i += 1) {
+      await assert.rejects(authRouter.createCaller(context({ pendingId: waiting.pendingId })).connectWithPassword({ password: "wrong" }), (error) => error.code === "UNAUTHORIZED");
+    }
+    await assert.rejects(authRouter.createCaller(context({ pendingId: waiting.pendingId })).connectWithPassword({ password: passwordOf(maya) }), (error) => error.code === "TOO_MANY_REQUESTS");
+    assert.equal((await connections(maya.id)).length, 0);
+    const starts = counts.get("auth.providerStart:key:10.0.0.7") ?? 0;
+    for (let i = starts; i < 20; i += 1) await begin("github");
+    await assert.rejects(begin("github"), (error) => error.code === "TOO_MANY_REQUESTS");
+  } finally {
+    setRateLimitStore({ limit: async () => ({ success: true }) });
+  }
+});

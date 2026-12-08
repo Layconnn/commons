@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
   pending: { data: undefined as unknown, isError: false },
   complete: vi.fn(),
   twoStep: vi.fn(),
+  connect: vi.fn(),
+  start: vi.fn(),
   taken: new Set<string>(),
 }));
 
@@ -18,6 +20,9 @@ vi.mock("@/lib/trpc/api-client", () => ({
       providerPending: { useQuery: () => mocks.pending },
       completeProviderSignUp: { useMutation: () => ({ mutateAsync: mocks.complete, isPending: false }) },
       providerTwoStep: { useMutation: () => ({ mutateAsync: mocks.twoStep }) },
+      connectWithPassword: { useMutation: () => ({ mutateAsync: mocks.connect, isPending: false }) },
+      providers: { useQuery: () => ({ data: ["google", "github"] }) },
+      providerStart: { useMutation: () => ({ mutateAsync: mocks.start }) },
       providerUsernameAvailable: {
         useQuery: ({ username }: { username: string }, { enabled }: { enabled: boolean }) => ({
           data: !enabled ? undefined
@@ -31,7 +36,8 @@ vi.mock("@/lib/trpc/api-client", () => ({
   },
 }));
 
-import { ChooseUsername, ProviderTwoStep } from "./ProviderContinue";
+import { ChooseUsername, ConnectExisting, ProviderTwoStep } from "./ProviderContinue";
+import { ProviderConnectedNotice } from "./ProviderConnectedNotice";
 
 const signup = (overrides = {}) => ({ kind: "signup", provider: "github", email: "maya@example.com", suggestedUsername: "maya_o", photoUrl: "https://avatars.githubusercontent.com/u/1", ...overrides });
 
@@ -131,5 +137,76 @@ describe("two-step after a provider", () => {
     expect(mocks.twoStep).toHaveBeenCalledWith({ code: "123456" });
     await act(async () => {});
     expect(mocks.replace).toHaveBeenCalledWith("/start");
+  });
+});
+
+const link = (overrides = {}) => ({ kind: "link", provider: "google", email: "maya@example.com", linkWith: { password: true, providers: [] }, next: "/join/tok_9", ...overrides });
+
+describe("You already have an account (F3, FR-8, FR-9)", () => {
+  beforeEach(() => {
+    mocks.replace.mockReset();
+    mocks.connect.mockReset().mockResolvedValue({ success: true, twoStep: false, csrfToken: "csrf-3", next: "/join/tok_9", connected: "google" });
+    mocks.start.mockReset().mockResolvedValue({ url: "http://stand-in/github/authorize" });
+    mocks.pending = { data: link(), isError: false };
+    sessionStorage.clear();
+  });
+  afterEach(cleanup);
+
+  it("asks for the account's password, then connects and signs in", async () => {
+    render(<ConnectExisting />);
+    expect(screen.getByText("maya@example.com")).toBeTruthy();
+    expect(screen.getByText("Sign in with your password to connect Google")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "correct-horse" } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Sign in and connect Google" })); });
+    expect(mocks.connect).toHaveBeenCalledWith({ password: "correct-horse" });
+    expect(sessionStorage.getItem("csrf_token")).toBe("csrf-3");
+    expect(sessionStorage.getItem("provider_connected")).toBe("google");
+    expect(mocks.replace).toHaveBeenCalledWith("/join/tok_9");
+  });
+
+  it("a wrong password says so and connects nothing; two-step goes to the code step", async () => {
+    mocks.connect.mockRejectedValueOnce({ data: { code: "UNAUTHORIZED" } });
+    render(<ConnectExisting />);
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "wrong" } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Sign in and connect Google" })); });
+    expect(screen.getByRole("alert").textContent).toBe("That password isn’t right.");
+    expect(mocks.replace).not.toHaveBeenCalled();
+    mocks.connect.mockResolvedValueOnce({ success: false, twoStep: true });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "right" } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Sign in and connect Google" })); });
+    expect(mocks.replace).toHaveBeenCalledWith("/login/continue");
+  });
+
+  it("without a password, offers the account's other provider instead (F3.5)", async () => {
+    mocks.pending = { data: link({ linkWith: { password: false, providers: ["github"] } }), isError: false };
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, search: "", assign });
+    render(<ConnectExisting />);
+    expect(screen.queryByLabelText("Password")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Continue with Google/ })).toBeNull();
+    const button = screen.getByRole("button", { name: "Continue with GitHub to connect Google" });
+    await act(async () => { fireEvent.click(button); });
+    expect(mocks.start).toHaveBeenCalledWith({ provider: "github", intent: "signin", next: "/join/tok_9" });
+    expect(assign).toHaveBeenCalledWith("http://stand-in/github/authorize");
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("the connected notice (F3.4)", () => {
+  afterEach(() => { cleanup(); sessionStorage.clear(); });
+
+  it("shows once after connecting, then never again", () => {
+    sessionStorage.setItem("provider_connected", "github");
+    render(<ProviderConnectedNotice />);
+    expect(screen.getByRole("status").textContent).toBe("GitHub is now connected. Next time you can continue with GitHub.");
+    cleanup();
+    render(<ProviderConnectedNotice />);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("ignores anything that isn't a provider", () => {
+    sessionStorage.setItem("provider_connected", "<b>x</b>");
+    render(<ProviderConnectedNotice />);
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });

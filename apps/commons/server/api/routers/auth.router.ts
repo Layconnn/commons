@@ -1,6 +1,7 @@
 import {
   changePasswordInputSchema,
   completeProviderSignUpInputSchema,
+  connectWithPasswordInputSchema,
   currentUserSchema,
   loginInputSchema,
   logoutInputSchema,
@@ -17,7 +18,7 @@ import { getSessionCookieToken, isCookieAuth } from "../../middleware/auth";
 import { parseCookies } from "../../middleware/cookies";
 import { requireCsrfToken } from "../../middleware/csrf";
 import { oauthService } from "../../services/oauth.service";
-import { PENDING_COOKIE, buildFlowCookie, clearPendingCookie } from "../../utils/oauth-cookies";
+import { PENDING_COOKIE, buildFlowCookie, buildPendingCookie, clearPendingCookie } from "../../utils/oauth-cookies";
 import { createRateLimitGuardByKey, UNKNOWN_CLIENT } from "../../middleware/rateLimit";
 import { authService } from "../../services/auth.service";
 import { profileService } from "../../services/profile.service";
@@ -48,6 +49,12 @@ const providerStartRateLimit = createRateLimitGuardByKey({
 // Creating an account from a provider (FR-3) and checking usernames for it.
 const providerSignUpRateLimit = createRateLimitGuardByKey({
   routeKey: "auth.completeProviderSignUp",
+  limit: 10,
+  windowSeconds: 60,
+});
+// The password on "You already have an account" (FR-25): ten a minute.
+const connectWithPasswordRateLimit = createRateLimitGuardByKey({
+  routeKey: "auth.connectWithPassword",
   limit: 10,
   windowSeconds: 60,
 });
@@ -216,6 +223,26 @@ export const authRouter = createTRPCRouter({
       }),
     ),
 
+  // "You already have an account" (F3, FR-9): the password, then the code
+  // step if two-step is on, then the identity is connected and you're in.
+  connectWithPassword: publicProcedure
+    .use(async ({ ctx, next }) => {
+      await connectWithPasswordRateLimit(ctx.ip ?? UNKNOWN_CLIENT, ctx.requestId);
+      return next();
+    })
+    .input(connectWithPasswordInputSchema)
+    .mutation(({ ctx, input }) =>
+      execute(async () => {
+        const result = await oauthService.connectWithPassword(pendingId(ctx.headers), input.password, clientOf(ctx.headers), ctx.requestId);
+        if ("twoStep" in result) {
+          ctx.responseHeaders.append("set-cookie", buildPendingCookie(result.pendingId));
+          return { success: false as const, twoStep: true as const };
+        }
+        appendSetCookies(ctx.responseHeaders, [...buildAuthCookies(result.tokens), clearPendingCookie()]);
+        return { success: true as const, twoStep: false as const, csrfToken: result.tokens.csrfToken, expiresInSeconds: result.tokens.expiresInSeconds, next: result.to, connected: result.connected };
+      }),
+    ),
+
   // The code step after a provider sign-in, when two-step is on (FR-7).
   providerTwoStep: publicProcedure
     .use(async ({ ctx, next }) => {
@@ -225,9 +252,9 @@ export const authRouter = createTRPCRouter({
     .input(providerTwoStepInputSchema)
     .mutation(({ ctx, input }) =>
       execute(async () => {
-        const { tokens, to } = await oauthService.twoStep(pendingId(ctx.headers), input.code, clientOf(ctx.headers));
+        const { tokens, to, connected } = await oauthService.twoStep(pendingId(ctx.headers), input.code, clientOf(ctx.headers));
         appendSetCookies(ctx.responseHeaders, [...buildAuthCookies(tokens), clearPendingCookie()]);
-        return { success: true as const, csrfToken: tokens.csrfToken, expiresInSeconds: tokens.expiresInSeconds, next: to };
+        return { success: true as const, csrfToken: tokens.csrfToken, expiresInSeconds: tokens.expiresInSeconds, next: to, connected: connected ?? null };
       }),
     ),
 
