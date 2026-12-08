@@ -31,14 +31,17 @@ export const verifyTwoStepInputSchema = z.object({
 });
 
 export const enableTwoStepInputSchema = z.object({ code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code.") });
-export const disableTwoStepInputSchema = z.object({ password: passwordSchema, code: twoStepCodeSchema });
+// The password is optional: an account without one confirms it's them with
+// Google or GitHub instead (Google and GitHub sign-in FRD, FR-18).
+const currentPasswordSchema = z.string().min(1).max(256).optional();
+export const disableTwoStepInputSchema = z.object({ password: currentPasswordSchema, code: twoStepCodeSchema });
 export const regenerateRecoveryCodesInputSchema = enableTwoStepInputSchema;
 
 // Settings PRD, FR-18: closing needs the password, and a code with two-step on.
-export const closeAccountInputSchema = z.object({ password: passwordSchema, code: twoStepCodeSchema.optional() });
+export const closeAccountInputSchema = z.object({ password: currentPasswordSchema, code: twoStepCodeSchema.optional() });
 
 // Settings PRD, FR-20: a new address and the password, then the emailed code.
-export const requestEmailChangeInputSchema = z.object({ email: emailSchema, password: passwordSchema });
+export const requestEmailChangeInputSchema = z.object({ email: emailSchema, password: currentPasswordSchema });
 export const confirmEmailChangeInputSchema = z.object({ code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code.") });
 
 export type VerifyTwoStepInput = z.infer<typeof verifyTwoStepInputSchema>;
@@ -59,6 +62,8 @@ export const currentUserSchema = z.object({
   name: z.string().nullable(),
   usernameChangedAt: z.date().nullable(),
   avatarKey: z.string().nullable(),
+  // False for an account made with Google or GitHub (FR-17).
+  hasPassword: z.boolean(),
 });
 
 // Settings PRD, FR-1 and FR-2. An empty name shows the username instead.
@@ -102,6 +107,10 @@ export const providerStartInputSchema = z.object({
 });
 export const providerTwoStepInputSchema = z.object({ code: twoStepCodeSchema });
 // "Choose your username" after a provider (FR-3, FR-5).
+// Connected accounts in Settings (FR-13 to FR-17).
+export const disconnectProviderInputSchema = z.object({ provider: providerSchema });
+export const addPasswordInputSchema = z.object({ password: passwordSchema });
+
 // "You already have an account": the account's own password (FR-9). Any
 // length, as it may predate today's rules.
 export const connectWithPasswordInputSchema = z.object({ password: z.string().min(1).max(256) });
@@ -120,5 +129,7 @@ export type UsernameAvailableInput = z.infer<typeof usernameAvailableInputSchema
 export type Provider = z.infer<typeof providerSchema>;
 export type ProviderStartInput = z.infer<typeof providerStartInputSchema>;
 export type ProviderTwoStepInput = z.infer<typeof providerTwoStepInputSchema>;
+export type DisconnectProviderInput = z.infer<typeof disconnectProviderInputSchema>;
+export type AddPasswordInput = z.infer<typeof addPasswordInputSchema>;
 export type ConnectWithPasswordInput = z.infer<typeof connectWithPasswordInputSchema>;
 export type CompleteProviderSignUpInput = z.infer<typeof completeProviderSignUpInputSchema>;

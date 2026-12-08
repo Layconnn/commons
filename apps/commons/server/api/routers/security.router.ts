@@ -1,5 +1,7 @@
 import {
+  addPasswordInputSchema,
   closeAccountInputSchema,
+  disconnectProviderInputSchema,
   confirmEmailChangeInputSchema,
   disableTwoStepInputSchema,
   enableTwoStepInputSchema,
@@ -12,6 +14,7 @@ import { execute } from "../../errors/app-error";
 import { getSessionCookieToken } from "../../middleware/auth";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
 import { accountService } from "../../services/account.service";
+import { connectionsService } from "../../services/connections.service";
 import { emailChangeService } from "../../services/email-change.service";
 import { clientOf, sessionService } from "../../services/session.service";
 import { buildLogoutCookies } from "../../utils/auth-cookies";
@@ -45,6 +48,18 @@ export const securityRouter = createTRPCRouter({
     execute(() => sessionService.log(ctx.user.id, input)),
   ),
 
+  // Connected accounts (Google and GitHub sign-in FRD, FR-13 to FR-17).
+  // Connecting starts with auth.providerStart({ intent: "connect" }).
+  connections: limited("security.connections", 60).query(({ ctx }) =>
+    execute(() => connectionsService.list(ctx.user.id, ctx.user.sessionId)),
+  ),
+  disconnectProvider: limited("security.disconnectProvider", 10).input(disconnectProviderInputSchema).mutation(({ ctx, input }) =>
+    execute(() => connectionsService.disconnect(ctx.user.id, input.provider, { client: clientOf(ctx.headers), sessionId: ctx.user.sessionId })),
+  ),
+  addPassword: limited("security.addPassword", 5, 600).input(addPasswordInputSchema).mutation(({ ctx, input }) =>
+    execute(() => connectionsService.addPassword(ctx.user.id, input, { client: clientOf(ctx.headers), sessionId: ctx.user.sessionId })),
+  ),
+
   // Two-step sign-in (FR-11, FR-12). Every call that checks a code is limited
   // to a few tries a minute.
   twoStep: limited("security.twoStep", 60).query(({ ctx }) =>
@@ -65,7 +80,7 @@ export const securityRouter = createTRPCRouter({
     execute(() => emailChangeService.status(ctx.user.id)),
   ),
   requestEmailChange: limited("security.requestEmailChange", 3, 3600).input(requestEmailChangeInputSchema).mutation(({ ctx, input }) =>
-    execute(() => emailChangeService.request(ctx.user.id, input)),
+    execute(() => emailChangeService.request(ctx.user.id, input, undefined, ctx.user.sessionId)),
   ),
   confirmEmailChange: limited("security.confirmEmailChange", 10).input(confirmEmailChangeInputSchema).mutation(({ ctx, input }) =>
     execute(() => emailChangeService.confirm(ctx.user.id, input, { client: clientOf(ctx.headers), sessionId: ctx.user.sessionId })),

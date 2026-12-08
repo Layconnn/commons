@@ -4,6 +4,7 @@ import { Download, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 
+import { ConfirmItsYou, useConfirmation } from "@/components/settings/ConfirmItsYou";
 import { SettingsHeader } from "@/components/settings/SettingsFrame";
 import { Button } from "@/components/ui/Button";
 import { useWorkspaceSwitcherList } from "@/hooks/useWorkspace";
@@ -55,14 +56,15 @@ function CloseAccount() {
   const [problem, setProblem] = useState<string | null>(null);
   const owned = (workspaces.data?.pages.flatMap((page) => page.items) ?? []).filter((item) => item.role === "OWNER");
   const needsCode = Boolean(twoStep.data?.enabled);
+  const confirmation = useConfirmation(password);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (close.isPending) return;
-    if (!password) return setProblem("Enter your password.");
+    if (confirmation.hasPassword && !password) return setProblem("Enter your password.");
     if (needsCode && code.trim().length < 6) return setProblem("Enter a code from your authenticator app or a recovery code.");
     setProblem(null);
-    close.mutate({ password, ...(needsCode ? { code: code.trim() } : {}) }, {
+    close.mutate({ password: confirmation.password, ...(needsCode ? { code: code.trim() } : {}) }, {
       onSuccess: () => { sessionStorage.removeItem("csrf_token"); window.location.assign("/login?closed=1"); },
       onError: () => setCode(""),
     });
@@ -82,11 +84,12 @@ function CloseAccount() {
     </div> : null}
     {!open ? <div className="mt-4"><Button variant="secondary" disabled={owned.length > 0} onClick={() => setOpen(true)}>Close your account…</Button></div>
       : <form onSubmit={submit} noValidate aria-label="Close your account" className="mt-4 space-y-4 border-t border-border-subtle pt-4">
-        <div className={`grid gap-4 ${needsCode ? "sm:grid-cols-2" : ""}`}>
-          <div className="min-w-0">
+        {confirmation.hasPassword ? null : <ConfirmItsYou action="close your account" />}
+        <div className={`grid gap-4 ${needsCode && confirmation.hasPassword ? "sm:grid-cols-2" : ""}`}>
+          {confirmation.hasPassword ? <div className="min-w-0">
             <label htmlFor={ids.password} className="text-sm font-medium text-text-primary">Password</label>
             <input id={ids.password} type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value); setProblem(null); }} className={field} aria-describedby={shown ? ids.problem : undefined} />
-          </div>
+          </div> : null}
           {needsCode ? <div className="min-w-0">
             <label htmlFor={ids.code} className="text-sm font-medium text-text-primary">Code from your app or a recovery code</label>
             <input id={ids.code} value={code} onChange={(event) => { setCode(event.target.value); setProblem(null); }} autoComplete="one-time-code" autoCapitalize="off" spellCheck={false} maxLength={24} placeholder="123456"
@@ -96,7 +99,7 @@ function CloseAccount() {
         {shown ? <p id={ids.problem} role="alert" className={`${notice} border-danger bg-surface-subtle text-danger`}>{shown}</p> : null}
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" onClick={() => { setOpen(false); setProblem(null); close.reset(); }}>Cancel</Button>
-          <Button type="submit" variant="danger" disabled={close.isPending || !password}>{close.isPending ? "Closing..." : "Close my account"}</Button>
+          <Button type="submit" variant="danger" disabled={close.isPending || !confirmation.ready}>{close.isPending ? "Closing..." : "Close my account"}</Button>
         </div>
       </form>}
   </section>;

@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({
+  hasPassword: true,
+  confirmed: false,
+  addPassword: vi.fn(),
   pathname: "/settings",
   mutate: vi.fn(),
   change: { isPending: false, isSuccess: false, error: null as null | { data: { code: string } } },
@@ -12,7 +15,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
-vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", name: "Maya Okafor", username: "maya_okafor", email: "maya@example.test" } }) }));
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", name: "Maya Okafor", username: "maya_okafor", email: "maya@example.test", hasPassword: mocks.hasPassword } }) }));
+vi.mock("@/components/settings/ConfirmItsYou", () => ({
+  ConfirmItsYou: ({ action }: { action: string }) => <p>Confirm it’s you to {action}</p>,
+  useConfirmation: () => ({ hasPassword: false, confirmed: mocks.confirmed, ready: mocks.confirmed, password: undefined }),
+}));
 vi.mock("@/hooks/useDigest", () => ({ useDigestPreferences: () => mocks.prefs }));
 vi.mock("@/components/settings/EmailSettings", () => ({ EmailSettings: ({ embedded }: { embedded?: boolean }) => <p>Digest controls {embedded ? "embedded" : "standalone"}</p> }));
 vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceSwitcherList: () => ({ isLoading: false, data: { pages: [{ items: [{ workspaceId: "w1", name: "Platform" }, { workspaceId: "w2", name: "Marketing" }] }] } }) }));
@@ -20,7 +27,8 @@ vi.mock("@/components/settings/YourWorkspaces", () => ({ YourWorkspaces: () => <
 vi.mock("@/components/theme/ThemeProvider", () => ({ useTheme: () => ({ mode: "system", setMode: mocks.setMode }) }));
 vi.mock("@/lib/trpc/api-client", () => ({
   trpc: {
-    useUtils: () => ({ preferences: { get: { setData: vi.fn() } } }),
+    useUtils: () => ({ preferences: { get: { setData: vi.fn() } }, auth: { me: { invalidate: vi.fn() } }, security: { connections: { invalidate: vi.fn() } } }),
+    security: { addPassword: { useMutation: () => ({ mutate: mocks.addPassword, isPending: false, error: null }) } },
     auth: { changePassword: { useMutation: () => ({ ...mocks.change, mutate: mocks.mutate }) } },
     preferences: {
       get: { useQuery: () => ({ data: mocks.preferences }) },
@@ -75,6 +83,33 @@ describe("Settings", () => {
     expect(screen.getByText("@maya_okafor")).toBeTruthy();
     expect(screen.getByText("maya@example.test")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Change your password/ }).getAttribute("href")).toBe("/settings/account/password");
+  });
+
+  it("without a password, offers Add a password after confirming it's you (Google and GitHub sign-in FRD, FR-17)", () => {
+    mocks.hasPassword = false;
+    try {
+      render(<AccountSettings />);
+      expect(screen.getByRole("link", { name: /Add a password/ }).getAttribute("href")).toBe("/settings/account/password");
+      cleanup();
+      render(<PasswordSettings />);
+      expect(screen.getByRole("heading", { name: "Add a password" })).toBeTruthy();
+      expect(screen.getByText("Confirm it’s you to add a password")).toBeTruthy();
+      expect(screen.queryByLabelText("Current password")).toBeNull();
+      fireEvent.change(screen.getByLabelText("New password"), { target: { value: "a-new-password" } });
+      fireEvent.change(screen.getByLabelText("Confirm new password"), { target: { value: "a-new-password" } });
+      const add = screen.getByRole("button", { name: "Add password" }) as HTMLButtonElement;
+      expect(add.disabled).toBe(true);
+      cleanup();
+      mocks.confirmed = true;
+      render(<PasswordSettings />);
+      fireEvent.change(screen.getByLabelText("New password"), { target: { value: "a-new-password" } });
+      fireEvent.change(screen.getByLabelText("Confirm new password"), { target: { value: "a-new-password" } });
+      fireEvent.click(screen.getByRole("button", { name: "Add password" }));
+      expect(mocks.addPassword).toHaveBeenCalledWith({ password: "a-new-password" }, expect.anything());
+    } finally {
+      mocks.hasPassword = true;
+      mocks.confirmed = false;
+    }
   });
 
   it("checks the new password before sending it, then sends it", () => {

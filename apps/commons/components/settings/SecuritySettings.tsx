@@ -1,9 +1,11 @@
 "use client";
 
-import { AlertTriangle, Download, KeyRound, Mail, LogIn, LogOut, Monitor, ShieldCheck, ShieldOff, Smartphone, UserCheck, UserPen, UserPlus, UserX } from "lucide-react";
+import { AlertTriangle, Download, KeyRound, Link2, Mail, LogIn, LogOut, Monitor, ShieldCheck, ShieldOff, Smartphone, Unlink, UserCheck, UserPen, UserPlus, UserX } from "lucide-react";
 import { useState } from "react";
 
 import { timeAgo } from "@/components/activity/RecentActivity";
+import { ConnectedAccounts } from "@/components/settings/ConnectedAccounts";
+import { useAuth } from "@/hooks/useAuth";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { SettingsGroup, SettingsHeader, SettingsRow } from "@/components/settings/SettingsFrame";
 import { Button } from "@/components/ui/Button";
@@ -28,13 +30,17 @@ const notice = "rounded-[10px] border-l-2 px-3 py-2 text-sm";
 export function SecurityOverview() {
   const sessions = trpc.security.sessions.useQuery();
   const twoStep = trpc.security.twoStep.useQuery();
+  const { user } = useAuth();
   const count = sessions.data?.length;
   return <div className="min-w-0 max-w-[48rem]">
     <SettingsHeader title="Security" intro="How you sign in, where you're signed in, and what happened to your account." />
     <SettingsGroup label="Sign-in">
-      <SettingsRow label="Password" description="Changing it signs out your other devices." href="/settings/account/password" />
+      {user?.hasPassword === false
+        ? <SettingsRow label="Password" description="Your account has no password. Add one to sign in with your email too." value="Not set" href="/settings/account/password" />
+        : <SettingsRow label="Password" description="Changing it signs out your other devices." href="/settings/account/password" />}
       <SettingsRow label="Two-step sign-in" description="A code from an app on your phone after your password." value={twoStep.data ? (twoStep.data.enabled ? "On" : "Off") : "…"} href="/settings/security/two-step" />
     </SettingsGroup>
+    <ConnectedAccounts />
     <SettingsGroup label="Activity">
       <SettingsRow label="Sessions" description="Where you're signed in. Sign out a lost or old device." value={count === undefined ? "…" : `${count} active`} href="/settings/security/sessions" />
       <SettingsRow label="Security log" description="Sign-ins, failed attempts and changes from the last 90 days." href="/settings/security/log" />
@@ -114,7 +120,23 @@ const EVENTS = {
   ACCOUNT_CLOSED: { title: "Account closed", Icon: UserX, warn: true },
   ACCOUNT_RESTORED: { title: "Account reopened by signing in", Icon: UserCheck, warn: false },
   EMAIL_CHANGED: { title: "Email address changed", Icon: Mail, warn: false },
+  // Google and GitHub sign-in FRD, FR-23.
+  PROVIDER_CONNECTED: { title: "Connected", Icon: Link2, warn: false },
+  PROVIDER_DISCONNECTED: { title: "Disconnected", Icon: Unlink, warn: true },
+  PASSWORD_ADDED: { title: "Password added", Icon: KeyRound, warn: false },
 } as const;
+
+const PROVIDER_NAME: Record<string, string> = { GOOGLE: "Google", GITHUB: "GitHub" };
+
+// "Signed in with Google", "Connected GitHub", "Account created with Google".
+export function eventTitle(kind: keyof typeof EVENTS, method: string | null | undefined): string {
+  const title = EVENTS[kind].title;
+  const provider = method ? PROVIDER_NAME[method] : undefined;
+  if (!provider) return title;
+  if (kind === "PROVIDER_CONNECTED" || kind === "PROVIDER_DISCONNECTED") return `${title} ${provider}`;
+  if (kind === "SIGNED_IN" || kind === "ACCOUNT_CREATED") return `${title} with ${provider}`;
+  return title;
+}
 
 export function SecurityLogSettings() {
   const log = trpc.security.log.useInfiniteQuery({ take: 25 }, { getNextPageParam: (page) => page.nextCursor ?? undefined });
@@ -128,7 +150,7 @@ export function SecurityLogSettings() {
           return <li key={event.id} className="flex items-start gap-4 border-t border-border-subtle px-5 py-3.5 first:border-t-0">
             <span aria-hidden="true" className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-[9px] ${meta.warn ? "bg-attention-soft text-attention" : "bg-callout text-brand-link"}`}><meta.Icon size={15} /></span>
             <div className="min-w-0 flex-1">
-              <p className={`m-0 text-sm font-medium ${meta.warn ? "text-attention" : "text-text-primary"}`}>{meta.title}</p>
+              <p className={`m-0 text-sm font-medium ${meta.warn ? "text-attention" : "text-text-primary"}`}>{event.kind in EVENTS ? eventTitle(event.kind as keyof typeof EVENTS, event.method) : meta.title}</p>
               <p className="m-0 mt-0.5 text-[0.8125rem] text-text-muted">
                 {[event.device, countryName(event.country)].filter(Boolean).join(" · ")}{event.device || event.country ? " · " : ""}<time dateTime={new Date(event.createdAt).toISOString()}>{fullDate(event.createdAt)}</time>
               </p>

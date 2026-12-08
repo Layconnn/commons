@@ -1,10 +1,10 @@
-import argon2 from "argon2";
 
 import { Prisma } from "../../app/generated/prisma/client";
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { invalidateUserSessions } from "../middleware/auth";
 import { recordActivity } from "./activity.service";
+import { confirmIdentity } from "./confirm.service";
 import { withdrawReviewsForMember } from "./decision-review.service";
 import type { FileStorage } from "./files/storage";
 import { recordSecurityEvent, sessionService, type Client } from "./session.service";
@@ -64,12 +64,10 @@ export const accountService = {
 
   // FR-18: the password (and a code with two-step on); refused while the
   // person owns a workspace; every session ends.
-  async close(userId: string, input: { password: string; code?: string }, options: Options = {}) {
+  async close(userId: string, input: { password?: string; code?: string }, options: Options = {}) {
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { passwordHash: true, totpEnabledAt: true, closedAt: true } });
     if (user.closedAt) throw new AppError("CONFLICT", "This account is already closed.");
-    if (!user.passwordHash || !(await argon2.verify(user.passwordHash, input.password))) {
-      throw new AppError("FORBIDDEN", "Your password is incorrect.");
-    }
+    await confirmIdentity(user, input.password, options.sessionId);
     if (user.totpEnabledAt) {
       if (!input.code) throw new AppError("BAD_REQUEST", "Enter a code from your authenticator app or a recovery code.");
       if (!(await verifyTwoStepCode(userId, input.code, options))) throw new AppError("FORBIDDEN", "That code didn't work.");

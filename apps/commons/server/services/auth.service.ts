@@ -66,12 +66,13 @@ export const authService = {
   async getCurrentUser(userId: string) {
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, email: true, username: true, name: true, usernameChangedAt: true, avatarKey: true },
+      select: { id: true, email: true, username: true, name: true, usernameChangedAt: true, avatarKey: true, passwordHash: true },
     });
     if (!user) {
       throw new AppError("UNAUTHORIZED", "Authentication required.");
     }
-    return user;
+    const { passwordHash, ...rest } = user;
+    return { ...rest, hasPassword: Boolean(passwordHash) };
   },
 
   async register(input: RegisterInput, context: RequestContext): Promise<AuthTokens> {
