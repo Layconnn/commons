@@ -96,7 +96,7 @@ export const sessionService = {
   async log(userId: string, input: { cursor?: string; take: number }) {
     const rows = await prisma.securityEvent.findMany({
       where: { userId, createdAt: { gte: new Date(Date.now() - LOG_DAYS * DAY) } },
-      select: { id: true, kind: true, device: true, country: true, createdAt: true, sessionId: true },
+      select: { id: true, kind: true, device: true, country: true, createdAt: true, sessionId: true, method: true },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: input.take + 1,
       ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),

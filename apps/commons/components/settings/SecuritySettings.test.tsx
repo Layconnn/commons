@@ -3,12 +3,15 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 
 const mocks = vi.hoisted(() => ({
   sessions: [] as Array<Record<string, unknown>>,
+  hasPassword: true,
   log: [] as Array<Record<string, unknown>>,
   signOut: vi.fn(),
   signOutOthers: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/settings/security" }));
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { hasPassword: mocks.hasPassword } }) }));
+vi.mock("@/components/settings/ConnectedAccounts", () => ({ ConnectedAccounts: () => <p>Connected accounts section</p> }));
 vi.mock("@/lib/trpc/api-client", () => ({
   trpc: {
     useUtils: () => ({ security: { sessions: { invalidate: vi.fn() }, log: { invalidate: vi.fn() } } }),

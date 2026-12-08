@@ -5,6 +5,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "rea
 import { encode } from "uqr";
 
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { ConfirmItsYou, useConfirmation } from "@/components/settings/ConfirmItsYou";
 import { SettingsHeader } from "@/components/settings/SettingsFrame";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
@@ -173,20 +174,22 @@ function TurnOff({ onOff }: { onOff: () => void }) {
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
+  const confirmation = useConfirmation(password);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (disable.isPending) return;
     if (code.trim().length < 6) return setProblem("Enter a code from your app or a recovery code.");
     setProblem(null);
-    disable.mutate({ password, code: code.trim() }, { onSuccess: onOff, onError: () => setCode("") });
+    disable.mutate({ password: confirmation.password, code: code.trim() }, { onSuccess: onOff, onError: () => setCode("") });
   };
   const shown = problem ?? problemOf(disable.error, "Could not turn off two-step sign-in. Try again.");
   return <form onSubmit={submit} noValidate aria-label="Turn off two-step sign-in" className="mt-4 space-y-4">
-    <div className="grid gap-4 sm:grid-cols-2">
-      <div className="min-w-0">
+    {confirmation.hasPassword ? null : <ConfirmItsYou action="turn off two-step sign-in" />}
+    <div className={`grid gap-4 ${confirmation.hasPassword ? "sm:grid-cols-2" : ""}`}>
+      {confirmation.hasPassword ? <div className="min-w-0">
         <label htmlFor={ids.password} className="text-sm font-medium text-text-primary">Password</label>
         <input id={ids.password} type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value); setProblem(null); }} className={field} aria-describedby={shown ? ids.problem : undefined} />
-      </div>
+      </div> : null}
       <div className="min-w-0">
         <label htmlFor={ids.code} className="text-sm font-medium text-text-primary">Code from your app or a recovery code</label>
         <input id={ids.code} value={code} onChange={(event) => { setCode(event.target.value); setProblem(null); }} autoComplete="one-time-code" autoCapitalize="off" spellCheck={false} maxLength={24} placeholder="123456"
@@ -194,7 +197,7 @@ function TurnOff({ onOff }: { onOff: () => void }) {
       </div>
     </div>
     {shown ? <p id={ids.problem} role="alert" className={`${notice} border-danger bg-surface-subtle text-danger`}>{shown}</p> : null}
-    <div className="flex justify-end"><Button type="submit" variant="danger" disabled={disable.isPending || !password || !code}>{disable.isPending ? "Turning off..." : "Turn off two-step sign-in"}</Button></div>
+    <div className="flex justify-end"><Button type="submit" variant="danger" disabled={disable.isPending || !confirmation.ready || !code}>{disable.isPending ? "Turning off..." : "Turn off two-step sign-in"}</Button></div>
   </form>;
 }
 

@@ -562,3 +562,88 @@ test("more than 10 passwords a minute from one address, or 20 starts, are limite
     setRateLimitStore({ limit: async () => ({ success: true }) });
   }
 });
+
+// PR 4: Connected accounts in Settings (FR-13 to FR-18, FR-23).
+async function providerOnly(name = "github") {
+  const id = suffix();
+  const user = await prisma.user.create({ data: { email: `only_${id}@example.test`, username: `only_${id}`, oauthAccounts: { create: { provider: name === "google" ? "GOOGLE" : "GITHUB", providerUserId: `p-${id}`, email: `only_${id}@example.test` } } } });
+  createdUserIds.push(user.id);
+  return user;
+}
+const asUser = (user, sessionId = `s-${suffix()}`) => ({ user: { id: user.id, sessionId }, sessionId });
+const security = (user, sessionId) => securityRouter.createCaller(context({ user: { id: user.id, sessionId } }));
+
+test("Settings lists each connection with its email and date, and whether there's a password (FR-13)", async () => {
+  const maya = await signUp();
+  await connect(maya, "github", `gh-${suffix()}`);
+  const { sessionId } = asUser(maya);
+  const list = await security(maya, sessionId).connections();
+  assert.equal(list.hasPassword, true);
+  assert.equal(list.confirmed, false);
+  assert.deepEqual(list.connections.map((row) => [row.provider, row.email]), [["github", maya.email]]);
+  assert.ok(list.connections[0].connectedAt instanceof Date);
+  assert.equal((await authRouter.createCaller(context({ user: { id: maya.id } })).me()).hasPassword, true);
+  const only = await providerOnly();
+  assert.equal((await authRouter.createCaller(context({ user: { id: only.id } })).me()).hasPassword, false);
+});
+
+test("the last way in can't be disconnected; another can, and sessions stay (FR-15, FR-16, FR-23)", async () => {
+  const only = await providerOnly("google");
+  const sessionId = `s-${suffix()}`;
+  await assert.rejects(security(only, sessionId).disconnectProvider({ provider: "google" }), (error) => error.code === "FORBIDDEN" && /Add a password or connect another account first/.test(error.message));
+  assert.equal((await prisma.oAuthAccount.count({ where: { userId: only.id } })), 1);
+
+  const maya = await signUp();
+  await connect(maya, "google", `g-${suffix()}`);
+  const before = (await sessions(maya.id)).length;
+  assert.deepEqual(await security(maya, sessionId).disconnectProvider({ provider: "google" }), { provider: "google" });
+  assert.equal(await prisma.oAuthAccount.count({ where: { userId: maya.id } }), 0);
+  assert.equal((await sessions(maya.id)).filter((row) => !row.endedAt).length, before);
+  const event = await prisma.securityEvent.findFirst({ where: { userId: maya.id, kind: "PROVIDER_DISCONNECTED" } });
+  assert.equal(event.method, "GOOGLE");
+  await assert.rejects(security(maya, sessionId).disconnectProvider({ provider: "google" }), (error) => error.code === "NOT_FOUND");
+});
+
+test("connecting from Settings returns to Connected accounts, and the log names the provider (FR-14, FR-23)", async () => {
+  const maya = await signUp();
+  const sessionId = `s-${suffix()}`;
+  const { state } = await begin("github", { intent: "connect", user: { id: maya.id, sessionId } });
+  githubSays({ email: maya.email });
+  const outcome = await back("github", state);
+  assert.deepEqual(outcome, { kind: "done", to: "/settings/security?connected=github" });
+  const list = await security(maya, sessionId).connections();
+  assert.deepEqual(list.connections.map((row) => row.provider), ["github"]);
+  const event = await prisma.securityEvent.findFirst({ where: { userId: maya.id, kind: "PROVIDER_CONNECTED" } });
+  assert.equal(event.method, "GITHUB");
+});
+
+test("adding a password needs a fresh confirmation, then email sign-in works (FR-17, FR-18)", async () => {
+  const only = await providerOnly();
+  const sessionId = `s-${suffix()}`;
+  const password = `added-${suffix()}`;
+  await assert.rejects(security(only, sessionId).addPassword({ password }), (error) => error.code === "FORBIDDEN");
+  await redis.set(reauthKey(sessionId), "1", "EX", 600);
+  assert.equal((await security(only, sessionId).connections()).confirmed, true);
+  // Another session isn't confirmed by this one.
+  await assert.rejects(security(only, `s-${suffix()}`).addPassword({ password }), (error) => error.code === "FORBIDDEN");
+  assert.deepEqual(await security(only, sessionId).addPassword({ password }), { hasPassword: true });
+  assert.ok(await prisma.securityEvent.findFirst({ where: { userId: only.id, kind: "PASSWORD_ADDED" } }));
+  const result = await authRouter.createCaller(context()).login({ email: only.email, password });
+  assert.equal(result.success, true);
+  await assert.rejects(security(only, sessionId).addPassword({ password: `again-${suffix()}` }), (error) => error.code === "CONFLICT");
+});
+
+test("without a password, closing the account needs a provider confirmation instead (FR-18)", async () => {
+  const only = await providerOnly();
+  const sessionId = `s-${suffix()}`;
+  await assert.rejects(security(only, sessionId).closeAccount({}), (error) => error.code === "FORBIDDEN" && /Confirm it's you first/.test(error.message));
+  await redis.set(reauthKey(sessionId), "1", "EX", 600);
+  await security(only, sessionId).closeAccount({});
+  assert.ok((await prisma.user.findUnique({ where: { id: only.id } })).closedAt);
+
+  // With a password, the password is still required.
+  const maya = await signUp();
+  const mayaSession = `s-${suffix()}`;
+  await redis.set(reauthKey(mayaSession), "1", "EX", 600);
+  await assert.rejects(security(maya, mayaSession).closeAccount({}), (error) => error.code === "FORBIDDEN" && /password/.test(error.message));
+});

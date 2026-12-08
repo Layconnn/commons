@@ -11,6 +11,11 @@ const mocks = vi.hoisted(() => ({
   mutation: (mutate: (...args: unknown[]) => unknown, data?: () => unknown) => () => ({ mutate, isPending: false, error: null, data: data?.() }),
 }));
 
+// With a password, "Confirm it's you" is the password field itself.
+vi.mock("@/components/settings/ConfirmItsYou", () => ({
+  ConfirmItsYou: () => null,
+  useConfirmation: (password: string) => ({ hasPassword: true, confirmed: false, ready: Boolean(password), password }),
+}));
 vi.mock("@/lib/trpc/api-client", () => ({
   trpc: {
     useUtils: () => ({ security: { twoStep: { invalidate: vi.fn() }, log: { invalidate: vi.fn() } } }),

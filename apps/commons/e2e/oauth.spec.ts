@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { db, signUp } from "./helpers/live";
+import { db, signUp, waitUntilLive } from "./helpers/live";
 
 // Google and GitHub sign-in end to end (Google and GitHub sign-in FRD, NFR-8)
 // against the stand-in provider that playwright.config.ts starts: sign up
@@ -200,5 +200,81 @@ test("cancelled, unverified and expired attempts say why and create nothing (F9,
 
   const prisma = await db();
   expect(await prisma.user.count({ where: { email: unverified.emails[0]!.email } })).toBe(0);
+  await page.context().close();
+});
+
+test("Connected accounts: connect, the last way in, confirm it's you, add a password, live in another tab (FR-13 to FR-18, FR-24)", async ({ browser }) => {
+  test.setTimeout(150_000);
+  const prisma = await db();
+  const id = unique();
+  const identity = github(id);
+  const email = identity.emails[0]!.email;
+  const user = await prisma.user.create({ data: { email, username: `only_${id}`, oauthAccounts: { create: { provider: "GITHUB", providerUserId: String(identity.id), email } } } });
+
+  // Signed in with GitHub only: GitHub is the last way in (FR-15).
+  const page = await freshPage(browser);
+  await approveNext("github", { identity });
+  await page.goto("/login?next=%2Fsettings%2Fsecurity");
+  await page.getByRole("button", { name: "Continue with GitHub" }).click();
+  await expect(page).toHaveURL(/\/settings\/security$/, { timeout: 20_000 });
+  const accounts = page.getByRole("list", { name: "Connected accounts" });
+  await expect(accounts.getByRole("listitem").filter({ hasText: "GitHub" })).toContainText(`${email} · Connected`);
+  await expect(accounts.getByRole("button", { name: "Disconnect", exact: true })).toBeDisabled();
+  await expect(accounts.getByText("GitHub is the only way you sign in. Add a password or connect another account first.")).toBeVisible();
+
+  // A second tab follows along without a reload (FR-24).
+  const other = await page.context().newPage();
+  await other.goto("/settings/security");
+  await expect(other.getByRole("list", { name: "Connected accounts" })).toBeVisible();
+  await waitUntilLive(other);
+
+  // Connect Google (FR-14).
+  await approveNext("google", { identity: { sub: `g-${id}`, email: `g_${id}@example.test`, name: "Maya", picture: null } });
+  await accounts.getByRole("button", { name: "Connect", exact: true }).click();
+  await expect(page).toHaveURL(/\/settings\/security\?connected=google$/, { timeout: 20_000 });
+  await expect(page.getByRole("status").filter({ hasText: "Google is now connected." })).toBeVisible();
+  await expect(other.getByRole("list", { name: "Connected accounts" }).getByRole("listitem").filter({ hasText: "Google" })).toContainText(`g_${id}@example.test`, { timeout: 5_000 });
+
+  // Disconnect it again (FR-16); the other tab updates too.
+  const googleRow = page.getByRole("list", { name: "Connected accounts" }).getByRole("listitem").filter({ hasText: "Google" });
+  await googleRow.getByRole("button", { name: "Disconnect", exact: true }).click();
+  await googleRow.getByRole("button", { name: "Disconnect Google" }).click();
+  await expect(page.getByText("Google was disconnected. Sessions already signed in stay signed in.")).toBeVisible();
+  await expect(other.getByRole("list", { name: "Connected accounts" }).getByRole("listitem").filter({ hasText: "Google" })).toContainText("Not connected", { timeout: 5_000 });
+  await other.close();
+
+  // No password: changing email asks to confirm it's you with GitHub (FR-18).
+  await page.goto("/settings/account/email");
+  await expect(page.getByText("Confirm it’s you", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
+
+  // Add a password: confirm with GitHub, come back, save (FR-17).
+  await page.goto("/settings/account/password");
+  await expect(page.getByRole("heading", { name: "Add a password" })).toBeVisible();
+  await approveNext("github", { identity });
+  await page.getByRole("button", { name: "Confirm with GitHub" }).click();
+  await expect(page).toHaveURL(/\/settings\/account\/password$/, { timeout: 20_000 });
+  await expect(page.getByText("You confirmed it’s you. You can add a password for the next 10 minutes.")).toBeVisible();
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    expect(await axe(page), `${colorScheme} /settings/account/password (add)`).toEqual([]);
+  }
+  await page.getByLabel("New password", { exact: true }).fill(`added-${id}`);
+  await page.getByLabel("Confirm new password", { exact: true }).fill(`added-${id}`);
+  await page.getByRole("button", { name: "Add password" }).click();
+  await expect(page.getByText("Password added. You can now sign in with your email and password too.")).toBeVisible();
+  expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).passwordHash).not.toBeNull();
+
+  // Now GitHub isn't the last way in; the Security page shows it, light and dark (NFR-4).
+  await page.goto("/settings/security");
+  await expect(page.getByRole("list", { name: "Connected accounts" }).getByRole("button", { name: "Disconnect", exact: true })).toBeEnabled();
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    expect(await axe(page), `${colorScheme} /settings/security`).toEqual([]);
+  }
+  await page.goto("/settings/security/log");
+  await expect(page.getByText("Password added", { exact: true })).toBeVisible();
+  await expect(page.getByText("Disconnected Google", { exact: true })).toBeVisible();
+  await expect(page.getByText("Connected Google", { exact: true })).toBeVisible();
   await page.context().close();
 });

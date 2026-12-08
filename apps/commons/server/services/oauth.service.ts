@@ -21,6 +21,7 @@ import {
 } from "../auth/providers";
 import { fetchProviderPhoto, suggestUsername } from "../auth/provider-profile";
 import { recordAuthFailure } from "../observability/security-events";
+import { markConfirmed } from "./confirm.service";
 import { configuredStorage } from "./files/storage";
 import { profileService } from "./profile.service";
 import { startSession, type AuthTokens } from "./auth.service";
@@ -69,7 +70,7 @@ export type CallbackOutcome =
 
 const flowKey = (state: string) => `auth:oauth:flow:${state}`;
 const pendingKey = (id: string) => `auth:oauth:pending:${id}`;
-export const reauthKey = (sessionId: string) => `auth:reauth:${sessionId}`;
+export { reauthKey } from "./confirm.service";
 
 export const METHOD: Record<ProviderName, SignInMethod & OAuthProvider> = { google: "GOOGLE", github: "GITHUB" };
 const NAME: Record<OAuthProvider, ProviderName> = { GOOGLE: "google", GITHUB: "github" };
@@ -217,7 +218,7 @@ export const oauthService = {
 
     if (flow.intent === "reauth") {
       if (!connected || connected.userId !== flow.userId || !flow.sessionId) return { kind: "error", code: "wrong_account", to: startPage(flow) };
-      await redis.set(reauthKey(flow.sessionId), "1", "EX", FLOW_TTL_SECONDS);
+      await markConfirmed(flow.sessionId);
       return { kind: "done", to: flow.next };
     }
 
