@@ -59,7 +59,7 @@ export const sessionService = {
   async list(userId: string, currentSessionId: string | undefined) {
     const rows = await prisma.userSession.findMany({
       where: { userId, endedAt: null },
-      select: { id: true, device: true, country: true, createdAt: true, lastSeenAt: true },
+      select: { id: true, device: true, country: true, createdAt: true, lastSeenAt: true, signInMethod: true },
       orderBy: { lastSeenAt: "desc" },
     });
     const live = await liveSessionIds(userId, rows.map((row) => row.id));

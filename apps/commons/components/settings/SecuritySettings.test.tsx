@@ -67,6 +67,15 @@ describe("Security settings", () => {
     expect(screen.getByText("This is the only device signed in.")).toBeTruthy();
   });
 
+  it("says when a session began with Google or GitHub (Google and GitHub sign-in FRD, FR-22)", () => {
+    mocks.sessions = [{ ...session("a", "Chrome on Windows", "NG", true), signInMethod: "GOOGLE" }, { ...session("b", "Safari on iPhone", "GB"), signInMethod: "PASSWORD" }];
+    render(<SessionsSettings />);
+    const items = screen.getAllByRole("listitem");
+    expect(items[0]!.textContent).toContain("Signed in with Google ");
+    expect(items[1]!.textContent).not.toContain("with Google");
+    expect(items[1]!.textContent).toContain("Signed in ");
+  });
+
   it("shows the security log with failed attempts marked", () => {
     mocks.log = [
       { id: "e2", kind: "SIGN_IN_FAILED", device: "Chrome on Windows", country: "NG", createdAt: now, sessionId: null },

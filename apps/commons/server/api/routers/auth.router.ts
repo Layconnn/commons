@@ -1,11 +1,13 @@
 import {
   changePasswordInputSchema,
+  completeProviderSignUpInputSchema,
   currentUserSchema,
   loginInputSchema,
   logoutInputSchema,
   providerStartInputSchema,
   providerTwoStepInputSchema,
   registerInputSchema,
+  usernameAvailableInputSchema,
   verifyTwoStepInputSchema,
 } from "@repo/validators/auth";
 
@@ -18,6 +20,7 @@ import { oauthService } from "../../services/oauth.service";
 import { PENDING_COOKIE, buildFlowCookie, clearPendingCookie } from "../../utils/oauth-cookies";
 import { createRateLimitGuardByKey, UNKNOWN_CLIENT } from "../../middleware/rateLimit";
 import { authService } from "../../services/auth.service";
+import { profileService } from "../../services/profile.service";
 import { buildAuthCookies, buildLogoutCookies } from "../../utils/auth-cookies";
 import { clientOf } from "../../services/session.service";
 import { createTRPCRouter, protectedProcedure, publicProcedure } from "../trpc";
@@ -39,6 +42,18 @@ const verifyTwoStepRateLimit = createRateLimitGuardByKey({
 const providerStartRateLimit = createRateLimitGuardByKey({
   routeKey: "auth.providerStart",
   limit: 20,
+  windowSeconds: 60,
+});
+
+// Creating an account from a provider (FR-3) and checking usernames for it.
+const providerSignUpRateLimit = createRateLimitGuardByKey({
+  routeKey: "auth.completeProviderSignUp",
+  limit: 10,
+  windowSeconds: 60,
+});
+const providerUsernameRateLimit = createRateLimitGuardByKey({
+  routeKey: "auth.providerUsernameAvailable",
+  limit: 60,
   windowSeconds: 60,
 });
 
@@ -163,6 +178,41 @@ export const authRouter = createTRPCRouter({
         const { url, state } = await oauthService.start({ ...input, origin: siteOrigin(ctx.headers), user: ctx.user });
         ctx.responseHeaders.append("set-cookie", buildFlowCookie(state));
         return { url };
+      }),
+    ),
+
+  // The step still to finish after a provider: choose a username, connect, or
+  // a two-step code. NOT_FOUND once it has expired (FRD F9.6).
+  providerPending: publicProcedure.query(({ ctx }) => execute(() => oauthService.view(pendingId(ctx.headers)))),
+
+  // Availability as the person types on "Choose your username" (FR-4). Only
+  // while a sign-up is waiting, so it is no open lookup.
+  providerUsernameAvailable: publicProcedure
+    .use(async ({ ctx, next }) => {
+      await providerUsernameRateLimit(ctx.ip ?? UNKNOWN_CLIENT, ctx.requestId);
+      return next();
+    })
+    .input(usernameAvailableInputSchema)
+    .query(({ ctx, input }) =>
+      execute(async () => {
+        const pending = await oauthService.pending(pendingId(ctx.headers));
+        if (pending.kind !== "signup") throw new AppError("BAD_REQUEST", "There is no sign-up waiting.");
+        return profileService.usernameAvailable("", input);
+      }),
+    ),
+
+  // "Create account" on Choose your username (FR-3, FR-5).
+  completeProviderSignUp: publicProcedure
+    .use(async ({ ctx, next }) => {
+      await providerSignUpRateLimit(ctx.ip ?? UNKNOWN_CLIENT, ctx.requestId);
+      return next();
+    })
+    .input(completeProviderSignUpInputSchema)
+    .mutation(({ ctx, input }) =>
+      execute(async () => {
+        const { tokens, to } = await oauthService.completeSignUp(pendingId(ctx.headers), input, clientOf(ctx.headers));
+        appendSetCookies(ctx.responseHeaders, [...buildAuthCookies(tokens), clearPendingCookie()]);
+        return { success: true as const, csrfToken: tokens.csrfToken, expiresInSeconds: tokens.expiresInSeconds, next: to };
       }),
     ),
 

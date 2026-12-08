@@ -21,6 +21,8 @@ export function countryName(code: string | null | undefined): string | null {
 }
 
 const isPhone = (device: string) => /iPhone|Android|iPad/.test(device);
+// How a session began (Google and GitHub sign-in FRD, FR-22).
+const METHOD_LABEL: Record<string, string> = { GOOGLE: "with Google ", GITHUB: "with GitHub " };
 const notice = "rounded-[10px] border-l-2 px-3 py-2 text-sm";
 
 export function SecurityOverview() {
@@ -65,7 +67,7 @@ export function SessionsSettings() {
                 {session.current ? <StatusPill tone="decided" className="!py-px text-[11px]">This device</StatusPill> : null}
               </p>
               <p className="m-0 mt-0.5 text-[0.8125rem] text-text-muted">
-                {[place, session.current ? "Active now" : `Active ${timeAgo(session.lastSeenAt)}`, `Signed in ${fullDate(session.createdAt)}`].filter(Boolean).join(" · ")}
+                {[place, session.current ? "Active now" : `Active ${timeAgo(session.lastSeenAt)}`, `Signed in ${METHOD_LABEL[session.signInMethod ?? ""] ?? ""}${fullDate(session.createdAt)}`].filter(Boolean).join(" · ")}
               </p>
             </div>
             {!session.current ? <Button size="sm" variant="secondary" disabled={signOut.isPending}

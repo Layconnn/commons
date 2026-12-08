@@ -2,6 +2,7 @@ import { AuthSwitchLink } from "@/components/auth/AuthSwitchLink";
 
 import { RegisterForm } from "@/components/auth/RegisterForm";
 import { AuthLayout } from "@/components/auth/AuthLayout";
+import { ProviderButtons, ProviderError } from "@/components/auth/ProviderButtons";
 
 export default function RegisterPage() {
   return (
@@ -12,7 +13,11 @@ export default function RegisterPage() {
       description="Create your account and give your project discussions a place to grow."
       footer={<p>Already part of Commons? <AuthSwitchLink href="/login">Sign in</AuthSwitchLink></p>}
     >
-      <RegisterForm />
+      <div className="space-y-5">
+        <ProviderError />
+        <ProviderButtons />
+        <RegisterForm />
+      </div>
     </AuthLayout>
   );
 }

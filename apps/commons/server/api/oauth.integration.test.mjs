@@ -34,11 +34,15 @@ const { base32Decode, hotp, stepAt } = jiti("../services/totp.ts");
 const { prisma } = jiti("../db/prisma.ts");
 const { redis } = jiti("../cache/redis.ts");
 const { setRateLimitStore } = jiti("../middleware/rateLimit.ts");
+const { createMemoryStorage, setStorageForTests } = jiti("../services/files/storage.ts");
 // Limits are off here; rateLimit.integration.test.mjs covers the real ones.
 setRateLimitStore({ limit: async () => ({ success: true }) });
 
 // The stand-in Google and GitHub: what the next sign-in returns.
 const provider = { google: null, github: null, hang: false };
+// The provider photo hosts (FR-5): a small JPEG, or a failure.
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1]);
+const photos = { requested: [], fail: false };
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const base64url = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
 const idToken = (claims) => `${base64url({ alg: "RS256", typ: "JWT" })}.${base64url(claims)}.signature`;
@@ -53,21 +57,29 @@ globalThis.fetch = async (input, init) => {
     if (url === `${ISSUER}/github/user/emails`) return json(provider.github.emails);
     return json({ error: "not_found" }, 404);
   }
+  if (url.startsWith("https://avatars.githubusercontent.com/") || url.startsWith("https://lh3.googleusercontent.com/")) {
+    photos.requested.push(url);
+    return photos.fail ? new Response("nope", { status: 500 }) : new Response(JPEG, { status: 200, headers: { "content-type": "image/jpeg" } });
+  }
   return originalFetch(input, init);
 };
 
 const suffix = () => randomUUID().replaceAll("-", "").slice(0, 12);
 const createdUserIds = [];
 const headers = () => new Headers({ "user-agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/131.0.0.0 Safari/537.36", "x-vercel-ip-country": "NG" });
-const context = ({ user = null } = {}) => ({ user, requestId: `oauth-${suffix()}`, headers: headers(), requestMethod: "POST", ip: "10.0.0.7", responseHeaders: new Headers() });
+const context = ({ user = null, pendingId = null } = {}) => {
+  const all = headers();
+  if (pendingId) all.set("cookie", `oauth_pending=${pendingId}`);
+  return { user, requestId: `oauth-${suffix()}`, headers: all, requestMethod: "POST", ip: "10.0.0.7", responseHeaders: new Headers() };
+};
 const client = clientOf(headers());
 
 const googleSays = (nonce, overrides = {}) => {
   provider.google = { iss: `${ISSUER}/google`, aud: "google-client", exp: Math.floor(Date.now() / 1000) + 300, nonce, sub: `g-${suffix()}`, email: `${suffix()}@example.test`, email_verified: true, name: "Maya Okafor", picture: "https://lh3.googleusercontent.com/a/x", ...overrides };
   return provider.google;
 };
-const githubSays = ({ id = Number.parseInt(suffix().slice(0, 8), 16), email = `${suffix()}@example.test`, emails } = {}) => {
-  provider.github = { user: { id, login: "maya-o", name: "Maya", avatar_url: "https://avatars.githubusercontent.com/u/1" }, emails: emails ?? [{ email, primary: true, verified: true }] };
+const githubSays = ({ id = Number.parseInt(suffix().slice(0, 8), 16), email = `${suffix()}@example.test`, emails, login = "maya-o", avatar = "https://avatars.githubusercontent.com/u/1" } = {}) => {
+  provider.github = { user: { id, login, name: "Maya", avatar_url: avatar }, emails: emails ?? [{ email, primary: true, verified: true }] };
   return provider.github;
 };
 
@@ -94,6 +106,7 @@ const sessions = (userId) => prisma.userSession.findMany({ where: { userId }, or
 
 after(async () => {
   globalThis.fetch = originalFetch;
+  setStorageForTests(undefined);
   for (const id of createdUserIds.reverse()) await prisma.user.deleteMany({ where: { id } });
   await prisma.$disconnect();
   redis.disconnect();
@@ -282,4 +295,127 @@ test("a provider that does not answer fails only that sign-in (NFR-7)", async ()
   } finally {
     provider.hang = false;
   }
+});
+
+// PR 2: Choose your username, then the account (FR-3, FR-4, FR-5, FR-19, FR-21).
+async function waitingSignUp({ login = `m_${suffix()}`, next, avatar } = {}) {
+  const { state } = await begin("github", next ? { next } : {});
+  const said = githubSays({ login, ...(avatar === undefined ? {} : { avatar }) });
+  const outcome = await back("github", state);
+  assert.equal(outcome.kind, "pending");
+  return { pendingId: outcome.pendingId, email: said.emails[0].email.toLowerCase(), login, providerUserId: String(said.user.id) };
+}
+const created = async (email) => {
+  const user = await prisma.user.findUnique({ where: { email }, include: { oauthAccounts: true } });
+  if (user) createdUserIds.push(user.id);
+  return user;
+};
+const cleared = (cookies, name) => cookies.some((cookie) => cookie.startsWith(`${name}=;`) && /Max-Age=0/i.test(cookie));
+
+test("Choose your username shows the email, a free suggestion and the photo, never a token (FR-3, FR-4, NFR-2)", async () => {
+  const taken = await signUp();
+  const waiting = await waitingSignUp({ login: taken.username });
+  const view = await authRouter.createCaller(context({ pendingId: waiting.pendingId })).providerPending();
+  assert.deepEqual(Object.keys(view).sort(), ["email", "kind", "photoUrl", "provider", "suggestedUsername"]);
+  assert.equal(view.kind, "signup");
+  assert.equal(view.provider, "github");
+  assert.equal(view.email, waiting.email);
+  assert.equal(view.suggestedUsername, `${taken.username}_2`);
+  assert.equal(view.photoUrl, "https://avatars.githubusercontent.com/u/1");
+  await assert.rejects(authRouter.createCaller(context()).providerPending(), (error) => error.code === "NOT_FOUND");
+});
+
+test("creating the account: that username, no password, this identity, a session, and back to next (FR-3, FR-19)", async () => {
+  setStorageForTests(null);
+  const waiting = await waitingSignUp({ next: "/join/tok_1" });
+  const username = `new_${suffix()}`;
+  const ctx = context({ pendingId: waiting.pendingId });
+  const result = await authRouter.createCaller(ctx).completeProviderSignUp({ username: username.toUpperCase(), usePhoto: true });
+  assert.equal(result.next, "/join/tok_1");
+  assert.ok(result.csrfToken);
+  const cookies = ctx.responseHeaders.getSetCookie();
+  assert.ok(cookies.some((cookie) => cookie.startsWith("session_token=") && !cookie.startsWith("session_token=;")));
+  assert.ok(cleared(cookies, "oauth_pending"));
+
+  const user = await created(waiting.email);
+  assert.equal(user.username, username);
+  assert.equal(user.passwordHash, null);
+  assert.equal(user.name, "Maya");
+  assert.equal(user.avatarKey, null);
+  assert.deepEqual(user.oauthAccounts.map((account) => [account.provider, account.providerUserId, account.email]), [["GITHUB", waiting.providerUserId, waiting.email]]);
+  assert.equal((await sessions(user.id)).at(-1).signInMethod, "GITHUB");
+  const event = await prisma.securityEvent.findFirst({ where: { userId: user.id, kind: "ACCOUNT_CREATED" } });
+  assert.equal(event.method, "GITHUB");
+  // Used once.
+  await assert.rejects(authRouter.createCaller(context({ pendingId: waiting.pendingId })).completeProviderSignUp({ username: `x_${suffix()}`, usePhoto: false }), (error) => error.code === "NOT_FOUND");
+});
+
+test("the provider photo becomes the profile photo when ticked, and only then (FR-5)", async () => {
+  const storage = createMemoryStorage();
+  setStorageForTests(storage);
+  try {
+    photos.requested = [];
+    const ticked = await waitingSignUp();
+    await authRouter.createCaller(context({ pendingId: ticked.pendingId })).completeProviderSignUp({ username: `p_${suffix()}`, usePhoto: true });
+    const withPhoto = await created(ticked.email);
+    assert.ok(withPhoto.avatarKey.startsWith(`avatars/${withPhoto.id}/`) && withPhoto.avatarKey.endsWith(".jpg"), withPhoto.avatarKey);
+    assert.deepEqual(storage.objects.get(withPhoto.avatarKey).body, JPEG);
+    assert.deepEqual(photos.requested, ["https://avatars.githubusercontent.com/u/1?s=256"]);
+
+    const unticked = await waitingSignUp();
+    await authRouter.createCaller(context({ pendingId: unticked.pendingId })).completeProviderSignUp({ username: `p_${suffix()}`, usePhoto: false });
+    assert.equal((await created(unticked.email)).avatarKey, null);
+    assert.equal(photos.requested.length, 1);
+
+    // A failed or foreign photo leaves initials; the account is still made.
+    photos.fail = true;
+    const failing = await waitingSignUp();
+    await authRouter.createCaller(context({ pendingId: failing.pendingId })).completeProviderSignUp({ username: `p_${suffix()}`, usePhoto: true });
+    assert.equal((await created(failing.email)).avatarKey, null);
+    photos.fail = false;
+    const foreign = await waitingSignUp({ avatar: "https://evil.example/me.jpg" });
+    await authRouter.createCaller(context({ pendingId: foreign.pendingId })).completeProviderSignUp({ username: `p_${suffix()}`, usePhoto: true });
+    assert.equal((await created(foreign.email)).avatarKey, null);
+    assert.equal(photos.requested.length, 2);
+  } finally {
+    photos.fail = false;
+    setStorageForTests(undefined);
+  }
+});
+
+test("a username taken meanwhile is refused and the step stays; availability needs a waiting sign-up (FR-4)", async () => {
+  setStorageForTests(null);
+  const someone = await signUp();
+  const waiting = await waitingSignUp();
+  const caller = authRouter.createCaller(context({ pendingId: waiting.pendingId }));
+  assert.deepEqual(await caller.providerUsernameAvailable({ username: someone.username }), { available: false, reason: "taken", username: someone.username });
+  assert.equal((await caller.providerUsernameAvailable({ username: "a b" })).reason, "invalid");
+  await assert.rejects(caller.completeProviderSignUp({ username: someone.username, usePhoto: false }), (error) => error.code === "CONFLICT");
+  assert.equal(await created(waiting.email), null);
+  await caller.completeProviderSignUp({ username: `ok_${suffix()}`, usePhoto: false });
+  assert.ok(await created(waiting.email));
+  await assert.rejects(authRouter.createCaller(context()).providerUsernameAvailable({ username: "anyone" }), (error) => error.code === "NOT_FOUND");
+});
+
+test("an email registered meanwhile ends the step; nothing is linked (FR-8, FR-20)", async () => {
+  setStorageForTests(null);
+  const waiting = await waitingSignUp();
+  const id = suffix();
+  await authRouter.createCaller(context()).register({ email: waiting.email, username: `race_${id}`, password: `pw-${id}-long` });
+  const owner = await created(waiting.email);
+  await assert.rejects(authRouter.createCaller(context({ pendingId: waiting.pendingId })).completeProviderSignUp({ username: `x_${suffix()}`, usePhoto: false }), (error) => error.code === "NOT_FOUND");
+  assert.equal(owner.oauthAccounts.length, 0);
+  assert.equal(await prisma.oAuthAccount.count({ where: { providerUserId: waiting.providerUserId } }), 0);
+});
+
+test("signing in with a connected identity reopens an account in its grace period (FR-21)", async () => {
+  const maya = await signUp();
+  const sub = `g-${suffix()}`;
+  await connect(maya, "google", sub);
+  await prisma.user.update({ where: { id: maya.id }, data: { closedAt: new Date(Date.now() - 86_400_000) } });
+  const { state, nonce } = await begin("google");
+  googleSays(nonce, { sub, email: maya.email });
+  assert.equal((await back("google", state)).kind, "signed-in");
+  assert.equal((await prisma.user.findUnique({ where: { id: maya.id } })).closedAt, null);
+  assert.ok(await prisma.securityEvent.findFirst({ where: { userId: maya.id, kind: "ACCOUNT_RESTORED" } }));
 });
