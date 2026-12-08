@@ -18,6 +18,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
   if (!user) return plain(401, "Sign in to see photos.");
   const storage = configuredStorage();
   if (!storage) return plain(404, "No such photo.");
-  const url = await storage.signDownload(key, { contentType: key.endsWith(".jpg") ? "image/jpeg" : "image/webp", contentDisposition: "inline" }, 3600);
+  const url = await storage.signDownload(key, { contentType: key.endsWith(".jpg") ? "image/jpeg" : key.endsWith(".png") ? "image/png" : "image/webp", contentDisposition: "inline" }, 3600);
   return new Response(null, { status: 302, headers: { location: url, "cache-control": "private, max-age=3000", "referrer-policy": "no-referrer" } });
 }

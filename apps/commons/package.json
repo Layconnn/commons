@@ -12,7 +12,7 @@
     "lint": "eslint",
     "check-types": "tsc --noEmit --incremental false",
     "test:frontend": "vitest run",
-    "test:auth": "node --test server/api/trpc.auth.test.mjs server/auth/providers.test.mjs",
+    "test:auth": "node --test server/api/trpc.auth.test.mjs server/auth/providers.test.mjs server/auth/provider-profile.test.mjs",
     "test:workspace-security": "node --test server/services/workspace.permissions.test.mjs server/middleware/rateLimit.test.mjs",
     "test:discussion-security": "node --test server/api/discussion.security.test.mjs",
     "test:comment-security": "node --test server/api/comment.security.test.mjs",

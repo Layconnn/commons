@@ -866,3 +866,9 @@ html:has(.mk-shell) {
 }
 :root[data-motion="reduce"] .mk-light, :root[data-motion="reduce"] .mk-pill-liquid, :root[data-motion="reduce"] .mk-page-enter { animation: none; }
 :root[data-motion="reduce"] .mk-pill, :root[data-motion="reduce"] .mk-navbar { transition: none; }
+
+/* Google's sign-in button (Google and GitHub sign-in FRD, NFR-5): white with a
+   grey outline, near-black in dark mode, per Google's branding guidelines. */
+.provider-google { --pg-bg: #ffffff; --pg-fg: #1f1f1f; --pg-border: #747775; --pg-hover: #f2f2f2; background: var(--pg-bg); color: var(--pg-fg); border-color: var(--pg-border); }
+.provider-google:hover:not(:disabled) { background: var(--pg-hover); }
+[data-theme="dark"] .provider-google { --pg-bg: #131314; --pg-fg: #e3e3e3; --pg-border: #8e918f; --pg-hover: #1f1f20; }

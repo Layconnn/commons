@@ -25,16 +25,19 @@ const failureOf = (error: unknown) => {
   return { message: typeof value.message === "string" ? value.message : "", code: value.data?.code };
 };
 
-// The code step of signing in with two-step on (settings PRD, FR-13).
-function TwoStepCode({ challengeToken, onRestart, onSignedIn }: { challengeToken: string; onRestart: (notice: string) => void; onSignedIn: () => void }) {
+// The code step of signing in with two-step on (settings PRD, FR-13), after a
+// password or, with `sendCode`, after Google or GitHub (Google and GitHub
+// sign-in FRD, FR-7).
+export function TwoStepCode({ challengeToken, onRestart, onSignedIn, sendCode }: { challengeToken?: string; onRestart: (notice: string) => void; onSignedIn: () => void; sendCode?: (code: string) => Promise<unknown> }) {
   const { verifyTwoStep } = useAuth();
   const [recovery, setRecovery] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
   const [done, setDone] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
-  const busy = verifyTwoStep.isPending || done;
+  const busy = checking || verifyTwoStep.isPending || done;
 
   useEffect(() => { inputRef.current?.focus(); }, [recovery]);
   useEffect(() => { if (error) errorRef.current?.focus(); }, [error]);
@@ -46,8 +49,9 @@ function TwoStepCode({ challengeToken, onRestart, onSignedIn }: { challengeToken
     if (!recovery && !/^\d{6}$/.test(value.replace(/\s/g, ""))) { setError("Enter the 6-digit code from your app."); return; }
     if (recovery && value.replace(/[^a-z0-9]/gi, "").length !== 10) { setError("Enter one of your recovery codes, like abcde-fghjk."); return; }
     setError(null);
+    setChecking(true);
     try {
-      await verifyTwoStep.mutateAsync({ challengeToken, code: value });
+      await (sendCode ? sendCode(value) : verifyTwoStep.mutateAsync({ challengeToken: challengeToken ?? "", code: value }));
       setDone(true);
       onSignedIn();
     } catch (failure) {
@@ -58,6 +62,8 @@ function TwoStepCode({ challengeToken, onRestart, onSignedIn }: { challengeToken
         : recovery ? "That recovery code didn’t work. Each code works once."
         : "That code didn’t work. Try the newest code in your app.");
       setCode("");
+    } finally {
+      setChecking(false);
     }
   };
 

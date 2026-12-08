@@ -2,7 +2,9 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 
 import { generateCodeVerifier, generateState } from "arctic";
 
-import type { OAuthProvider, SignInMethod } from "../../app/generated/prisma/client";
+import type { CompleteProviderSignUpInput } from "@repo/validators/auth";
+
+import { Prisma, type OAuthProvider, type SignInMethod } from "../../app/generated/prisma/client";
 import { redis } from "../cache/redis";
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
@@ -16,6 +18,9 @@ import {
   type ProviderIdentity,
   type ProviderName,
 } from "../auth/providers";
+import { fetchProviderPhoto, suggestUsername } from "../auth/provider-profile";
+import { configuredStorage } from "./files/storage";
+import { profileService } from "./profile.service";
 import { startSession, type AuthTokens } from "./auth.service";
 import { recordSecurityEvent, type Client } from "./session.service";
 import { twoStepService } from "./two-step.service";
@@ -23,7 +28,8 @@ import { twoStepService } from "./two-step.service";
 // Sign up and sign in with Google and GitHub (Google and GitHub sign-in TDD).
 // A flow starts in tRPC (start), comes back through the callback route
 // (callback) and, when a step is still needed, finishes from a pending record
-// (pending, twoStep; sign-up and linking finish in their own pull requests).
+// (pending, view, completeSignUp, twoStep; linking finishes in its own pull
+// request).
 // Nothing links automatically on an email match (FRD FR-8).
 
 export type Intent = "signin" | "connect" | "reauth";
@@ -47,6 +53,8 @@ export type Pending =
   | { kind: "link"; identity: ProviderIdentity; userId: string; next: string }
   | { kind: "two-step"; provider: ProviderName; userId: string; challengeToken: string; next: string };
 
+type CallbackInput = { provider: string; code: string | null; state: string | null; cookieState: string | null; error: string | null; client: Client };
+
 export type CallbackOutcome =
   | { kind: "signed-in"; tokens: AuthTokens; to: string }
   | { kind: "pending"; pendingId: string; to: string }
@@ -58,6 +66,38 @@ const pendingKey = (id: string) => `auth:oauth:pending:${id}`;
 export const reauthKey = (sessionId: string) => `auth:reauth:${sessionId}`;
 
 export const METHOD: Record<ProviderName, SignInMethod & OAuthProvider> = { google: "GOOGLE", github: "GITHUB" };
+const NAME: Record<OAuthProvider, ProviderName> = { GOOGLE: "google", GITHUB: "github" };
+
+// What the continue pages show (TDD, auth.providerPending).
+export type PendingView = {
+  kind: Pending["kind"];
+  provider: ProviderName;
+  email: string | null;
+  suggestedUsername?: string;
+  photoUrl?: string | null;
+  linkWith?: { password: boolean; providers: ProviderName[] };
+};
+
+async function takenUsernames(candidates: string[]): Promise<Set<string>> {
+  const rows = await prisma.user.findMany({ where: { username: { in: candidates } }, select: { username: true } });
+  return new Set(rows.map((row) => row.username));
+}
+
+// The provider's photo as the new profile photo (FR-5), through the same
+// checks as an uploaded one. Any failure leaves the initials.
+async function bringPhoto(userId: string, photoUrl: string | null): Promise<void> {
+  const storage = configuredStorage();
+  if (!storage || !photoUrl) return;
+  const photo = await fetchProviderPhoto(photoUrl);
+  if (!photo) return;
+  const key = `avatars/${userId}/${randomBytes(16).toString("hex")}.${photo.ext}`;
+  try {
+    await storage.put(key, photo.body, photo.contentType);
+    await profileService.setPhoto(userId, { key }, storage);
+  } catch {
+    await Promise.resolve(storage.delete(key)).catch(() => undefined);
+  }
+}
 
 // A same-site path, or the fallback (open redirects; FRD FR-19).
 export function safePath(next: string | null | undefined, fallback = "/start"): string {
@@ -105,7 +145,18 @@ export const oauthService = {
     return { url: authorizationUrl(input.provider, { state, codeVerifier: flow.codeVerifier, nonce: flow.nonce, redirectUri: flow.redirectUri }).toString(), state };
   },
 
-  async callback(input: { provider: string; code: string | null; state: string | null; cookieState: string | null; error: string | null; client: Client }): Promise<CallbackOutcome> {
+  // Commons' own time for a return, without the provider's, is logged as
+  // auth.callback.ms (NFR-6): provider names and outcomes only, nothing else.
+  async callback(input: CallbackInput): Promise<CallbackOutcome> {
+    const started = performance.now();
+    const timing = { providerMs: 0 };
+    const outcome = await this.handleCallback(input, timing);
+    const ms = Math.round(performance.now() - started - timing.providerMs);
+    console.info(JSON.stringify({ event: "auth.callback.ms", provider: input.provider === "google" || input.provider === "github" ? input.provider : "unknown", outcome: outcome.kind === "error" ? outcome.code : outcome.kind, ms }));
+    return outcome;
+  },
+
+  async handleCallback(input: CallbackInput, timing: { providerMs: number }): Promise<CallbackOutcome> {
     // The flow belongs to this browser and is used once (NFR-1, FR-20).
     if (!input.state || !input.cookieState || !sameValue(input.state, input.cookieState)) return { kind: "error", code: "expired", to: "/login" };
     const raw = await redis.getdel(flowKey(input.state));
@@ -116,11 +167,14 @@ export const oauthService = {
     if (!input.code) return { kind: "error", code: "provider", to: startPage(flow) };
 
     let identity: ProviderIdentity;
+    const asked = performance.now();
     try {
       identity = await fetchIdentity(flow.provider, { code: input.code, codeVerifier: flow.codeVerifier, nonce: flow.nonce, redirectUri: flow.redirectUri });
     } catch (error) {
       const code: ProviderErrorCode = error instanceof ProviderError ? error.code : "provider";
       return { kind: "error", code, to: startPage(flow) };
+    } finally {
+      timing.providerMs = performance.now() - asked;
     }
 
     const method = METHOD[flow.provider];
@@ -174,6 +228,54 @@ export const oauthService = {
 
   async consume(pendingId: string): Promise<void> {
     await redis.del(pendingKey(pendingId));
+  },
+
+  // The step still to finish, as the continue pages show it. Only the email
+  // and photo the person brought; never a token (NFR-2, NFR-3).
+  async view(pendingId: string | null): Promise<PendingView> {
+    const pending = await this.pending(pendingId);
+    if (pending.kind === "two-step") return { kind: "two-step", provider: pending.provider, email: null };
+    const { identity } = pending;
+    if (pending.kind === "signup") {
+      return { kind: "signup", provider: identity.provider, email: identity.email, suggestedUsername: await suggestUsername(identity, takenUsernames), photoUrl: identity.photoUrl };
+    }
+    const owner = await prisma.user.findUnique({ where: { id: pending.userId }, select: { passwordHash: true, oauthAccounts: { select: { provider: true } } } });
+    return {
+      kind: "link",
+      provider: identity.provider,
+      email: identity.email,
+      linkWith: { password: Boolean(owner?.passwordHash), providers: (owner?.oauthAccounts ?? []).map((account) => NAME[account.provider]).filter((name) => name !== identity.provider) },
+    };
+  },
+
+  // "Choose your username" (FR-3): the account, with no password and this
+  // identity connected, then the photo if ticked (FR-5), then a session.
+  async completeSignUp(pendingId: string | null, input: CompleteProviderSignUpInput, client: Client): Promise<{ tokens: AuthTokens; to: string }> {
+    const pending = await this.pending(pendingId);
+    if (pending.kind !== "signup") throw new AppError("BAD_REQUEST", "There is no sign-up waiting.");
+    const { identity } = pending;
+    const method = METHOD[identity.provider];
+    let userId: string;
+    try {
+      userId = await prisma.$transaction(async (tx) => {
+        const user = await tx.user.create({ data: { email: identity.email, username: input.username, name: identity.name?.trim().slice(0, 60) || null }, select: { id: true } });
+        await tx.oAuthAccount.create({ data: { userId: user.id, provider: method, providerUserId: identity.providerUserId, email: identity.email, name: identity.name } });
+        return user.id;
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        const fields = JSON.stringify(error.meta ?? {});
+        if (/username/.test(fields)) throw new AppError("CONFLICT", "That username is taken.");
+        // The email or this identity was used meanwhile: start again (FR-12).
+        await this.consume(pendingId!);
+        throw new AppError("NOT_FOUND", "That sign-in link has expired. Please try again.");
+      }
+      throw error;
+    }
+    await this.consume(pendingId!);
+    if (input.usePhoto) await bringPhoto(userId, identity.photoUrl);
+    const tokens = await startSession(userId, client, "ACCOUNT_CREATED", method);
+    return { tokens, to: pending.next };
   },
 
   // The code step after a provider sign-in (FR-7): exactly as after a password.

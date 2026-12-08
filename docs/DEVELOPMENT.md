@@ -389,6 +389,8 @@ pnpm -C apps/commons run test:e2e
 
 Each run registers a new, uniquely named user, so tests never depend on existing data.
 
+Google and GitHub sign-in (`e2e/oauth.spec.ts`) runs against a stand-in provider, `e2e/helpers/oauth-provider.mjs`, which Playwright starts on port 3199 (`OAUTH_STANDIN_PORT`). Playwright also starts the app with `OAUTH_TEST_ISSUER` pointing at it and test-only client ids, so no real Google or GitHub account is used. Tests choose who signs in next with `POST /next`. The app refuses `OAUTH_TEST_ISSUER` in production.
+
 ---
 
 ## Notification Delivery

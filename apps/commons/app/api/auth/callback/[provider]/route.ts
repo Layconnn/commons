@@ -22,8 +22,14 @@ function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
-function moveOn(to: string, cookies: string[]): Response {
+// After signing in, the page also hands the tab its CSRF token, as the sign-in
+// form does from its response; the cookie half is HttpOnly.
+function moveOn(to: string, cookies: string[], csrfToken?: string): Response {
   const href = escapeHtml(to);
+  const literal = (value: string) => JSON.stringify(value).replace(/</g, "\\u003c");
+  const script = csrfToken
+    ? `<script>try{sessionStorage.setItem("csrf_token",${literal(csrfToken)})}catch(e){}location.replace(${literal(to)})</script>`
+    : "";
   const headers = new Headers({
     "content-type": "text/html; charset=utf-8",
     "cache-control": "no-store",
@@ -31,13 +37,15 @@ function moveOn(to: string, cookies: string[]): Response {
     "x-content-type-options": "nosniff",
   });
   for (const cookie of cookies) headers.append("set-cookie", cookie);
-  const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${href}"><title>Signing in · Commons</title></head><body><p>Signing in… <a href="${href}">Continue</a></p></body></html>`;
+  const body = `<!doctype html><html lang="en"><head><meta charset="utf-8">${script ? "" : `<meta http-equiv="refresh" content="0;url=${href}">`}<title>Signing in · Commons</title>${script}</head><body><p>Signing in… <a href="${href}">Continue</a></p></body></html>`;
   return new Response(body, { status: 200, headers });
 }
 
-function withError(to: string, code: string): string {
+// The message names the provider (FRD F9).
+function withError(to: string, code: string, provider: string): string {
   const url = new URL(to, "http://commons.local");
   url.searchParams.set("error", code);
+  if (provider === "google" || provider === "github") url.searchParams.set("provider", provider);
   return `${url.pathname}${url.search}`;
 }
 
@@ -62,12 +70,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
 
   switch (outcome.kind) {
     case "signed-in":
-      return moveOn(outcome.to, [clearFlowCookie(), ...buildAuthCookies(outcome.tokens)]);
+      return moveOn(outcome.to, [clearFlowCookie(), ...buildAuthCookies(outcome.tokens)], outcome.tokens.csrfToken);
     case "pending":
       return moveOn(outcome.to, [clearFlowCookie(), buildPendingCookie(outcome.pendingId)]);
     case "done":
       return moveOn(outcome.to, [clearFlowCookie()]);
     case "error":
-      return moveOn(withError(outcome.to, outcome.code), [clearFlowCookie()]);
+      return moveOn(withError(outcome.to, outcome.code, provider), [clearFlowCookie()]);
   }
 }

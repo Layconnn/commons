@@ -1,0 +1,170 @@
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import path from "node:path";
+
+import { expect, test, type Browser, type Page } from "@playwright/test";
+
+import { db } from "./helpers/live";
+
+// Google and GitHub sign-in end to end (Google and GitHub sign-in FRD, NFR-8)
+// against the stand-in provider that playwright.config.ts starts: sign up
+// (F1), sign in (F2), back to where you started (F8, FR-19), the error paths
+// (F9), and the new page's accessibility (NFR-4).
+
+const issuer = `http://localhost:${Number(process.env.OAUTH_STANDIN_PORT ?? 3199)}`;
+const axeSource = path.resolve(process.cwd(), "node_modules/axe-core/axe.min.js");
+const unique = () => randomUUID().replaceAll("-", "").slice(0, 10);
+const address = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
+// A 1×1 PNG for the provider photo hosts, so nothing leaves the machine.
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+
+type GitHubIdentity = { id: number; login: string; name: string; avatar_url: string | null; emails: Array<{ email: string; primary: boolean; verified: boolean }> };
+
+async function approveNext(provider: "google" | "github", body: { identity?: unknown; error?: string }) {
+  const response = await fetch(`${issuer}/next`, { method: "POST", body: JSON.stringify({ provider, ...body }) });
+  expect(response.ok).toBe(true);
+}
+
+function github(id = unique()): GitHubIdentity {
+  return { id: Number.parseInt(id.slice(0, 8), 16), login: `Maya-${id}`, name: "Maya Okafor", avatar_url: `https://avatars.githubusercontent.com/u/${id}`, emails: [{ email: `gh_${id}@example.test`, primary: true, verified: true }] };
+}
+
+async function freshPage(browser: Browser): Promise<Page> {
+  const context = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": address() } });
+  const page = await context.newPage();
+  for (const host of ["https://avatars.githubusercontent.com/**", "https://lh3.googleusercontent.com/**"]) {
+    await page.route(host, (route) => route.fulfill({ contentType: "image/png", body: PNG }));
+  }
+  return page;
+}
+
+async function axe(page: Page) {
+  await page.addScriptTag({ path: axeSource });
+  return page.evaluate(async () => {
+    type Result = { violations: Array<{ id: string; help: string; nodes: Array<{ target: string[] }> }> };
+    const result = await (window as unknown as { axe: { run: (context: Document, options: object) => Promise<Result> } })
+      .axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
+    return result.violations.map((violation) => `${violation.id}: ${violation.help} at ${violation.nodes.slice(0, 3).map((node) => node.target.join(" ")).join(", ")}`);
+  });
+}
+
+// The proof the tab can make changes: saving a name needs the CSRF token.
+async function saveName(page: Page, name: string) {
+  await page.goto("/settings/account/profile");
+  await page.getByLabel("Display name").fill(name);
+  await page.getByRole("button", { name: "Save name" }).click();
+  await expect(page.getByText("Name saved.")).toBeVisible();
+}
+
+test("sign up with GitHub: choose a username, then you're in (F1, FR-3 to FR-5, NFR-4)", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const page = await freshPage(browser);
+  const identity = github();
+  await approveNext("github", { identity });
+
+  await page.goto("/register");
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue with GitHub" }).click();
+
+  await expect(page).toHaveURL(/\/register\/continue$/, { timeout: 20_000 });
+  await expect(page.getByLabel("Email")).toHaveValue(identity.emails[0]!.email);
+  const username = identity.login.toLowerCase().replace("-", "_");
+  await expect(page.getByLabel("Username")).toHaveValue(username);
+  await expect(page.getByText(`@${username} is available.`)).toBeVisible();
+  const photo = page.getByRole("checkbox", { name: /Use this photo/ });
+  await expect(photo).toBeChecked();
+
+  // The new page meets WCAG 2.2 AA in light and dark (NFR-4).
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    expect(await axe(page), `${colorScheme} /register/continue`).toEqual([]);
+  }
+
+  await photo.uncheck();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/workspace/, { timeout: 20_000 });
+
+  const prisma = await db();
+  const user = await prisma.user.findUniqueOrThrow({ where: { username }, include: { oauthAccounts: true } });
+  expect(user.passwordHash).toBeNull();
+  expect(user.avatarKey).toBeNull();
+  expect(user.oauthAccounts.map((account) => [account.provider, account.providerUserId])).toEqual([["GITHUB", String(identity.id)]]);
+  await saveName(page, "Maya O");
+  await page.context().close();
+});
+
+test("sign in with GitHub lands where you started, and Sessions says so (F2, FR-19, FR-22)", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const prisma = await db();
+  const id = unique();
+  const identity = github(id);
+  const user = await prisma.user.create({ data: { email: identity.emails[0]!.email, username: `gh_${id}`, oauthAccounts: { create: { provider: "GITHUB", providerUserId: String(identity.id), email: identity.emails[0]!.email } } } });
+
+  const page = await freshPage(browser);
+  await approveNext("github", { identity });
+  await page.goto("/login?next=%2Fsettings%2Faccount%2Fprofile");
+  await page.getByRole("button", { name: "Continue with GitHub" }).click();
+  await expect(page).toHaveURL(/\/settings\/account\/profile$/, { timeout: 20_000 });
+  // Signed in through the callback page, the tab can still make changes.
+  await saveName(page, "Maya Okafor");
+  expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).name).toBe("Maya Okafor");
+
+  await page.goto("/settings/security/sessions");
+  await expect(page.getByText(/Signed in with GitHub/)).toBeVisible();
+  await page.context().close();
+});
+
+test("join a workspace from an invite with Google (F8, FR-19)", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const prisma = await db();
+  const id = unique();
+  const owner = await prisma.user.create({ data: { email: `owner_${id}@example.test`, username: `owner_${id}`, passwordHash: "not-used" } });
+  const workspace = await prisma.workspace.create({ data: { name: `Invite ${id.slice(0, 4)}`, slug: `invite-${id}`, ownerId: owner.id } });
+  await prisma.workspaceMember.create({ data: { workspaceId: workspace.id, userId: owner.id, role: "OWNER" } });
+  const token = randomBytes(32).toString("base64url");
+  await prisma.workspaceInvite.create({ data: { workspaceId: workspace.id, createdById: owner.id, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 86_400_000) } });
+
+  const page = await freshPage(browser);
+  await approveNext("google", { identity: { sub: `g-${id}`, email: `g_${id}@example.test`, name: "Sam Rivera", picture: null } });
+  await page.goto(`/join/${token}`);
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect(page).toHaveURL(/\/register\/continue$/, { timeout: 20_000 });
+  // Suggested from Google's name (FR-4); a suffix if someone has it already.
+  await expect(page.getByLabel("Username")).toHaveValue(/^sam_rivera(_\d+)?$/, { timeout: 10_000 });
+  await page.getByLabel("Username").fill(`sam_${id}`);
+  await expect(page.getByText(`@sam_${id} is available.`)).toBeVisible();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(new RegExp(`/join/${token}$`), { timeout: 20_000 });
+  await page.getByRole("button", { name: `Join ${workspace.name}` }).click();
+  await expect(page).toHaveURL(new RegExp(`/workspace/${workspace.id}`), { timeout: 20_000 });
+  await page.context().close();
+});
+
+test("cancelled, unverified and expired attempts say why and create nothing (F9, FR-20)", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const page = await freshPage(browser);
+
+  await approveNext("google", { error: "access_denied" });
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Sign-in with Google was cancelled. You can try again or use another way.", { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/login\?error=cancelled&provider=google$/);
+
+  const unverified = github();
+  unverified.emails = [{ email: unverified.emails[0]!.email, primary: true, verified: false }];
+  await approveNext("github", { identity: unverified });
+  await page.goto("/register");
+  await page.getByRole("button", { name: "Continue with GitHub" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Your GitHub account has no verified email. Add one at GitHub, or sign up with email.", { timeout: 20_000 });
+
+  await page.goto("/api/auth/callback/github?code=made-up&state=made-up");
+  await expect(page).toHaveURL(/\/login\?error=expired/, { timeout: 20_000 });
+  await expect(page.getByRole("alert")).toHaveText("That sign-in link has expired. Please try again.");
+
+  // Leaving Choose your username without a waiting step starts again (F9.6).
+  await page.goto("/register/continue");
+  await expect(page).toHaveURL(/\/login\?error=expired/, { timeout: 20_000 });
+
+  const prisma = await db();
+  expect(await prisma.user.count({ where: { email: unverified.emails[0]!.email } })).toBe(0);
+  await page.context().close();
+});

@@ -73,7 +73,9 @@ export const changeUsernameInputSchema = z.object({
 // Profile photos (settings PRD, FR-3): the browser crops to a 256×256 image,
 // so the stored file is small whatever was picked.
 export const PHOTO_LIMITS = { maxBytes: 200_000, pixels: 256, maxSourceBytes: 5 * 1024 * 1024 } as const;
-export const AVATAR_KEY_PATTERN = /^avatars\/[a-z0-9]{20,40}\/[a-f0-9]{32}\.(webp|jpg)$/;
+// PNG only for a photo brought from Google or GitHub (Google and GitHub
+// sign-in FRD, FR-5); the browser uploads WebP or JPEG.
+export const AVATAR_KEY_PATTERN = /^avatars\/[a-z0-9]{20,40}\/[a-f0-9]{32}\.(webp|jpg|png)$/;
 // WebP where the browser can encode it, JPEG otherwise (Safari).
 export const PHOTO_TYPES = ["image/webp", "image/jpeg"] as const;
 
@@ -99,6 +101,8 @@ export const providerStartInputSchema = z.object({
   next: z.string().max(512).optional(),
 });
 export const providerTwoStepInputSchema = z.object({ code: twoStepCodeSchema });
+// "Choose your username" after a provider (FR-3, FR-5).
+export const completeProviderSignUpInputSchema = z.object({ username: usernameSchema, usePhoto: z.boolean() });
 
 export type RegisterInput = z.infer<typeof registerInputSchema>;
 export type LoginInput = z.infer<typeof loginInputSchema>;
@@ -113,3 +117,4 @@ export type UsernameAvailableInput = z.infer<typeof usernameAvailableInputSchema
 export type Provider = z.infer<typeof providerSchema>;
 export type ProviderStartInput = z.infer<typeof providerStartInputSchema>;
 export type ProviderTwoStepInput = z.infer<typeof providerTwoStepInputSchema>;
+export type CompleteProviderSignUpInput = z.infer<typeof completeProviderSignUpInputSchema>;
