@@ -113,7 +113,7 @@ function ChooseUsernameForm({ provider, email, suggested, photoUrl }: { provider
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5" aria-label="Choose your username">
-      <p className="m-0 text-sm text-text-secondary">You’re signing up with <ProviderBadge provider={provider} />. Choose the username teammates will mention you by.</p>
+      <p className="text-sm text-text-secondary">You’re signing up with <ProviderBadge provider={provider} />. Choose the username teammates will mention you by.</p>
       <div className="space-y-2">
         <label htmlFor={`${id}-email`} className="block text-sm font-semibold text-text-primary">Email</label>
         <input id={`${id}-email`} value={email} readOnly aria-describedby={`${id}-email-help`}
@@ -202,10 +202,10 @@ function ConnectExistingForm({ provider, email, password, others, next }: { prov
 
   return (
     <div className="space-y-5">
-      <p className="m-0 text-sm text-text-secondary"><span className="font-semibold text-text-primary">{email}</span> already has a Commons account. To keep it safe, Commons connects <ProviderBadge provider={provider} /> only once you show it’s yours.</p>
+      <p className="text-sm text-text-secondary"><span className="font-semibold text-text-primary">{email}</span> already has a Commons account. To keep it safe, Commons connects <ProviderBadge provider={provider} /> only once you show it’s yours.</p>
       {password ? (
         <form onSubmit={submit} noValidate className="space-y-5" aria-label={`Sign in with your password to connect ${name}`}>
-          <p className="m-0 text-[0.95rem] font-semibold text-text-primary">Sign in with your password to connect {name}</p>
+          <p className="text-[0.95rem] font-semibold text-text-primary">Sign in with your password to connect {name}</p>
           <input type="email" value={email} autoComplete="username" readOnly hidden />
           <AuthField id="connect-password" label="Password" type="password" autoComplete="current-password" disabled={busy}
             registration={form.register("password", { onChange: () => setProblem(null) })} />
@@ -232,7 +232,7 @@ export function ProviderTwoStep() {
   if (!pending) return <Waiting />;
   return (
     <div className="space-y-4">
-      <p className="m-0 text-sm text-text-secondary">You signed in with <ProviderBadge provider={pending.provider} />. One more step.</p>
+      <p className="text-sm text-text-secondary">You signed in with <ProviderBadge provider={pending.provider} />. One more step.</p>
       <TwoStepCode
         sendCode={async (code) => { next.current = await verify.mutateAsync({ code }); }}
         onSignedIn={() => { if (next.current) void signedIn(next.current); }}
