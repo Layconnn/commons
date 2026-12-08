@@ -3,12 +3,13 @@ import path from "node:path";
 
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { db } from "./helpers/live";
+import { db, signUp } from "./helpers/live";
 
 // Google and GitHub sign-in end to end (Google and GitHub sign-in FRD, NFR-8)
 // against the stand-in provider that playwright.config.ts starts: sign up
-// (F1), sign in (F2), back to where you started (F8, FR-19), the error paths
-// (F9), and the new page's accessibility (NFR-4).
+// (F1), sign in (F2), an email that already has an account (F3), back to where
+// you started (F8, FR-19), the error paths (F9), and the new pages'
+// accessibility (NFR-4).
 
 const issuer = `http://localhost:${Number(process.env.OAUTH_STANDIN_PORT ?? 3199)}`;
 const axeSource = path.resolve(process.cwd(), "node_modules/axe-core/axe.min.js");
@@ -110,6 +111,39 @@ test("sign in with GitHub lands where you started, and Sessions says so (F2, FR-
 
   await page.goto("/settings/security/sessions");
   await expect(page.getByText(/Signed in with GitHub/)).toBeVisible();
+  await page.context().close();
+});
+
+test("an email that already has an account connects only after its password (F3, FR-8, FR-9, NFR-4)", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const maya = await signUp(browser, "Maya");
+  await maya.context.close();
+  const identity = github();
+  identity.emails = [{ email: `${maya.username}@example.test`, primary: true, verified: true }];
+
+  const page = await freshPage(browser);
+  await approveNext("github", { identity });
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Continue with GitHub" }).click();
+  await expect(page).toHaveURL(/\/login\/connect$/, { timeout: 20_000 });
+  await expect(page.getByText("Sign in with your password to connect GitHub")).toBeVisible();
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    expect(await axe(page), `${colorScheme} /login/connect`).toEqual([]);
+  }
+
+  const prisma = await db();
+  await page.getByLabel("Password", { exact: true }).fill("not-my-password");
+  await page.getByRole("button", { name: "Sign in and connect GitHub" }).click();
+  await expect(page.locator("p[role=alert]")).toHaveText("That password isn’t right.");
+  expect(await prisma.oAuthAccount.count({ where: { userId: maya.id } })).toBe(0);
+
+  await page.getByLabel("Password", { exact: true }).fill(`password-${maya.username}`);
+  await page.getByRole("button", { name: "Sign in and connect GitHub" }).click();
+  await expect(page).toHaveURL(/\/workspace/, { timeout: 20_000 });
+  await expect(page.getByText("GitHub is now connected. Next time you can continue with GitHub.")).toBeVisible();
+  expect((await prisma.oAuthAccount.findMany({ where: { userId: maya.id } })).map((row) => row.provider)).toEqual(["GITHUB"]);
   await page.context().close();
 });
 

@@ -2,16 +2,19 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useForm } from "react-hook-form";
 import { ArrowRight, Check, LoaderCircle, X } from "lucide-react";
 
+import { AuthField } from "@/components/auth/AuthField";
 import { TwoStepCode } from "@/components/auth/LoginForm";
-import { GitHubMark, GoogleMark, PROVIDER_LABEL } from "@/components/auth/ProviderButtons";
+import { GitHubMark, GoogleMark, PROVIDER_LABEL, ProviderButtons } from "@/components/auth/ProviderButtons";
+import { CONNECTED_KEY } from "@/components/auth/ProviderConnectedNotice";
 import { useDebounced } from "@/hooks/useDebounced";
 import { trpc } from "@/lib/trpc/api-client";
 
 // The steps after Google or GitHub that still need the person (Google and
-// GitHub sign-in FRD): Choose your username (F1, FR-3 to FR-5) and the
-// two-step code (F2, FR-7). Each reads the pending step; once it has expired
+// GitHub sign-in FRD): Choose your username (F1, FR-3 to FR-5), You already
+// have an account (F3, FR-8, FR-9) and the two-step code (F2, FR-7). Each reads the pending step; once it has expired
 // the person starts again from sign-in (F9.6).
 
 const submitClass = "flex h-12 w-full items-center justify-center gap-2 rounded-sm bg-brand-action px-5 text-sm font-semibold text-on-brand-action transition-colors hover:bg-brand-action-hover active:bg-brand-action-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-65";
@@ -38,8 +41,11 @@ function usePending(kind: keyof typeof PAGE) {
 function useSignedIn() {
   const utils = trpc.useUtils();
   const router = useRouter();
-  return async (result: { csrfToken: string; next: string }) => {
-    try { sessionStorage.setItem("csrf_token", result.csrfToken); } catch { /* no storage */ }
+  return async (result: { csrfToken: string; next: string; connected?: string | null }) => {
+    try {
+      sessionStorage.setItem("csrf_token", result.csrfToken);
+      if (result.connected) sessionStorage.setItem(CONNECTED_KEY, result.connected);
+    } catch { /* no storage */ }
     await utils.notification.listForUser.reset();
     await utils.auth.me.invalidate();
     router.replace(result.next);
@@ -149,6 +155,71 @@ function ChooseUsernameForm({ provider, email, suggested, photoUrl }: { provider
         {!busy ? <ArrowRight size={17} aria-hidden="true" /> : null}
       </button>
     </form>
+  );
+}
+
+// F3: prove the account is yours before the provider is connected.
+export function ConnectExisting() {
+  const pending = usePending("link");
+  if (!pending) return <Waiting />;
+  return <ConnectExistingForm provider={pending.provider} email={pending.email ?? ""} password={pending.linkWith?.password ?? false} others={pending.linkWith?.providers ?? []} next={pending.next ?? "/start"} />;
+}
+
+function ConnectExistingForm({ provider, email, password, others, next }: { provider: "google" | "github"; email: string; password: boolean; others: Array<"google" | "github">; next: string }) {
+  const router = useRouter();
+  const signedIn = useSignedIn();
+  const connect = trpc.auth.connectWithPassword.useMutation();
+  const form = useForm<{ password: string }>({ defaultValues: { password: "" } });
+  const [problem, setProblem] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  const busy = connect.isPending || opening;
+  const name = PROVIDER_LABEL[provider];
+
+  useEffect(() => { if (problem) errorRef.current?.focus(); }, [problem]);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    const value = form.getValues("password");
+    if (!value) { setProblem("Enter your password."); return; }
+    setProblem(null);
+    try {
+      const result = await connect.mutateAsync({ password: value });
+      if (result.twoStep) { router.replace("/login/continue"); return; }
+      setOpening(true);
+      await signedIn(result);
+    } catch (error) {
+      const code = codeOf(error);
+      if (code === "NOT_FOUND") { router.replace(EXPIRED); return; }
+      form.setValue("password", "");
+      setProblem(code === "UNAUTHORIZED" ? "That password isn’t right."
+        : code === "TOO_MANY_REQUESTS" ? "Too many attempts. Please wait a moment and try again."
+          : code === "CONFLICT" ? `That ${name} account is already connected to another Commons account.`
+            : "We couldn't connect it. Please try again in a moment.");
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <p className="m-0 text-sm text-text-secondary"><span className="font-semibold text-text-primary">{email}</span> already has a Commons account. To keep it safe, Commons connects <ProviderBadge provider={provider} /> only once you show it’s yours.</p>
+      {password ? (
+        <form onSubmit={submit} noValidate className="space-y-5" aria-label={`Sign in with your password to connect ${name}`}>
+          <p className="m-0 text-[0.95rem] font-semibold text-text-primary">Sign in with your password to connect {name}</p>
+          <input type="email" value={email} autoComplete="username" readOnly hidden />
+          <AuthField id="connect-password" label="Password" type="password" autoComplete="current-password" disabled={busy}
+            registration={form.register("password", { onChange: () => setProblem(null) })} />
+          {problem ? <p ref={errorRef} tabIndex={-1} role="alert" className={alertClass}>{problem}</p> : null}
+          {busy ? <span role="status" className="sr-only">{opening ? "Opening Commons..." : "Checking..."}</span> : null}
+          <button type="submit" disabled={busy} className={submitClass}>
+            {busy ? <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> : null}
+            {opening ? "Opening Commons..." : busy ? "Checking..." : `Sign in and connect ${name}`}
+            {!busy ? <ArrowRight size={17} aria-hidden="true" /> : null}
+          </button>
+        </form>
+      ) : null}
+      {others.length ? <ProviderButtons only={others} connecting={provider} next={next} divider={false} /> : null}
+    </div>
   );
 }
 

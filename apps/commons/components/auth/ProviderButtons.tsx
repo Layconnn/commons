@@ -69,12 +69,13 @@ export function ProviderError() {
 }
 
 // next: where to land afterwards (FR-19); defaults to this page's ?next=.
-export function ProviderButtons({ next, divider = true }: { next?: string; divider?: boolean }) {
+// only and connecting: "Continue with GitHub to connect Google" (FRD F3.5).
+export function ProviderButtons({ next, divider = true, only, connecting }: { next?: string; divider?: boolean; only?: Provider[]; connecting?: Provider }) {
   const providers = trpc.auth.providers.useQuery(undefined, { staleTime: Infinity, retry: false });
   const start = trpc.auth.providerStart.useMutation();
   const [chosen, setChosen] = useState<Provider | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const list = providers.data ?? [];
+  const list = (providers.data ?? []).filter((provider) => !only || only.includes(provider));
   if (!list.length) return null;
 
   const go = async (provider: Provider) => {
@@ -96,7 +97,7 @@ export function ProviderButtons({ next, divider = true }: { next?: string; divid
       {list.map((provider) => (
         <button key={provider} type="button" disabled={chosen !== null} aria-busy={chosen === provider || undefined} onClick={() => void go(provider)} className={`${buttonClass} ${STYLE[provider]}`}>
           {chosen === provider ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : provider === "google" ? <GoogleMark /> : <GitHubMark />}
-          Continue with {PROVIDER_LABEL[provider]}
+          Continue with {PROVIDER_LABEL[provider]}{connecting ? ` to connect ${PROVIDER_LABEL[connecting]}` : ""}
         </button>
       ))}
       {chosen ? <span role="status" className="sr-only">Opening {PROVIDER_LABEL[chosen]}…</span> : null}

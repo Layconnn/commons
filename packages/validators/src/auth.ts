@@ -102,6 +102,9 @@ export const providerStartInputSchema = z.object({
 });
 export const providerTwoStepInputSchema = z.object({ code: twoStepCodeSchema });
 // "Choose your username" after a provider (FR-3, FR-5).
+// "You already have an account": the account's own password (FR-9). Any
+// length, as it may predate today's rules.
+export const connectWithPasswordInputSchema = z.object({ password: z.string().min(1).max(256) });
 export const completeProviderSignUpInputSchema = z.object({ username: usernameSchema, usePhoto: z.boolean() });
 
 export type RegisterInput = z.infer<typeof registerInputSchema>;
@@ -117,4 +120,5 @@ export type UsernameAvailableInput = z.infer<typeof usernameAvailableInputSchema
 export type Provider = z.infer<typeof providerSchema>;
 export type ProviderStartInput = z.infer<typeof providerStartInputSchema>;
 export type ProviderTwoStepInput = z.infer<typeof providerTwoStepInputSchema>;
+export type ConnectWithPasswordInput = z.infer<typeof connectWithPasswordInputSchema>;
 export type CompleteProviderSignUpInput = z.infer<typeof completeProviderSignUpInputSchema>;

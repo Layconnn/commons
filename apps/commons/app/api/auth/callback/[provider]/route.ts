@@ -7,7 +7,7 @@ import { resolveClientIp } from "../../../../../server/api/trpc";
 import { oauthService } from "../../../../../server/services/oauth.service";
 import { clientOf } from "../../../../../server/services/session.service";
 import { buildAuthCookies } from "../../../../../server/utils/auth-cookies";
-import { FLOW_COOKIE, buildPendingCookie, clearFlowCookie } from "../../../../../server/utils/oauth-cookies";
+import { FLOW_COOKIE, PENDING_COOKIE, buildPendingCookie, clearFlowCookie, clearPendingCookie } from "../../../../../server/utils/oauth-cookies";
 
 export const dynamic = "force-dynamic";
 
@@ -23,12 +23,13 @@ function escapeHtml(value: string): string {
 }
 
 // After signing in, the page also hands the tab its CSRF token, as the sign-in
-// form does from its response; the cookie half is HttpOnly.
-function moveOn(to: string, cookies: string[], csrfToken?: string): Response {
+// form does from its response (the cookie half is HttpOnly), and the provider
+// just connected, for the notice (FRD F3.4).
+function moveOn(to: string, cookies: string[], csrfToken?: string, connected?: string): Response {
   const href = escapeHtml(to);
   const literal = (value: string) => JSON.stringify(value).replace(/</g, "\\u003c");
   const script = csrfToken
-    ? `<script>try{sessionStorage.setItem("csrf_token",${literal(csrfToken)})}catch(e){}location.replace(${literal(to)})</script>`
+    ? `<script>try{sessionStorage.setItem("csrf_token",${literal(csrfToken)});${connected ? `sessionStorage.setItem("provider_connected",${literal(connected)});` : ""}}catch(e){}location.replace(${literal(to)})</script>`
     : "";
   const headers = new Headers({
     "content-type": "text/html; charset=utf-8",
@@ -59,18 +60,20 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
     throw error;
   }
 
+  const cookies = parseCookies(request.headers.get("cookie"));
   const outcome = await oauthService.callback({
     provider,
     code: url.searchParams.get("code"),
     state: url.searchParams.get("state"),
-    cookieState: parseCookies(request.headers.get("cookie"))[FLOW_COOKIE] ?? null,
+    cookieState: cookies[FLOW_COOKIE] ?? null,
+    pendingId: cookies[PENDING_COOKIE] ?? null,
     error: url.searchParams.get("error"),
     client: clientOf(request.headers),
   });
 
   switch (outcome.kind) {
     case "signed-in":
-      return moveOn(outcome.to, [clearFlowCookie(), ...buildAuthCookies(outcome.tokens)], outcome.tokens.csrfToken);
+      return moveOn(outcome.to, [clearFlowCookie(), ...buildAuthCookies(outcome.tokens), ...(outcome.connected ? [clearPendingCookie()] : [])], outcome.tokens.csrfToken, outcome.connected);
     case "pending":
       return moveOn(outcome.to, [clearFlowCookie(), buildPendingCookie(outcome.pendingId)]);
     case "done":

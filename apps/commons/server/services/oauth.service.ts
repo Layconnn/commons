@@ -1,5 +1,6 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 
+import argon2 from "argon2";
 import { generateCodeVerifier, generateState } from "arctic";
 
 import type { CompleteProviderSignUpInput } from "@repo/validators/auth";
@@ -19,6 +20,7 @@ import {
   type ProviderName,
 } from "../auth/providers";
 import { fetchProviderPhoto, suggestUsername } from "../auth/provider-profile";
+import { recordAuthFailure } from "../observability/security-events";
 import { configuredStorage } from "./files/storage";
 import { profileService } from "./profile.service";
 import { startSession, type AuthTokens } from "./auth.service";
@@ -28,8 +30,7 @@ import { twoStepService } from "./two-step.service";
 // Sign up and sign in with Google and GitHub (Google and GitHub sign-in TDD).
 // A flow starts in tRPC (start), comes back through the callback route
 // (callback) and, when a step is still needed, finishes from a pending record
-// (pending, view, completeSignUp, twoStep; linking finishes in its own pull
-// request).
+// (pending, view, completeSignUp, connectWithPassword, twoStep).
 // Nothing links automatically on an email match (FRD FR-8).
 
 export type Intent = "signin" | "connect" | "reauth";
@@ -51,12 +52,17 @@ type Flow = {
 export type Pending =
   | { kind: "signup"; identity: ProviderIdentity; next: string }
   | { kind: "link"; identity: ProviderIdentity; userId: string; next: string }
-  | { kind: "two-step"; provider: ProviderName; userId: string; challengeToken: string; next: string };
+  // After a provider sign-in, or after the password on "You already have an
+  // account" (then `connect` is the identity to connect once the code passes,
+  // and `method` is PASSWORD).
+  | { kind: "two-step"; provider: ProviderName; userId: string; challengeToken: string; next: string; connect?: ProviderIdentity; method?: SignInMethod };
 
-type CallbackInput = { provider: string; code: string | null; state: string | null; cookieState: string | null; error: string | null; client: Client };
+// pendingId: a "You already have an account" step waiting in this browser,
+// which a sign-in with another connected identity can finish (FR-9).
+type CallbackInput = { provider: string; code: string | null; state: string | null; cookieState: string | null; error: string | null; client: Client; pendingId?: string | null };
 
 export type CallbackOutcome =
-  | { kind: "signed-in"; tokens: AuthTokens; to: string }
+  | { kind: "signed-in"; tokens: AuthTokens; to: string; connected?: ProviderName }
   | { kind: "pending"; pendingId: string; to: string }
   | { kind: "done"; to: string }
   | { kind: "error"; code: ProviderErrorCode | "expired" | "taken" | "wrong_account"; to: string };
@@ -76,6 +82,7 @@ export type PendingView = {
   suggestedUsername?: string;
   photoUrl?: string | null;
   linkWith?: { password: boolean; providers: ProviderName[] };
+  next?: string;
 };
 
 async function takenUsernames(candidates: string[]): Promise<Set<string>> {
@@ -115,6 +122,21 @@ function sameValue(a: string, b: string): boolean {
 function startPage(flow: Pick<Flow, "intent" | "next"> | null): string {
   if (!flow || flow.intent === "signin") return "/login";
   return flow.intent === "connect" ? "/settings/security" : safePath(flow.next, "/settings");
+}
+
+// Connects an identity to an account that proved it is theirs (FR-9). One
+// identity, one account; one identity per provider (FR-12).
+async function connectIdentity(userId: string, identity: ProviderIdentity, client: Client, method: SignInMethod): Promise<void> {
+  const provider = METHOD[identity.provider];
+  try {
+    await prisma.oAuthAccount.create({ data: { userId, provider, providerUserId: identity.providerUserId, email: identity.email, name: identity.name } });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new AppError("CONFLICT", `That ${identity.provider === "google" ? "Google" : "GitHub"} account is already connected to another Commons account, or this account already has one.`);
+    }
+    throw error;
+  }
+  await recordSecurityEvent(userId, "PROVIDER_CONNECTED", { client, method });
 }
 
 async function savePending(pending: Pending): Promise<string> {
@@ -201,13 +223,25 @@ export const oauthService = {
 
     // Signing in.
     if (connected) {
+      // Another identity of the account waiting to connect (FR-9, F3.5): this
+      // sign-in proves the account is theirs.
+      const waiting = input.pendingId ? await this.pending(input.pendingId).catch(() => null) : null;
+      const link = waiting?.kind === "link" && waiting.userId === connected.userId && waiting.identity.provider !== flow.provider ? waiting : null;
+      if (link) await this.consume(input.pendingId!);
       if (await twoStepService.isEnabled(connected.userId)) {
         const challengeToken = await twoStepService.createChallenge(connected.userId);
-        const pendingId = await savePending({ kind: "two-step", provider: flow.provider, userId: connected.userId, challengeToken, next: flow.next });
+        const pendingId = await savePending({ kind: "two-step", provider: flow.provider, userId: connected.userId, challengeToken, next: link?.next ?? flow.next, ...(link ? { connect: link.identity } : {}) });
         return { kind: "pending", pendingId, to: "/login/continue" };
       }
+      if (link) {
+        try {
+          await connectIdentity(connected.userId, link.identity, input.client, method);
+        } catch {
+          return { kind: "error", code: "taken", to: "/login" };
+        }
+      }
       const tokens = await startSession(connected.userId, input.client, "SIGNED_IN", method);
-      return { kind: "signed-in", tokens, to: flow.next };
+      return { kind: "signed-in", tokens, to: link?.next ?? flow.next, ...(link ? { connected: link.identity.provider } : {}) };
     }
 
     // Not connected: an email match never links by itself (FR-8).
@@ -245,6 +279,7 @@ export const oauthService = {
       provider: identity.provider,
       email: identity.email,
       linkWith: { password: Boolean(owner?.passwordHash), providers: (owner?.oauthAccounts ?? []).map((account) => NAME[account.provider]).filter((name) => name !== identity.provider) },
+      next: pending.next,
     };
   },
 
@@ -278,13 +313,39 @@ export const oauthService = {
     return { tokens, to: pending.next };
   },
 
+  // "You already have an account" (F3, FR-9): the account's password, then
+  // its two-step code if on, before anything is connected. A wrong password
+  // is a failed sign-in (rate limits, the security log).
+  async connectWithPassword(pendingId: string | null, password: string, client: Client, requestId: string): Promise<{ tokens: AuthTokens; to: string; connected: ProviderName } | { twoStep: true; pendingId: string }> {
+    const pending = await this.pending(pendingId);
+    if (pending.kind !== "link") throw new AppError("BAD_REQUEST", "There is no account waiting to connect.");
+    const user = await prisma.user.findUnique({ where: { id: pending.userId }, select: { id: true, passwordHash: true } });
+    if (!user?.passwordHash || !(await argon2.verify(user.passwordHash, password))) {
+      await recordAuthFailure({ requestId, userId: pending.userId, reason: user?.passwordHash ? "connect_invalid_password" : "connect_password_not_configured", timestamp: new Date().toISOString() });
+      if (user?.passwordHash) await recordSecurityEvent(user.id, "SIGN_IN_FAILED", { client });
+      throw new AppError("UNAUTHORIZED", "That password isn't right.");
+    }
+    await this.consume(pendingId!);
+    if (await twoStepService.isEnabled(user.id)) {
+      const challengeToken = await twoStepService.createChallenge(user.id);
+      const next = await savePending({ kind: "two-step", provider: pending.identity.provider, userId: user.id, challengeToken, next: pending.next, connect: pending.identity, method: "PASSWORD" });
+      return { twoStep: true, pendingId: next };
+    }
+    await connectIdentity(user.id, pending.identity, client, "PASSWORD");
+    const tokens = await startSession(user.id, client, "SIGNED_IN", "PASSWORD");
+    return { tokens, to: pending.next, connected: pending.identity.provider };
+  },
+
   // The code step after a provider sign-in (FR-7): exactly as after a password.
-  async twoStep(pendingId: string | null, code: string, client: Client): Promise<{ tokens: AuthTokens; to: string }> {
+  // After "You already have an account", it also connects the identity.
+  async twoStep(pendingId: string | null, code: string, client: Client): Promise<{ tokens: AuthTokens; to: string; connected?: ProviderName }> {
     const pending = await this.pending(pendingId);
     if (pending.kind !== "two-step") throw new AppError("BAD_REQUEST", "There is no code step waiting.");
     const userId = await twoStepService.completeChallenge(pending.challengeToken, code, { client });
     await this.consume(pendingId!);
-    const tokens = await startSession(userId, client, "SIGNED_IN", METHOD[pending.provider]);
-    return { tokens, to: pending.next };
+    const method = pending.method ?? METHOD[pending.provider];
+    if (pending.connect) await connectIdentity(userId, pending.connect, client, method);
+    const tokens = await startSession(userId, client, "SIGNED_IN", method);
+    return { tokens, to: pending.next, ...(pending.connect ? { connected: pending.connect.provider } : {}) };
   },
 };
