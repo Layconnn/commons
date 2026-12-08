@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Accessibility, ArrowRight, Cookie, Download, FileLock2, Fingerprint, GitPullRequest, Gauge, KeyRound, Link2, Mail, ScrollText, ShieldCheck, Trash2, Upload, Code2 } from "lucide-react";
+import { Accessibility, ArrowRight, Cookie, Download, FileLock2, Fingerprint, GitPullRequest, Gauge, KeyRound, Link2, LogIn, Mail, ScrollText, ShieldCheck, Trash2, Upload, Code2, UserCheck } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { Band, Card, display, eyebrow, h2, label, primary, secondary, wrap } from "@/components/marketing/landing";
@@ -8,13 +8,15 @@ import { ProductShot } from "@/components/marketing/ProductShot";
 
 export const metadata: Metadata = {
   title: "Security | Commons",
-  description: "How Commons protects your account, your files and your record: two-step sign-in, sessions and a security log, private files, rate limits, data export and accessibility.",
+  description: "How Commons protects your account, your files and your record: two-step sign-in, Google and GitHub sign-in, sessions and a security log, private files, rate limits, data export and accessibility.",
 };
 
 // Security (landing pages PRD, FR-7). Every claim matches the code: argon2id
 // in auth.service.ts, AES-256-GCM for authenticator secrets, hashed recovery
 // codes and invite tokens, strict cookies in auth-cookies.ts, Redis rate
-// limits on the routers, private R2 storage in files/storage.ts.
+// limits on the routers, private R2 storage in files/storage.ts; Google and
+// GitHub sign-in in server/auth/providers.ts and oauth.service.ts (identity
+// scopes, no stored tokens, no linking on an email match).
 type Item = { icon: LucideIcon; title: string; body: string };
 type Group = { id: string; name: string; title: string; items: Item[] };
 
@@ -26,13 +28,15 @@ const GROUPS: Group[] = [
       { icon: KeyRound, title: "Two-step sign-in", body: "Authenticator codes; the secret is encrypted with AES-256-GCM, and the ten recovery codes are stored hashed." },
       { icon: Cookie, title: "Strict session cookies", body: "HTTP-only, SameSite=Strict and Secure, so scripts and other sites cannot read or send them." },
       { icon: Gauge, title: "Rate limits", body: "Sign-in, sign-up, posting, reviews, uploads and invites are limited per person and address." },
+      { icon: LogIn, title: "Google and GitHub, identity only", body: "Sign in with Google or GitHub. Commons asks only for your name, email and photo, and keeps no access tokens." },
+      { icon: UserCheck, title: "No linking by email alone", body: "If a Google or GitHub email already has an account, you prove it is yours with its password before anything is connected." },
     ],
   },
   {
     id: "account", name: "Your account", title: "You can see what happens to it.",
     items: [
       { icon: ShieldCheck, title: "Sessions", body: "Every device signed in to your account, and a way to sign any of them out at once." },
-      { icon: ScrollText, title: "Security log", body: "90 days of sign-ins, two-step changes, password and email changes." },
+      { icon: ScrollText, title: "Security log", body: "90 days of sign-ins, two-step changes, connected accounts, password and email changes." },
       { icon: Mail, title: "Email changes", body: "A code goes to the new address, and a notice to the old one." },
       { icon: Link2, title: "Invite links", body: "Shown once and stored hashed, with a role, an expiry and an optional use limit." },
     ],
@@ -49,7 +53,7 @@ const GROUPS: Group[] = [
   {
     id: "data", name: "Your data", title: "Yours to take, or to delete.",
     items: [
-      { icon: Download, title: "Download everything", body: "Your profile, posts, decisions and settings as one JSON file." },
+      { icon: Download, title: "Download everything", body: "Your profile, posts, decisions, settings and connected accounts as one JSON file." },
       { icon: Trash2, title: "Close your account", body: "30 days to change your mind; then your personal data is erased and your posts read \"Former member\"." },
       { icon: Accessibility, title: "Accessible", body: "Every signed-in page passes WCAG 2.2 AA in light and dark; reduced motion and transparency are respected." },
     ],

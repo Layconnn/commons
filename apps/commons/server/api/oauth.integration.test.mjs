@@ -35,6 +35,7 @@ const { prisma } = jiti("../db/prisma.ts");
 const { redis } = jiti("../cache/redis.ts");
 const { setRateLimitStore } = jiti("../middleware/rateLimit.ts");
 const { createMemoryStorage, setStorageForTests } = jiti("../services/files/storage.ts");
+const { accountService } = jiti("../services/account.service.ts");
 // Limits are off here; rateLimit.integration.test.mjs covers the real ones.
 setRateLimitStore({ limit: async () => ({ success: true }) });
 
@@ -646,4 +647,32 @@ test("without a password, closing the account needs a provider confirmation inst
   const mayaSession = `s-${suffix()}`;
   await redis.set(reauthKey(mayaSession), "1", "EX", 600);
   await assert.rejects(security(maya, mayaSession).closeAccount({}), (error) => error.code === "FORBIDDEN" && /password/.test(error.message));
+});
+
+// PR 5: data export and erasure (FR-27).
+test("a data export lists connected providers and their emails, never a token (FR-27)", async () => {
+  const maya = await signUp();
+  await connect(maya, "github", `gh-${suffix()}`);
+  const data = await securityRouter.createCaller(context({ user: { id: maya.id, sessionId: `s-${suffix()}` } })).exportData();
+  assert.equal(data.connectedAccounts.length, 1);
+  assert.deepEqual(Object.keys(data.connectedAccounts[0]).sort(), ["connectedAt", "email", "provider"]);
+  assert.equal(data.connectedAccounts[0].provider, "github");
+  assert.equal(data.connectedAccounts[0].email, maya.email);
+  assert.ok(!/token|providerUserId|gh-/.test(JSON.stringify(data.connectedAccounts)));
+});
+
+test("erasing an account deletes its connections, and the identity then signs up as new (FR-27, F9.7)", async () => {
+  const maya = await signUp();
+  const sub = `g-${suffix()}`;
+  await connect(maya, "google", sub);
+  await prisma.user.update({ where: { id: maya.id }, data: { closedAt: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000) } });
+  await accountService.eraseClosedAccounts({ storage: null, deadline: Date.now() + 30_000 });
+  assert.ok((await prisma.user.findUnique({ where: { id: maya.id } })).erasedAt);
+  assert.equal(await prisma.oAuthAccount.count({ where: { userId: maya.id } }), 0);
+
+  const { state, nonce } = await begin("google");
+  googleSays(nonce, { sub, email: `${suffix()}@example.test` });
+  const outcome = await back("google", state);
+  assert.equal(outcome.kind, "pending");
+  assert.equal(outcome.to, "/register/continue");
 });
