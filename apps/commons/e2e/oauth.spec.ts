@@ -219,7 +219,7 @@ test("Connected accounts: connect, the last way in, confirm it's you, add a pass
   await expect(page).toHaveURL(/\/settings\/security$/, { timeout: 20_000 });
   const accounts = page.getByRole("list", { name: "Connected accounts" });
   await expect(accounts.getByRole("listitem").filter({ hasText: "GitHub" })).toContainText(`${email} · Connected`);
-  await expect(accounts.getByRole("button", { name: "Disconnect" })).toBeDisabled();
+  await expect(accounts.getByRole("button", { name: "Disconnect", exact: true })).toBeDisabled();
   await expect(accounts.getByText("GitHub is the only way you sign in. Add a password or connect another account first.")).toBeVisible();
 
   // A second tab follows along without a reload (FR-24).
@@ -230,14 +230,14 @@ test("Connected accounts: connect, the last way in, confirm it's you, add a pass
 
   // Connect Google (FR-14).
   await approveNext("google", { identity: { sub: `g-${id}`, email: `g_${id}@example.test`, name: "Maya", picture: null } });
-  await accounts.getByRole("button", { name: "Connect" }).click();
+  await accounts.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(page).toHaveURL(/\/settings\/security\?connected=google$/, { timeout: 20_000 });
   await expect(page.getByRole("status").filter({ hasText: "Google is now connected." })).toBeVisible();
   await expect(other.getByRole("list", { name: "Connected accounts" }).getByRole("listitem").filter({ hasText: "Google" })).toContainText(`g_${id}@example.test`, { timeout: 5_000 });
 
   // Disconnect it again (FR-16); the other tab updates too.
   const googleRow = page.getByRole("list", { name: "Connected accounts" }).getByRole("listitem").filter({ hasText: "Google" });
-  await googleRow.getByRole("button", { name: "Disconnect" }).click();
+  await googleRow.getByRole("button", { name: "Disconnect", exact: true }).click();
   await googleRow.getByRole("button", { name: "Disconnect Google" }).click();
   await expect(page.getByText("Google was disconnected. Sessions already signed in stay signed in.")).toBeVisible();
   await expect(other.getByRole("list", { name: "Connected accounts" }).getByRole("listitem").filter({ hasText: "Google" })).toContainText("Not connected", { timeout: 5_000 });
@@ -267,7 +267,7 @@ test("Connected accounts: connect, the last way in, confirm it's you, add a pass
 
   // Now GitHub isn't the last way in; the Security page shows it, light and dark (NFR-4).
   await page.goto("/settings/security");
-  await expect(page.getByRole("list", { name: "Connected accounts" }).getByRole("button", { name: "Disconnect" })).toBeEnabled();
+  await expect(page.getByRole("list", { name: "Connected accounts" }).getByRole("button", { name: "Disconnect", exact: true })).toBeEnabled();
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     expect(await axe(page), `${colorScheme} /settings/security`).toEqual([]);
