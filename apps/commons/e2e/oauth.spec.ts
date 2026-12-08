@@ -245,7 +245,7 @@ test("Connected accounts: connect, the last way in, confirm it's you, add a pass
 
   // No password: changing email asks to confirm it's you with GitHub (FR-18).
   await page.goto("/settings/account/email");
-  await expect(page.getByText("Confirm it’s you")).toBeVisible();
+  await expect(page.getByText("Confirm it’s you", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
 
   // Add a password: confirm with GitHub, come back, save (FR-17).
@@ -273,8 +273,8 @@ test("Connected accounts: connect, the last way in, confirm it's you, add a pass
     expect(await axe(page), `${colorScheme} /settings/security`).toEqual([]);
   }
   await page.goto("/settings/security/log");
-  await expect(page.getByText("Password added")).toBeVisible();
-  await expect(page.getByText("Disconnected Google")).toBeVisible();
-  await expect(page.getByText("Connected Google")).toBeVisible();
+  await expect(page.getByText("Password added", { exact: true })).toBeVisible();
+  await expect(page.getByText("Disconnected Google", { exact: true })).toBeVisible();
+  await expect(page.getByText("Connected Google", { exact: true })).toBeVisible();
   await page.context().close();
 });
