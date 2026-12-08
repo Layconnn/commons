@@ -259,8 +259,8 @@ test("Connected accounts: connect, the last way in, confirm it's you, add a pass
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     expect(await axe(page), `${colorScheme} /settings/account/password (add)`).toEqual([]);
   }
-  await page.getByLabel("New password").fill(`added-${id}`);
-  await page.getByLabel("Confirm new password").fill(`added-${id}`);
+  await page.getByLabel("New password", { exact: true }).fill(`added-${id}`);
+  await page.getByLabel("Confirm new password", { exact: true }).fill(`added-${id}`);
   await page.getByRole("button", { name: "Add password" }).click();
   await expect(page.getByText("Password added. You can now sign in with your email and password too.")).toBeVisible();
   expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).passwordHash).not.toBeNull();
