@@ -68,7 +68,7 @@ test("sign up with GitHub: choose a username, then you're in (F1, FR-3 to FR-5, 
   await expect(page).toHaveURL(/\/register\/continue$/, { timeout: 20_000 });
   await expect(page.getByLabel("Email")).toHaveValue(identity.emails[0]!.email);
   const username = identity.login.toLowerCase().replace("-", "_");
-  await expect(page.getByLabel("Username")).toHaveValue(username);
+  await expect(page.getByRole("textbox", { name: "Username" })).toHaveValue(username);
   await expect(page.getByText(`@${username} is available.`)).toBeVisible();
   const photo = page.getByRole("checkbox", { name: /Use this photo/ });
   await expect(photo).toBeChecked();
@@ -129,8 +129,8 @@ test("join a workspace from an invite with Google (F8, FR-19)", async ({ browser
   await page.getByRole("button", { name: "Continue with Google" }).click();
   await expect(page).toHaveURL(/\/register\/continue$/, { timeout: 20_000 });
   // Suggested from Google's name (FR-4); a suffix if someone has it already.
-  await expect(page.getByLabel("Username")).toHaveValue(/^sam_rivera(_\d+)?$/, { timeout: 10_000 });
-  await page.getByLabel("Username").fill(`sam_${id}`);
+  await expect(page.getByRole("textbox", { name: "Username" })).toHaveValue(/^sam_rivera(_\d+)?$/, { timeout: 10_000 });
+  await page.getByRole("textbox", { name: "Username" }).fill(`sam_${id}`);
   await expect(page.getByText(`@sam_${id} is available.`)).toBeVisible();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(new RegExp(`/join/${token}$`), { timeout: 20_000 });
@@ -146,7 +146,7 @@ test("cancelled, unverified and expired attempts say why and create nothing (F9,
   await approveNext("google", { error: "access_denied" });
   await page.goto("/login");
   await page.getByRole("button", { name: "Continue with Google" }).click();
-  await expect(page.getByRole("alert")).toHaveText("Sign-in with Google was cancelled. You can try again or use another way.", { timeout: 20_000 });
+  await expect(page.locator("p[role=alert]")).toHaveText("Sign-in with Google was cancelled. You can try again or use another way.", { timeout: 20_000 });
   await expect(page).toHaveURL(/\/login\?error=cancelled&provider=google$/);
 
   const unverified = github();
@@ -154,11 +154,11 @@ test("cancelled, unverified and expired attempts say why and create nothing (F9,
   await approveNext("github", { identity: unverified });
   await page.goto("/register");
   await page.getByRole("button", { name: "Continue with GitHub" }).click();
-  await expect(page.getByRole("alert")).toHaveText("Your GitHub account has no verified email. Add one at GitHub, or sign up with email.", { timeout: 20_000 });
+  await expect(page.locator("p[role=alert]")).toHaveText("Your GitHub account has no verified email. Add one at GitHub, or sign up with email.", { timeout: 20_000 });
 
   await page.goto("/api/auth/callback/github?code=made-up&state=made-up");
   await expect(page).toHaveURL(/\/login\?error=expired/, { timeout: 20_000 });
-  await expect(page.getByRole("alert")).toHaveText("That sign-in link has expired. Please try again.");
+  await expect(page.locator("p[role=alert]")).toHaveText("That sign-in link has expired. Please try again.");
 
   // Leaving Choose your username without a waiting step starts again (F9.6).
   await page.goto("/register/continue");
