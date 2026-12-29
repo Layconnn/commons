@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-import { display, eyebrow, h2, label, primary, secondary, wrap } from "@/components/marketing/landing";
+import { Band, display, eyebrow, h2, label, primary, secondary, wrap } from "@/components/marketing/landing";
 
 export const metadata: Metadata = {
   title: "About | Commons",
@@ -26,14 +26,16 @@ const NOT = [
 
 export default function About() {
   return <>
-    <section className={`${wrap} pt-16 sm:pt-20`}>
-      <span className={eyebrow}>About</span>
-      <h1 className={`${display} mt-5 max-w-[15ch] text-[clamp(3rem,7vw,5.5rem)]`}>Commons <span className="text-[var(--mk-coral)]">remembers why.</span></h1>
-      <div className="mt-6 grid max-w-[62ch] gap-4 text-[17px] leading-relaxed text-[var(--mk-muted)] sm:text-[19px]">
-        <p>Small software teams lose the reasoning behind their decisions across chat, issues, documents and long threads. Six months later, nobody remembers why the queue runs where it does, or which option almost won.</p>
-        <p>Commons keeps the discussion, the decision it produced, the alternatives that were turned down, and every later change, in one place, so a newcomer or a returning teammate can understand why things are the way they are.</p>
-      </div>
-    </section>
+    <Band top>
+      <section className={`${wrap} pt-16 sm:pt-20`}>
+        <span className={eyebrow}>About</span>
+        <h1 className={`${display} mt-5 max-w-[15ch] text-[clamp(3rem,7vw,5.5rem)]`}>Commons <span className="text-[var(--mk-coral)]">remembers why.</span></h1>
+        <div className="mt-6 grid max-w-[62ch] gap-4 text-[17px] leading-relaxed text-[var(--mk-muted)] sm:text-[19px]">
+          <p>Small software teams lose the reasoning behind their decisions across chat, issues, documents and long threads. Six months later, nobody remembers why the queue runs where it does, or which option almost won.</p>
+          <p>Commons keeps the discussion, the decision it produced, the alternatives that were turned down, and every later change, in one place, so a newcomer or a returning teammate can understand why things are the way they are.</p>
+        </div>
+      </section>
+    </Band>
 
     <section aria-labelledby="values-title" className={`${wrap} mt-24 sm:mt-28`}>
       <span className={label}>What we value</span>

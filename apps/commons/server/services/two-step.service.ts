@@ -1,10 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
 
-import argon2 from "argon2";
 
 import { redis } from "../cache/redis";
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
+import { confirmIdentity } from "./confirm.service";
 import { recordSecurityEvent, type Client } from "./session.service";
 import {
   hashRecoveryCode,
@@ -101,13 +101,12 @@ export const twoStepService = {
     return { recoveryCodes };
   },
 
-  // Needs the password and a code: a stolen session alone can't turn it off.
-  async disable(userId: string, input: { password: string; code: string }, options: Options = {}) {
+  // Needs the password (or, without one, a fresh confirmation with a provider)
+  // and a code: a stolen session alone can't turn it off.
+  async disable(userId: string, input: { password?: string; code: string }, options: Options = {}) {
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { passwordHash: true, totpEnabledAt: true } });
     if (!user.totpEnabledAt) throw new AppError("BAD_REQUEST", "Two-step sign-in is already off.");
-    if (!user.passwordHash || !(await argon2.verify(user.passwordHash, input.password))) {
-      throw new AppError("FORBIDDEN", "Your password is incorrect.");
-    }
+    await confirmIdentity(user, input.password, options.sessionId);
     if (!(await acceptCode(userId, input.code, { allowRecovery: true, ...options }))) {
       throw new AppError("FORBIDDEN", "That code didn't work.");
     }

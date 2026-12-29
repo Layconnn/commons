@@ -34,6 +34,8 @@ describe("live rules", () => {
   it("personal notices refresh personal data", () => {
     expect(affects(notice("notification.created", { u: "u1" }))(key("notification.listForUser", { take: 20 }))).toBe(true);
     expect(affects(notice("session.changed", { u: "u1" }))(key("security.sessions"))).toBe(true);
+    // Connected accounts update in other tabs (Google and GitHub sign-in FRD, FR-24).
+    expect(affects(notice("session.changed", { u: "u1" }))(key("security.connections"))).toBe(true);
     expect(affects(notice("session.changed", { u: "u1" }))(key("notification.listForUser"))).toBe(false);
   });
 

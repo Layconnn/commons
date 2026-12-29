@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent } from "react";
 
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { ConfirmItsYou, useConfirmation } from "@/components/settings/ConfirmItsYou";
 import { SettingsHeader } from "@/components/settings/SettingsFrame";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/hooks/useAuth";
@@ -38,6 +39,7 @@ export function EmailChangeSettings() {
   const [code, setCode] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [changed, setChanged] = useState<string | null>(null);
+  const confirmation = useConfirmation(password);
 
   const header = <SettingsHeader title="Change your email" intro="Where the daily digest and account notices go, and what you sign in with. Only you can see it." back={{ href: "/settings/account", label: "Your account" }} />;
   if (!status.data) {
@@ -51,9 +53,9 @@ export function EmailChangeSettings() {
     event.preventDefault();
     if (request.isPending) return;
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setProblem("Enter a valid email address.");
-    if (!password) return setProblem("Enter your password.");
+    if (confirmation.hasPassword && !password) return setProblem("Enter your password.");
     setProblem(null); setChanged(null); confirm.reset();
-    request.mutate({ email: email.trim(), password }, { onSuccess: () => { setPassword(""); setCode(""); } });
+    request.mutate({ email: email.trim(), password: confirmation.password }, { onSuccess: () => { setPassword(""); setCode(""); } });
   };
   const verify = (event: FormEvent) => {
     event.preventDefault();
@@ -94,14 +96,14 @@ export function EmailChangeSettings() {
         <label htmlFor={ids.email} className="text-sm font-medium text-text-primary">New email address</label>
         <input id={ids.email} type="email" autoComplete="email" value={email} disabled={sending === "off"} onChange={(event) => { setEmail(event.target.value); setProblem(null); }} className={field} aria-describedby={shown ? ids.problem : undefined} />
       </div>
-      <div>
+      {confirmation.hasPassword ? <div>
         <label htmlFor={ids.password} className="text-sm font-medium text-text-primary">Password</label>
         <input id={ids.password} type="password" autoComplete="current-password" value={password} disabled={sending === "off"} onChange={(event) => { setPassword(event.target.value); setProblem(null); }} className={field} aria-describedby={shown ? ids.problem : undefined} />
-      </div>
+      </div> : <ConfirmItsYou action="change your email" />}
       {shown ? <p id={ids.problem} role="alert" className={`${notice} border-danger bg-surface-subtle text-danger`}>{shown}</p> : null}
       {changed ? <p role="status" className={`${notice} border-success bg-callout text-text-primary`}>{changed} We told your old address.</p> : null}
       <div className="flex justify-end border-t border-border-subtle pt-4">
-        <Button type="submit" variant="primary" disabled={request.isPending || sending === "off" || !email || !password}>{request.isPending ? "Sending..." : "Send code"}</Button>
+        <Button type="submit" variant="primary" disabled={request.isPending || sending === "off" || !email || !confirmation.ready}>{request.isPending ? "Sending..." : "Send code"}</Button>
       </div>
     </form>}
   </div>;

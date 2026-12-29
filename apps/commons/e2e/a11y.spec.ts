@@ -40,6 +40,24 @@ test("landing pages meet WCAG 2.2 AA in light and dark", async ({ page }) => {
   expect(problems, problems.join("\n")).toEqual([]);
 });
 
+test("sign-in pages, with the Google and GitHub buttons and their messages, meet WCAG 2.2 AA in light and dark", async ({ page }) => {
+  // Google and GitHub sign-in FRD, NFR-4; Choose your username is audited in
+  // e2e/oauth.spec.ts, since it needs a provider flow to reach.
+  test.setTimeout(120_000);
+  const problems: string[] = [];
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    for (const path of ["/login", "/register", "/login?error=cancelled&provider=google", "/register?error=unverified_email&provider=github"]) {
+      await page.goto(path);
+      await expect(page.getByRole("button", { name: "Continue with GitHub" })).toBeVisible();
+      for (const violation of await audit(page, path)) {
+        problems.push(`${colorScheme} ${path}: ${violation.id} (${violation.impact}) ${violation.help} at ${violation.targets.join(", ")}`);
+      }
+    }
+  }
+  expect(problems, problems.join("\n")).toEqual([]);
+});
+
 test("signed-in pages meet WCAG 2.2 AA in light and dark", async ({ page }) => {
   // Every signed-in page, light and dark: grows with each new page.
   test.setTimeout(180_000);

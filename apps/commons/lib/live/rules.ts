@@ -97,7 +97,7 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   "home.dismissed": [{ path: "home.needsYou" }, { path: "notification.listForUser" }],
   "profile.changed": EVERYTHING,
   "preferences.changed": [{ path: "preferences.get" }, { path: "preferences.notificationLevels" }, { path: "digest.preferences" }, { path: "digest.preview" }],
-  "session.changed": [{ path: "security.sessions" }, { path: "security.log" }, { path: "security.twoStep" }, { path: "security.emailChange" }, { path: "auth.me" }],
+  "session.changed": [{ path: "security.sessions" }, { path: "security.log" }, { path: "security.twoStep" }, { path: "security.emailChange" }, { path: "security.connections" }, { path: "auth.me" }],
 };
 
 type QueryKeyLike = readonly unknown[];

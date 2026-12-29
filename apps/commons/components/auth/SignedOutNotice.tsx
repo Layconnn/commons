@@ -11,5 +11,5 @@ export function SignedOutNotice() {
     setShow(new URLSearchParams(window.location.search).get("signedOut") === "1");
   }, []);
   if (!show) return null;
-  return <p role="status" className="mb-5 rounded-lg border border-border-subtle bg-surface-subtle px-4 py-3 text-sm text-text-primary">You were signed out on this device.</p>;
+  return <p role="status" className="rounded-lg border border-border-subtle bg-surface-subtle px-4 py-3 text-sm text-text-primary">You were signed out on this device.</p>;
 }

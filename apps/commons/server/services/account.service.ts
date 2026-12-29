@@ -1,10 +1,10 @@
-import argon2 from "argon2";
 
 import { Prisma } from "../../app/generated/prisma/client";
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { invalidateUserSessions } from "../middleware/auth";
 import { recordActivity } from "./activity.service";
+import { confirmIdentity } from "./confirm.service";
 import { withdrawReviewsForMember } from "./decision-review.service";
 import type { FileStorage } from "./files/storage";
 import { recordSecurityEvent, sessionService, type Client } from "./session.service";
@@ -25,7 +25,7 @@ type Options = { client?: Client; sessionId?: string };
 export const accountService = {
   // FR-17: everything a person put into Commons, as one JSON document.
   async exportData(userId: string, options: Options = {}) {
-    const [user, memberships, discussions, comments, decisions, reactions, saved, preference, levels, digest, digestOptOuts] = await Promise.all([
+    const [user, memberships, discussions, comments, decisions, reactions, saved, preference, levels, digest, digestOptOuts, connections] = await Promise.all([
       prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, email: true, username: true, name: true, createdAt: true, usernameChangedAt: true, totpEnabledAt: true } }),
       prisma.workspaceMember.findMany({ where: { userId }, select: { role: true, createdAt: true, workspace: { select: { id: true, name: true, slug: true } } }, orderBy: { createdAt: "asc" } }),
       prisma.discussion.findMany({ where: { authorId: userId }, select: { id: true, workspaceId: true, title: true, body: true, createdAt: true, updatedAt: true }, orderBy: { createdAt: "asc" } }),
@@ -41,6 +41,9 @@ export const accountService = {
       prisma.workspaceNotificationLevel.findMany({ where: { userId }, select: { workspaceId: true, level: true } }),
       prisma.digestPreference.findUnique({ where: { userId }, select: { enabled: true } }),
       prisma.digestWorkspaceOptOut.findMany({ where: { userId }, select: { workspaceId: true } }),
+      // Google and GitHub (Google and GitHub sign-in FRD, FR-27): which ones
+      // and their emails, never a token (none are stored).
+      prisma.oAuthAccount.findMany({ where: { userId }, select: { provider: true, email: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
     ]);
     await recordSecurityEvent(userId, "DATA_EXPORTED", options);
     return {
@@ -54,6 +57,7 @@ export const accountService = {
       decisions,
       reactions,
       savedItems: saved,
+      connectedAccounts: connections.map((row) => ({ provider: row.provider === "GOOGLE" ? "google" : "github", email: row.email, connectedAt: row.createdAt })),
       settings: {
         preferences: preference,
         notificationLevels: levels,
@@ -64,12 +68,10 @@ export const accountService = {
 
   // FR-18: the password (and a code with two-step on); refused while the
   // person owns a workspace; every session ends.
-  async close(userId: string, input: { password: string; code?: string }, options: Options = {}) {
+  async close(userId: string, input: { password?: string; code?: string }, options: Options = {}) {
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { passwordHash: true, totpEnabledAt: true, closedAt: true } });
     if (user.closedAt) throw new AppError("CONFLICT", "This account is already closed.");
-    if (!user.passwordHash || !(await argon2.verify(user.passwordHash, input.password))) {
-      throw new AppError("FORBIDDEN", "Your password is incorrect.");
-    }
+    await confirmIdentity(user, input.password, options.sessionId);
     if (user.totpEnabledAt) {
       if (!input.code) throw new AppError("BAD_REQUEST", "Enter a code from your authenticator app or a recovery code.");
       if (!(await verifyTwoStepCode(userId, input.code, options))) throw new AppError("FORBIDDEN", "That code didn't work.");
@@ -162,6 +164,9 @@ async function eraseAccount(userId: string, storage: FileStorage | null): Promis
     await tx.savedItem.deleteMany({ where: { userId } });
     await tx.discussionFollow.deleteMany({ where: { userId } });
     await tx.recoveryCode.deleteMany({ where: { userId } });
+    // The user row stays as "Former member", so its connections are deleted
+    // here, not by the cascade (Google and GitHub sign-in FRD, FR-27).
+    await tx.oAuthAccount.deleteMany({ where: { userId } });
     await tx.notification.deleteMany({ where: { recipientUserId: userId } });
     await tx.digestDelivery.deleteMany({ where: { userId } });
     await tx.digestPreference.deleteMany({ where: { userId } });

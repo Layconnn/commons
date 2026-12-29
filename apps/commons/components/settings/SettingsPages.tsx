@@ -8,6 +8,7 @@ import { EmailSettings } from "@/components/settings/EmailSettings";
 import { DigestTimeSettings, hourLabel, KINDS } from "@/components/settings/NotificationPreferences";
 import { cacheAppearance } from "@/components/settings/PreferencesSync";
 import { YourWorkspaces } from "@/components/settings/YourWorkspaces";
+import { ConfirmItsYou, useConfirmation } from "@/components/settings/ConfirmItsYou";
 import { SettingsGroup, SettingsHeader, SettingsRow } from "@/components/settings/SettingsFrame";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { Button } from "@/components/ui/Button";
@@ -40,7 +41,9 @@ export function AccountSettings() {
       <SettingsRow label="Email" description="Where the daily digest goes and what you sign in with. Only you can see it." value={user?.email ?? ""} href="/settings/account/email" />
     </SettingsGroup>
     <SettingsGroup label="Security">
-      <SettingsRow label="Change your password" description="Your other devices are signed out when it changes." href="/settings/account/password" />
+      {user?.hasPassword === false
+        ? <SettingsRow label="Add a password" description="Your account signs in with Google or GitHub. Add a password to sign in with your email too." href="/settings/account/password" />
+        : <SettingsRow label="Change your password" description="Your other devices are signed out when it changes." href="/settings/account/password" />}
       <SettingsRow label="Sessions and security log" description="Where you're signed in, and what happened to your account." href="/settings/security" />
     </SettingsGroup>
     <SettingsGroup label="Your data">
@@ -52,7 +55,61 @@ export function AccountSettings() {
 
 const field = "mt-1.5 min-h-10 w-full rounded-[10px] border border-control-border bg-surface px-3 text-sm text-text-primary";
 
+// Change your password, or, for an account made with Google or GitHub, add
+// one (Google and GitHub sign-in FRD, F6 and FR-17).
 export function PasswordSettings() {
+  const { user } = useAuth();
+  // Stays on "Add a password" to say it worked once the account has one.
+  const [added, setAdded] = useState(false);
+  return user?.hasPassword === false || added ? <AddPassword added={added} onAdded={() => setAdded(true)} /> : <ChangePassword />;
+}
+
+function AddPassword({ added, onAdded }: { added: boolean; onAdded: () => void }) {
+  const ids = { next: useId(), confirm: useId(), problem: useId() };
+  const utils = trpc.useUtils();
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const confirmation = useConfirmation("");
+  const add = trpc.security.addPassword.useMutation({ onSuccess: () => Promise.all([utils.auth.me.invalidate(), utils.security.connections.invalidate()]) });
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (add.isPending) return;
+    if (next.length < 8 || next.length > 128) return setProblem("Use 8 to 128 characters for the password.");
+    if (next !== confirm) return setProblem("The passwords don't match.");
+    setProblem(null);
+    add.mutate({ password: next }, { onSuccess: () => { setNext(""); setConfirm(""); onAdded(); } });
+  };
+  const serverProblem = add.error
+    ? add.error.data?.code === "TOO_MANY_REQUESTS" ? "Too many attempts. Wait a few minutes and try again."
+      : add.error.data?.code === "FORBIDDEN" || add.error.data?.code === "CONFLICT" ? add.error.message
+        : "Could not add your password. Try again."
+    : null;
+  const shown = problem ?? serverProblem;
+
+  return <div className="min-w-0 max-w-[40rem]">
+    <SettingsHeader title="Add a password" intro="Your account signs in with Google or GitHub. With a password you can also sign in with your email." back={{ href: "/settings/account", label: "Your account" }} />
+    {added ? <p role="status" className="mt-7 rounded-[10px] border-l-2 border-success bg-callout px-3 py-2 text-sm text-text-primary">Password added. You can now sign in with your email and password too.</p> : <form onSubmit={submit} noValidate aria-label="Add a password" className="mt-7 space-y-4 rounded-2xl border border-border-subtle bg-surface p-5 shadow-card sm:p-6">
+      <ConfirmItsYou action="add a password" />
+      <div>
+        <label htmlFor={ids.next} className="text-sm font-medium text-text-primary">New password</label>
+        <input id={ids.next} type="password" autoComplete="new-password" value={next} onChange={(event) => setNext(event.target.value)} required minLength={8} maxLength={128} className={field} aria-describedby={shown ? ids.problem : undefined} />
+        <p className="mt-1 text-xs text-text-muted">At least 8 characters.</p>
+      </div>
+      <div>
+        <label htmlFor={ids.confirm} className="text-sm font-medium text-text-primary">Confirm new password</label>
+        <input id={ids.confirm} type="password" autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} required className={field} aria-describedby={shown ? ids.problem : undefined} />
+      </div>
+      {shown ? <p id={ids.problem} role="alert" className="rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{shown}</p> : null}
+      <div className="flex justify-end border-t border-border-subtle pt-4">
+        <Button type="submit" variant="primary" disabled={add.isPending || !confirmation.ready || !next || !confirm}>{add.isPending ? "Adding..." : "Add password"}</Button>
+      </div>
+    </form>}
+  </div>;
+}
+
+function ChangePassword() {
   const ids = { current: useId(), next: useId(), confirm: useId(), problem: useId() };
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");

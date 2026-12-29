@@ -110,6 +110,7 @@ model User {
   digestOptOuts            DigestWorkspaceOptOut[]
   decisionReviewsRequested DecisionReview[]        @relation("DecisionReviewRequester")
   notificationsReceived    Notification[]          @relation("NotificationRecipient")
+  oauthAccounts            OAuthAccount[]
   notificationsSent        Notification[]          @relation("NotificationActor")
   activityEvents           ActivityEvent[]
   attachmentsUploaded      Attachment[]
@@ -733,6 +734,8 @@ model UserSession {
   device     String
   userAgent  String
   country    String?
+  // How the session was signed in (Google and GitHub sign-in FRD, FR-22).
+  signInMethod SignInMethod?
   createdAt  DateTime  @default(now())
   lastSeenAt DateTime  @default(now())
   endedAt    DateTime?
@@ -759,6 +762,9 @@ enum SecurityEventKind {
   ACCOUNT_CLOSED
   ACCOUNT_RESTORED
   EMAIL_CHANGED
+  PROVIDER_CONNECTED
+  PROVIDER_DISCONNECTED
+  PASSWORD_ADDED
 }
 
 // Single-use codes for when the authenticator is lost (settings PRD, FR-12).
@@ -781,8 +787,39 @@ model SecurityEvent {
   sessionId String?
   device    String?
   country   String?
+  // The provider for sign-ins and connections (Google and GitHub sign-in FRD, FR-23).
+  method    SignInMethod?
   createdAt DateTime          @default(now())
   user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt(sort: Desc)])
+}
+
+// Sign up and sign in with Google and GitHub (Google and GitHub sign-in TDD).
+enum OAuthProvider {
+  GOOGLE
+  GITHUB
+}
+
+enum SignInMethod {
+  PASSWORD
+  GOOGLE
+  GITHUB
+}
+
+// A provider identity connected to an account (FRD FR-11, FR-12). Identity
+// only: no provider tokens are stored (NFR-2). Matched on the provider's
+// stable user id, never on the email.
+model OAuthAccount {
+  id             String        @id @default(cuid())
+  userId         String
+  provider       OAuthProvider
+  providerUserId String
+  email          String
+  name           String?
+  createdAt      DateTime      @default(now())
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@unique([userId, provider])
 }

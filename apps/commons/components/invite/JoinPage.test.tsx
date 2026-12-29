@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mocks.user ?? undefined, isLoading: false }) }));
+vi.mock("@/components/auth/ProviderButtons", () => ({ ProviderButtons: ({ next }: { next: string }) => <p>Providers back to {next}</p> }));
 vi.mock("@/hooks/useInvites", () => ({ useInviteLink: () => ({ describe: mocks.describe, join: mocks.join }) }));
 
 import { JoinPage } from "./JoinPage";
@@ -30,6 +31,8 @@ describe("JoinPage", () => {
     expect(screen.getByText(/You will join as a member\./)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Create account" }).getAttribute("href")).toBe("/register?next=%2Fjoin%2Ftok_123");
     expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/login?next=%2Fjoin%2Ftok_123");
+    // Google and GitHub come back to the invite too (FRD F8, FR-19).
+    expect(screen.getByText("Providers back to /join/tok_123")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Join/ })).toBeNull();
   });
 

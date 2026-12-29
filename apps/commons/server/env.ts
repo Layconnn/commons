@@ -4,6 +4,10 @@ const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().min(1),
+  // Rate limits (@upstash/ratelimit) speak Upstash's REST API. Locally and in
+  // CI, the serverless-redis-http container in front of the Redis above.
+  UPSTASH_REDIS_REST_URL: z.string().url().optional(),
+  UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
   JWT_SECRET: z.string().min(16),
   TRUSTED_PROXY_TOKEN: z.string().min(16).optional(),
   NEXT_PUBLIC_APP_URL: z.string().url().optional(),
@@ -32,6 +36,14 @@ const envSchema = z.object({
   // "local" (Redis pub/sub + a stream route) for development and CI. Unset:
   // off, and pages behave as they did before live updates.
   LIVE_DRIVER: z.enum(["ably", "local"]).optional(),
+  // Sign up and sign in with Google and GitHub (Google and GitHub sign-in
+  // TDD). A provider's button shows only when both of its values are set.
+  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  GITHUB_CLIENT_ID: z.string().min(1).optional(),
+  GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
+  // Tests only: the stand-in provider's base URL. Refused in production.
+  OAUTH_TEST_ISSUER: z.string().url().optional(),
   ABLY_API_KEY: z.string().regex(/^[^.:]+\.[^.:]+:.+$/, "ABLY_API_KEY must look like app.key:secret").optional(),
 });
 

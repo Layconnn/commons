@@ -4,14 +4,15 @@ import { LoaderCircle, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { ProviderButtons } from "@/components/auth/ProviderButtons";
 import { useAuth } from "@/hooks/useAuth";
 import { useInviteLink } from "@/hooks/useInvites";
 
 const button = "inline-flex min-h-11 items-center justify-center gap-2 rounded-sm px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60";
 
 // Where an invite link lands (invite links PRD, FR-6 to FR-11): who invited
-// you to what, then one click to join; signed out, sign in or register and
-// come back here.
+// you to what, then one click to join; signed out, sign in or register (or
+// continue with Google or GitHub, FRD F8) and come back here.
 export function JoinPage({ token }: { token: string }) {
   const router = useRouter();
   const auth = useAuth();
@@ -59,6 +60,7 @@ export function JoinPage({ token }: { token: string }) {
                 <Link href={`/login?next=${encodeURIComponent(here)}`} className={`${button} border border-border text-text-primary hover:bg-surface-hover`}>Sign in</Link>
               </>}
         </div>
+        {!invitation.alreadyMember && !signedIn ? <div className="mt-3"><ProviderButtons next={here} divider={false} /></div> : null}
         {join.error ? <p role="alert" className="mt-4 text-sm text-danger">{join.error.data?.code === "NOT_FOUND" ? "This invite link stopped working. Ask the person who shared it for a new one." : "Could not join. Try again."}</p> : null}
       </> : null}
     </div>

@@ -10,6 +10,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { email: "maya@example.test" } }) }));
+// With a password, "Confirm it's you" is the password field itself.
+vi.mock("@/components/settings/ConfirmItsYou", () => ({
+  ConfirmItsYou: () => null,
+  useConfirmation: (password: string) => ({ hasPassword: true, confirmed: false, ready: Boolean(password), password }),
+}));
 vi.mock("@/lib/trpc/api-client", () => ({
   trpc: {
     useUtils: () => ({ auth: { me: { invalidate: vi.fn() } }, security: { emailChange: { invalidate: vi.fn() }, log: { invalidate: vi.fn() } } }),

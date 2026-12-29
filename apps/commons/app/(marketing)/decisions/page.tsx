@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-import { Ticks, display, eyebrow, h2, label, primary, secondary, wrap } from "@/components/marketing/landing";
+import { Band, Ticks, display, eyebrow, h2, label, primary, secondary, wrap } from "@/components/marketing/landing";
 import { ProductShot } from "@/components/marketing/ProductShot";
 
 export const metadata: Metadata = {
@@ -31,11 +31,13 @@ const LIFECYCLE = [
 
 export default function Decisions() {
   return <>
-    <section className={`${wrap} pt-16 sm:pt-20`}>
-      <span className={eyebrow}>Decisions</span>
-      <h1 className={`${display} mt-5 max-w-[16ch] text-[clamp(3rem,7vw,5.5rem)]`}>A decision is only as good as its <span className="text-[var(--mk-coral)]">reasons.</span></h1>
-      <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)] sm:text-[19px]">Chat keeps the conversation; Commons keeps the conclusion. A decision record holds what was decided, why, what else was considered, and who agreed, linked to the discussion it came from.</p>
-    </section>
+    <Band top>
+      <section className={`${wrap} pt-16 sm:pt-20`}>
+        <span className={eyebrow}>Decisions</span>
+        <h1 className={`${display} mt-5 max-w-[16ch] text-[clamp(3rem,7vw,5.5rem)]`}>A decision is only as good as its <span className="text-[var(--mk-coral)]">reasons.</span></h1>
+        <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)] sm:text-[19px]">Chat keeps the conversation; Commons keeps the conclusion. A decision record holds what was decided, why, what else was considered, and who agreed, linked to the discussion it came from.</p>
+      </section>
+    </Band>
 
     <section aria-labelledby="record-title" className={`${wrap} mt-20 grid items-start gap-8 sm:mt-24 lg:grid-cols-[1fr_1.2fr] lg:gap-14`}>
       <div>
@@ -90,15 +92,17 @@ export default function Decisions() {
       <ProductShot name="revisions" alt="A decided record's follow-up notes, replacement history, and revision history starting with 'Proposal created, version 1'" />
     </section>
 
-    <section className={`${wrap} mt-24 text-center sm:mt-28`}>
-      <div className="glass rounded-[32px] px-6 py-14 sm:px-7 sm:py-16">
-        <h2 className={`${display} text-[clamp(2.5rem,5.4vw,4.25rem)]`}>Record your next decision <span className="text-[var(--mk-coral)]">properly.</span></h2>
-        <p className="mx-auto mt-4 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)]">Free while Commons is in early access.</p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link href="/register" className={primary}>Create a workspace<ArrowRight size={17} aria-hidden="true" /></Link>
-          <Link href="/features" className={secondary}>See every feature</Link>
+    <Band>
+      <section className={`${wrap} mt-24 text-center sm:mt-28`}>
+        <div className="glass rounded-[32px] px-6 py-14 sm:px-7 sm:py-16">
+          <h2 className={`${display} text-[clamp(2.5rem,5.4vw,4.25rem)]`}>Record your next decision <span className="text-[var(--mk-coral)]">properly.</span></h2>
+          <p className="mx-auto mt-4 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)]">Free while Commons is in early access.</p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Link href="/register" className={primary}>Create a workspace<ArrowRight size={17} aria-hidden="true" /></Link>
+            <Link href="/features" className={secondary}>See every feature</Link>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </Band>
   </>;
 }

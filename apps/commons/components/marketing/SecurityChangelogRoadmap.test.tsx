@@ -19,7 +19,8 @@ describe("Security", () => {
     const { container } = render(<Security />);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     for (const id of ["sign-in", "account", "files", "data"]) expect(container.querySelector(`#${id}`)).toBeTruthy();
-    for (const title of ["Passwords hashed with argon2id", "Two-step sign-in", "Short-lived downloads", "Download everything"]) {
+    // Google and GitHub sign-in (Google and GitHub sign-in FRD, FR-26).
+    for (const title of ["Passwords hashed with argon2id", "Two-step sign-in", "Google and GitHub, identity only", "No linking by email alone", "Short-lived downloads", "Download everything"]) {
       expect(screen.getByRole("heading", { level: 3, name: title })).toBeTruthy();
     }
     expect(internalLinks(container).filter((href) => !LANDING_PATHS.has(href))).toEqual([]);

@@ -20,6 +20,8 @@ export interface FileStorage {
   readStart(key: string, bytes: number): Promise<Uint8Array>;
   // Deleting a missing object succeeds.
   delete(key: string): Promise<void>;
+  // Stores a file the server itself fetched (a provider photo, FR-5).
+  put(key: string, body: Uint8Array, contentType: string): Promise<void> | void;
 }
 
 export class StorageError extends Error {}
@@ -63,6 +65,9 @@ export function createR2Storage(options: { accountId: string; accessKeyId: strin
     async delete(key) {
       await call(key, { method: "DELETE" }, [200, 204, 404]);
     },
+    async put(key, body, contentType) {
+      await call(key, { method: "PUT", body: new Blob([new Uint8Array(body)], { type: contentType }), headers: { "content-type": contentType } }, [200]);
+    },
   };
 }
 
@@ -70,7 +75,7 @@ export function createR2Storage(options: { accountId: string; accessKeyId: strin
 // URLs are opaque strings the tests can inspect.
 export function createMemoryStorage() {
   const objects = new Map<string, { body: Uint8Array; contentType: string }>();
-  const storage: FileStorage & { objects: typeof objects; put(key: string, body: Uint8Array, contentType: string): void } = {
+  const storage: FileStorage & { objects: typeof objects } = {
     objects,
     put(key, body, contentType) {
       objects.set(key, { body, contentType });
@@ -99,7 +104,7 @@ export function createMemoryStorage() {
 // app/api/files/local with URLs signed like R2's. Refused on Vercel.
 // Attachment keys and profile photo keys (settings PRD, FR-3); nothing else,
 // so a key can never climb out of the folder.
-const LOCAL_KEY = /^(files\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+|avatars\/[a-z0-9]+\/[a-f0-9]{32}\.(webp|jpg))$/;
+const LOCAL_KEY = /^(files\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+|avatars\/[a-z0-9]+\/[a-f0-9]{32}\.(webp|jpg|png))$/;
 
 export function localSignature(secret: string, parts: string[]) {
   return createHmac("sha256", `commons:local-files:${secret}`).update(parts.join("\n")).digest("base64url");
@@ -144,6 +149,11 @@ export function createLocalStorage(options: { dir: string; secret: string }) {
     },
     async delete(key) {
       await rm(file(key), { force: true });
+    },
+    async put(key, body) {
+      const target = file(key);
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, body);
     },
   };
   return storage;

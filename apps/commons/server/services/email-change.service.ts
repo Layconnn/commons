@@ -1,12 +1,12 @@
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 
-import argon2 from "argon2";
 
 import { Prisma } from "../../app/generated/prisma/client";
 import { redis } from "../cache/redis";
 import { prisma } from "../db/prisma";
 import { env } from "../env";
 import { AppError } from "../errors/app-error";
+import { confirmIdentity } from "./confirm.service";
 import { configuredSender, type EmailSender } from "./email/email";
 import { recordSecurityEvent, type Client } from "./session.service";
 
@@ -64,12 +64,10 @@ export const emailChangeService = {
     } as const;
   },
 
-  async request(userId: string, input: { email: string; password: string }, mail: MailSettings = configuredMail()) {
+  async request(userId: string, input: { email: string; password?: string }, mail: MailSettings = configuredMail(), sessionId?: string) {
     const email = input.email.trim().toLowerCase();
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, passwordHash: true } });
-    if (!user.passwordHash || !(await argon2.verify(user.passwordHash, input.password))) {
-      throw new AppError("FORBIDDEN", "Your password is incorrect.");
-    }
+    await confirmIdentity(user, input.password, sessionId);
     if (email === user.email) throw new AppError("BAD_REQUEST", "That's already your email address.");
     if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) {
       throw new AppError("CONFLICT", "That email address is already in use.");

@@ -38,10 +38,12 @@ async function refreshMemberLists(userId: string) {
 
 const PHOTO_UPLOAD_SECONDS = 300;
 
-// A WebP file starts "RIFF", four size bytes, then "WEBP"; a JPEG with FF D8 FF.
+// A WebP file starts "RIFF", four size bytes, then "WEBP"; a JPEG with FF D8 FF;
+// a PNG (a provider photo only) with 89 "PNG".
 function matchesType(key: string, bytes: Uint8Array) {
   const text = (from: number, to: number) => String.fromCharCode(...bytes.slice(from, to));
   if (key.endsWith(".jpg")) return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (key.endsWith(".png")) return bytes[0] === 0x89 && text(1, 4) === "PNG";
   return bytes.length >= 12 && text(0, 4) === "RIFF" && text(8, 12) === "WEBP";
 }
 

@@ -1,12 +1,13 @@
 "use client";
 
 import { Check, LoaderCircle, X } from "lucide-react";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 
 import { ProfilePhoto } from "@/components/settings/ProfilePhoto";
 import { SettingsHeader } from "@/components/settings/SettingsFrame";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/hooks/useAuth";
+import { useDebounced } from "@/hooks/useDebounced";
 import { trpc } from "@/lib/trpc/api-client";
 
 // Profile (settings PRD, FR-1 to FR-3): the photo and name teammates see and the
@@ -71,15 +72,6 @@ function NameForm({ current, username }: { current: string; username: string }) 
       <Button type="submit" variant="primary" disabled={update.isPending || tooLong || trimmed === current.trim()}>{update.isPending ? "Saving..." : "Save name"}</Button>
     </div>
   </form>;
-}
-
-function useDebounced<T>(value: T, delay: number) {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(timer);
-  }, [value, delay]);
-  return debounced;
 }
 
 function UsernameForm({ current, changedAt }: { current: string; changedAt: Date | null }) {
