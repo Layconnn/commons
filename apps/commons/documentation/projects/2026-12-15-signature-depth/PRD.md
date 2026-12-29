@@ -1,6 +1,6 @@
 # PRD: Signature depth (Horizon 2)
 
-Status: draft for the author's approval (2026-12-15) · Horizon 2 · Issue #325. Next: FRD, then TDD.
+Status: approved for build 2026-12-29 (proposals accepted under the author's delegation) · Horizon 2 · Issue #325. FRD and TDD in this folder.
 
 This is the first project written under the per-horizon process agreed on 2026-12-15: one PRD, one FRD and one TDD for the whole horizon, so H2 to H7 can ship in December (see "December 2026 plan" in `ROADMAP-commons.md`). Each feature still ships as its own issue and pull request into `dev`.
 
