@@ -4,6 +4,17 @@ export type Release = { date: string; pr: number; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    date: "2026-12-29", pr: 329, title: "Sign in with Google or GitHub",
+    items: [
+      "Continue with Google or GitHub to sign up or sign in. You choose a username, and can keep your photo from there or start with initials.",
+      "If your email already has a Commons account, nothing is connected until you prove the account is yours.",
+      "Settings, Security lists your connected accounts: connect or disconnect them, or add a password. You can never remove your last way in.",
+      "Commons asks Google and GitHub only who you are, and keeps none of their access tokens.",
+      "Sign-in and other sensitive actions are protected by steadier rate limits.",
+      "These pages have forest green bands in light mode too.",
+    ],
+  },
+  {
     date: "2026-12-02", pr: 301, title: "Pages that move, and smoother scrolling",
     items: [
       "Scrolling with a mouse wheel or trackpad glides instead of jumping, in the app and on these pages. The keyboard and touch work as always.",
