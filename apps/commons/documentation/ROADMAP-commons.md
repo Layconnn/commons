@@ -7,12 +7,28 @@ The product vision (2026-11-23) organizes Commons into seven pillars (Home and n
 | Horizon | Goal | Projects | Gate |
 | --- | --- | --- | --- |
 | H1. Foundations and daily use | Make Commons findable and usable every day | [Event log, universal search and Cmd-K](./projects/2026-11-23-search-and-activity/PRD.md); [the new Home](./projects/2026-11-23-home/PRD.md) ("Needs you", workspace pulse, decided this week); [Markdown, reactions, follow and pin](./projects/2026-11-24-markdown-reactions-follow-pin/PRD.md); [decision reviews](./projects/2026-11-24-decision-reviews/PRD.md); [daily digest email](./projects/2026-11-24-daily-digest/PRD.md); [file uploads](./projects/2026-11-25-file-uploads/PRD.md); [invite links](./projects/2026-11-25-invite-links/PRD.md); [edit history on messages](./projects/2026-11-26-edit-history/PRD.md); [a full settings area in the pattern of X's web settings](./projects/2026-11-27-settings/PRD.md) (absorbs notification preferences; layout shipped in the redesign); [the dashboard redesign](./projects/2026-11-25-dashboard-redesign/PRD.md) (every signed-in page full width and redesigned to a Slack, Notion and GitHub level; see "Dashboard layout" in `docs/DESIGN_SYSTEM.md`); [live updates](./projects/2026-11-30-live-updates/PRD.md) (pulled forward from H3: every signed-in page updates without a refresh, and every later feature updates live by default); [sign up and sign in with Google and GitHub](./projects/2026-12-07-google-github-sign-in/PRD.md) (identity only, safe linking to existing accounts, connected accounts in Settings) | A test team of 3 to 5 people uses Commons daily for a week without moving threads back to chat |
-| H2. Signature depth | Make decisions the reason to use Commons | Promote to decision, open questions, recorded dissent, decision types and templates, options matrix, confidence, revisit dates and assumptions, outcome reviews, decision graph, timeline and health, saved views | Teams return to old decisions and use revisits; at least one decision is superseded through Commons |
+| H2. Signature depth | Make decisions the reason to use Commons | [Signature depth](./projects/2026-12-15-signature-depth/PRD.md): promote to decision, open questions, recorded dissent, decision types and templates, options matrix, confidence, revisit dates and assumptions, outcome reviews, decision graph, timeline and health, saved views | Teams return to old decisions and use revisits; at least one decision is superseded through Commons |
 | H3. Real time | Quick talk without another chat tool | Channels, direct messages, presence, polls, reminders, slash commands, installable app | Quick talk happens in Commons instead of a separate chat tool |
 | H4. Knowledge | Write the specs that produce decisions | Pages, block editor (Tiptap), templates, backlinks, decision embeds, block comments, history, databases, collaborative editing, verified pages, meeting notes to decisions | Proposals are written in Commons instead of an external editor |
 | H5. Work | Turn decisions into tracked work | Tasks from follow-ups, projects and boards, cycles, GitHub integration and "why is this here?", automations, ADR export | Follow-up work is tracked in Commons and links back to its decision |
 | H6. Intelligence | Read the record so people do not have to | Catch me up, ask the workspace, draft a decision, contradiction and duplicate checks, smart digest, all with cited sources | People use the brief instead of scrolling back |
 | H7. Enterprise | Meet a larger team's admin needs | Organizations and teams, granular permissions, guests, audit log, API and webhooks, imports, SSO and SCIM, export and retention | A team larger than 20 could adopt Commons |
+
+## December 2026 plan
+
+On 2026-12-15 the author set the goal of shipping the features of every horizon by 31 December 2026. To make that possible, each horizon from H2 on gets one PRD, one FRD and one TDD covering all of its features, approved in one sitting; each feature still ships as its own issue and pull request into `dev`, and each horizon ends with a release. Gates are about real use, so they are met after the features ship, not by the date.
+
+| Dates | Work |
+| --- | --- |
+| 15 Dec | H1 release (after the Google, GitHub and Upstash variables are in Vercel); H2 PRD, FRD and TDD |
+| 16 to 19 Dec | H2 Signature depth |
+| 20 to 22 Dec | H3 Real time |
+| 23 to 26 Dec | H4 Knowledge (collaborative editing last) |
+| 27 to 28 Dec | H5 Work |
+| 29 to 30 Dec | H6 Intelligence (needs a free AI model key from the author) |
+| 31 Dec and spill | H7 Enterprise (SSO and SCIM most likely to spill into January) |
+
+Each feature ships as a solid core slice; refinements that do not fit go to a January list in that horizon's TDD.
 
 ## Budget
 
