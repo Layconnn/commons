@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, Ellipsis, LoaderCircle, Pencil, Plus, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { updateDiscussionInputSchema, type UpdateDiscussionInput } from "@repo/validators/discussion";
@@ -40,6 +40,8 @@ import { floatPanelClasses, menuItemClasses } from "@/components/ui/overlay";
 import { useDiscussionContext } from "@/hooks/useDiscussion";
 import { KeptDraft } from "@/components/live/KeptDraft";
 import { draftKey } from "@/lib/live/drafts";
+import { PromoteSelectionBar, usePromotionSource } from "@/components/comment/PromoteToDecision";
+import { OpenQuestions } from "@/components/discussion/OpenQuestions";
 
 function dateLabel(value: Date | string) {
   return new Intl.DateTimeFormat("en", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(value));
@@ -87,6 +89,16 @@ export default function DiscussionDetailPage() {
   const proposeButtonRef = useRef<HTMLButtonElement>(null);
   const [threadAccessDenied, setThreadAccessDenied] = useState(false);
   const handleThreadAccessDenied = useCallback(() => setThreadAccessDenied(true), []);
+  // Promoting a reply or a selection opens the proposal with its source (signature depth FR-1, FR-2).
+  const promotion = usePromotionSource();
+  const [openedFor, setOpenedFor] = useState<typeof promotion>(null);
+  if (promotion && promotion !== openedFor) {
+    setOpenedFor(promotion);
+    setProposing(true);
+  }
+  useEffect(() => {
+    if (promotion) requestAnimationFrame(() => document.getElementById("decision-proposal")?.scrollIntoView?.({ block: "start" }));
+  }, [promotion]);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const form = useForm<UpdateDiscussionInput>({
     resolver: zodResolver(updateDiscussionInputSchema),
@@ -151,6 +163,8 @@ export default function DiscussionDetailPage() {
       section?.scrollIntoView?.({ block: "start" });
     });
     else requestAnimationFrame(() => proposeButtonRef.current?.focus());
+    // Closing drops a promotion's source from the address.
+    if (!open && promotion) router.replace(`/workspace/${workspaceId}/discussions/${discussionId}`, { scroll: false });
   };
   const onDelete = async () => {
     if (!window.confirm("Delete this discussion and its comments?")) return;
@@ -277,6 +291,9 @@ export default function DiscussionDetailPage() {
               <CreateDecisionForm workspaceId={workspaceId} discussionId={discussionId} discussionTitle={discussion.data.title} onCancel={() => toggleProposal(false)} onPrefill={() => toggleProposal(true)} />
             </div>
           </section> : null}
+
+          <OpenQuestions workspaceId={workspaceId} discussionId={discussionId} />
+          {canAct ? <PromoteSelectionBar workspaceId={workspaceId} discussionId={discussionId} /> : null}
 
           <section aria-labelledby="conversation-heading" className="pt-6">
             <SectionLabel id="conversation-heading" className="mb-1">Conversation{replies !== undefined ? ` · ${replies} ${replies === 1 ? "reply" : "replies"}` : ""}</SectionLabel>

@@ -91,6 +91,8 @@ function fanoutJobId(event: NotificationEvent): string {
           ? [event.kind, event.workspaceId, event.decisionId, event.type, event.occurredAt]
           : event.kind === "invite_accepted"
             ? [event.kind, event.workspaceId, event.inviteId, event.actorUserId]
+          : event.kind === "question_answered"
+            ? [event.kind, event.workspaceId, event.commentId, event.occurredAt]
           : [event.kind, event.workspaceId, event.discussionId];
   return createHash("sha256").update(parts.join(":")).digest("hex");
 }

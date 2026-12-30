@@ -1,10 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Quote, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useForm } from "react-hook-form";
 
 import {
@@ -23,6 +22,7 @@ import { decisionError } from "./decisionUI";
 import { AttachmentComposer } from "@/components/files/AttachmentComposer";
 import { uploadBlocker, useUploader } from "@/hooks/useAttachments";
 import { Button } from "@/components/ui/Button";
+import { PromotionSourceQuote } from "@/components/comment/PromoteToDecision";
 
 // A promoted comment or selection (signature depth FRD, F1): the comment's id
 // and the quoted text, read from ?fromComment=&quote= on the discussion page.
@@ -59,6 +59,10 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
   const [revisitAt, setRevisitAt] = useState("");
   const [source, setSource] = useState<Source | null>(null);
   const busy = create.isPending || form.formState.isSubmitting || Boolean(createdId);
+  // A whole reply promoted without a selection suggests its first line, unless the member typed one.
+  const prefillQuestion = useCallback((question: string) => {
+    if (!form.getValues("question").trim()) form.setValue("question", question, { shouldDirty: true });
+  }, [form]);
 
   // Prefill once per promoted comment and quote (FR-1, FR-2).
   const fromComment = params?.get("fromComment") ?? null;
@@ -113,11 +117,8 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
 
   return <form onSubmit={onSubmit} noValidate className="space-y-5">
     <p className="max-w-[72ch] text-sm leading-6 text-text-secondary">Linked to <strong className="wrap-anywhere text-text-primary">{discussionTitle}</strong>. Add an outcome and the type&apos;s fields now or before a workspace manager finalizes it.</p>
-    {source ? <figure className="relative rounded-[12px] border border-border-subtle border-l-[3px] border-l-brand-action bg-surface-subtle py-3 pl-4 pr-12">
-      <figcaption className="flex items-center gap-1.5 text-xs font-medium text-text-muted"><Quote size={13} aria-hidden="true" />From a comment · <a href={`#comment-${source.commentId}`} className="text-brand-link hover:underline">Open comment</a></figcaption>
-      {source.quote ? <blockquote className="mt-1.5 whitespace-pre-wrap wrap-anywhere text-sm leading-6 text-text-primary">{source.quote}</blockquote> : <p className="mt-1.5 text-sm text-text-secondary">The whole comment is linked as the source.</p>}
-      <button type="button" onClick={() => setSource(null)} disabled={busy} aria-label="Remove the source comment" className="absolute right-2 top-2 inline-flex size-9 items-center justify-center rounded-lg text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"><X size={15} aria-hidden="true" /></button>
-    </figure> : null}
+    {/* The source with its author and time, quoted from the reply when no text was selected (signature depth F1, step 2). */}
+    {source ? <PromotionSourceQuote source={{ commentId: source.commentId, quote: source.quote || null }} onQuestion={prefillQuestion} onRemove={() => setSource(null)} disabled={busy} /> : null}
     <AttachmentComposer uploader={uploader} disabled={busy}>
       <DecisionFields prefix="propose-decision" form={form} disabled={busy} />
     </AttachmentComposer>

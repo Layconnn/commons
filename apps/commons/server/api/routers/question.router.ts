@@ -6,8 +6,9 @@ import {
   reopenQuestionInputSchema,
 } from "@repo/validators/question";
 
-import { AppError, execute } from "../../errors/app-error";
+import { execute } from "../../errors/app-error";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
+import { questionService } from "../../services/question.service";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 function limited(routeKey: string, limit: number) {
@@ -18,17 +19,23 @@ function limited(routeKey: string, limit: number) {
   });
 }
 
-// Open questions (signature depth TDD, APIs; FRD FR-4 to FR-8).
-// Registered by row 1 with final inputs and budgets; row 3 replaces each
-// notBuiltYet() with its service call and removes the helper.
-function notBuiltYet(): never {
-  throw new AppError("SERVICE_UNAVAILABLE", "This isn't available yet.");
-}
-
+// Open questions (signature depth TDD, APIs; FRD FR-4 to FR-8). Who may mark,
+// answer and reopen is checked in the service. Marks share the 30 a minute
+// budget for creates, answers and reopens the 60 for edits (NFR-9).
 export const questionRouter = createTRPCRouter({
-  mark: limited("question.mark", 30).input(markQuestionInputSchema).mutation(() => execute(async () => notBuiltYet())),
-  answer: limited("question.answer", 60).input(answerQuestionInputSchema).mutation(() => execute(async () => notBuiltYet())),
-  reopen: limited("question.reopen", 60).input(reopenQuestionInputSchema).mutation(() => execute(async () => notBuiltYet())),
-  listByDiscussion: limited("question.listByDiscussion", 120).input(listQuestionsByDiscussionInputSchema).query(() => execute(async () => notBuiltYet())),
-  openCount: limited("question.openCount", 120).input(openQuestionCountInputSchema).query(() => execute(async () => notBuiltYet())),
+  mark: limited("question.mark", 30).input(markQuestionInputSchema).mutation(({ ctx, input }) =>
+    execute(() => questionService.mark(ctx.user.id, input)),
+  ),
+  answer: limited("question.answer", 60).input(answerQuestionInputSchema).mutation(({ ctx, input }) =>
+    execute(() => questionService.answer(ctx.user.id, input)),
+  ),
+  reopen: limited("question.reopen", 60).input(reopenQuestionInputSchema).mutation(({ ctx, input }) =>
+    execute(() => questionService.reopen(ctx.user.id, input)),
+  ),
+  listByDiscussion: limited("question.listByDiscussion", 120).input(listQuestionsByDiscussionInputSchema).query(({ ctx, input }) =>
+    execute(() => questionService.listByDiscussion(ctx.user.id, input)),
+  ),
+  openCount: limited("question.openCount", 120).input(openQuestionCountInputSchema).query(({ ctx, input }) =>
+    execute(() => questionService.openCount(ctx.user.id, input)),
+  ),
 });

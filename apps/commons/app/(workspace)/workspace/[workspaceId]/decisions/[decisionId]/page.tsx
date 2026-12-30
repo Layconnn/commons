@@ -34,6 +34,7 @@ import { useWorkspaceDetail } from "@/hooks/useWorkspace";
 import { timeAgo } from "@/components/activity/RecentActivity";
 import { Markdown } from "@/components/common/Markdown";
 import { UserAvatar } from "@/components/common/UserAvatar";
+import { DecisionSource } from "@/components/decision/DecisionSource";
 import { TopBarActions } from "@/components/shell/TopBarActions";
 import { Button } from "@/components/ui/Button";
 import { SectionLabel, StatusPill } from "@/components/ui/Canopy";
@@ -231,7 +232,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
             using workspaceId, decisionId, record (decision.getById) and steward. Keep the blank lines between rows. */}
         <OptionsMatrixView value={record.optionsMatrix} />
 
-        {/* H2 row 3: source quote ("From a comment by ...") */}
+        <DecisionSource workspaceId={workspaceId} discussionId={record.sourceDiscussionId} source={record.source} />
 
         <FailedAssumptionWarning record={record} />
         {/* /H2 sections */}

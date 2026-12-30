@@ -49,6 +49,11 @@ describe("live rules", () => {
     // A promoted reply shows its badge.
     expect(affects(notice("decision.proposed", { x: "x1", d: "d1" }))(key("comment.listByDiscussion", { discussionId: "d1" }))).toBe(true);
     expect(affects(notice("views.changed", { u: "u1" }))(key("savedView.list", { workspaceId: "w1" }))).toBe(true);
+    // A deleted reply takes its question; a deleted proposal its reply's badge.
+    const deleted = affects(notice("comment.deleted", { c: "c1", d: "d1" }));
+    expect(deleted(key("question.listByDiscussion", { workspaceId: "w1", discussionId: "d1" }))).toBe(true);
+    expect(deleted(key("question.openCount", { workspaceId: "w1" }))).toBe(true);
+    expect(affects(notice("decision.deleted", { x: "x1" }))(key("question.listByDiscussion", { workspaceId: "w1", discussionId: "d1" }))).toBe(true);
   });
 
   it("a removed member's decisions lose their owner, so decision health refreshes", () => {

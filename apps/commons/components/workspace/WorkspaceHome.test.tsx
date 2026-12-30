@@ -316,11 +316,11 @@ describe("WorkspaceHome, redesigned", () => {
 
   it("shows this week's figures with a text equivalent of the chart", () => {
     ready();
-    mocks.pulse = [{ id: "c000000000000000000000001", name: "Open Atlas", role: "MEMBER", lastActivityAt: null, decisionsFinalized: 2, discussionsStarted: 3, replies: 11, activePeople: 4, openProposals: 1, daily: [0, 1, 4, 0, 2, 6, 3] }];
+    mocks.pulse = [{ id: "c000000000000000000000001", name: "Open Atlas", role: "MEMBER", lastActivityAt: null, decisionsFinalized: 2, discussionsStarted: 3, replies: 11, activePeople: 4, openProposals: 1, openQuestions: 2, daily: [0, 1, 4, 0, 2, 6, 3] }];
     render(<WorkspaceHome workspaceId="c000000000000000000000001" />);
     const week = screen.getByRole("region", { name: "This week" });
     const figures = Object.fromEntries([...week.querySelectorAll("dl > div")].map((row) => [row.querySelector("dt")!.textContent, row.querySelector("dd")!.textContent]));
-    expect(figures).toEqual({ Decided: "2", "Open proposals": "1", Discussions: "3", Replies: "11", "People active": "4" });
+    expect(figures).toEqual({ Decided: "2", "Open proposals": "1", "Open questions": "2", Discussions: "3", Replies: "11", "People active": "4" });
     expect(week.querySelector("figcaption")!.textContent).toContain("Last 24 hours: 3 events");
   });
 
