@@ -77,7 +77,7 @@ test("slash commands: the menu, /decide live on another member's list, /remind l
   await expect(composer.locator("p[role=alert]")).toHaveText("No command named /foo. Type /help to see commands.");
   await expect(field).toHaveValue("/foo bar");
   await field.fill("/topic Q1");
-  await field.press("Enter");
+  await composer.getByRole("button", { name: "Post comment" }).click();
   await expect(composer.locator("p[role=alert]")).toHaveText("/topic works in channels.");
   expect(await prisma.comment.count({ where: { discussionId: discussion.id } })).toBe(0);
 
@@ -103,4 +103,60 @@ test("slash commands: the menu, /decide live on another member's list, /remind l
   const box = await maya.page.locator("[data-slash-menu]").boundingBox();
   expect(box && box.x >= 0 && box.x + box.width <= 390).toBe(true);
   expect(await maya.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("slash commands in a channel: /decide posts a decision card live for the other member, /topic and /me run, /help lists commands", async ({ browser }) => {
+  const maya = await signUp(browser, "Maya");
+  const sam = await signUp(browser, "Sam");
+  const workspace = await sharedWorkspace(maya, sam);
+  const prisma = await db();
+  const name = `design-${workspace.id.slice(-6)}`;
+  const design = await prisma.conversation.create({ data: { workspaceId: workspace.id, kind: "PUBLIC_CHANNEL", name, createdById: maya.id, createdByLabel: "Maya", memberCount: 2 } });
+  await prisma.conversationMember.createMany({ data: [maya, sam].map((member) => ({ conversationId: design.id, workspaceId: workspace.id, userId: member.id })) });
+  const path = `/workspace/${workspace.id}/c/${design.id}`;
+  const label = `#${name}`;
+
+  await sam.page.goto(path);
+  await expect(sam.page.getByText(`This is the start of ${label}.`, { exact: false })).toBeVisible({ timeout: 15_000 });
+  await waitUntilLive(sam.page);
+  await maya.page.goto(path);
+  await waitUntilLive(maya.page);
+  const field = maya.page.getByRole("textbox", { name: `Message ${label}`, exact: true });
+  const form = maya.page.getByRole("form", { name: `Message ${label}` });
+
+  // Channel commands are offered here.
+  await field.click();
+  await field.press("/");
+  await field.press("t");
+  await expect(maya.page.getByRole("listbox", { name: "Slash commands" }).getByRole("option")).toHaveCount(1);
+  await field.press("Enter");
+  await expect(field).toHaveValue("/topic ");
+  await field.pressSequentially("Q1 planning");
+  await field.press("Enter");
+  await expect(form.getByRole("status").filter({ hasText: "Topic updated." })).toBeVisible();
+
+  // /decide: the card arrives in Sam's open channel without a reload, linked to its decision (FR-49).
+  await field.fill("/decide Ship the beta on Friday?");
+  await field.press("Enter");
+  await expect(form.getByRole("status").filter({ hasText: "Decision proposed." })).toBeVisible();
+  await expect(field).toHaveValue("");
+  const decision = await prisma.decision.findFirstOrThrow({ where: { workspaceId: workspace.id, question: "Ship the beta on Friday?" } });
+  await expectLive(sam.page, async () => {
+    await expect(sam.page.getByText("Ship the beta on Friday?").first()).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(sam.page.locator(`a[href="/workspace/${workspace.id}/decisions/${decision.id}"]`).first()).toBeVisible({ timeout: LIVE_WITHIN });
+  });
+
+  // /me shows as an action for Sam, live (FR-52).
+  await field.fill("/me is reviewing the deck");
+  await field.press("Enter");
+  await expectLive(sam.page, async () => {
+    await expect(sam.page.getByText("is reviewing the deck")).toBeVisible({ timeout: LIVE_WITHIN });
+  });
+  expect(await prisma.message.count({ where: { conversationId: design.id, kind: "ME" } })).toBe(1);
+
+  // Missing arguments keep the text and explain (FR-55).
+  await field.fill("/invite ");
+  await field.press("Enter");
+  await expect(form.locator("p[role=alert]")).toHaveText("Name who to add: /invite @ada @sam");
+  await expect(field).toHaveValue("/invite ");
 });

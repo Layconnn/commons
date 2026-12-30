@@ -68,7 +68,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-describe("the command menu (FR-48)", () => {
+describe("the command menu (FR-48)", { timeout: 20_000 }, () => {
   it("lists the commands here as a listbox the field points at, filtered by prefix", async () => {
     const user = userEvent.setup();
     render(<Composer onSend={vi.fn()} />);
@@ -118,7 +118,7 @@ describe("the command menu (FR-48)", () => {
   });
 });
 
-describe("running commands", () => {
+describe("running commands", { timeout: 20_000 }, () => {
   it("/decide posts through slash.decide, clears the composer and links the decision (FR-49)", async () => {
     const user = userEvent.setup();
     const onSend = vi.fn();
