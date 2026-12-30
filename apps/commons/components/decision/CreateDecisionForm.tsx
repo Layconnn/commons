@@ -23,6 +23,7 @@ import { AttachmentComposer } from "@/components/files/AttachmentComposer";
 import { uploadBlocker, useUploader } from "@/hooks/useAttachments";
 import { Button } from "@/components/ui/Button";
 import { PromotionSourceQuote } from "@/components/comment/PromoteToDecision";
+import { PollSourceNote, usePollPrefill } from "@/components/poll/usePollPrefill";
 
 // A promoted comment or selection (signature depth FRD, F1): the comment's id
 // and the quoted text, read from ?fromComment=&quote= on the discussion page.
@@ -81,7 +82,7 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
 
   // H3 slots (prefill): real-time rows replace their own placeholder with one line.
   // H3 row 3: const messageSource = useMessagePrefill(params, form); (?fromMessage=&quote=: sourceMessageId and sourceQuote instead of sourceDiscussionId)
-  // H3 row 6: const pollSource = usePollPrefill(workspaceId, params, form); (?fromPoll=: sourcePollId, question, outcome, alternatives)
+  const pollSource = usePollPrefill(workspaceId, params, form, onPrefill);
   // /H3 slots
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -92,11 +93,11 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
     inFlight.current = true;
     void form.handleSubmit(async (draft) => {
       const content = {
-        workspaceId, sourceDiscussionId: discussionId, ...createContent(draft),
+        workspaceId, ...(pollSource ? { sourcePollId: pollSource.pollId } : { sourceDiscussionId: discussionId }), ...createContent(draft),
         ...(confidence ? { confidence } : {}),
         ...(reversibility ? { reversibility } : {}),
         ...(revisitAt ? { revisitAt } : {}),
-        ...(source ? { sourceCommentId: source.commentId, ...(source.quote ? { sourceQuote: source.quote } : {}) } : {}),
+        ...(source && !pollSource ? { sourceCommentId: source.commentId, ...(source.quote ? { sourceQuote: source.quote } : {}) } : {}),
         attachmentIds: uploader.attachmentIds,
       };
       const fingerprint = JSON.stringify(content);
@@ -117,13 +118,15 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
     // Text in fields the chosen type lacks is kept only until the form closes (FR-15).
     form.reset(withoutHiddenFields(form.getValues()), { keepDefaultValues: true });
     setSource(null);
+    pollSource?.remove();
     onCancel();
   };
 
   return <form onSubmit={onSubmit} noValidate className="space-y-5">
     <p className="max-w-[72ch] text-sm leading-6 text-text-secondary">Linked to <strong className="wrap-anywhere text-text-primary">{discussionTitle}</strong>. Add an outcome and the type&apos;s fields now or before a workspace manager finalizes it.</p>
     {/* The source with its author and time, quoted from the reply when no text was selected (signature depth F1, step 2). */}
-    {source ? <PromotionSourceQuote source={{ commentId: source.commentId, quote: source.quote || null }} onQuestion={prefillQuestion} onRemove={() => setSource(null)} disabled={busy} /> : null}
+    {pollSource ? <PollSourceNote source={pollSource} disabled={busy} /> : null}
+    {source && !pollSource ? <PromotionSourceQuote source={{ commentId: source.commentId, quote: source.quote || null }} onQuestion={prefillQuestion} onRemove={() => setSource(null)} disabled={busy} /> : null}
     <AttachmentComposer uploader={uploader} disabled={busy}>
       <DecisionFields prefix="propose-decision" form={form} disabled={busy} />
     </AttachmentComposer>

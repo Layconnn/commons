@@ -34,6 +34,7 @@ import { StatusPill } from "@/components/ui/Canopy";
 import { PromoteMenuItem } from "@/components/comment/PromoteToDecision";
 import { CommentSignals, QuestionMenuItems } from "@/components/comment/QuestionControls";
 import { RemindMeItem } from "@/components/scheduling/RemindMeItem";
+import { PollCard } from "@/components/poll/PollCard";
 
 type CommentItem = inferRouterOutputs<AppRouter>["comment"]["listByDiscussion"]["items"][number];
 type Viewer = { id: string | undefined; canAct: boolean; canManageOthers: boolean };
@@ -206,7 +207,7 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
                 <CommentSignals workspaceId={workspaceId} discussionId={discussionId} commentId={comment.id} />
                 {/* /H2 sections */}
                 {/* H3 slots (comment body): real-time rows replace their own placeholder with one line. */}
-                {/* H3 row 6: <PollCard workspaceId={workspaceId} pollId={comment.pollId} /> (when the reply is a poll, FR-40) */}
+                {comment.pollId ? <PollCard workspaceId={workspaceId} pollId={comment.pollId} showQuestion={false} /> : null}
                 {/* /H3 slots */}
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
                   <ReactionBar workspaceId={workspaceId} discussionId={discussionId} commentId={comment.id} reactions={reactions.data?.comments[comment.id] ?? []} disabled={!reactions.data} />
