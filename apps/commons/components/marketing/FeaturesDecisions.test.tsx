@@ -13,12 +13,12 @@ function routeLinks(container: HTMLElement) {
 describe("Features", () => {
   afterEach(cleanup);
 
-  it("lists the four pillars with an in-page link to each", () => {
+  it("lists the four pillars and the depth band with an in-page link to each", () => {
     const { container } = render(<Features />);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     const jump = screen.getByRole("navigation", { name: "On this page" });
     const anchors = within(jump).getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(anchors).toEqual(["#home", "#decisions", "#conversations", "#security"]);
+    expect(anchors).toEqual(["#home", "#decisions", "#depth", "#conversations", "#security"]);
     for (const anchor of anchors) expect(container.querySelector(anchor ?? "")).toBeTruthy();
   });
 
@@ -29,8 +29,27 @@ describe("Features", () => {
       expect(within(section!).getAllByRole("heading", { level: 3 })).toHaveLength(4);
       expect(section!.querySelectorAll("img")).toHaveLength(2);
     }
-    expect(screen.getAllByText("Next · Horizon 2")).toHaveLength(3);
+    expect(screen.getAllByText("Next · Horizon 3")).toHaveLength(3);
     expect(routeLinks(container).filter((href) => !LANDING_PATHS.has(href))).toEqual([]);
+  });
+});
+
+describe("Features: decisions with depth (signature depth FR-45)", () => {
+  afterEach(cleanup);
+
+  it("describes every Horizon 2 feature in its own band, between Decisions and Conversations", () => {
+    const { container } = render(<Features />);
+    const band = container.querySelector<HTMLElement>("#depth")!;
+    expect(within(band).getByRole("heading", { level: 2, name: "From the first question to whether it worked." })).toBeTruthy();
+    expect(within(band).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
+      "Types and templates", "Options matrix", "Promote and ask", "Disagree and commit", "Revisits and assumptions",
+      "Outcome reviews", "Links and graph", "Timeline and health", "Saved views",
+    ]);
+    const order = [...container.querySelectorAll("section[id]")].map((section) => section.id);
+    expect(order.indexOf("depth")).toBe(order.indexOf("decisions") + 1);
+    expect(order.indexOf("conversations")).toBe(order.indexOf("depth") + 1);
+    // Horizon 2 is no longer listed as coming next.
+    expect(screen.queryByText("Next · Horizon 2")).toBeNull();
   });
 });
 

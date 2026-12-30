@@ -26,14 +26,20 @@ type Options = { client?: Client; sessionId?: string };
 export const accountService = {
   // FR-17: everything a person put into Commons, as one JSON document.
   async exportData(userId: string, options: Options = {}) {
-    const [user, memberships, discussions, comments, decisions, reactions, saved, preference, levels, digest, digestOptOuts, connections, views] = await Promise.all([
+    const [user, memberships, discussions, comments, decisions, reactions, saved, preference, levels, digest, digestOptOuts, connections, views, dissents, questions, revisits, outcomes, links] = await Promise.all([
       prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, email: true, username: true, name: true, createdAt: true, usernameChangedAt: true, totpEnabledAt: true } }),
       prisma.workspaceMember.findMany({ where: { userId }, select: { role: true, createdAt: true, workspace: { select: { id: true, name: true, slug: true } } }, orderBy: { createdAt: "asc" } }),
       prisma.discussion.findMany({ where: { authorId: userId }, select: { id: true, workspaceId: true, title: true, body: true, createdAt: true, updatedAt: true }, orderBy: { createdAt: "asc" } }),
       prisma.comment.findMany({ where: { authorId: userId }, select: { id: true, workspaceId: true, discussionId: true, parentCommentId: true, body: true, createdAt: true, updatedAt: true }, orderBy: { createdAt: "asc" } }),
       prisma.decision.findMany({
         where: { createdById: userId, deletedAt: null },
-        select: { id: true, workspaceId: true, sourceDiscussionId: true, question: true, outcome: true, rationale: true, alternatives: true, followUp: true, status: true, decidedAt: true, createdAt: true, updatedAt: true },
+        select: {
+          id: true, workspaceId: true, sourceDiscussionId: true, question: true, outcome: true, rationale: true, alternatives: true, followUp: true, status: true, decidedAt: true, createdAt: true, updatedAt: true,
+          // Signature depth (H2 FRD, FR-44): the structure the person gave
+          // their decisions, with the assumptions written on them.
+          type: true, templateFields: true, optionsMatrix: true, confidence: true, reversibility: true, revisitAt: true, outcomeReviewAt: true,
+          assumptions: { select: { text: true, state: true, note: true, checkedAt: true, createdAt: true }, orderBy: { position: "asc" } },
+        },
         orderBy: { createdAt: "asc" },
       }),
       prisma.reaction.findMany({ where: { userId }, select: { workspaceId: true, discussionId: true, commentId: true, emoji: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
@@ -47,6 +53,17 @@ export const accountService = {
       prisma.oAuthAccount.findMany({ where: { userId }, select: { provider: true, email: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
       // Saved views (signature depth TDD, Security and privacy).
       prisma.savedView.findMany({ where: { userId }, select: { workspaceId: true, name: true, page: true, query: true, position: true, createdAt: true }, orderBy: [{ workspaceId: "asc" }, { position: "asc" }] }),
+      // Signature depth (H2 FRD, FR-44): dissent notes with their earlier
+      // wordings, questions asked, revisits, outcome reviews and links made.
+      prisma.decisionDissent.findMany({
+        where: { authorId: userId },
+        select: { workspaceId: true, decisionId: true, body: true, withdrawnAt: true, createdAt: true, updatedAt: true, revisions: { select: { body: true, createdAt: true }, orderBy: { createdAt: "asc" } } },
+        orderBy: { createdAt: "asc" },
+      }),
+      prisma.commentQuestion.findMany({ where: { askerId: userId }, select: { workspaceId: true, discussionId: true, commentId: true, answeredAt: true, answerCommentId: true, answerDecisionId: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
+      prisma.decisionRevisit.findMany({ where: { actorId: userId }, select: { workspaceId: true, decisionId: true, dueAt: true, nextAt: true, choice: true, assumptions: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
+      prisma.decisionOutcome.findMany({ where: { actorId: userId }, select: { workspaceId: true, decisionId: true, result: true, learning: true, nextStep: true, nextAt: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
+      prisma.decisionLink.findMany({ where: { createdById: userId }, select: { workspaceId: true, fromId: true, toId: true, type: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
     ]);
     await recordSecurityEvent(userId, "DATA_EXPORTED", options);
     return {
@@ -61,6 +78,11 @@ export const accountService = {
       reactions,
       savedItems: saved,
       savedViews: views,
+      dissentNotes: dissents.map(({ revisions, ...row }) => ({ ...row, earlierWordings: revisions })),
+      questionsAsked: questions,
+      revisits,
+      outcomeReviews: outcomes,
+      decisionLinks: links,
       connectedAccounts: connections.map((row) => ({ provider: row.provider === "GOOGLE" ? "google" : "github", email: row.email, connectedAt: row.createdAt })),
       settings: {
         preferences: preference,
@@ -186,12 +208,24 @@ async function eraseAccount(userId: string, storage: FileStorage | null): Promis
     await tx.activityEvent.updateMany({ where: { actorUserId: userId }, data: { actorLabel: FORMER_MEMBER } });
     await tx.discussionRevision.updateMany({ where: { editedById: userId }, data: { editorLabel: FORMER_MEMBER } });
     await tx.commentRevision.updateMany({ where: { editedById: userId }, data: { editorLabel: FORMER_MEMBER } });
+    // Signature depth (H2 FRD, FR-44): dissent notes, revisits, outcome
+    // reviews and links keep their text, shown as "Former member" with the
+    // id gone; questions stay on their replies without an asker.
+    await tx.decisionDissent.updateMany({ where: { authorId: userId }, data: { authorId: null, authorLabel: FORMER_MEMBER } });
+    await tx.decisionRevisit.updateMany({ where: { actorId: userId }, data: { actorId: null, actorLabel: FORMER_MEMBER } });
+    await tx.decisionOutcome.updateMany({ where: { actorId: userId }, data: { actorId: null, actorLabel: FORMER_MEMBER } });
+    await tx.decisionLink.updateMany({ where: { createdById: userId }, data: { createdById: null, createdByLabel: FORMER_MEMBER } });
+    await tx.commentQuestion.updateMany({ where: { askerId: userId }, data: { askerId: null } });
+    await tx.decisionRevision.updateMany({ where: { ownerId: userId }, data: { ownerLabel: FORMER_MEMBER } });
     await tx.$executeRaw(Prisma.sql`
       UPDATE "ActivityEvent" SET "summary" = jsonb_set("summary"::jsonb, '{member}', to_jsonb(${FORMER_MEMBER}::text))
       WHERE "subjectType" = 'MEMBER' AND "subjectId" = ${userId} AND "summary" ? 'member'`);
     await tx.$executeRaw(Prisma.sql`
       UPDATE "ActivityEvent" SET "summary" = jsonb_set("summary"::jsonb, '{reviewer}', to_jsonb(${FORMER_MEMBER}::text))
       WHERE "summary"->>'reviewerId' = ${userId}`);
+    await tx.$executeRaw(Prisma.sql`
+      UPDATE "ActivityEvent" SET "summary" = jsonb_set("summary"::jsonb, '{owner}', to_jsonb(${FORMER_MEMBER}::text))
+      WHERE "kind" = 'DECISION_DETAILS_CHANGED' AND "summary"->>'ownerId' = ${userId} AND "summary" ? 'owner'`);
   });
 
   if (before.avatarKey && storage) await storage.delete(before.avatarKey).catch(() => undefined);

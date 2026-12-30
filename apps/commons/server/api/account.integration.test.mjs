@@ -164,3 +164,88 @@ test("after 30 days the account is erased; its content stays as Former member", 
   // Running again erases nothing more.
   assert.equal((await accountService.eraseClosedAccounts({ storage: null, deadline: Date.now() + 30_000, now: new Date(Date.now() + 31 * DAY) })).erased, 0);
 });
+
+// Signature depth (H2 FRD, FR-44): the export carries dissent notes,
+// questions asked, assumptions, revisits, outcome reviews, links and saved
+// views; erasure keeps the notes and reviews as "Former member" and deletes
+// the saved views.
+async function signatureDepthFor(sam, ws) {
+  const discussion = await prisma.discussion.create({ data: { workspaceId: ws.id, authorId: sam.user.id, title: "Queues", body: "Hosted or our own?" } });
+  const asked = await prisma.comment.create({ data: { workspaceId: ws.id, discussionId: discussion.id, authorId: sam.user.id, body: "What does hosted cost at our volume?" } });
+  const question = await prisma.commentQuestion.create({ data: { workspaceId: ws.id, discussionId: discussion.id, commentId: asked.id, askerId: sam.user.id } });
+  const decision = (q) => prisma.decision.create({
+    data: {
+      workspaceId: ws.id, sourceWorkspaceId: ws.id, sourceDiscussionId: discussion.id, sourceDiscussionTitle: discussion.title,
+      createdById: sam.user.id, createdByLabel: "Sam Okoro", ownerId: sam.user.id, question: q, idempotencyKey: randomUUID(),
+      type: "ADR", confidence: "HIGH", reversibility: "COSTLY", status: "DECIDED", decidedAt: new Date(),
+    },
+  });
+  const queue = await decision("Use a hosted queue");
+  const storage = await decision("Keep jobs in Postgres");
+  await prisma.decisionAssumption.create({ data: { workspaceId: ws.id, decisionId: queue.id, position: 0, text: "Volume stays under 1M a day" } });
+  const dissent = await prisma.decisionDissent.create({
+    data: { workspaceId: ws.id, decisionId: queue.id, authorId: sam.user.id, authorLabel: "Sam Okoro", body: "Lock-in worries me.", editCount: 1, revisions: { create: { body: "Lock-in." } } },
+  });
+  const revisit = await prisma.decisionRevisit.create({ data: { workspaceId: ws.id, decisionId: queue.id, actorId: sam.user.id, actorLabel: "Sam Okoro", choice: "KEEP_DONE", assumptions: [] } });
+  const outcome = await prisma.decisionOutcome.create({ data: { workspaceId: ws.id, decisionId: queue.id, actorId: sam.user.id, actorLabel: "Sam Okoro", result: "WORKED", learning: "Cheaper than we feared.", nextStep: "KEEP" } });
+  const link = await prisma.decisionLink.create({ data: { workspaceId: ws.id, fromId: storage.id, toId: queue.id, type: "RELATES_TO", createdById: sam.user.id, createdByLabel: "Sam Okoro" } });
+  await prisma.savedView.create({ data: { userId: sam.user.id, workspaceId: ws.id, name: "Costly ADRs", page: "DECISIONS", query: "type=ADR", position: 0 } });
+  return { queue, question, dissent, revisit, outcome, link };
+}
+
+test("downloading your data includes your signature depth work", async () => {
+  const sam = await signUp("Sam Okoro");
+  const { ws } = await teamWith(sam);
+  const { queue } = await signatureDepthFor(sam, ws);
+
+  const data = await sam.security.exportData();
+  const exported = data.decisions.find((d) => d.id === queue.id);
+  assert.equal(exported.type, "ADR");
+  assert.equal(exported.confidence, "HIGH");
+  assert.deepEqual(exported.assumptions.map((a) => [a.text, a.state]), [["Volume stays under 1M a day", "HOLDING"]]);
+  assert.deepEqual(data.dissentNotes.map((d) => [d.decisionId, d.body, d.earlierWordings.map((r) => r.body)]), [[queue.id, "Lock-in worries me.", ["Lock-in."]]]);
+  assert.equal(data.questionsAsked.length, 1);
+  assert.equal(data.questionsAsked[0].answeredAt, null);
+  assert.deepEqual(data.revisits.map((r) => r.choice), ["KEEP_DONE"]);
+  assert.deepEqual(data.outcomeReviews.map((o) => [o.result, o.learning]), [["WORKED", "Cheaper than we feared."]]);
+  assert.deepEqual(data.decisionLinks.map((l) => [l.toId, l.type]), [[queue.id, "RELATES_TO"]]);
+  assert.deepEqual(data.savedViews.map((v) => [v.name, v.page, v.query]), [["Costly ADRs", "DECISIONS", "type=ADR"]]);
+  // Nobody else's notes or ids leak in.
+  assert.ok(data.dissentNotes.every((d) => !("authorId" in d)));
+  assert.doesNotThrow(() => JSON.stringify(data));
+});
+
+test("erasure keeps dissent notes and outcome reviews as Former member and deletes saved views", async () => {
+  const sam = await signUp("Sam Okoro");
+  const { ws } = await teamWith(sam);
+  const { queue, question, dissent, revisit, outcome, link } = await signatureDepthFor(sam, ws);
+  await prisma.decisionRevision.create({ data: { decisionId: queue.id, version: 1, action: "CREATE", actorUserId: sam.user.id, actorLabel: "Sam Okoro", question: queue.question, status: "DECIDED", ownerId: sam.user.id, ownerLabel: "Sam Okoro" } });
+  await prisma.activityEvent.create({
+    data: { workspaceId: ws.id, actorUserId: sam.user.id, actorLabel: "Sam Okoro", kind: "DECISION_DETAILS_CHANGED", subjectType: "DECISION", subjectId: queue.id, summary: { question: queue.question, change: "owner", ownerId: sam.user.id, owner: "Sam Okoro" } },
+  });
+  await sam.security.closeAccount({ password: sam.credentials.password });
+  const done = await accountService.eraseClosedAccounts({ storage: null, deadline: Date.now() + 30_000, now: new Date(Date.now() + 31 * DAY) });
+  assert.ok(done.erased >= 1);
+
+  const note = await prisma.decisionDissent.findUniqueOrThrow({ where: { id: dissent.id }, include: { revisions: true } });
+  assert.equal(note.body, "Lock-in worries me.");
+  assert.equal(note.authorLabel, "Former member");
+  assert.equal(note.authorId, null);
+  assert.equal(note.revisions.length, 1);
+  const review = await prisma.decisionOutcome.findUniqueOrThrow({ where: { id: outcome.id } });
+  assert.deepEqual([review.learning, review.actorLabel, review.actorId], ["Cheaper than we feared.", "Former member", null]);
+  const pass = await prisma.decisionRevisit.findUniqueOrThrow({ where: { id: revisit.id } });
+  assert.deepEqual([pass.actorLabel, pass.actorId], ["Former member", null]);
+  const edge = await prisma.decisionLink.findUniqueOrThrow({ where: { id: link.id } });
+  assert.deepEqual([edge.createdByLabel, edge.createdById], ["Former member", null]);
+  // The question stays on its reply, without an asker.
+  assert.equal((await prisma.commentQuestion.findUniqueOrThrow({ where: { id: question.id } })).askerId, null);
+  // Assumptions belong to the decision and stay; the owner is cleared and the
+  // history reads "Former member".
+  assert.equal(await prisma.decisionAssumption.count({ where: { decisionId: queue.id } }), 1);
+  assert.equal((await prisma.decision.findUniqueOrThrow({ where: { id: queue.id } })).ownerId, null);
+  assert.equal((await prisma.decisionRevision.findFirstOrThrow({ where: { decisionId: queue.id } })).ownerLabel, "Former member");
+  const ownerEvent = await prisma.activityEvent.findFirstOrThrow({ where: { workspaceId: ws.id, kind: "DECISION_DETAILS_CHANGED" } });
+  assert.equal(ownerEvent.summary.owner, "Former member");
+  assert.equal(await prisma.savedView.count({ where: { userId: sam.user.id } }), 0);
+});

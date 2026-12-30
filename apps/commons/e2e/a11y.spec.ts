@@ -1,6 +1,10 @@
 import path from "node:path";
 
+import { randomUUID } from "node:crypto";
+
 import { expect, test, type Page } from "@playwright/test";
+
+import { db, sharedWorkspace, signUp } from "./helpers/live";
 
 // Every signed-in page passes axe's WCAG 2.2 AA rules in light and dark
 // (dashboard redesign, #177). Runs against the production build like the
@@ -99,6 +103,61 @@ test("signed-in pages meet WCAG 2.2 AA in light and dark", async ({ page }) => {
         problems.push(`${colorScheme} ${path.replace(/c[a-z0-9]{24}/g, ":id")}: ${violation.id} (${violation.impact}) ${violation.help} at ${violation.targets.join(", ")}`);
       }
     }
+  }
+  expect(problems, problems.join("\n")).toEqual([]);
+});
+
+test("signature depth screens meet WCAG 2.2 AA in light and dark", async ({ browser }) => {
+  // Signature depth FRD, NFR-4: the record with an options matrix, badges,
+  // assumptions, dissent, links and follow-through history; the timeline,
+  // health board and graph (and its list alternative), light and dark.
+  test.setTimeout(180_000);
+  const maya = await signUp(browser, "Maya");
+  const sam = await signUp(browser, "Sam");
+  const workspace = await sharedWorkspace(maya, sam);
+  const prisma = await db();
+  const discussion = await prisma.discussion.create({ data: { workspaceId: workspace.id, authorId: maya.id, title: "Background jobs", body: "Jobs time out under load." } });
+  const decision = (question: string, data: Record<string, unknown> = {}) => prisma.decision.create({
+    data: {
+      workspaceId: workspace.id, sourceWorkspaceId: workspace.id, sourceDiscussionId: discussion.id, sourceDiscussionTitle: discussion.title,
+      createdById: maya.id, createdByLabel: "Maya", ownerId: maya.id, question, idempotencyKey: `a11y-${randomUUID()}`, ...data,
+    },
+  });
+  const queue = await decision("Use BullMQ for background jobs", {
+    type: "ADR", templateFields: { context: "Jobs time out under load and retries are manual." }, outcome: "BullMQ on the existing Redis.",
+    status: "DECIDED", decidedAt: new Date(), confidence: "HIGH", reversibility: "COSTLY",
+    optionsMatrix: {
+      criteria: [{ id: "cost", label: "Cost", weight: 3 }, { id: "ops", label: "Operations", weight: 2 }],
+      options: [{ id: "bull", label: "BullMQ", scores: { cost: 5, ops: 3 } }, { id: "hosted", label: "Hosted queue", scores: { cost: 2, ops: 5 } }],
+      chosenOptionId: "bull",
+    },
+    revisitAt: new Date(Date.now() - 2 * 86_400_000),
+  });
+  const redis = await decision("Keep Redis on one node", { status: "DECIDED", decidedAt: new Date() });
+  await prisma.decisionAssumption.create({ data: { workspaceId: workspace.id, decisionId: queue.id, position: 0, text: "Redis stays available", state: "FAILED", note: "One outage in May." } });
+  await prisma.decisionDissent.create({ data: { workspaceId: workspace.id, decisionId: queue.id, authorId: sam.id, authorLabel: "Sam", body: "A hosted queue would save us the pager." } });
+  await prisma.decisionLink.create({ data: { workspaceId: workspace.id, fromId: queue.id, toId: redis.id, type: "DEPENDS_ON", createdById: maya.id, createdByLabel: "Maya" } });
+  await prisma.decisionOutcome.create({ data: { workspaceId: workspace.id, decisionId: redis.id, actorId: maya.id, actorLabel: "Maya", result: "PARTLY", learning: "Fine until the first outage.", nextStep: "KEEP" } });
+
+  const page = maya.page;
+  const base = `/workspace/${workspace.id}/decisions`;
+  const problems: string[] = [];
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    for (const [name, path] of [["record", `${base}/${queue.id}`], ["record with outcome", `${base}/${redis.id}`], ["timeline", `${base}/timeline`], ["health", `${base}/health`], ["graph", `${base}/graph`]] as const) {
+      for (const violation of await audit(page, path)) {
+        problems.push(`${colorScheme} ${name}: ${violation.id} (${violation.impact}) ${violation.help} at ${violation.targets.join(", ")}`);
+      }
+    }
+    // The graph's list alternative (FR-32).
+    await page.getByRole("tab", { name: "List" }).click();
+    await page.addScriptTag({ path: axeSource });
+    const listViolations = await page.evaluate(async () => {
+      const result = await (window as unknown as { axe: { run: (context: Document, options: object) => Promise<{ violations: Violation[] }> } })
+        .axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
+      return result.violations.map((violation) => `${violation.id} (${violation.impact}) ${violation.help}`);
+    });
+    problems.push(...listViolations.map((violation) => `${colorScheme} graph list: ${violation}`));
   }
   expect(problems, problems.join("\n")).toEqual([]);
 });
