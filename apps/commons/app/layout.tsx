@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { themeInitScript } from "@/lib/theme";
 import "./globals.css";
@@ -31,12 +31,15 @@ const instrumentSerif = Instrument_Serif({
 });
 
 // H3 slots (app metadata): real-time rows replace their own placeholder with one line.
-// H3 row 9: export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "…" }, { media: "(prefers-color-scheme: dark)", color: "…" }] }; plus appleWebApp in metadata
+export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f3f3ef" }, { media: "(prefers-color-scheme: dark)", color: "#0c110e" }] };
 // /H3 slots
 
 export const metadata: Metadata = {
   title: "Commons | Open-source communities",
   description: "A welcoming place for open-source communities to share ideas, ask questions, and build together.",
+  // Installed on iPhone and iPad (real time FRD, FR-56).
+  appleWebApp: { capable: true, title: "Commons", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
 export default function RootLayout({

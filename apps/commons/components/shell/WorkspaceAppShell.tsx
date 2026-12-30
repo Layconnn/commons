@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { LiveProvider, LiveStatusNote } from "@/components/live/LiveProvider";
 import { PresenceProvider } from "@/components/presence/PresenceProvider";
 import { PreferencesSync } from "@/components/settings/PreferencesSync";
+import { ServiceWorkerRegistrar } from "@/components/pwa/ServiceWorkerRegistrar";
 import { AccountMenu } from "@/components/shell/AccountMenu";
 import { AppIcon } from "@/components/common/AppIcon";
 import { WorkspaceSwitcher } from "@/components/shell/WorkspaceSwitcher";
@@ -247,7 +248,7 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
     <LiveProvider userId={user!.id}>
     {/* H3 slots (providers): real-time rows replace their own placeholder with one line. */}
     <PresenceProvider userId={user!.id}>
-    {/* H3 row 9: <ServiceWorkerRegistrar /> */}
+    <ServiceWorkerRegistrar />
     {/* /H3 slots */}
     <div className={`min-h-screen bg-canvas text-text-primary md:grid md:transition-[grid-template-columns] md:duration-150 motion-reduce:transition-none ${sidebarExpanded ? "md:grid-cols-[16.5rem_minmax(0,1fr)]" : "md:grid-cols-[4.5rem_minmax(0,1fr)]"}`}>
       <a href="#main-content" className="sr-only z-[60] rounded bg-surface px-3 py-2 text-sm font-medium text-text-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">

@@ -4,17 +4,22 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { AppIcon } from "@/components/common/AppIcon";
+import { forgetPushOnThisDevice } from "@/lib/pwa/browser";
+import { trpc } from "@/lib/trpc/api-client";
 
 export function SignOutButton() {
   const router = useRouter();
   const { logout } = useAuth();
   const [error, setError] = useState(false);
   const submittingRef = useRef(false);
+  const unsubscribePush = trpc.push.unsubscribe.useMutation();
 
   const signOut = async () => {
     if (submittingRef.current) return;
     submittingRef.current = true;
     setError(false);
+    // Signing out on this device stops its push (real time FR-58).
+    await forgetPushOnThisDevice((endpoint) => unsubscribePush.mutateAsync({ endpoint }));
     try {
       await logout.mutateAsync({});
     } catch {

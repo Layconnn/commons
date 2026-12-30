@@ -175,6 +175,8 @@ export function NotificationSettings() {
     : digest.error ? "Unavailable" : "…";
   const on = prefs ? KINDS.length - prefs.mutedKinds.length : null;
   const quieter = levels.data?.filter((row) => row.level !== "ALL").length;
+  const pushDevices = trpc.push.devices.useQuery(undefined, { staleTime: 60_000 });
+  const pushValue = pushDevices.data ? pushDevices.data.length ? `On · ${pushDevices.data.length} ${pushDevices.data.length === 1 ? "device" : "devices"}` : "Off" : pushDevices.error ? "Unavailable" : "…";
   return <div className="min-w-0 max-w-[48rem]">
     <SettingsHeader title="Notifications" intro="What reaches you in your Inbox, and the email that sums up your day." />
     <SettingsGroup label="In Commons">
@@ -185,7 +187,7 @@ export function NotificationSettings() {
       <SettingsRow label="Daily digest" description="Once a day: what needs you and what changed." value={digestValue} href="/settings/notifications/digest" />
     </SettingsGroup>
     {/* H3 slots (notifications settings): real-time rows replace their own placeholder with one line. */}
-    {/* H3 row 9: <SettingsGroup label="On your devices"><SettingsRow label="Devices and push" description="Push notifications on this and your other devices." value={pushValue} href="/settings/notifications/devices" /></SettingsGroup> */}
+    <SettingsGroup label="On your devices"><SettingsRow label="Devices and push" description="Push notifications on this and your other devices." value={pushValue} href="/settings/notifications/devices" /></SettingsGroup>
     {/* /H3 slots */}
   </div>;
 }
