@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push, replace: mocks.replace }), usePathname: () => mocks.pathname }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" }, logout: { mutateAsync: mocks.logout } }) }));
 vi.mock("@/components/theme/ThemeProvider", () => ({ useTheme: () => ({ mode: "system", setMode: mocks.setMode }) }));
+// Presence has its own tests (components/presence).
+vi.mock("@/components/presence/PresenceDot", () => ({ PresenceDot: () => null }));
 vi.mock("@/hooks/useSearch", () => ({
   useSearch: (filters: { query: string }) => {
     mocks.searchQueries.push(filters.query);
