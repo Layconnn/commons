@@ -12,6 +12,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateN
 import { DecisionDissent } from "@/components/decision/DecisionDissent";
 import { DecisionReviews } from "@/components/decision/DecisionReviews";
 import { FailedAssumptionWarning, FollowThroughHistory } from "@/components/decision/FollowThroughHistory";
+import { DecisionLinks } from "@/components/decision/DecisionLinks";
 import { SaveButton } from "@/components/common/SaveButton";
 import { DeleteDecisionDialog } from "@/components/decision/DeleteDecisionDialog";
 import { DecisionDate, DecisionStatus, decisionError } from "@/components/decision/decisionUI";
@@ -266,7 +267,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
 
     <FollowThroughHistory workspaceId={workspaceId} decisionId={decisionId} record={record} />
 
-    {/* H2 row 6: <DecisionLinks /> */}
+    <DecisionLinks workspaceId={workspaceId} decisionId={decisionId} />
     {/* /H2 sections */}
     <ReplacementHistory workspaceId={workspaceId} decisionId={decisionId} history={replacementHistory} />
     <RevisionHistory workspaceId={workspaceId} decisionId={decisionId} />
