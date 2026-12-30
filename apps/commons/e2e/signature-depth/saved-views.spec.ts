@@ -38,7 +38,7 @@ test("a saved view shows in the member's other tab, live, and reopens the page a
 
   await maya.page.goto(`${decisions}?status=DECIDED`);
   const rail = maya.page.getByRole("navigation", { name: "Decision list" });
-  await expect(rail.getByText("Filtered by Status: Decided")).toBeVisible();
+  await expect(rail.getByRole("region", { name: "Decision filters" }).getByLabel("Status", { exact: true })).toHaveValue("DECIDED");
   await expect(rail.getByRole("link", { name: /Offer a free plan/ })).toBeVisible();
   await expect(rail.getByRole("link", { name: /Raise the team price/ })).toHaveCount(0);
 
@@ -71,7 +71,7 @@ test("a saved view shows in the member's other tab, live, and reopens the page a
   // Opening the view restores the page and its filters.
   await views(other).getByRole("link", { name: /Decided only/ }).click();
   await expect(other).toHaveURL(new RegExp(`/workspace/${workspace.id}/decisions\\?status=DECIDED$`));
-  await expect(other.getByText("Filtered by Status: Decided")).toBeVisible();
+  await expect(other.getByRole("region", { name: "Decision filters" }).getByLabel("Status", { exact: true })).toHaveValue("DECIDED");
 
   // Rename and delete; the other tab follows.
   await views(maya.page).getByRole("button", { name: "Options for view Decided only" }).click();
@@ -112,7 +112,7 @@ test("at phone width, a view naming a member who left opens without that filter 
   await expect(maya.page).toHaveURL(new RegExp(`/workspace/${workspace.id}/decisions\\?view=`));
   const notice = maya.page.getByRole("status").filter({ hasText: "opened without the Owner filter" });
   await expect(notice).toBeVisible();
-  await expect(maya.page.getByText(/Filtered by/)).toHaveCount(0);
+  await expect(maya.page.getByRole("region", { name: "Decision filters" }).getByLabel("Owner", { exact: true })).toHaveValue("");
   await notice.getByRole("button", { name: "Dismiss notice" }).click();
   await expect(notice).toHaveCount(0);
   await expect(maya.page).toHaveURL(new RegExp(`/workspace/${workspace.id}/decisions$`));
