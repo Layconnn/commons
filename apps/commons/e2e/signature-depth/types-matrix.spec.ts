@@ -75,7 +75,7 @@ test("a typed decision with a matrix and details updates live for another member
 
     await mine.getByRole("button", { name: "Add assumptions" }).click();
     await mine.getByRole("button", { name: /Add assumption/ }).click();
-    await mine.getByLabel("Assumption 1").fill("Redis stays available");
+    await mine.getByLabel("Assumption 1", { exact: true }).fill("Redis stays available");
     await mine.getByRole("button", { name: "Save assumptions" }).click();
     await expectLive(sam.page, async () => {
       await expect(details.getByText("Redis stays available")).toBeVisible({ timeout: LIVE_WITHIN });
