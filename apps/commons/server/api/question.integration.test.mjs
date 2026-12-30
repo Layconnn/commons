@@ -162,7 +162,8 @@ test("answering with a reply: who may, which reply, the asker hears, counts drop
   const elsewhere = await prisma.discussion.create({ data: { workspaceId: f.workspace.id, authorId: f.owner.id, title: "Other", body: "Other topic" } });
   const foreignReply = await prisma.comment.create({ data: { workspaceId: f.workspace.id, discussionId: elsewhere.id, authorId: f.other.id, body: "Unrelated" } });
   await expectCode(api(f.starter.id).question.answer({ ...input, answerCommentId: foreignReply.id }), "BAD_REQUEST");
-  await expectCode(api(f.starter.id).question.answer({ ...input, questionCommentId: f.reply.id }), "NOT_FOUND");
+  // A reply that is not a question has nothing to answer.
+  await expectCode(api(f.starter.id).question.answer({ ...input, questionCommentId: f.reply.id, answerCommentId: f.question.id }), "NOT_FOUND");
 
   // The discussion's author answers it.
   const answered = await api(f.starter.id).question.answer(input);
