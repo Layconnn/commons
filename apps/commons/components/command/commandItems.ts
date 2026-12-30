@@ -13,13 +13,51 @@ export type CommandItem = {
   keywords?: string;
   // Navigation target; items without one run `action` instead.
   href?: string;
-  action?: "theme-light" | "theme-dark" | "theme-system" | "shortcuts" | "sign-out" | "new-workspace";
+  action?: "theme-light" | "theme-dark" | "theme-system" | "shortcuts" | "sign-out" | "new-workspace" | "message-person";
+  // People (FR-29): who "message-person" opens a conversation with, and whose presence shows.
+  userId?: string;
 };
+
+// A channel the viewer can see (FR-3, FR-29): public ones and private ones they are in.
+export type CommandChannel = { id: string; name: string; private: boolean; joined: boolean; archived: boolean };
+// A member to message (FR-29).
+export type CommandPerson = { id: string; label: string; username: string | null };
 
 export type CommandContext = {
   workspace?: { id: string; name: string; role?: "OWNER" | "ADMIN" | "MEMBER" };
   workspaces: Array<{ id: string; name: string }>;
+  channels?: CommandChannel[];
+  people?: CommandPerson[];
 };
+
+// Channels you can see and people to message in the current workspace
+// (real time FRD, FR-29). Channels open their conversation; people open (or
+// start) the direct message with them. Joined channels come first.
+export function channelAndPeopleItems(context: CommandContext): CommandItem[] {
+  const ws = context.workspace;
+  if (!ws) return [];
+  const channels = [...(context.channels ?? [])]
+    .sort((a, b) => Number(b.joined) - Number(a.joined) || Number(a.archived) - Number(b.archived) || a.name.localeCompare(b.name));
+  return [
+    ...channels.map((channel) => ({
+      id: `channel-${channel.id}`,
+      group: "Channels" as const,
+      label: `#${channel.name}`,
+      hint: [channel.private ? "Private" : null, channel.archived ? "Archived" : channel.joined ? null : "Not joined", ws.name].filter(Boolean).join(" · "),
+      keywords: `channel ${channel.name.replace(/[-_]/g, " ")}`,
+      href: `/workspace/${ws.id}/c/${channel.id}`,
+    })),
+    ...(context.people ?? []).map((person) => ({
+      id: `person-${person.id}`,
+      group: "People" as const,
+      label: person.label,
+      hint: person.username ? `@${person.username}` : ws.name,
+      keywords: `message dm direct ${person.username ?? ""}`,
+      action: "message-person" as const,
+      userId: person.id,
+    })),
+  ];
+}
 
 // Actions follow the permission matrix: every member can read and start
 // discussions; only owners and admins can list members (LIST_MEMBERS).
@@ -52,7 +90,7 @@ export function buildCommands(context: CommandContext): CommandItem[] {
     { id: "sign-out", group: "Actions", label: "Sign out", keywords: "log out logout leave", action: "sign-out" },
   );
   // H3 slots (command items): real-time rows replace their own placeholder with one line.
-  // H3 row 2: items.push(...channelAndPeopleItems(context)); (channels you can see, people to message, FR-29)
+  items.push(...channelAndPeopleItems(context));
   // /H3 slots
   for (const workspace of context.workspaces) {
     if (workspace.id === ws?.id) continue;
@@ -120,6 +158,7 @@ export type SearchHit = {
   title: string;
   workspace: { id: string; name: string };
   discussionId: string | null;
+  conversationId?: string | null;
 };
 
 const RESULT_GROUP = { DECISION: "Decisions", DISCUSSION: "Discussions", COMMENT: "Replies", MESSAGE: "Messages" } as const;
@@ -130,7 +169,7 @@ export function searchResultItems(hits: SearchHit[], hrefOf: (hit: SearchHit) =>
     hits.filter((hit) => hit.type === type).map((hit) => ({
       id: `result-${hit.type}-${hit.id}`,
       group: RESULT_GROUP[hit.type],
-      label: hit.type === "COMMENT" ? `Reply in ${hit.title}` : hit.title,
+      label: hit.type === "COMMENT" ? `Reply in ${hit.title}` : hit.type === "MESSAGE" ? `Message in ${hit.title}` : hit.title,
       hint: hit.workspace.name,
       href: hrefOf(hit),
     })),

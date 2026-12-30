@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({ pathname: "/workspace/w1/decisions", setCreate
 vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
 vi.mock("@/stores/ui.store", () => ({ useUiStore: (select: (state: { setCreateWorkspaceOpen: (open: boolean) => void }) => unknown) => select({ setCreateWorkspaceOpen: mocks.setCreate }) }));
 vi.mock("@/components/saved-views/SavedViewsNav", () => ({ SavedViewsNav: ({ workspaceId, collapsed }: { workspaceId?: string; collapsed?: boolean }) => (collapsed ? null : <p>Views for {workspaceId}</p>) }));
+vi.mock("@/components/channel/ChannelsNav", () => ({ ChannelsNav: ({ workspaceId, collapsed }: { workspaceId?: string; collapsed?: boolean }) => (collapsed || !workspaceId ? null : <p>Channels for {workspaceId}</p>) }));
 vi.mock("@/components/notification/NotificationDropdown", () => ({ NotificationDropdown: ({ variant }: { variant?: string }) => <button type="button">Inbox ({variant})</button> }));
 
 import { WorkspaceNavigation } from "./WorkspaceNavigation";

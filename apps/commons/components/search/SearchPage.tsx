@@ -24,6 +24,7 @@ const TYPES: Array<{ param: string; value: SearchResultType; label: string }> = 
   { param: "decision", value: "DECISION", label: "Decisions" },
   { param: "discussion", value: "DISCUSSION", label: "Discussions" },
   { param: "comment", value: "COMMENT", label: "Replies" },
+  { param: "message", value: "MESSAGE", label: "Messages" },
 ];
 const STATUSES = [
   { param: "proposed", value: "PROPOSED", label: "Proposals" },
@@ -46,6 +47,8 @@ export type SearchResultItem = {
   status: "PROPOSED" | "DECIDED" | "SUPERSEDED" | null;
   author: string;
   discussionId: string | null;
+  // Messages open in their conversation (real time FR-28).
+  conversationId?: string | null;
   files?: number;
   updatedAt: Date | string;
 };
@@ -69,10 +72,18 @@ export function Snippet({ text }: { text: string }) {
     : <span key={index}>{part.text}</span>)}</>;
 }
 
+// A reply is titled by its discussion; a message by its conversation.
+export function resultTitle(item: Pick<SearchResultItem, "type" | "title">) {
+  if (item.type === "COMMENT") return `Reply in ${item.title}`;
+  if (item.type === "MESSAGE") return `Message in ${item.title}`;
+  return item.title;
+}
+
 export function resultHref(item: SearchResultItem) {
   const base = `/workspace/${item.workspace.id}`;
   if (item.type === "DECISION") return `${base}/decisions/${item.id}`;
   if (item.type === "DISCUSSION") return `${base}/discussions/${item.id}`;
+  if (item.type === "MESSAGE") return `${base}/c/${item.conversationId ?? ""}?m=${item.id}`;
   return `${base}/discussions/${item.discussionId ?? ""}`;
 }
 
@@ -148,7 +159,7 @@ export function SearchPage() {
       <p className="type-canopy-label m-0 text-xs tracking-[0.06em]">Across your workspaces</p>
       <h1 className="type-canopy-title mt-2 text-[2.35rem] sm:text-[2.875rem]">Search</h1>
       <form role="search" onSubmit={onSubmit} className="mt-5">
-        <label htmlFor={inputId} className="sr-only">Search decisions, discussions and replies</label>
+        <label htmlFor={inputId} className="sr-only">Search decisions, discussions, replies and messages</label>
         <div className="flex min-h-12 items-center gap-2.5 rounded-xl border border-control-border bg-surface px-4 shadow-card canopy-field-frame">
           <Search size={17} aria-hidden="true" className="shrink-0 text-text-muted" />
           <input
@@ -158,7 +169,7 @@ export function SearchPage() {
             value={text}
             maxLength={200}
             onChange={(event) => setText(event.target.value)}
-            placeholder="Search decisions, discussions and replies: worker queue, &quot;vercel queues&quot;, -redis"
+            placeholder="Search decisions, discussions, replies and messages: worker queue, &quot;vercel queues&quot;, -redis"
             autoComplete="off"
             className="canopy-inset h-12 w-full min-w-0 bg-transparent text-base text-text-primary outline-none placeholder:text-text-muted"
           />
@@ -206,7 +217,7 @@ export function SearchPage() {
               {item.status ? <DecisionStatus status={item.status} /> : null}
             </div>
             <h2 className="mt-1.5 wrap-anywhere text-[0.9375rem] font-medium text-text-primary">
-              <Link href={resultHref(item)} className="underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{item.type === "COMMENT" ? `Reply in ${item.title}` : item.title}</Link>
+              <Link href={resultHref(item)} className="underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{resultTitle(item)}</Link>
             </h2>
             {item.snippet ? <p className="mt-1.5 wrap-anywhere text-sm leading-6 text-text-secondary"><Snippet text={item.snippet} /></p> : null}
             <p className="mt-1.5 text-xs text-text-muted">{item.author} · updated <time dateTime={new Date(item.updatedAt).toISOString()}>{timeAgo(item.updatedAt)}</time>{item.files ? <> · <FileCount count={item.files} /></> : null}</p>

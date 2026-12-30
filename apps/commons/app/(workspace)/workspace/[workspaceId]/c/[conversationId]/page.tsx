@@ -3,6 +3,8 @@
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
+import { ChannelHeader } from "@/components/channel/ChannelHeader";
+import { ChannelJoinBar } from "@/components/channel/ChannelJoinBar";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { Composer } from "@/components/conversation/Composer";
 import { ConversationView } from "@/components/conversation/ConversationView";
@@ -37,7 +39,7 @@ function ConversationPage() {
   return <div className="flex min-h-[calc(100dvh-4rem)] w-full min-w-0 flex-col">
     <header className="min-w-0 border-b border-border-subtle pb-3">
       {/* H3 slots (conversation header): real-time rows replace their own placeholder with one line. */}
-      {/* H3 row 2: {data.kind === "PUBLIC_CHANNEL" || data.kind === "PRIVATE_CHANNEL" ? <ChannelHeader workspaceId={workspaceId} conversation={data} /> : null} */}
+      {data.kind === "PUBLIC_CHANNEL" || data.kind === "PRIVATE_CHANNEL" ? <ChannelHeader workspaceId={workspaceId} conversation={data} /> : null}
       {/* H3 row 4: {data.kind === "DIRECT" || data.kind === "GROUP" ? <DirectHeader workspaceId={workspaceId} conversation={data} /> : null} */}
       {/* /H3 slots */}
       <h1 className="sr-only">{data.label}</h1>
@@ -48,7 +50,7 @@ function ConversationPage() {
     <footer className="sticky bottom-0 min-w-0 bg-canvas pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-2">
       {/* H3 slots (conversation footer): real-time rows replace their own placeholder with one line. */}
       {/* H3 row 5: <TypingIndicator workspaceId={workspaceId} conversationId={conversationId} viewerId={viewerId} /> */}
-      {/* H3 row 2: <ChannelJoinBar workspaceId={workspaceId} conversation={data} /> */}
+      <ChannelJoinBar workspaceId={workspaceId} conversation={data} />
       {/* /H3 slots */}
       {data.can.post ? <Composer workspaceId={workspaceId} conversationId={conversationId} kind={data.kind} label={data.label} /> : null}
     </footer>

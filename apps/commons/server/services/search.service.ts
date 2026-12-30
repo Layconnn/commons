@@ -1,9 +1,10 @@
 import type { SearchInput, SearchResultType } from "@repo/validators/search";
 import { Prisma } from "../../app/generated/prisma/client";
 
+import { conversationLabel } from "../../lib/realtime/labels";
 import { prisma } from "../db/prisma";
 
-// Full-text search over discussions, comments and decisions with PostgreSQL.
+// Full-text search over discussions, comments, decisions and messages with PostgreSQL.
 // Callers see only types and plain results, so a dedicated search engine can
 // replace this module later without touching the router or the UI (NFR-5).
 
@@ -13,9 +14,10 @@ import { prisma } from "../db/prisma";
 const DISCUSSION_VECTOR = Prisma.sql`d."searchVector"`;
 const COMMENT_VECTOR = Prisma.sql`c."searchVector"`;
 const DECISION_VECTOR = Prisma.sql`x."searchVector"`;
+const MESSAGE_VECTOR = Prisma.sql`msg."searchVector"`;
 
 // Decisions first, then discussions, then comments (FR-11).
-// Messages (real time FR-28) rank below replies; row 2 adds their branch.
+// Messages (real time FR-28) rank below replies.
 const BOOST: Record<SearchResultType, number> = { DECISION: 2, DISCUSSION: 1.4, COMMENT: 1, MESSAGE: 0.9 };
 
 // Snippet highlight markers: control characters never typed in content.
@@ -35,6 +37,8 @@ export type SearchResult = {
   status: "PROPOSED" | "DECIDED" | "SUPERSEDED" | null;
   author: string;
   discussionId: string | null;
+  // A message's conversation (real time FR-28); null for other types.
+  conversationId: string | null;
   // How many files the result has (file uploads PRD, FR-10).
   files: number;
   updatedAt: Date;
@@ -86,16 +90,33 @@ function decodeCursor(cursor: string | undefined) {
 // File counts for a page of results, by result id.
 async function fileCounts(rows: Array<{ type: string; id: string }>) {
   const ids = (type: string) => rows.filter((row) => row.type === type).map((row) => row.id);
-  const [discussions, comments, decisions] = await Promise.all([
+  const [discussions, comments, decisions, messages] = await Promise.all([
     prisma.attachment.groupBy({ by: ["discussionId"], where: { discussionId: { in: ids("DISCUSSION") } }, _count: true }),
     prisma.attachment.groupBy({ by: ["commentId"], where: { commentId: { in: ids("COMMENT") } }, _count: true }),
     prisma.attachment.groupBy({ by: ["decisionId"], where: { decisionId: { in: ids("DECISION") } }, _count: true }),
+    prisma.attachment.groupBy({ by: ["messageId"], where: { messageId: { in: ids("MESSAGE") } }, _count: true }),
   ]);
   return new Map<string, number>([
     ...discussions.map((row) => [row.discussionId!, row._count] as const),
     ...comments.map((row) => [row.commentId!, row._count] as const),
     ...decisions.map((row) => [row.decisionId!, row._count] as const),
+    ...messages.map((row) => [row.messageId!, row._count] as const),
   ]);
+}
+
+// Direct and group messages are titled by their people, as in the sidebar
+// ("Ada Lovelace", "Ada, Sam and Lin"); the searcher is a participant of each.
+async function directTitles(userId: string, conversationIds: string[]): Promise<Map<string, string>> {
+  if (!conversationIds.length) return new Map();
+  const rows = await prisma.conversation.findMany({
+    where: { id: { in: conversationIds } },
+    select: { id: true, kind: true, members: { select: { userId: true, membership: { select: { user: { select: { name: true, username: true } } } } } } },
+  });
+  return new Map(rows.map((row) => {
+    const people = row.members.map((member) => ({ id: member.userId, label: member.membership.user.name?.trim() || member.membership.user.username }));
+    const self = people.find((person) => person.id === userId) ?? null;
+    return [row.id, conversationLabel({ kind: row.kind, name: null, others: people.filter((person) => person.id !== userId), self })] as const;
+  }));
 }
 
 // Keeps a snippet short without cutting a highlight in half.
@@ -119,7 +140,7 @@ export function trimSnippet(snippet: string, limit = SNIPPET_LIMIT): string {
 type Row = {
   type: SearchResultType; id: string; workspace_id: string; workspace_name: string; title: string;
   snippet: string | null; status: SearchResult["status"]; author: string; discussion_id: string | null;
-  updated_at: Date; rank: number;
+  conversation_id: string | null; conversation_kind: string | null; updated_at: Date; rank: number;
 };
 
 export const searchService = {
@@ -132,11 +153,12 @@ export const searchService = {
     if (!tsquery) return { items: [], nextCursor: null };
 
     const offset = decodeCursor(input.cursor);
-    const wanted = new Set<SearchResultType>(input.types ?? ["DECISION", "DISCUSSION", "COMMENT"]);
+    const wanted = new Set<SearchResultType>(input.types ?? ["DECISION", "DISCUSSION", "COMMENT", "MESSAGE"]);
     // A decision status filter only applies to decisions.
     if (input.status) {
       wanted.delete("DISCUSSION");
       wanted.delete("COMMENT");
+      wanted.delete("MESSAGE");
     }
     if (!wanted.size) return { items: [], nextCursor: null };
 
@@ -157,7 +179,7 @@ export const searchService = {
           x."question" AS title,
           coalesce(nullif(concat_ws(' ', x."outcome", x."rationale", x."alternatives", x."followUp"), ''), x."question") AS snippet_source,
           x."status"::text AS status, x."createdByLabel" AS author, x."sourceDiscussionId" AS discussion_id,
-          x."updatedAt" AS updated_at, ts_rank_cd(${DECISION_VECTOR}, q.query, 32) * ${BOOST.DECISION} AS rank
+          NULL::text AS conversation_id, NULL::text AS conversation_kind, x."updatedAt" AS updated_at, ts_rank_cd(${DECISION_VECTOR}, q.query, 32) * ${BOOST.DECISION} AS rank
         FROM "Decision" x CROSS JOIN q ${scope("x")}
         WHERE x."deletedAt" IS NULL AND ${DECISION_VECTOR} @@ q.query AND ${commonFilters("x", "createdById")}
           ${input.status ? Prisma.sql`AND x."status"::text = ${input.status}` : Prisma.empty}`);
@@ -167,7 +189,7 @@ export const searchService = {
         SELECT 'DISCUSSION'::text AS type, d."id", w."id" AS workspace_id, w."name" AS workspace_name, d."title" AS title,
           d."body" AS snippet_source,
           NULL::text AS status, coalesce(nullif(trim(u."name"), ''), u."username") AS author, d."id" AS discussion_id,
-          d."updatedAt" AS updated_at, ts_rank_cd(${DISCUSSION_VECTOR}, q.query, 32) * ${BOOST.DISCUSSION} AS rank
+          NULL::text AS conversation_id, NULL::text AS conversation_kind, d."updatedAt" AS updated_at, ts_rank_cd(${DISCUSSION_VECTOR}, q.query, 32) * ${BOOST.DISCUSSION} AS rank
         FROM "Discussion" d CROSS JOIN q ${scope("d")} JOIN "User" u ON u."id" = d."authorId"
         WHERE ${DISCUSSION_VECTOR} @@ q.query AND ${commonFilters("d", "authorId")}`);
     }
@@ -176,10 +198,30 @@ export const searchService = {
         SELECT 'COMMENT'::text AS type, c."id", w."id" AS workspace_id, w."name" AS workspace_name, pd."title" AS title,
           c."body" AS snippet_source,
           NULL::text AS status, coalesce(nullif(trim(u."name"), ''), u."username") AS author, c."discussionId" AS discussion_id,
-          c."updatedAt" AS updated_at, ts_rank_cd(${COMMENT_VECTOR}, q.query, 32) * ${BOOST.COMMENT} AS rank
+          NULL::text AS conversation_id, NULL::text AS conversation_kind, c."updatedAt" AS updated_at, ts_rank_cd(${COMMENT_VECTOR}, q.query, 32) * ${BOOST.COMMENT} AS rank
         FROM "Comment" c CROSS JOIN q ${scope("c")} JOIN "User" u ON u."id" = c."authorId"
           JOIN "Discussion" pd ON pd."id" = c."discussionId"
         WHERE ${COMMENT_VECTOR} @@ q.query AND ${commonFilters("c", "authorId")}`);
+    }
+    // Messages the searcher can see (real time FR-28, NFR-2): public channels
+    // of their workspaces, and private channels, direct and group messages
+    // they take part in. Deleted messages and system lines never match.
+    if (wanted.has("MESSAGE")) {
+      parts.push(Prisma.sql`
+        SELECT 'MESSAGE'::text AS type, msg."id", w."id" AS workspace_id, w."name" AS workspace_name,
+          CASE WHEN cv."kind" IN ('PUBLIC_CHANNEL', 'PRIVATE_CHANNEL') THEN '#' || cv."name" ELSE '' END AS title,
+          msg."body" AS snippet_source,
+          NULL::text AS status, coalesce(nullif(trim(u."name"), ''), u."username", msg."authorLabel") AS author, NULL::text AS discussion_id,
+          cv."id" AS conversation_id, cv."kind"::text AS conversation_kind, msg."updatedAt" AS updated_at,
+          ts_rank_cd(${MESSAGE_VECTOR}, q.query, 32) * ${BOOST.MESSAGE} AS rank
+        FROM "Message" msg CROSS JOIN q ${scope("msg")}
+          JOIN "Conversation" cv ON cv."id" = msg."conversationId"
+          LEFT JOIN "User" u ON u."id" = msg."authorId"
+        WHERE ${MESSAGE_VECTOR} @@ q.query AND msg."deletedAt" IS NULL AND msg."kind" <> 'SYSTEM'
+          AND (cv."kind" = 'PUBLIC_CHANNEL' OR EXISTS (
+            SELECT 1 FROM "ConversationMember" cm WHERE cm."conversationId" = cv."id" AND cm."userId" = ${userId}
+          ))
+          AND ${commonFilters("msg", "authorId")}`);
     }
 
     // Rank and paginate first, then build snippets only for the returned page:
@@ -195,23 +237,25 @@ export const searchService = {
       )
       SELECT page.type, page.id, page.workspace_id, page.workspace_name, page.title,
         ts_headline('simple', page.snippet_source, q.query, ${headlineOptions}) AS snippet,
-        page.status, page.author, page.discussion_id, page.updated_at, page.rank
+        page.status, page.author, page.discussion_id, page.conversation_id, page.conversation_kind, page.updated_at, page.rank
       FROM page CROSS JOIN q
       ORDER BY page.rank DESC, page.updated_at DESC, page.id DESC`;
 
     const page = rows.slice(0, input.take);
     const next = offset + input.take;
-    const files = await fileCounts(page);
+    const direct = page.filter((row) => row.conversation_kind === "DIRECT" || row.conversation_kind === "GROUP").map((row) => row.conversation_id!);
+    const [files, titles] = await Promise.all([fileCounts(page), directTitles(userId, [...new Set(direct)])]);
     return {
       items: page.map((row) => ({
         type: row.type,
         id: row.id,
         workspace: { id: row.workspace_id, name: row.workspace_name },
-        title: row.title,
+        title: (row.conversation_id && titles.get(row.conversation_id)) || row.title,
         snippet: trimSnippet(row.snippet ?? ""),
         status: row.status,
         author: row.author,
         discussionId: row.discussion_id,
+        conversationId: row.conversation_id,
         files: files.get(row.id) ?? 0,
         updatedAt: row.updated_at,
       })),
