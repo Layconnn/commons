@@ -171,12 +171,11 @@ describe("NewMessageDialog", () => {
   it("removes a chosen person and refuses a ninth (FR-15)", async () => {
     const many = Array.from({ length: 9 }, (_, index) => ({ ...person(`c00000000000000000000000${index}x`, `Person ${index}`, `p${index}`), self: false }));
     mocks.candidates = { data: many, isLoading: false, error: null };
-    const user = userEvent.setup();
     render(<NewMessageDialog workspaceId={W} onClose={vi.fn()} />);
-    for (const candidate of many) await user.click(screen.getByRole("checkbox", { name: new RegExp(`^${candidate.label}`) }));
+    for (const candidate of many) fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(`^${candidate.label}`) }));
     expect(screen.getByRole("alert").textContent).toBe("Up to 8 people besides you.");
     expect(screen.getByText("8 of 8 chosen")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Remove Person 0" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Person 0" }));
     expect(screen.getByText("7 of 8 chosen")).toBeTruthy();
   });
 
