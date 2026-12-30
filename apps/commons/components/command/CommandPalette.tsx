@@ -3,9 +3,11 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
+import { PresenceDot } from "@/components/presence/PresenceDot";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { resultHref } from "@/components/search/SearchPage";
 import { useAuth } from "@/hooks/useAuth";
+import { useCommandDirectory } from "@/hooks/useCommandDirectory";
 import { useSearch } from "@/hooks/useSearch";
 import { useWorkspaceDetail, useWorkspaceSwitcherList } from "@/hooks/useWorkspace";
 import { useUiStore } from "@/stores/ui.store";
@@ -58,6 +60,9 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   const workspace = useWorkspaceDetail(workspaceId ?? "", Boolean(user && workspaceId));
   const workspaces = useWorkspaceSwitcherList(Boolean(user));
   const [query, setQuery] = useState("");
+  const [peopleText, setPeopleText] = useState("");
+  const [opening, setOpening] = useState<string | null>(null);
+  const [openError, setOpenError] = useState<string | null>(null);
   const [active, setActive] = useState(0);
   const [recent] = useState(() => readRecent(storage()));
   const inputRef = useRef<HTMLInputElement>(null);
@@ -65,17 +70,27 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   const listId = useId();
   const optionId = (index: number) => `${listId}-option-${index}`;
 
+  // Channels you can see and people to message (real time FR-29).
+  const directory = useCommandDirectory(workspaceId, Boolean(user && workspaceId && workspace.data && !workspace.error), peopleText);
+  const { channels, people } = directory;
+
   const commands = useMemo(() => buildCommands({
     workspace: workspaceId && workspace.data && !workspace.error
       ? { id: workspaceId, name: workspace.data.name, role: workspace.data.viewerRole }
       : undefined,
     workspaces: (workspaces.data?.pages.flatMap((page) => page.items) ?? []).map((item) => ({ id: item.workspaceId, name: item.name })),
-  }), [workspaceId, workspace.data, workspace.error, workspaces.data]);
+    channels,
+    people,
+  }), [workspaceId, workspace.data, workspace.error, workspaces.data, channels, people]);
   // Live results follow the typing after a 150 ms pause, so a fast typist
   // sends at most one search request per pause (FR-18).
   const [searchText, setSearchText] = useState("");
   useEffect(() => {
-    const timer = setTimeout(() => setSearchText(query.trim()), 150);
+    const timer = setTimeout(() => {
+      setSearchText(query.trim());
+      // The member search takes one word of letters, digits and underscores.
+      setPeopleText((query.trim().split(/\s+/)[0] ?? "").replace(/[^a-zA-Z0-9_]/g, "").slice(0, 30));
+    }, 150);
     return () => clearTimeout(timer);
   }, [query]);
   const search = useSearch({ query: searchText }, 8);
@@ -87,7 +102,8 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   const typedSearchable = query.trim().replace(/\s+/g, "").length >= 2;
   const searching = typedSearchable && (search.isFetching || searchText !== query.trim());
   const items = useMemo(() => {
-    if (!query.trim()) return [...recentItems(recent), ...commands];
+    // Channels and people show once you type, so the list starts short.
+    if (!query.trim()) return [...recentItems(recent), ...commands.filter((item) => item.group !== "Channels" && item.group !== "People")];
     const results = searchResultItems(hits, (hit) => resultHref({ ...hit, snippet: "", status: null, author: "", updatedAt: new Date() }));
     return [...matchCommands(commands, query), ...results, ...(query.trim().replace(/\s+/g, "").length >= 2 ? [seeAllResultsItem(query)] : [])];
   }, [commands, query, recent, hits]);
@@ -108,6 +124,27 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
       rememberRecent(storage(), { label: item.label, href: item.href, hint: item.hint });
       onClose();
       router.push(item.href);
+      return;
+    }
+    if (item.action === "message-person" && item.userId && workspaceId) {
+      if (opening) return;
+      setOpening(item.id);
+      setOpenError(null);
+      try {
+        // An existing conversation opens; otherwise the draft does, and the
+        // conversation is created with its first message (FR-11).
+        const opened = await directory.openDirect({ workspaceId, userIds: [item.userId] });
+        const href = opened.conversationId
+          ? `/workspace/${workspaceId}/c/${opened.conversationId}`
+          : `/workspace/${workspaceId}/c/new?draft=${encodeURIComponent(opened.draftKey ?? "")}`;
+        if (opened.conversationId) rememberRecent(storage(), { label: item.label, href, hint: item.hint });
+        onClose();
+        router.push(href);
+      } catch {
+        setOpenError(`Could not open a conversation with ${item.label}. Please try again.`);
+      } finally {
+        setOpening(null);
+      }
       return;
     }
     if (item.action === "shortcuts") { onClose(); setShortcutsOpen(true); return; }
@@ -161,7 +198,11 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
               onClick={() => void run(item)}
               className={`flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-[0.8125rem] transition-colors duration-100 ease-out ${index === active ? "bg-surface-active text-text-primary shadow-[inset_2px_0_0_var(--live)]" : "text-text-secondary"}`}
             >
-              <span className="min-w-0 truncate font-medium">{item.label}</span>
+              <span className="flex min-w-0 items-center gap-2">
+                {item.userId && workspaceId ? <PresenceDot workspaceId={workspaceId} userId={item.userId} label={item.label} /> : null}
+                <span className="min-w-0 truncate font-medium">{item.label}</span>
+                {opening === item.id ? <span className="shrink-0 text-[11px] text-text-muted">Opening…</span> : null}
+              </span>
               {item.hint ? <span className="shrink-0 truncate font-mono text-[11px] text-text-muted">{item.hint}</span> : null}
             </div>
           </li>;
@@ -170,7 +211,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
       </ul>
       <div className="flex items-center justify-between gap-3 border-t border-border-subtle px-4 py-2 font-mono text-[11px] text-text-muted">
         <span>↑ ↓ to move · Enter to open · Esc to close</span>
-        <span role="status" aria-live="polite">{searching ? "Searching…" : search.error && searchable ? "Search unavailable" : ""}</span>
+        <span role="status" aria-live="polite">{openError ?? (searching ? "Searching…" : search.error && searchable ? "Search unavailable" : "")}</span>
       </div>
     </div>
   </div>;

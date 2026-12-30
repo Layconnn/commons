@@ -1,0 +1,251 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+
+import {
+  CHANNEL_DESCRIPTION_MAX,
+  CHANNEL_TOPIC_MAX,
+  defaultNotifyLevel,
+  type ConversationDetail,
+  type ConversationNotifyLevel,
+} from "@repo/validators/conversation";
+import { Modal } from "@/components/common/Modal";
+import { UserAvatar } from "@/components/common/UserAvatar";
+import { Button } from "@/components/ui/Button";
+import { useChannelActions, useChannelMembers } from "@/hooks/useChannels";
+import { useAuth } from "@/hooks/useAuth";
+import { trpc } from "@/lib/trpc/api-client";
+
+import { channelError, channelNameProblem, fieldClasses, participantsLabel, previewChannelName } from "./channelUI";
+
+export type ChannelDetailsTab = "about" | "people" | "settings";
+
+const TABS: Array<{ value: ChannelDetailsTab; label: string }> = [
+  { value: "about", label: "About" },
+  { value: "people", label: "People" },
+  { value: "settings", label: "Settings" },
+];
+
+const LEVELS: Array<{ value: ConversationNotifyLevel; label: string; hint: string }> = [
+  { value: "ALL", label: "All messages", hint: "Every new message notifies you." },
+  { value: "MENTIONS", label: "Mentions", hint: "Only @mentions of you, @channel and @here." },
+  { value: "NOTHING", label: "Nothing", hint: "Muted: only mentions of you by name." },
+];
+
+const ROLE_LABEL = { OWNER: "Owner", ADMIN: "Admin", MEMBER: "Member" } as const;
+const dateOf = (value: Date | string) => new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long", year: "numeric" }).format(new Date(value));
+
+// One field of About that participants (topic, description) or stewards
+// (name) can change in place (FR-6).
+function EditableField({ label, value, empty, canEdit, multiline = false, maxLength, prefix, validate, onSave, saving, error }: {
+  label: string;
+  value: string;
+  empty: string;
+  canEdit: boolean;
+  multiline?: boolean;
+  maxLength: number;
+  prefix?: string;
+  validate?: (text: string) => string | null;
+  onSave: (text: string, done: () => void) => void;
+  saving: boolean;
+  error: string | null;
+}) {
+  const id = useId();
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(value);
+  const [problem, setProblem] = useState<string | null>(null);
+  const shown = problem ?? (editing ? error : null);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const found = validate?.(text) ?? null;
+    if (found) { setProblem(found); return; }
+    onSave(text, () => setEditing(false));
+  };
+  if (!editing) {
+    return <div className="flex items-start justify-between gap-3 border-t border-border-subtle py-3.5 first:border-t-0">
+      <div className="min-w-0">
+        <p className="m-0 text-xs font-medium text-text-muted">{label}</p>
+        <p className={`m-0 mt-1 whitespace-pre-wrap wrap-anywhere text-sm leading-6 ${value ? "text-text-primary" : "text-text-muted"}`}>{value ? `${prefix ?? ""}${value}` : empty}</p>
+      </div>
+      {canEdit ? <Button size="sm" variant="ghost" aria-label={`Edit ${label.toLowerCase()}`} onClick={() => { setText(value); setProblem(null); setEditing(true); }}>Edit</Button> : null}
+    </div>;
+  }
+  const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") { event.stopPropagation(); setEditing(false); } };
+  return <form onSubmit={submit} onKeyDown={onKeyDown} aria-label={`Edit ${label.toLowerCase()}`} className="border-t border-border-subtle py-3.5 first:border-t-0">
+    <label htmlFor={id} className="block text-xs font-medium text-text-muted">{label}</label>
+    {multiline
+      ? <textarea id={id} autoFocus value={text} maxLength={maxLength} rows={3} onChange={(event) => { setText(event.target.value); setProblem(null); }}
+        aria-invalid={Boolean(shown)} aria-describedby={shown ? `${id}-error` : undefined} className={`${fieldClasses} mt-1.5 resize-y`} />
+      : <input id={id} autoFocus value={text} maxLength={maxLength} onChange={(event) => { setText(event.target.value); setProblem(null); }}
+        aria-invalid={Boolean(shown)} aria-describedby={shown ? `${id}-error` : undefined} className={`${fieldClasses} mt-1.5`} />}
+    {shown ? <p id={`${id}-error`} role="alert" className="mt-1.5 text-xs text-danger">{shown}</p> : null}
+    <div className="mt-2 flex justify-end gap-2">
+      <Button size="sm" variant="ghost" onClick={() => setEditing(false)} disabled={saving}>Cancel</Button>
+      <Button size="sm" type="submit" variant="primary" disabled={saving}>{saving ? "Saving..." : "Save"}</Button>
+    </div>
+  </form>;
+}
+
+function AboutTab({ workspaceId, conversation }: { workspaceId: string; conversation: ConversationDetail }) {
+  const { update } = useChannelActions(workspaceId);
+  const [field, setField] = useState<"name" | "topic" | "description" | null>(null);
+  const error = channelError(update.error, "Could not save. Please try again.");
+  const save = (key: "name" | "topic" | "description") => (text: string, done: () => void) => {
+    setField(key);
+    const value = key === "name" ? previewChannelName(text) : text.trim();
+    update.mutate({ workspaceId, conversationId: conversation.id, [key]: value }, { onSuccess: done });
+  };
+  const canRename = conversation.can.rename && !conversation.isGeneral;
+  return <div>
+    <EditableField label="Name" value={conversation.name ?? ""} prefix="#" empty="" canEdit={canRename} maxLength={100}
+      validate={channelNameProblem} onSave={save("name")} saving={update.isPending && field === "name"} error={field === "name" ? error : null} />
+    <EditableField label="Topic" value={conversation.topic ?? ""} empty="No topic yet." canEdit={conversation.can.editTopic} maxLength={CHANNEL_TOPIC_MAX}
+      onSave={save("topic")} saving={update.isPending && field === "topic"} error={field === "topic" ? error : null} />
+    <EditableField label="Description" value={conversation.description ?? ""} empty="No description yet." canEdit={conversation.can.editTopic} multiline maxLength={CHANNEL_DESCRIPTION_MAX}
+      onSave={save("description")} saving={update.isPending && field === "description"} error={field === "description" ? error : null} />
+    <div className="border-t border-border-subtle py-3.5">
+      <p className="m-0 text-xs font-medium text-text-muted">Created</p>
+      <p className="m-0 mt-1 text-sm text-text-primary">By {conversation.createdByLabel} on {dateOf(conversation.createdAt)}</p>
+    </div>
+    {conversation.isGeneral ? <p className="m-0 mt-1 text-xs leading-5 text-text-muted">#general includes everyone in the workspace. It can&rsquo;t be renamed, left or archived.</p> : null}
+  </div>;
+}
+
+function PeopleTab({ workspaceId, conversation, onAddPeople }: { workspaceId: string; conversation: ConversationDetail; onAddPeople: () => void }) {
+  const { user } = useAuth();
+  const members = useChannelMembers(workspaceId, conversation.id);
+  const { removeMember } = useChannelActions(workspaceId);
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const error = channelError(removeMember.error, "Could not remove them. Please try again.");
+  const canRemove = conversation.can.removePeople && !conversation.isGeneral && !conversation.archivedAt;
+  return <div>
+    <div className="flex items-center justify-between gap-3 pb-3">
+      <p className="m-0 text-sm text-text-secondary">{participantsLabel(members.data?.length ?? conversation.memberCount)}</p>
+      {conversation.can.addPeople && !conversation.archivedAt ? <Button size="sm" variant="secondary" onClick={onAddPeople}>Add people</Button> : null}
+    </div>
+    {error ? <p role="alert" className="mb-2 text-sm text-danger">{error}</p> : null}
+    {members.isLoading ? <p role="status" className="text-sm text-text-muted">Loading people…</p> : null}
+    {members.error ? <p role="alert" className="text-sm text-danger">{channelError(members.error, "Could not load people.")}</p> : null}
+    <ul aria-label="People in this channel" className="max-h-[50dvh] overflow-y-auto rounded-xl border border-border-subtle">
+      {(members.data ?? []).map((member) => {
+        const self = member.id === user?.id;
+        return <li key={member.id} className="flex min-h-12 items-center gap-3 border-t border-border-subtle px-3 py-2 first:border-t-0">
+          <UserAvatar name={member.label} photo={member.avatarKey} className="size-8" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium text-text-primary">{member.label}{self ? " (you)" : ""}</span>
+            <span className="block truncate text-xs text-text-muted">{member.username ? `@${member.username} · ` : ""}{ROLE_LABEL[member.role]}{member.steward && member.role === "MEMBER" ? " · Creator" : ""}</span>
+          </span>
+          {canRemove && !self ? confirming === member.id
+            ? <span className="flex shrink-0 gap-1.5">
+              <Button size="sm" variant="ghost" onClick={() => setConfirming(null)} disabled={removeMember.isPending}>Keep</Button>
+              <Button size="sm" variant="danger" disabled={removeMember.isPending} aria-label={`Confirm removing ${member.label}`}
+                onClick={() => removeMember.mutate({ workspaceId, conversationId: conversation.id, userId: member.id }, { onSuccess: () => setConfirming(null) })}>
+                {removeMember.isPending ? "Removing..." : "Remove"}
+              </Button>
+            </span>
+            : <Button size="sm" variant="ghost" aria-label={`Remove ${member.label}`} onClick={() => { removeMember.reset(); setConfirming(member.id); }}>Remove</Button>
+            : null}
+        </li>;
+      })}
+    </ul>
+  </div>;
+}
+
+function SettingsTab({ workspaceId, conversation, onLeft }: { workspaceId: string; conversation: ConversationDetail; onLeft: () => void }) {
+  const { leave, archive, unarchive } = useChannelActions(workspaceId);
+  const utils = trpc.useUtils();
+  const setLevel = trpc.conversation.setNotifyLevel.useMutation({
+    onSettled: () => {
+      void utils.conversation.get.invalidate({ workspaceId, conversationId: conversation.id });
+      void utils.conversation.list.invalidate({ workspaceId });
+    },
+  });
+  const [confirmArchive, setConfirmArchive] = useState(false);
+  const levelName = useId();
+  const level = conversation.notifyLevel ?? defaultNotifyLevel(conversation.kind);
+  const ref = { workspaceId, conversationId: conversation.id };
+  const error = channelError(setLevel.error ?? leave.error ?? archive.error ?? unarchive.error, "Could not save. Please try again.");
+  return <div className="space-y-6">
+    {conversation.participant ? <fieldset>
+      <legend className="text-sm font-medium text-text-primary">Notify me about</legend>
+      <div className="mt-2 space-y-1.5">
+        {LEVELS.map((option) => <label key={option.value} className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-[10px] px-2 py-2 hover:bg-surface-hover">
+          <input type="radio" name={levelName} value={option.value} checked={level === option.value} disabled={setLevel.isPending}
+            onChange={() => setLevel.mutate({ ...ref, level: option.value })} className="mt-0.5 size-4 accent-[var(--color-brand-action)]" />
+          <span className="min-w-0 text-sm">
+            <span className="block font-medium text-text-primary">{option.label}{option.value === defaultNotifyLevel(conversation.kind) ? <span className="font-normal text-text-muted"> (default)</span> : null}</span>
+            <span className="block text-xs leading-5 text-text-muted">{option.hint}</span>
+          </span>
+        </label>)}
+      </div>
+    </fieldset> : null}
+    {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+    <div className="space-y-3 border-t border-border-subtle pt-4">
+      {conversation.can.leave && !conversation.isGeneral ? <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="m-0 max-w-[36ch] text-sm text-text-secondary">{conversation.kind === "PRIVATE_CHANNEL" ? "Leave this channel. Someone in it has to add you back." : "Leave this channel. You can join again from Browse."}</p>
+        <Button variant="secondary" disabled={leave.isPending} onClick={() => leave.mutate(ref, { onSuccess: onLeft })}>{leave.isPending ? "Leaving..." : "Leave channel"}</Button>
+      </div> : null}
+      {conversation.can.archive && !conversation.isGeneral ? conversation.archivedAt
+        ? <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="m-0 max-w-[36ch] text-sm text-text-secondary">Unarchive to let people post again.</p>
+          <Button variant="secondary" disabled={unarchive.isPending} onClick={() => unarchive.mutate(ref)}>{unarchive.isPending ? "Unarchiving..." : "Unarchive channel"}</Button>
+        </div>
+        : <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="m-0 max-w-[36ch] text-sm text-text-secondary">Archive to make it read-only for everyone. It stays in search and Browse.</p>
+          {confirmArchive
+            ? <span className="flex gap-2">
+              <Button variant="ghost" onClick={() => setConfirmArchive(false)} disabled={archive.isPending}>Keep it</Button>
+              <Button variant="danger" disabled={archive.isPending} onClick={() => archive.mutate(ref, { onSuccess: () => setConfirmArchive(false) })}>{archive.isPending ? "Archiving..." : "Archive"}</Button>
+            </span>
+            : <Button variant="secondary" onClick={() => setConfirmArchive(true)}>Archive channel</Button>}
+        </div> : null}
+      {conversation.isGeneral ? <p className="m-0 text-xs leading-5 text-text-muted">Everyone stays in #general, so it has no Leave or Archive.</p> : null}
+    </div>
+  </div>;
+}
+
+// Channel details (real time FRD, F3): About (name, topic, description,
+// created by and date), People (list, add, remove) and Settings
+// (notification level, leave, archive). What shows follows the viewer's
+// permissions from conversation.get; the server checks every change again.
+export function ChannelDetails({ workspaceId, conversation, initialTab = "about", onClose, onAddPeople }: {
+  workspaceId: string;
+  conversation: ConversationDetail;
+  initialTab?: ChannelDetailsTab;
+  onClose: () => void;
+  onAddPeople: () => void;
+}) {
+  const router = useRouter();
+  const [tab, setTab] = useState<ChannelDetailsTab>(initialTab);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const baseId = useId();
+  const onTabKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    const index = TABS.findIndex((item) => item.value === tab);
+    const next = event.key === "ArrowRight" ? (index + 1) % TABS.length
+      : event.key === "ArrowLeft" ? (index - 1 + TABS.length) % TABS.length
+        : event.key === "Home" ? 0 : event.key === "End" ? TABS.length - 1 : -1;
+    if (next < 0) return;
+    event.preventDefault();
+    setTab(TABS[next]!.value);
+    tabRefs.current[next]?.focus();
+  };
+  return <Modal title={`#${conversation.name ?? ""}`} description={conversation.kind === "PRIVATE_CHANNEL" ? "Private channel" : "Public channel"} onClose={onClose} initialFocus="[role=tab][aria-selected=true]">
+    <div role="tablist" aria-label="Channel details" onKeyDown={onTabKey} className="flex gap-1 border-b border-border-subtle">
+      {TABS.map((item, index) => {
+        const selected = item.value === tab;
+        return <button key={item.value} ref={(node) => { tabRefs.current[index] = node; }} type="button" role="tab" id={`${baseId}-${item.value}`}
+          aria-selected={selected} aria-controls={`${baseId}-${item.value}-panel`} tabIndex={selected ? 0 : -1} onClick={() => setTab(item.value)}
+          className={`-mb-px min-h-10 border-b-2 px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-focus-ring ${selected ? "border-brand-link text-text-primary" : "border-transparent text-text-secondary hover:text-text-primary"}`}>
+          {item.label}
+        </button>;
+      })}
+    </div>
+    <div role="tabpanel" id={`${baseId}-${tab}-panel`} aria-labelledby={`${baseId}-${tab}`} className="pt-4">
+      {tab === "about" ? <AboutTab workspaceId={workspaceId} conversation={conversation} /> : null}
+      {tab === "people" ? <PeopleTab workspaceId={workspaceId} conversation={conversation} onAddPeople={onAddPeople} /> : null}
+      {tab === "settings" ? <SettingsTab workspaceId={workspaceId} conversation={conversation}
+        onLeft={() => { onClose(); if (conversation.kind === "PRIVATE_CHANNEL") router.push(`/workspace/${workspaceId}/channels`); }} /> : null}
+    </div>
+  </Modal>;
+}

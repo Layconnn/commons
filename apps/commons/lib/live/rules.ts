@@ -111,6 +111,8 @@ const workspace: LiveTarget[] = [
   { path: "home.needsYou" },
   { path: "home.recentDecisions" },
   { path: "preferences.get" },
+  // Who can create channels (H3 FR-9) is a workspace setting.
+  { path: "channel.creationPolicy", match: ws },
   ...pulse,
 ];
 

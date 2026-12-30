@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { ChannelsNav } from "@/components/channel/ChannelsNav";
 import { AppIcon, type AppIconName } from "@/components/common/AppIcon";
 import { NotificationDropdown } from "@/components/notification/NotificationDropdown";
 import { SavedViewsNav } from "@/components/saved-views/SavedViewsNav";
@@ -83,7 +84,7 @@ export function WorkspaceNavigation({
         </div>
       ) : null}
       {/* H3 slots (workspace sections): real-time rows replace their own placeholder with one line. */}
-      {/* H3 row 2: <ChannelsNav workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} /> */}
+      <ChannelsNav workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} />
       {/* H3 row 4: <DirectMessagesNav workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} /> */}
       {/* /H3 slots */}
       {/* H2 sections (sidebar): signature depth rows replace their own placeholder with one line. */}

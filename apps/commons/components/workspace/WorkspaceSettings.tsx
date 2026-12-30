@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 
+import { ChannelCreationSetting } from "@/components/channel/ChannelCreationSetting";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { DeleteWorkspace } from "@/components/workspace/DeleteWorkspace";
 import { Button } from "@/components/ui/Button";
@@ -112,7 +113,7 @@ export function WorkspaceSettings({ workspaceId, children }: { workspaceId: stri
       </WorkspaceSection>
       {children}
       {/* H3 slots (workspace settings): real-time rows replace their own placeholder with one line. */}
-      {/* H3 row 2: <ChannelCreationSetting workspaceId={workspaceId} canManage={data.viewerRole !== "MEMBER"} /> */}
+      <ChannelCreationSetting workspaceId={workspaceId} canManage={data.viewerRole !== "MEMBER"} />
       {/* /H3 slots */}
       {data.viewerRole === "OWNER" ? <WorkspaceSection id="delete-title" title="Danger zone">
         <DeleteWorkspace workspaceId={workspaceId} name={data.name} />
