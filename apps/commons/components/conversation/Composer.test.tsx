@@ -16,6 +16,7 @@ vi.mock("@/hooks/useMentionMembers", () => ({
   useMentionMembers: () => ({ data: [], isFetching: false, isError: false, refetch: vi.fn() }),
 }));
 // Row 7's control is tested in components/scheduling.
+vi.mock("@/components/poll/PollButton", () => ({ PollButton: () => null }));
 vi.mock("@/components/scheduling/SendLaterButton", () => ({ SendLaterButton: () => null }));
 vi.mock("@/lib/trpc/api-client", () => ({
   trpc: {

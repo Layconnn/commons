@@ -13,7 +13,6 @@ import { PromoteSelectionBar } from "@/components/conversation/MessagePromotion"
 import { PromoteMessageDialog } from "@/components/conversation/PromoteMessageDialog";
 import { useAuth } from "@/hooks/useAuth";
 import { ConversationContext, useConversation } from "@/hooks/useConversation";
-import { ERROR_COPY } from "@/lib/realtime/labels";
 import { trpc } from "@/lib/trpc/api-client";
 
 // A conversation (real time FRD, F2 to F7; TDD, Client): a channel, a direct
@@ -72,11 +71,7 @@ function Conversation({ workspaceId, data, focusMessageId }: { workspaceId: stri
         {/* H3 row 5: <TypingIndicator workspaceId={workspaceId} conversationId={conversationId} viewerId={viewerId} /> */}
         <ChannelJoinBar workspaceId={workspaceId} conversation={data} />
         {/* /H3 slots */}
-        {data.can.post
-          ? <Composer workspaceId={workspaceId} conversationId={conversationId} kind={data.kind} label={data.label} />
-          : data.archived
-            ? <p role="status" className="rounded-xl border border-border-subtle bg-surface-subtle px-4 py-3 text-sm text-text-secondary">{data.can.archive ? ERROR_COPY.archivedSteward : ERROR_COPY.archived}</p>
-            : null}
+        {data.can.post ? <Composer workspaceId={workspaceId} conversationId={conversationId} kind={data.kind} label={data.label} /> : null}
       </footer>
     </div>
     <PromoteSelectionBar workspaceId={workspaceId} conversationId={conversationId} />
