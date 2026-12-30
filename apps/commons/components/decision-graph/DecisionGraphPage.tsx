@@ -1,6 +1,5 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState, type KeyboardEvent } from "react";
@@ -20,7 +19,8 @@ import { STATUS_TEXT, type GraphEdgeData, type GraphNodeData } from "./graphText
 // workspace's decisions and the links between them, with type and status
 // filters kept in the address, a List tab with the same links as a table,
 // and "Show all" past the 300 most recently updated. Full width (dashboard
-// layout); live notices refresh the data (lib/live/rules.ts).
+// layout) under the Decisions tabs (DecisionsNav); live notices refresh the
+// data (lib/live/rules.ts).
 
 type Tab = "graph" | "list";
 const TABS: ReadonlyArray<{ value: Tab; label: string }> = [{ value: "graph", label: "Graph" }, { value: "list", label: "List" }];
@@ -62,9 +62,8 @@ export function DecisionGraphPage() {
   const filtered = hasFilters(filters);
 
   return <div className="min-w-0 max-w-none pb-8">
-    <Link href={`/workspace/${workspaceId}/decisions`} className="mb-5 inline-flex min-h-9 items-center gap-2 text-sm font-medium text-brand-link hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring"><ArrowLeft size={16} aria-hidden="true" /> Decisions list</Link>
     <PageIntro
-      eyebrow={`${workspace.data?.name ?? "Workspace"} · Decisions`}
+      eyebrow={`${workspace.data?.name ?? "Workspace"} · decision record`}
       title="Decision graph"
       meta={data ? <>
         <span>{data.truncated ? `${nodes.length} of ${data.total} decisions` : `${nodes.length} ${nodes.length === 1 ? "decision" : "decisions"}`}</span>

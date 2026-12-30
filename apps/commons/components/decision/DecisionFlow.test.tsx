@@ -57,6 +57,8 @@ vi.mock("@/components/decision/DecisionReviews", async (importOriginal) => ({ ..
 vi.mock("@/components/decision/DecisionDissent", () => ({ DecisionDissent: () => null }));
 // Follow-through has its own tests (FollowThroughHistory.test.tsx).
 vi.mock("@/components/decision/FollowThroughHistory", () => ({ FailedAssumptionWarning: () => null, FollowThroughHistory: () => null }));
+// Links have their own tests (DecisionLinks.test.tsx).
+vi.mock("@/components/decision/DecisionLinks", () => ({ DecisionLinks: () => <p>Links section</p> }));
 vi.mock("@/hooks/useDecisionReviews", () => ({
   useDecisionReviews: () => ({ data: mocks.reviews, error: null, isLoading: false }),
 }));
