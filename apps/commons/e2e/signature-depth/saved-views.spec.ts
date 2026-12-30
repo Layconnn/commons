@@ -47,7 +47,7 @@ test("a saved view shows in the member's other tab, live, and reopens the page a
   await expect(dialog).toContainText("Decisions with Status: Decided");
   await dialog.getByRole("button", { name: "Save view" }).click();
   await expect(dialog.locator("p[role=alert]")).toHaveText("Name the view.");
-  await dialog.getByLabel("Name").fill("Decided only");
+  await dialog.getByLabel("Name", { exact: true }).fill("Decided only");
   await dialog.getByRole("button", { name: "Save view" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(views(maya.page).getByRole("link", { name: /Decided only/ })).toHaveAttribute("aria-current", "page");
@@ -59,7 +59,7 @@ test("a saved view shows in the member's other tab, live, and reopens the page a
   // Another view, then reorder; the other tab follows.
   await maya.page.goto(`/workspace/${workspace.id}/discussions`);
   await maya.page.getByRole("button", { name: "Save view" }).click();
-  await maya.page.getByRole("dialog", { name: "Save view" }).getByLabel("Name").fill("Threads");
+  await maya.page.getByRole("dialog", { name: "Save view" }).getByLabel("Name", { exact: true }).fill("Threads");
   await maya.page.getByRole("dialog", { name: "Save view" }).getByRole("button", { name: "Save view" }).click();
   await views(maya.page).getByRole("button", { name: "Options for view Threads" }).click();
   await maya.page.getByRole("menuitem", { name: "Move up" }).click();
@@ -76,7 +76,7 @@ test("a saved view shows in the member's other tab, live, and reopens the page a
   // Rename and delete; the other tab follows.
   await views(maya.page).getByRole("button", { name: "Options for view Decided only" }).click();
   await maya.page.getByRole("menuitem", { name: "Rename" }).click();
-  await maya.page.getByRole("dialog", { name: "Rename view" }).getByLabel("Name").fill("Finalized");
+  await maya.page.getByRole("dialog", { name: "Rename view" }).getByLabel("Name", { exact: true }).fill("Finalized");
   await maya.page.getByRole("dialog", { name: "Rename view" }).getByRole("button", { name: "Save name" }).click();
   await expectLive(other, async () => {
     await expect(views(other).getByRole("link", { name: /Finalized/ })).toBeVisible({ timeout: LIVE_WITHIN });
@@ -98,7 +98,7 @@ test("at phone width, a view naming a member who left opens without that filter 
   await maya.page.setViewportSize(PHONE);
   await maya.page.goto(`${decisions}?owner=${sam.id}`);
   await maya.page.getByRole("button", { name: "Save view" }).click();
-  await maya.page.getByRole("dialog", { name: "Save view" }).getByLabel("Name").fill("Sam's decisions");
+  await maya.page.getByRole("dialog", { name: "Save view" }).getByLabel("Name", { exact: true }).fill("Sam's decisions");
   await maya.page.getByRole("dialog", { name: "Save view" }).getByRole("button", { name: "Save view" }).click();
   await expect(maya.page.getByRole("dialog", { name: "Save view" })).toHaveCount(0);
 
