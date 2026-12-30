@@ -13,6 +13,7 @@ import { MarkdownField } from "@/components/common/MarkdownField";
 import { AttachmentComposer } from "@/components/files/AttachmentComposer";
 import { uploadBlocker, useUploader } from "@/hooks/useAttachments";
 import { SendLaterButton } from "@/components/scheduling/SendLaterButton";
+import { SlashMenu } from "@/components/slash/SlashMenu";
 import { Button } from "@/components/ui/Button";
 import { PollButton } from "@/components/poll/PollButton";
 import { clearDraft, draftKey, readDraft, writeDraft } from "@/lib/live/drafts";
@@ -139,7 +140,7 @@ export function CreateCommentForm({ discussionId, workspaceId, parentCommentId, 
           {/* H3 slots (reply form): real-time rows replace their own placeholder with one line. */}
           <PollButton workspaceId={workspaceId} discussionId={discussionId} parentCommentId={parentCommentId ?? null} disabled={busy} />
           <SendLaterButton workspaceId={workspaceId} target={{ discussionId, parentCommentId: parentCommentId ?? null }} body={body} disabled={busy} onScheduled={() => { clearDraft(storageKey); form.reset({ discussionId, parentCommentId, body: "", attachmentIds: [] }); }} />
-          {/* H3 row 8: <SlashMenu workspaceId={workspaceId} place="discussion" discussionId={discussionId} parentCommentId={parentCommentId ?? null} text={body} onReplace={(text) => form.setValue("body", text, { shouldDirty: true })} onRan={() => form.reset()} /> */}
+          <SlashMenu workspaceId={workspaceId} place="discussion" discussionId={discussionId} parentCommentId={parentCommentId ?? null} text={body} onReplace={(text) => form.setValue("body", text, { shouldDirty: true })} onRan={() => { clearDraft(storageKey); form.reset({ discussionId, parentCommentId, body: "", attachmentIds: [] }); }} />
           {/* /H3 slots */}
           {onCancel ? (
             <Button variant="ghost" onClick={onCancel} disabled={busy} className="max-[380px]:w-full">Cancel</Button>
