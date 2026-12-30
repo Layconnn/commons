@@ -82,7 +82,7 @@ test("health opens filtered lists and the timeline keeps its filters in the addr
     const main = page.getByRole("main");
     await expect(main.getByRole("link", { name: "Use PostgreSQL for records" })).toBeVisible();
     await expect(main.getByRole("link", { name: "Adopt RFCs for platform changes" })).toBeVisible();
-    await expect(main.getByText("High confidence")).toBeVisible();
+    await expect(main.locator("ol").getByText("High confidence")).toBeVisible();
 
     await page.getByLabel("Type", { exact: true }).selectOption("ADR");
     await expect(page).toHaveURL(/\/decisions\/timeline\?type=ADR$/);
