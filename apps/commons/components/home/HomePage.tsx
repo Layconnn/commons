@@ -9,6 +9,7 @@ import { readRecent, type RecentEntry } from "@/components/command/commandItems"
 import { ErrorState } from "@/components/common/StateNotice";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { FileCount } from "@/components/files/FileCount";
+import { HomeHealthCard } from "@/components/decision-insights/HomeHealthCard";
 import { QuickReply, ReviewActions } from "@/components/home/HomeActions";
 import { WorkspaceActivity } from "@/components/home/WorkspaceActivity";
 import { TopBarActions } from "@/components/shell/TopBarActions";
@@ -344,7 +345,7 @@ export function HomePage() {
         {firstRun ? <FirstRun username={user?.username ?? ""} /> : <>
           <NeedsYou now={now.getTime()} />
           {/* H2 sections (Home): signature depth rows replace their own placeholder with one line. */}
-          {/* H2 row 7: <HomeHealthCard /> (a health card per workspace with a non-zero count) */}
+          <HomeHealthCard />
           {/* /H2 sections */}
           <PickUp />
         </>}

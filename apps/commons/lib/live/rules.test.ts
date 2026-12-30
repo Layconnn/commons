@@ -51,6 +51,13 @@ describe("live rules", () => {
     expect(affects(notice("views.changed", { u: "u1" }))(key("savedView.list", { workspaceId: "w1" }))).toBe(true);
   });
 
+  it("a removed member's decisions lose their owner, so decision health refreshes", () => {
+    const removed = affects(notice("membership.removed", { u: "u1" }));
+    expect(removed(key("decisionInsights.health", { workspaceId: "w1" }))).toBe(true);
+    expect(removed(key("decisionInsights.health", { workspaceId: "w2" }))).toBe(false);
+    expect(removed(key("decisionInsights.healthForHome"))).toBe(true);
+  });
+
   it("personal notices refresh personal data", () => {
     expect(affects(notice("notification.created", { u: "u1" }))(key("notification.listForUser", { take: 20 }))).toBe(true);
     expect(affects(notice("session.changed", { u: "u1" }))(key("security.sessions"))).toBe(true);

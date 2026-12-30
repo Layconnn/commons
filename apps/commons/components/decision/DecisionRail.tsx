@@ -9,9 +9,12 @@ import type { AppRouter } from "@/server/api/root";
 import { timeAgo } from "@/components/activity/RecentActivity";
 import { ErrorState } from "@/components/common/StateNotice";
 import { reviewProgress } from "@/components/decision/DecisionReviews";
+import { DecisionFiltersBar } from "@/components/decision-insights/DecisionFiltersBar";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
 import { useDecisionList } from "@/hooks/useDecision";
+import { useDecisionFilters } from "@/hooks/useDecisionFilters";
+import { hasFilters } from "@/lib/decision-filters";
 
 type DecisionItem = inferRouterOutputs<AppRouter>["decision"]["listByWorkspace"]["items"][number];
 type GroupKey = "waiting" | "proposals" | "decided" | "replaced";
@@ -52,9 +55,13 @@ function Item({ item, workspaceId, current }: { item: DecisionItem; workspaceId:
 
 // The grouped list beside the record (dashboard redesign, Decisions v2):
 // what waits on the member first, then open proposals, decided and replaced.
-// The filter narrows the loaded records by their question.
+// The filter narrows the loaded records by their question; type, owner,
+// status, confidence and health filters (FR-34, FR-35) come from the address
+// and narrow the list on the server.
 export function DecisionRail({ workspaceId, workspaceName, selectedId }: { workspaceId: string; workspaceName: string; selectedId?: string }) {
-  const decisions = useDecisionList(workspaceId);
+  const filterState = useDecisionFilters("DECISIONS");
+  const filtered = hasFilters(filterState.filters);
+  const decisions = useDecisionList(workspaceId, filterState.filters);
   const [filter, setFilter] = useState("");
   const items = decisions.data?.pages.flatMap((page) => page.items) ?? [];
   const query = filter.trim().toLowerCase();
@@ -88,7 +95,14 @@ export function DecisionRail({ workspaceId, workspaceName, selectedId }: { works
     {decisions.error && !decisions.data ? <div className="mt-5"><ErrorState title="Could not load decisions" description="The decision record is temporarily unavailable." onRetry={() => void decisions.refetch()} retrying={decisions.isFetching} /></div> : null}
     {decisions.error && decisions.data ? <div className="mt-4"><ErrorState title={decisions.isFetchNextPageError ? "Could not load more decisions" : "Could not refresh decisions"} description="Already loaded decisions remain available." onRetry={() => void (decisions.isFetchNextPageError ? decisions.fetchNextPage() : decisions.refetch())} retrying={decisions.isFetching} /></div> : null}
 
-    {decisions.data && !items.length ? <div className="mt-5 rounded-2xl border border-dashed border-border px-4 py-6">
+    <DecisionFiltersBar workspaceId={workspaceId} page="DECISIONS" state={filterState} compact />
+
+    {decisions.data && !items.length && filtered ? <div className="mt-5 rounded-2xl border border-dashed border-border px-4 py-6">
+      <p className="font-serif text-[1.375rem] text-text-primary">No decisions match</p>
+      <p className="mt-1 text-[0.8125rem] leading-relaxed text-text-secondary">Nothing in this workspace fits these filters.</p>
+      <Button variant="secondary" size="sm" className="mt-3" onClick={filterState.clear}>Clear filters</Button>
+    </div> : null}
+    {decisions.data && !items.length && !filtered ? <div className="mt-5 rounded-2xl border border-dashed border-border px-4 py-6">
       <p className="font-serif text-[1.375rem] text-text-primary">No decisions yet</p>
       <p className="mt-1 text-[0.8125rem] leading-relaxed text-text-secondary">Open a discussion and propose a decision to keep its reasoning here.</p>
       <Link href={`/workspace/${workspaceId}/discussions`} className="mt-3 inline-flex min-h-9 items-center text-[0.8125rem] font-medium text-brand-link hover:underline">Browse discussions →</Link>

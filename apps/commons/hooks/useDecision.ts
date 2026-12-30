@@ -1,10 +1,13 @@
 "use client";
 
+import type { DecisionFilters } from "@repo/validators/decision";
+
 import { trpc } from "@/lib/trpc/api-client";
 
-export function useDecisionList(workspaceId: string, status?: "PROPOSED" | "DECIDED" | "SUPERSEDED", waitingForMe = false) {
+// Filters are the shared codec's (lib/decision-filters.ts; FR-34).
+export function useDecisionList(workspaceId: string, filters: DecisionFilters & { waitingForMe?: boolean } = {}) {
   return trpc.decision.listByWorkspace.useInfiniteQuery(
-    { workspaceId, status, take: 20, ...(waitingForMe ? { waitingForMe } : {}) },
+    { workspaceId, take: 20, ...filters },
     { getNextPageParam: (page) => page.nextCursor ?? undefined, enabled: Boolean(workspaceId) },
   );
 }
