@@ -147,6 +147,12 @@ export function canChangeDissent(dissent: { authorId: string | null }, userId: s
   return dissent.authorId !== null && dissent.authorId === userId;
 }
 
+// Saved views are personal: only the member who saved one sees or changes it,
+// managers included (FR-38).
+export function canChangeSavedView(view: { userId: string }, userId: string): boolean {
+  return view.userId === userId;
+}
+
 export function assertCanAssignRoleOnAddMember(actorRole: WorkspaceRole, assignedRole: WorkspaceRole): void {
   assertCanPerformWorkspaceAction(actorRole, WORKSPACE_ACTIONS.ADD_MEMBER);
 

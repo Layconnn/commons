@@ -6,8 +6,9 @@ import {
   renameSavedViewInputSchema,
 } from "@repo/validators/saved-view";
 
-import { AppError, execute } from "../../errors/app-error";
+import { execute } from "../../errors/app-error";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
+import { savedViewService } from "../../services/saved-view.service";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 function limited(routeKey: string, limit: number) {
@@ -19,17 +20,23 @@ function limited(routeKey: string, limit: number) {
 }
 
 // Saved views (signature depth TDD, APIs; FRD FR-37, FR-38). Personal: the
-// views.changed notice comes from server/live/personal.ts for savedView.* mutations.
-// Registered by row 1 with final inputs and budgets; row 8 replaces each
-// notBuiltYet() with its service call and removes the helper.
-function notBuiltYet(): never {
-  throw new AppError("SERVICE_UNAVAILABLE", "This isn't available yet.");
-}
-
+// service shows and changes only the caller's own views, and the views.changed
+// notice comes from server/live/personal.ts for savedView.* mutations. Every
+// mutation returns the member's fresh list for that workspace.
 export const savedViewRouter = createTRPCRouter({
-  list: limited("savedView.list", 120).input(listSavedViewsInputSchema).query(() => execute(async () => notBuiltYet())),
-  create: limited("savedView.create", 30).input(createSavedViewInputSchema).mutation(() => execute(async () => notBuiltYet())),
-  rename: limited("savedView.rename", 60).input(renameSavedViewInputSchema).mutation(() => execute(async () => notBuiltYet())),
-  move: limited("savedView.move", 60).input(moveSavedViewInputSchema).mutation(() => execute(async () => notBuiltYet())),
-  delete: limited("savedView.delete", 60).input(deleteSavedViewInputSchema).mutation(() => execute(async () => notBuiltYet())),
+  list: limited("savedView.list", 120).input(listSavedViewsInputSchema).query(({ ctx, input }) =>
+    execute(() => savedViewService.list(ctx.user.id, input, ctx.requestId)),
+  ),
+  create: limited("savedView.create", 30).input(createSavedViewInputSchema).mutation(({ ctx, input }) =>
+    execute(() => savedViewService.create(ctx.user.id, input)),
+  ),
+  rename: limited("savedView.rename", 60).input(renameSavedViewInputSchema).mutation(({ ctx, input }) =>
+    execute(() => savedViewService.rename(ctx.user.id, input)),
+  ),
+  move: limited("savedView.move", 60).input(moveSavedViewInputSchema).mutation(({ ctx, input }) =>
+    execute(() => savedViewService.move(ctx.user.id, input)),
+  ),
+  delete: limited("savedView.delete", 60).input(deleteSavedViewInputSchema).mutation(({ ctx, input }) =>
+    execute(() => savedViewService.delete(ctx.user.id, input)),
+  ),
 });

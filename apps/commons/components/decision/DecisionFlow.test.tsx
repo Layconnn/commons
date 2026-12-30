@@ -57,6 +57,9 @@ vi.mock("@/hooks/useDecisionDetails", () => ({
   useDecisionDetailsActions: () => Object.fromEntries(["setOwner", "setBadges", "setDates", "setAssumptions"].map((name) => [name, { mutate: vi.fn(), isPending: false, error: null }])),
 }));
 vi.mock("@/hooks/useWorkspaceMembers", () => ({ useWorkspaceMembers: () => ({ members: { data: { pages: [{ items: [] }] }, hasNextPage: false } }) }));
+// Saved views have their own tests (components/saved-views).
+vi.mock("@/components/saved-views/SaveViewButton", () => ({ SaveViewButton: () => <button type="button">Save view</button> }));
+vi.mock("@/components/saved-views/SavedViewNotice", () => ({ SavedViewNotice: () => null }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: mocks.userId } }) }));
 vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => ({ data: { name: "Open Atlas", viewerRole: mocks.role }, error: mocks.workspaceError }) }));
 // The Review section has its own tests; here it is a stub with a summary the

@@ -115,3 +115,9 @@ test("dissent notes change only by their author, managers included", () => {
   // An erased author's note belongs to nobody.
   assert.equal(canChangeDissent({ authorId: null }, "me"), false);
 });
+
+test("saved views are seen and changed only by the member who saved them", () => {
+  const { canChangeSavedView } = jiti("./workspace.permissions.ts");
+  assert.equal(canChangeSavedView({ userId: "me" }, "me"), true);
+  assert.equal(canChangeSavedView({ userId: "other" }, "me"), false);
+});
