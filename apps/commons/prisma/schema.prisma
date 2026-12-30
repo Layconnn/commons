@@ -32,6 +32,13 @@ enum NotificationType {
   OUTCOME_REVIEW_DUE
   QUESTION_ANSWERED
   DISSENT_ADDED
+  // Real time (H3 FRD, FR-65).
+  DIRECT_MESSAGE
+  CHANNEL_MESSAGE
+  CHANNEL_ADDED
+  REMINDER_DUE
+  SCHEDULED_SEND_FAILED
+  POLL_CLOSED
 }
 
 enum DecisionStatus {
@@ -136,6 +143,11 @@ model User {
   decisionOutcomes         DecisionOutcome[]
   questionsAsked           CommentQuestion[]
   savedViews               SavedView[]
+  // Real time (H3).
+  messagesAuthored         Message[]               @relation("MessageAuthor")
+  scheduledMessages        ScheduledMessage[]
+  reminders                Reminder[]
+  pushSubscriptions        PushSubscription[]
 
   // The daily erasure job finds accounts past their grace period.
   @@index([closedAt])
@@ -169,6 +181,11 @@ model Workspace {
   attachments         Attachment[]
   invites             WorkspaceInvite[]
   savedViews          SavedView[]
+  // Real time (H3 FRD, FR-9): who may create channels.
+  channelCreation     ChannelCreation         @default(MEMBERS)
+  conversations       Conversation[]
+  scheduledMessages   ScheduledMessage[]
+  reminders           Reminder[]
   // Recommended (optional): @@index([createdAt]) for global recent-workspaces feeds.
 
   @@index([ownerId, createdAt])
@@ -242,6 +259,8 @@ model Comment {
   promotedDecisions Decision[]        @relation("DecisionSourceComment")
   question          CommentQuestion?  @relation("QuestionComment")
   answersTo         CommentQuestion[] @relation("QuestionAnswerComment")
+  // Real time (H3 FRD, FR-40): a poll posted as this reply.
+  poll              Poll?
   // Recommended (optional): @@index([discussionId, createdAt]) for chronological thread views.
 
   @@index([searchVector], type: Gin)
@@ -270,12 +289,19 @@ model Notification {
   workspace       Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   discussion      Discussion?      @relation(fields: [discussionId], references: [id], onDelete: SetNull)
   comment         Comment?         @relation(fields: [commentId], references: [id], onDelete: SetNull)
+  // Real time (H3): message notifications point at their conversation, so
+  // reading it marks them read (FR-65).
+  conversationId  String?
+  messageId       String?
+  conversation    Conversation?    @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  messageRef      Message?         @relation(fields: [messageId], references: [id], onDelete: SetNull)
   // Recommended (optional): @@index([recipientUserId, createdAt]) for time-sorted analytics.
 
   @@index([recipientUserId, id(sort: Desc)])
   @@index([recipientUserId, readAt, id(sort: Desc)])
   @@index([workspaceId, recipientUserId, id(sort: Desc)])
   @@index([discussionId, recipientUserId, id(sort: Desc)])
+  @@index([recipientUserId, conversationId, readAt])
 }
 
 model WorkspaceMember {
@@ -288,6 +314,8 @@ model WorkspaceMember {
   workspace         Workspace                   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   user              User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
   notificationLevel WorkspaceNotificationLevel?
+  // Leaving the workspace removes every conversation membership with it (H3 FR-67).
+  conversationMemberships ConversationMember[]
   // Recommended (optional): @@index([userId, workspaceId, role]) for permission-heavy joins.
 
   @@unique([workspaceId, userId])
@@ -357,6 +385,14 @@ model Decision {
   sourceQuote           String?
   owner                 User?                  @relation("DecisionOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   sourceComment         Comment?               @relation("DecisionSourceComment", fields: [sourceCommentId], references: [id], onDelete: SetNull)
+  // Real time (H3 FR-26, FR-39, FR-49): promoted from a message (or created by
+  // /decide), or converted from a poll. sourceConversationId stays when the
+  // message goes; the record links to it only for participants.
+  sourceMessageId       String?
+  sourceConversationId  String?
+  sourcePollId          String?                @unique
+  sourceMessage         Message?               @relation("DecisionSourceMessage", fields: [sourceMessageId], references: [id], onDelete: SetNull)
+  sourcePoll            Poll?                  @relation("DecisionSourcePoll", fields: [sourcePollId], references: [id], onDelete: SetNull)
   assumptions           DecisionAssumption[]
   dissents              DecisionDissent[]
   linksFrom             DecisionLink[]         @relation("LinkFrom")
@@ -379,6 +415,7 @@ model Decision {
   @@index([workspaceId, decidedAt])
   @@index([ownerId])
   @@index([sourceCommentId])
+  @@index([sourceMessageId])
 }
 
 model DecisionRevision {
@@ -531,9 +568,9 @@ model SavedItem {
   @@index([userId, workspaceId])
 }
 
-// An emoji reaction on a discussion or a reply (Markdown PRD, FR-6 to FR-8).
-// Exactly one of discussionId and commentId is set (CHECK constraint in the
-// migration); reactions are deleted with their discussion or reply.
+// An emoji reaction on a discussion, a reply or a message (Markdown PRD, FR-6
+// to FR-8; H3 FR-20). Exactly one of discussionId, commentId and messageId is
+// set (CHECK constraint in the migration); reactions go with their subject.
 model Reaction {
   id           String      @id @default(cuid())
   workspaceId  String
@@ -546,9 +583,12 @@ model Reaction {
   discussion   Discussion? @relation(fields: [discussionId], references: [id], onDelete: Cascade)
   comment      Comment?    @relation(fields: [commentId], references: [id], onDelete: Cascade)
   user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messageId    String?
+  message      Message?    @relation(fields: [messageId], references: [id], onDelete: Cascade)
 
   @@unique([discussionId, userId, emoji])
   @@unique([commentId, userId, emoji])
+  @@unique([messageId, userId, emoji])
   @@index([workspaceId, discussionId])
   @@index([commentId])
 }
@@ -608,6 +648,15 @@ enum ActivityKind {
   DECISION_REVISITED
   DECISION_OUTCOME_REVIEWED
   DECISION_DETAILS_CHANGED
+  // Real time (H3 FRD, FR-64): public channels and non-private polls only.
+  CHANNEL_CREATED
+  CHANNEL_UPDATED
+  CHANNEL_ARCHIVED
+  CHANNEL_UNARCHIVED
+  POLL_CREATED
+  POLL_CLOSED
+  POLL_CONVERTED
+  DECISION_PROMOTED_FROM_MESSAGE
 }
 
 enum ActivitySubjectType {
@@ -618,6 +667,9 @@ enum ActivitySubjectType {
   DECISION
   // A comment marked as a question; subjectId is the comment's id.
   QUESTION
+  // Real time (H3): a public channel (a Conversation) and a poll.
+  CHANNEL
+  POLL
 }
 
 // Append-only record of what happened in a workspace, written in the same
@@ -649,7 +701,7 @@ enum AttachmentStatus {
 
 // A file uploaded to storage (file uploads PRD). PENDING from the moment an
 // upload URL is issued until a post claims it; then ATTACHED to exactly one
-// discussion, reply or decision (CHECK constraints in the migration). Deleting
+// discussion, reply, decision or message (CHECK constraints in the migration). Deleting
 // a row, directly or by cascade, records its key in DeletedFile (a trigger),
 // and the daily clean-up deletes the object from storage.
 model Attachment {
@@ -673,12 +725,15 @@ model Attachment {
   discussion   Discussion?      @relation(fields: [workspaceId, discussionId], references: [workspaceId, id], onDelete: Cascade)
   comment      Comment?         @relation(fields: [commentId], references: [id], onDelete: Cascade)
   decision     Decision?        @relation(fields: [workspaceId, decisionId], references: [workspaceId, id], onDelete: Cascade)
+  messageId    String?
+  message      Message?         @relation(fields: [messageId], references: [id], onDelete: Cascade)
 
   @@index([workspaceId, status])
   @@index([status, createdAt])
   @@index([discussionId, position])
   @@index([commentId, position])
   @@index([decisionId, position])
+  @@index([messageId, position])
 }
 
 // Storage objects whose Attachment row is gone, waiting for the clean-up job
@@ -783,6 +838,17 @@ model UserPreference {
   // The daily digest arrives at this hour in this time zone (FR-6).
   digestHour         Int                @default(6)
   timeZone           String             @default("UTC")
+  // Real time (H3 FR-31, FR-32, FR-60, FR-61): status, do not disturb, "set
+  // yourself as away", push previews and quiet hours (minutes after midnight
+  // in timeZone; both set or both null, CHECK in migration 20261231_real_time).
+  statusEmoji        String?
+  statusText         String?
+  statusExpiresAt    DateTime?
+  dndUntil           DateTime?
+  setAway            Boolean            @default(false)
+  pushPreviews       Boolean            @default(true)
+  quietStart         Int?
+  quietEnd           Int?
   updatedAt          DateTime           @updatedAt
   user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   defaultWorkspace   Workspace?         @relation("PreferenceDefaultWorkspace", fields: [defaultWorkspaceId], references: [id], onDelete: SetNull)
@@ -1110,4 +1176,299 @@ model SavedView {
   workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@index([userId, workspaceId, position])
+}
+
+// ---------------------------------------------------------------------------
+// Real time (H3 TDD, Data model; migration 20261231_real_time). One
+// conversation model covers channels, direct and group messages. Hand-written
+// SQL in the migration: CHECKs on names, keys, lengths and targets, one
+// #general per workspace, the message search vector, partial indexes for the
+// due runner, and the #general backfill.
+// ---------------------------------------------------------------------------
+
+enum ConversationKind {
+  PUBLIC_CHANNEL
+  PRIVATE_CHANNEL
+  DIRECT
+  GROUP
+}
+
+enum ConversationNotifyLevel {
+  ALL
+  MENTIONS
+  NOTHING
+}
+
+enum MessageKind {
+  USER
+  ME
+  SYSTEM
+  POLL
+  DECISION
+}
+
+enum ChannelCreation {
+  MEMBERS
+  MANAGERS
+}
+
+enum ScheduledStatus {
+  PENDING
+  SENT
+  CANCELLED
+  FAILED
+}
+
+enum ReminderStatus {
+  PENDING
+  FIRED
+  DONE
+  CANCELLED
+}
+
+// A channel (public or private), a direct message (one or two people) or a
+// group message (3 to 9 people). Channels have a lower-case name; direct and
+// group messages a dmKey (participant ids sorted and joined by ",").
+model Conversation {
+  id             String               @id @default(cuid())
+  workspaceId    String
+  kind           ConversationKind
+  name           String?
+  topic          String?
+  description    String?
+  isGeneral      Boolean              @default(false)
+  dmKey          String?
+  memberCount    Int                  @default(0)
+  createdById    String?
+  createdByLabel String
+  archivedAt     DateTime?
+  archivedById   String?
+  lastMessageAt  DateTime?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  workspace      Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  members        ConversationMember[]
+  messages       Message[]
+  polls          Poll[]
+  scheduled      ScheduledMessage[]
+  notifications  Notification[]
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, name])
+  @@unique([workspaceId, dmKey])
+  @@index([workspaceId, kind, archivedAt])
+}
+
+// A participant. Unread state is the read point; notifyLevel null means
+// MENTIONS for channels and ALL for direct and group messages (FR-25).
+model ConversationMember {
+  conversationId String
+  workspaceId    String
+  userId         String
+  joinedAt       DateTime                 @default(now())
+  lastReadAt     DateTime                 @default(now())
+  notifyLevel    ConversationNotifyLevel?
+  // "Close" in the sidebar; cleared by a newer message (FR-14).
+  hiddenAt       DateTime?
+  conversation   Conversation             @relation(fields: [workspaceId, conversationId], references: [workspaceId, id], onDelete: Cascade)
+  // Leaving the workspace removes every conversation membership with it (FR-67).
+  membership     WorkspaceMember          @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId, workspaceId])
+}
+
+// A message. SYSTEM lines render from metadata, so names stay current; body is
+// "" once deleted. createdAt uses clock_timestamp() so several messages written
+// in one transaction keep their order; ties break on id.
+model Message {
+  id                 String            @id @default(cuid())
+  workspaceId        String
+  conversationId     String
+  authorId           String?
+  authorLabel        String
+  kind               MessageKind       @default(USER)
+  body               String
+  // SYSTEM: { action, userIds?, name?, topic?, discussionId? }; DECISION: { decisionId }
+  metadata           Json?
+  replyToId          String?
+  clientNonce        String?
+  scheduledMessageId String?           @unique
+  editCount          Int               @default(0)
+  editedAt           DateTime?
+  deletedAt          DateTime?
+  deletedById        String?
+  createdAt          DateTime          @default(dbgenerated("clock_timestamp()"))
+  updatedAt          DateTime          @updatedAt
+  conversation       Conversation      @relation(fields: [workspaceId, conversationId], references: [workspaceId, id], onDelete: Cascade)
+  author             User?             @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  replyTo            Message?          @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies            Message[]         @relation("MessageReplies")
+  revisions          MessageRevision[]
+  mentions           MessageMention[]
+  reactions          Reaction[]
+  attachments        Attachment[]
+  poll               Poll?
+  promotedDecisions  Decision[]        @relation("DecisionSourceMessage")
+  notifications      Notification[]
+  // Full-text search vector, generated by PostgreSQL (migration 20261231_real_time).
+  searchVector       Unsupported("tsvector")? @default(dbgenerated())
+
+  @@unique([workspaceId, id])
+  @@unique([authorId, clientNonce])
+  @@index([conversationId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([searchVector], type: Gin)
+}
+
+// The text an edit replaced (FR-18). Deleted with the message's text (FR-19).
+model MessageRevision {
+  id        String   @id @default(cuid())
+  messageId String
+  body      String
+  editorId  String?
+  createdAt DateTime @default(now())
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId, createdAt])
+}
+
+// Who a message mentions (FR-23, FR-24), with @channel and @here expanded at
+// send. createdAt is the message's, so mention counts read the read point.
+model MessageMention {
+  messageId      String
+  conversationId String
+  userId         String
+  createdAt      DateTime @default(now())
+  message        Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+  @@index([userId, conversationId, createdAt])
+}
+
+// A poll posted as a message or as a discussion reply (FR-35 to FR-40).
+model Poll {
+  id             String        @id @default(cuid())
+  workspaceId    String
+  conversationId String?
+  messageId      String?       @unique
+  discussionId   String?
+  commentId      String?       @unique
+  question       String
+  multiple       Boolean       @default(false)
+  anonymous      Boolean       @default(false)
+  closesAt       DateTime?
+  closedAt       DateTime?
+  closedById     String?
+  closedByLabel  String?
+  createdById    String?
+  createdByLabel String
+  // The closesAt QStash was armed for.
+  armedFor       DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  message        Message?      @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  comment        Comment?      @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  options        PollOption[]
+  votes          PollVote[]
+  convertedTo    Decision?     @relation("DecisionSourcePoll")
+
+  @@index([workspaceId])
+}
+
+model PollOption {
+  id       String     @id @default(cuid())
+  pollId   String
+  position Int
+  label    String
+  poll     Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes    PollVote[]
+
+  @@unique([pollId, position])
+}
+
+// userId is null after erasure, and never returned for anonymous polls (FR-37).
+model PollVote {
+  id        String     @id @default(cuid())
+  pollId    String
+  optionId  String
+  userId    String?
+  createdAt DateTime   @default(now())
+  poll      Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  option    PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  @@unique([optionId, userId])
+  @@index([pollId, userId])
+}
+
+// A message to send later (FR-41 to FR-44), to a conversation or as a
+// discussion reply. discussionId has no foreign key: a deleted discussion
+// fails the send with DELETED instead of losing the text.
+model ScheduledMessage {
+  id              String          @id @default(cuid())
+  workspaceId     String
+  authorId        String
+  conversationId  String?
+  discussionId    String?
+  parentCommentId String?
+  body            String
+  sendAt          DateTime
+  timeZone        String
+  status          ScheduledStatus @default(PENDING)
+  // LEFT, REMOVED, ARCHIVED, DELETED, NO_ACCESS
+  failureReason   String?
+  sentMessageId   String?
+  sentCommentId   String?
+  armedFor        DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  workspace       Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  author          User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  conversation    Conversation?   @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([status, sendAt])
+  @@index([authorId, status, sendAt])
+}
+
+// A personal reminder (FR-45 to FR-47), about one item or free-standing with a
+// note. Item ids carry no foreign keys: a reminder about a deleted item still
+// fires ("You no longer have access to this item.").
+model Reminder {
+  id           String         @id @default(cuid())
+  workspaceId  String
+  userId       String
+  note         String?
+  remindAt     DateTime
+  status       ReminderStatus @default(PENDING)
+  messageId    String?
+  commentId    String?
+  discussionId String?
+  decisionId   String?
+  firedAt      DateTime?
+  doneAt       DateTime?
+  snoozeCount  Int            @default(0)
+  armedFor     DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  workspace    Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, remindAt])
+  @@index([userId, status, remindAt])
+}
+
+// A browser's web push subscription (FR-58). The endpoint is a capability URL.
+model PushSubscription {
+  id            String    @id @default(cuid())
+  userId        String
+  endpoint      String    @unique
+  p256dh        String
+  auth          String
+  // "Chrome on Windows"
+  deviceLabel   String
+  createdAt     DateTime  @default(now())
+  lastSuccessAt DateTime?
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

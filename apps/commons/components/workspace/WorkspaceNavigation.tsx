@@ -70,6 +70,9 @@ export function WorkspaceNavigation({
         <NavLink item={primary[0]!} collapsed={collapsed} onNavigate={onNavigate} />
         <NotificationDropdown variant="sidebar" collapsed={collapsed} />
         <NavLink item={primary[1]!} collapsed={collapsed} onNavigate={onNavigate} />
+        {/* H3 slots (global items): real-time rows replace their own placeholder with one line. */}
+        {/* H3 row 7: <NavLink item={{ label: "Scheduled", href: "/scheduled", icon: "clock", active: pathname.startsWith("/scheduled") }} collapsed={collapsed} onNavigate={onNavigate} /> */}
+        {/* /H3 slots */}
       </nav>
       {workspaceItems.length ? (
         <div>
@@ -79,6 +82,10 @@ export function WorkspaceNavigation({
           </nav>
         </div>
       ) : null}
+      {/* H3 slots (workspace sections): real-time rows replace their own placeholder with one line. */}
+      {/* H3 row 2: <ChannelsNav workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} /> */}
+      {/* H3 row 4: <DirectMessagesNav workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} /> */}
+      {/* /H3 slots */}
       {/* H2 sections (sidebar): signature depth rows replace their own placeholder with one line. */}
       <SavedViewsNav workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} />
       {/* /H2 sections */}

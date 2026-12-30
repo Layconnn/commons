@@ -337,6 +337,9 @@ export function WorkspaceMembersPanel({
                         photo={identity.photo}
                         className="size-9"
                       />
+                      {/* H3 slots (member presence): real-time rows replace their own placeholder with one line. */}
+                      {/* H3 row 5: <PresenceDot workspaceId={workspaceId} userId={member.userId} label={identity.label} /> */}
+                      {/* /H3 slots */}
                       <div className="min-w-0 flex-1">
                         <p className="wrap-anywhere text-sm font-medium leading-5 text-text-primary">
                           {identity.label}
@@ -362,6 +365,9 @@ export function WorkspaceMembersPanel({
                         </p>
                       </div>
                       <div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0">
+                        {/* H3 slots (member actions): real-time rows replace their own placeholder with one line. */}
+                        {/* H3 row 4: {member.userId !== user?.id ? <MessageButton workspaceId={workspaceId} userId={member.userId} label={identity.label} /> : null} */}
+                        {/* /H3 slots */}
                         {isOwner && member.role !== "OWNER" ? (
                           <select
                             aria-label={`Role for ${identity.label}`}

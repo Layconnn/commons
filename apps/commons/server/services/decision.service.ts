@@ -45,6 +45,8 @@ import { attachmentService, attachmentsSelect, newUploadIds } from "./files/atta
 import { resetReviewsAfterEdit, reviewGate, summarizeReviews } from "./decision-review.service";
 import { notificationService } from "./notification.service";
 import { notifyQuestionAnswered } from "./question.service";
+import { conversationSourceFor, isPublicPollSource, resolveDecisionSource } from "./decision.sources";
+import { emitConversation } from "../realtime/audience";
 import { assertCanDeleteDecision, assertCanSteward, canManageDecisions } from "./workspace.permissions";
 
 const decisionSelect = {
@@ -78,6 +80,10 @@ const decisionSelect = {
   outcomeReviewAt: true,
   sourceCommentId: true,
   sourceQuote: true,
+  // Real time (H3 FR-26, FR-39).
+  sourceMessageId: true,
+  sourceConversationId: true,
+  sourcePollId: true,
 } as const;
 
 const revisionSelect = {
@@ -142,6 +148,8 @@ function creationFingerprint(input: CreateDecisionInput) {
     input.type ?? null, input.templateFields ?? null, input.optionsMatrix ?? null, input.confidence ?? null,
     input.reversibility ?? null, input.ownerId ?? null, input.revisitAt ?? null, input.outcomeReviewAt ?? null,
     input.sourceCommentId ?? null, input.sourceQuote ?? null,
+    // Real time sources (H3) join the same way.
+    input.sourceMessageId ?? null, input.sourcePollId ?? null,
   ];
   return hash(depth.some((value) => value !== null) ? [...base, ...depth] : base);
 }
@@ -254,31 +262,21 @@ export const decisionService = {
     try {
       const result = await prisma.$transaction(async (tx) => {
         answeredQuestion = null;
-        await requireMutationMember(tx, input.workspaceId, userId);
-        const [source, user, comment] = await Promise.all([
-          tx.discussion.findFirst({
-            where: { id: input.sourceDiscussionId, workspaceId: input.workspaceId },
-            select: { title: true },
-          }),
+        const role = await requireMutationMember(tx, input.workspaceId, userId);
+        // A discussion (and comment), a message or a poll (decision.sources.ts).
+        const [source, user] = await Promise.all([
+          resolveDecisionSource(tx, userId, role, input),
           tx.user.findUnique({ where: { id: userId }, select: { name: true, username: true } }),
-          // Promoting a comment (FR-1): it must belong to the source discussion.
-          input.sourceCommentId
-            ? tx.comment.findFirst({ where: { id: input.sourceCommentId, workspaceId: input.workspaceId, discussionId: input.sourceDiscussionId }, select: { id: true, body: true } })
-            : null,
         ]);
-        if (!source) throw new AppError("NOT_FOUND", "Discussion not found.");
+        const { comment } = source;
         if (!user) throw new AppError("UNAUTHORIZED", "Authentication required.");
-        if (input.sourceCommentId && !comment) throw new AppError("NOT_FOUND", "Comment not found.");
         if (input.ownerId && input.ownerId !== userId) await requireOwnerCandidate(tx, input.workspaceId, input.ownerId);
-        // The quote survives edits and deletion of the comment (FR-3): without
-        // a selection it is the comment's text.
-        const sourceQuote = comment ? (input.sourceQuote ?? comment.body.trim().slice(0, 1000)) || null : null;
         const created = await tx.decision.create({
           data: {
             workspaceId: input.workspaceId,
-            sourceWorkspaceId: input.workspaceId,
-            sourceDiscussionId: input.sourceDiscussionId,
-            sourceDiscussionTitle: source.title,
+            sourceWorkspaceId: source.sourceWorkspaceId,
+            sourceDiscussionId: source.sourceDiscussionId,
+            sourceDiscussionTitle: source.sourceDiscussionTitle,
             createdById: userId,
             createdByLabel: actorLabel(user),
             question: input.question,
@@ -298,7 +296,10 @@ export const decisionService = {
             revisitAt,
             outcomeReviewAt,
             sourceCommentId: comment?.id,
-            sourceQuote,
+            sourceQuote: source.quote,
+            sourceMessageId: source.message?.id,
+            sourceConversationId: source.sourceConversationId,
+            sourcePollId: source.poll?.id,
           },
           select: decisionSelect,
         });
@@ -320,12 +321,46 @@ export const decisionService = {
           workspaceId: input.workspaceId,
           actorUserId: userId,
           actorLabel: actorLabel(user),
-          // One event per action (FR-39): a promotion is the proposal.
-          kind: comment ? "DECISION_PROMOTED_FROM_COMMENT" : "DECISION_PROPOSED",
+          // One event per action (FR-39): a promotion is the proposal. A
+          // message promotion names no conversation, so a private source is
+          // never revealed (H3 FR-26, FR-64).
+          kind: comment ? "DECISION_PROMOTED_FROM_COMMENT" : source.message ? "DECISION_PROMOTED_FROM_MESSAGE" : "DECISION_PROPOSED",
           subjectType: "DECISION",
           subjectId: created.id,
-          summary: { question: created.question, status: created.status, type, discussionId: input.sourceDiscussionId, ...(comment ? { commentId: comment.id } : {}) },
+          summary: {
+            question: created.question, status: created.status, type,
+            ...(source.sourceDiscussionId ? { discussionId: source.sourceDiscussionId } : {}),
+            ...(comment ? { commentId: comment.id } : {}),
+          },
         });
+        // A converted poll closes (H3 FR-39); its event goes to the workspace
+        // only outside private conversations (FR-64).
+        if (source.poll) {
+          if (!source.poll.closedAt) {
+            await tx.poll.updateMany({ where: { id: source.poll.id, closedAt: null }, data: { closedAt: new Date(), closedById: userId, closedByLabel: actorLabel(user) } });
+          }
+          if (isPublicPollSource(source)) {
+            await recordActivity(tx, {
+              workspaceId: input.workspaceId,
+              actorUserId: userId,
+              actorLabel: actorLabel(user),
+              kind: "POLL_CONVERTED",
+              subjectType: "POLL",
+              subjectId: source.poll.id,
+              summary: {
+                decisionId: created.id, question: created.question,
+                ...(source.conversation ? { conversationId: source.conversation.id, channel: source.conversation.name } : {}),
+                ...(source.poll.discussionId ? { discussionId: source.poll.discussionId } : {}),
+              },
+            });
+          } else if (source.conversation) {
+            await emitConversation(source.conversation, { k: "poll.changed", p: source.poll.id, by: userId }, tx);
+          }
+        }
+        // The promoted message's badge refreshes for its readers only (H3 TDD, Live updates).
+        if (source.message && source.conversation) {
+          await emitConversation(source.conversation, { k: "message.updated", c: source.message.id, by: userId }, tx);
+        }
         // A question promoted to a decision is answered by it (FR-6).
         if (comment) {
           const asked = await tx.commentQuestion.findFirst({ where: { commentId: comment.id, answeredAt: null }, select: { askerId: true } });
@@ -341,15 +376,15 @@ export const decisionService = {
               kind: "QUESTION_ANSWERED",
               subjectType: "QUESTION",
               subjectId: comment.id,
-              summary: { discussionId: input.sourceDiscussionId, decisionId: created.id, question: created.question },
+              summary: { discussionId: source.sourceDiscussionId, decisionId: created.id, question: created.question },
             });
-            answeredQuestion = { askerId: asked?.askerId ?? null, title: source.title, actorLabel: actorLabel(user) };
+            answeredQuestion = { askerId: asked?.askerId ?? null, title: source.sourceDiscussionTitle, actorLabel: actorLabel(user) };
           }
         }
         return withOwner(created);
       });
       const answered = answeredQuestion as { askerId: string | null; title: string; actorLabel: string } | null;
-      if (answered && input.sourceCommentId) {
+      if (answered && input.sourceCommentId && input.sourceDiscussionId) {
         await notifyQuestionAnswered({
           actorUserId: userId, actorLabel: answered.actorLabel, workspaceId: input.workspaceId, discussionId: input.sourceDiscussionId,
           commentId: input.sourceCommentId, askerId: answered.askerId, discussionTitle: answered.title,
@@ -390,11 +425,15 @@ export const decisionService = {
       // Totals are computed here, never taken from a client (FR-17).
       matrix: matrix ? summarizeMatrix(matrix) : null,
       // A promoted decision's source (FR-1 to FR-3): a quote without its
-      // comment means the comment was deleted.
-      source: record.sourceQuote ? {
+      // comment means the comment was deleted. Message sources are below.
+      source: record.sourceQuote && !record.sourceConversationId ? {
         quote: record.sourceQuote,
         comment: sourceComment ? { id: sourceComment.id, createdAt: sourceComment.createdAt, authorLabel: actorLabel(sourceComment.author) } : null,
       } : null,
+      // Real time (H3 FR-26, FR-39): a message or poll in a conversation links
+      // only for people who can read it ("From a private conversation" otherwise).
+      conversationSource: await conversationSourceFor(prisma, userId, record),
+      pollSource: record.sourcePollId ? { pollId: record.sourcePollId } : null,
       previousDecision: predecessorLink?.previousDecision.deletedAt ? null : predecessorLink?.previousDecision ?? null,
       replacementDecision: replacementLink?.replacementDecision.deletedAt ? null : replacementLink?.replacementDecision ?? null,
       supersession: replacementLink ? {

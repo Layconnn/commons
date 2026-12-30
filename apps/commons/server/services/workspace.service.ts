@@ -28,6 +28,7 @@ import {
 import { memberLabel, recordActivity } from "./activity.service";
 import { withdrawReviewsForMember } from "./decision-review.service";
 import { clearOwnerForMember } from "./decision-record";
+import { afterMemberLeft, ensureGeneralChannel, joinDefaultChannels } from "./conversation-membership";
 import { getMembershipRole, requireWorkspaceAction } from "./workspace.access";
 import {
   WORKSPACE_ACTIONS,
@@ -160,6 +161,8 @@ export const workspaceService = {
             role: "OWNER",
           },
         });
+        // Every workspace starts with #general (real time FR-8).
+        await ensureGeneralChannel(tx, createdWorkspace.id, userId);
 
         await enforceOwnerInvariant(createdWorkspace.id, tx as unknown as typeof prisma);
         await recordActivity(tx, {
@@ -479,6 +482,8 @@ export const workspaceService = {
           },
         });
         await enforceOwnerInvariant(input.workspaceId, tx as unknown as typeof prisma);
+        // New members join #general (real time FR-8).
+        await joinDefaultChannels(tx, input.workspaceId, input.userId);
         await recordActivity(tx, {
           workspaceId: input.workspaceId,
           actorUserId,
@@ -617,6 +622,8 @@ export const workspaceService = {
       // (decision reviews, FR-7; signature depth, FR-20).
       await withdrawReviewsForMember(tx, input.workspaceId, input.userId, { userId: actorUserId, label: await memberLabel(tx, actorUserId) });
       await clearOwnerForMember(tx, input.workspaceId, input.userId);
+      // Conversations, scheduled messages and reminders there (real time FR-67).
+      await afterMemberLeft(tx, input.workspaceId, input.userId);
       await recordActivity(tx, {
         workspaceId: input.workspaceId,
         actorUserId,
@@ -667,6 +674,8 @@ export const workspaceService = {
       // (decision reviews, FR-7; signature depth, FR-20).
       await withdrawReviewsForMember(tx, input.workspaceId, userId, { userId, label });
       await clearOwnerForMember(tx, input.workspaceId, userId);
+      // Conversations, scheduled messages and reminders there (real time FR-67).
+      await afterMemberLeft(tx, input.workspaceId, userId);
       await recordActivity(tx, {
         workspaceId: input.workspaceId,
         actorUserId: userId,

@@ -64,11 +64,19 @@ export function createAblyDriver(fetcher: typeof fetch = fetch): LiveDriver {
   };
 }
 
-// A signed token request the browser exchanges with Ably: subscribe-only, on
-// exactly the given channels, for this user, for TOKEN_TTL_MS.
+// What a browser may do on a channel: subscribe everywhere, and also take
+// part in presence on workspace channels (real time TDD, Live updates; FR-30).
+// Browsers never publish; typing goes through the server (NFR-10).
+export function channelCapability(channel: string): string[] {
+  return channel.startsWith("ws:") ? ["subscribe", "presence"] : ["subscribe"];
+}
+
+// A signed token request the browser exchanges with Ably: on exactly the
+// given channels, for this user, for TOKEN_TTL_MS. Ably binds the clientId,
+// so nobody can appear in presence as someone else.
 export function signAblyTokenRequest(userId: string, channels: string[], now = Date.now()): AblyTokenRequest {
   const { keyName, secret } = ablyKey();
-  const capability = JSON.stringify(Object.fromEntries([...channels].sort().map((channel) => [channel, ["subscribe"]])));
+  const capability = JSON.stringify(Object.fromEntries([...channels].sort().map((channel) => [channel, channelCapability(channel)])));
   const nonce = randomBytes(16).toString("hex");
   const text = `${keyName}\n${TOKEN_TTL_MS}\n${capability}\n${userId}\n${now}\n${nonce}\n`;
   const mac = createHmac("sha256", secret).update(text).digest("base64");

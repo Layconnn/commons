@@ -1,6 +1,7 @@
 // Pure helpers for the command palette: building, matching and remembering items.
 
-export type CommandGroup = "Recent" | "Actions" | "Workspaces" | "Decisions" | "Discussions" | "Replies" | "Search";
+// Channels, People and Messages: real time (H3 FR-28, FR-29).
+export type CommandGroup = "Recent" | "Actions" | "Workspaces" | "Channels" | "People" | "Decisions" | "Discussions" | "Replies" | "Messages" | "Search";
 
 export type CommandItem = {
   id: string;
@@ -50,6 +51,9 @@ export function buildCommands(context: CommandContext): CommandItem[] {
     { id: "shortcuts", group: "Actions", label: "Keyboard shortcuts", keywords: "keys help hotkeys", action: "shortcuts" },
     { id: "sign-out", group: "Actions", label: "Sign out", keywords: "log out logout leave", action: "sign-out" },
   );
+  // H3 slots (command items): real-time rows replace their own placeholder with one line.
+  // H3 row 2: items.push(...channelAndPeopleItems(context)); (channels you can see, people to message, FR-29)
+  // /H3 slots
   for (const workspace of context.workspaces) {
     if (workspace.id === ws?.id) continue;
     items.push({ id: `workspace-${workspace.id}`, group: "Workspaces", label: workspace.name, hint: "Workspace", keywords: "go to switch", href: `/workspace/${workspace.id}` });
@@ -111,15 +115,15 @@ export function isMacPlatform(): boolean {
 
 // Live search results as palette items, grouped by type (FR-18).
 export type SearchHit = {
-  type: "DECISION" | "DISCUSSION" | "COMMENT";
+  type: "DECISION" | "DISCUSSION" | "COMMENT" | "MESSAGE";
   id: string;
   title: string;
   workspace: { id: string; name: string };
   discussionId: string | null;
 };
 
-const RESULT_GROUP = { DECISION: "Decisions", DISCUSSION: "Discussions", COMMENT: "Replies" } as const;
-const GROUP_ORDER = ["DECISION", "DISCUSSION", "COMMENT"] as const;
+const RESULT_GROUP = { DECISION: "Decisions", DISCUSSION: "Discussions", COMMENT: "Replies", MESSAGE: "Messages" } as const;
+const GROUP_ORDER = ["DECISION", "DISCUSSION", "COMMENT", "MESSAGE"] as const;
 
 export function searchResultItems(hits: SearchHit[], hrefOf: (hit: SearchHit) => string): CommandItem[] {
   return GROUP_ORDER.flatMap((type) =>

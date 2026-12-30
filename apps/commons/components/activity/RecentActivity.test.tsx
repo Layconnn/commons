@@ -154,6 +154,19 @@ describe("review activity", () => {
     const asked = describeActivity(event({ kind: "QUESTION_ASKED", subjectType: "QUESTION", subjectId: "c000000000000000000000005", discussion: { id: "c000000000000000000000006", title: "Pricing" }, summary: { discussionId: "c000000000000000000000006" } }) as never, "c000000000000000000000001");
     expect(asked.lead).toBe("asked a question in");
   });
+
+  // Real time (H3 FRD, FR-64): public channels and polls, never message text.
+  it("describes channel and poll events", () => {
+    const channel = (kind: string, summary: Record<string, unknown>) => event({ kind, subjectType: "CHANNEL", subjectId: "c000000000000000000000007", discussion: null, summary }) as never;
+    expect(sentence(channel("CHANNEL_CREATED", { name: "design" }))[0]).toBe("created the channel");
+    expect(sentence(channel("CHANNEL_UPDATED", { name: "design-team", previousName: "design", change: "renamed" }))).toEqual(["renamed", "to #design-team"]);
+    expect(sentence(channel("CHANNEL_UPDATED", { name: "design", change: "topic" }))[0]).toBe("changed the topic of");
+    expect(sentence(channel("CHANNEL_ARCHIVED", { name: "design" }))[0]).toBe("archived");
+    const poll = (kind: string, summary: Record<string, unknown>) => event({ kind, subjectType: "POLL", subjectId: "c000000000000000000000008", discussion: null, summary }) as never;
+    expect(sentence(poll("POLL_CREATED", { conversationId: "c000000000000000000000007", channel: "design" }))[0]).toBe("started a poll in");
+    expect(sentence(poll("POLL_CONVERTED", { decisionId: "c000000000000000000000003", question: "Ship Friday?" }))[0]).toBe("converted a poll into");
+    expect(sentence(review("DECISION_PROMOTED_FROM_MESSAGE", {}))[0]).toBe("promoted a message to the proposal");
+  });
 });
 
 

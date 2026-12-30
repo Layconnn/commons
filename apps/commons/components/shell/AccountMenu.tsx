@@ -50,6 +50,10 @@ export function AccountMenu({
           <p className="truncate text-xs text-text-muted">{user.email}</p>
           </div>
         </div>
+        {/* H3 slots (account menu): real-time rows replace their own placeholder with one line. */}
+        {/* H3 row 5: <StatusMenu /> */}
+        {/* H3 row 9: <InstallItem /> */}
+        {/* /H3 slots */}
         <ThemeModePicker className="border-b border-border-subtle px-2 py-3" />
         <Link href="/settings" className={`${menuItemClasses} mt-1.5`}><AppIcon name="settings" />Settings</Link>
         <div className="border-t border-border-subtle pt-1.5 mt-1.5">

@@ -8,9 +8,12 @@ import { prisma } from "../db/prisma";
 // Kinds that concern the person directly; "only what involves me" keeps them.
 // Signature depth (H2 FRD, FR-40): reminders for decisions you own, answers
 // to your questions and dissent on your decisions are about you too.
-const ABOUT_YOU = new Set([
+// Real time (H3 FRD, FR-65): direct messages, being added to a channel, your
+// reminders and your failed scheduled sends.
+export const ABOUT_YOU = new Set([
   "MENTION", "REVIEW_REQUESTED", "REVIEW_RESPONDED", "INVITE_ACCEPTED",
   "REVISIT_DUE", "OUTCOME_REVIEW_DUE", "QUESTION_ANSWERED", "DISSENT_ADDED",
+  "DIRECT_MESSAGE", "CHANNEL_ADDED", "REMINDER_DUE", "SCHEDULED_SEND_FAILED",
 ]);
 
 export async function applyNotificationPreferences(deliveries: NotificationJobData[]): Promise<NotificationJobData[]> {

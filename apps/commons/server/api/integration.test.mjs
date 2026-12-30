@@ -215,6 +215,29 @@ redisCache.delByPattern = async (pattern) => {
 
 prisma.$transaction = async (cb) => cb(prisma);
 
+// #general and its participants (real time FR-8), kept in memory: workspaces
+// here exist only in the fakes, so the real tables would refuse the rows.
+state.generalChannels = new Map();
+const originalConversationFindFirst = prisma.conversation.findFirst;
+const originalConversationCreate = prisma.conversation.create;
+const originalConversationUpdate = prisma.conversation.update;
+const originalConversationMemberCreateMany = prisma.conversationMember.createMany;
+prisma.conversation.findFirst = async ({ where }) => state.generalChannels.get(where.workspaceId) ?? null;
+prisma.conversation.create = async ({ data }) => {
+  const general = { id: `cgeneral${String(state.generalChannels.size).padStart(17, "0")}`, members: new Set(), ...data };
+  state.generalChannels.set(data.workspaceId, general);
+  return { id: general.id };
+};
+prisma.conversation.update = async ({ where }) => ({ id: where.id });
+prisma.conversationMember.createMany = async ({ data }) => {
+  let count = 0;
+  for (const row of data) {
+    const general = state.generalChannels.get(row.workspaceId);
+    if (general && !general.members.has(row.userId)) { general.members.add(row.userId); count += 1; }
+  }
+  return { count };
+};
+
 // Changes and their activity events run in one transaction; the fake keeps the events.
 state.activityEvents = [];
 const originalActivityEventCreate = prisma.activityEvent.create;
@@ -607,6 +630,10 @@ after(async () => {
   prisma.discussionRevision.create = originalDiscussionRevisionCreate;
   prisma.commentRevision.create = originalCommentRevisionCreate;
   prisma.activityEvent.create = originalActivityEventCreate;
+  prisma.conversation.findFirst = originalConversationFindFirst;
+  prisma.conversation.create = originalConversationCreate;
+  prisma.conversation.update = originalConversationUpdate;
+  prisma.conversationMember.createMany = originalConversationMemberCreateMany;
   redis.incr = originalRedisIncr;
   redis.expire = originalRedisExpire;
   redis.get = originalRedisGet;

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-export const ACTIVITY_FILTERS = ["all", "discussions", "comments", "decisions", "members"] as const;
+// "channels": public channels and polls (real time FRD, FR-64).
+export const ACTIVITY_FILTERS = ["all", "discussions", "comments", "decisions", "channels", "members"] as const;
 export type ActivityFilter = (typeof ACTIVITY_FILTERS)[number];
 
 export const listActivityInputSchema = z.object({

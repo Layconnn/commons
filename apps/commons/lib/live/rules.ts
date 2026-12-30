@@ -8,7 +8,7 @@ import type { LiveKind, LiveNotice } from "@repo/validators/live";
 export type LiveTarget = {
   path: string;
   // Query input field -> notice field it must equal.
-  match?: Partial<Record<string, "w" | "d" | "c" | "x" | "u">>;
+  match?: Partial<Record<string, "w" | "d" | "c" | "x" | "u" | "t" | "p">>;
 };
 
 // Everything: for rare changes that show in many places (a teammate's name).
@@ -17,6 +17,10 @@ export const EVERYTHING = "*";
 const ws = { workspaceId: "w" } as const;
 const disc = { discussionId: "d" } as const;
 const dec = { decisionId: "x" } as const;
+// Real time (H3): a conversation, a poll, and a message (named by c).
+const conv = { conversationId: "t" } as const;
+const poll = { pollId: "p" } as const;
+const msg = { messageId: "c" } as const;
 
 const pulse: LiveTarget[] = [
   { path: "home.pulse" },
@@ -69,11 +73,35 @@ const question: LiveTarget[] = [
   ...pulse,
 ];
 
+// Real time (H3 TDD, Live updates). Message lists are not refetched by rules
+// (that would refetch every loaded page): the open view appends through
+// message.since on message.created and refetches message.get on message.updated.
+const conversation: LiveTarget[] = [
+  { path: "conversation.list", match: ws },
+  { path: "conversation.get", match: conv },
+  { path: "channel.browse", match: ws },
+  { path: "channel.members", match: conv },
+  { path: "search.query" },
+];
+
+const presence: LiveTarget[] = [
+  { path: "presence.statuses", match: ws },
+  { path: "presence.list", match: ws },
+  { path: "workspace.listMembers", match: ws },
+  { path: "direct.candidates", match: ws },
+];
+
 const membership: LiveTarget[] = [
   { path: "workspace.listMembers", match: ws },
   { path: "workspace.getById", match: ws },
   { path: "workspace.listForUser" },
   { path: "workspace.searchMentionMembers", match: ws },
+  // People join #general and leave every conversation with the workspace (H3 FR-8, FR-67).
+  { path: "conversation.list", match: ws },
+  { path: "channel.browse", match: ws },
+  { path: "channel.members" },
+  { path: "direct.candidates", match: ws },
+  { path: "presence.statuses", match: ws },
   ...pulse,
 ];
 
@@ -119,6 +147,18 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   "decision.linked": [...decision, { path: "decisionLink.list", match: ws }, { path: "decisionLink.candidates", match: ws }],
   "question.changed": question,
   "views.changed": [{ path: "savedView.list" }],
+  // Real time (H3 TDD, Live updates).
+  "conversation.changed": conversation,
+  "conversation.read": [{ path: "conversation.list" }, { path: "notification.listForUser" }, { path: "home.needsYou" }],
+  "message.created": [{ path: "conversation.list", match: ws }, { path: "home.needsYou" }],
+  "message.updated": [{ path: "conversation.list", match: ws }, { path: "search.query" }, { path: "message.history", match: msg }],
+  // Listeners only (the typing line); nothing refetches.
+  typing: [],
+  "presence.changed": presence,
+  "poll.changed": [{ path: "poll.get", match: poll }, { path: "comment.listByDiscussion", match: disc }],
+  "schedule.changed": [{ path: "schedule.list" }, { path: "schedule.count" }],
+  "reminder.changed": [{ path: "reminder.list" }, { path: "home.needsYou" }],
+  "push.changed": [{ path: "push.devices" }, { path: "push.settings" }],
   "notification.created": [{ path: "notification.listForUser" }, { path: "home.needsYou" }],
   "notification.read": [{ path: "notification.listForUser" }, { path: "home.needsYou" }],
   "saved.changed": [{ path: "saved.list" }, { path: "saved.idsInWorkspace" }],

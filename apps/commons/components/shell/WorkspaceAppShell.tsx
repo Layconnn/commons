@@ -244,6 +244,10 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <LiveProvider userId={user!.id}>
+    {/* H3 slots (providers): real-time rows replace their own placeholder with one line. */}
+    {/* H3 row 5: <PresenceProvider userId={user!.id}> (wraps the shell below; close it before </LiveProvider>) */}
+    {/* H3 row 9: <ServiceWorkerRegistrar /> */}
+    {/* /H3 slots */}
     <div className={`min-h-screen bg-canvas text-text-primary md:grid md:transition-[grid-template-columns] md:duration-150 motion-reduce:transition-none ${sidebarExpanded ? "md:grid-cols-[16.5rem_minmax(0,1fr)]" : "md:grid-cols-[4.5rem_minmax(0,1fr)]"}`}>
       <a href="#main-content" className="sr-only z-[60] rounded bg-surface px-3 py-2 text-sm font-medium text-text-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
         Skip to content

@@ -45,6 +45,17 @@ const KIND: Record<ActivityKind, LiveKind> = {
   QUESTION_ASKED: "question.changed",
   QUESTION_ANSWERED: "question.changed",
   QUESTION_REOPENED: "question.changed",
+  // Real time (H3 TDD, Live updates). Only public channels and non-private
+  // polls write events; a promotion carries the decision only, so a private
+  // source is never revealed (the service sends the message's badge privately).
+  CHANNEL_CREATED: "conversation.changed",
+  CHANNEL_UPDATED: "conversation.changed",
+  CHANNEL_ARCHIVED: "conversation.changed",
+  CHANNEL_UNARCHIVED: "conversation.changed",
+  POLL_CREATED: "poll.changed",
+  POLL_CLOSED: "poll.changed",
+  POLL_CONVERTED: "poll.changed",
+  DECISION_PROMOTED_FROM_MESSAGE: "decision.proposed",
 };
 
 export function noticeFromActivity(input: {
@@ -66,6 +77,10 @@ export function noticeFromActivity(input: {
     case "DECISION": return { ...notice, x: input.subjectId, ...(input.kind === "DECISION_PROMOTED_FROM_COMMENT" && discussionId ? { d: discussionId } : {}) };
     // A question's subject is its comment.
     case "QUESTION": return { ...notice, c: input.subjectId, ...(discussionId ? { d: discussionId } : {}) };
+    // A public channel's id is its conversation id.
+    case "CHANNEL": return { ...notice, t: input.subjectId };
+    // A discussion poll also refreshes its thread.
+    case "POLL": return { ...notice, p: input.subjectId, ...(discussionId ? { d: discussionId } : {}) };
     default: return notice;
   }
 }

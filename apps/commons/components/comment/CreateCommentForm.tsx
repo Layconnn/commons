@@ -134,6 +134,11 @@ export function CreateCommentForm({ discussionId, workspaceId, parentCommentId, 
         {busy ? <span role="status" className="sr-only">{parentCommentId ? "Posting reply..." : "Posting comment..."}</span> : null}
         <span className="text-xs text-text-muted">{floating ? "Markdown and @mentions work · " : ""}{form.watch("body").length}/5000</span>
         <div className="ml-auto flex min-w-0 w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+          {/* H3 slots (reply form): real-time rows replace their own placeholder with one line. */}
+          {/* H3 row 6: <PollButton workspaceId={workspaceId} discussionId={discussionId} parentCommentId={parentCommentId ?? null} disabled={busy} /> */}
+          {/* H3 row 7: <SendLaterButton workspaceId={workspaceId} target={{ discussionId, parentCommentId: parentCommentId ?? null }} body={body} disabled={busy} onScheduled={() => form.reset()} /> */}
+          {/* H3 row 8: <SlashMenu workspaceId={workspaceId} place="discussion" discussionId={discussionId} parentCommentId={parentCommentId ?? null} text={body} onReplace={(text) => form.setValue("body", text, { shouldDirty: true })} onRan={() => form.reset()} /> */}
+          {/* /H3 slots */}
           {onCancel ? (
             <Button variant="ghost" onClick={onCancel} disabled={busy} className="max-[380px]:w-full">Cancel</Button>
           ) : null}

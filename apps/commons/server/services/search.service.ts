@@ -15,7 +15,8 @@ const COMMENT_VECTOR = Prisma.sql`c."searchVector"`;
 const DECISION_VECTOR = Prisma.sql`x."searchVector"`;
 
 // Decisions first, then discussions, then comments (FR-11).
-const BOOST: Record<SearchResultType, number> = { DECISION: 2, DISCUSSION: 1.4, COMMENT: 1 };
+// Messages (real time FR-28) rank below replies; row 2 adds their branch.
+const BOOST: Record<SearchResultType, number> = { DECISION: 2, DISCUSSION: 1.4, COMMENT: 1, MESSAGE: 0.9 };
 
 // Snippet highlight markers: control characters never typed in content.
 export const HIGHLIGHT_START = "\u0002";

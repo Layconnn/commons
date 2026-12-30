@@ -9,7 +9,11 @@ export const START_PAGES = ["home", "default", "last"] as const;
 const workspaceId = z.string().cuid();
 
 // Notifications (settings PRD, FR-4 to FR-7).
-export const NOTIFICATION_KINDS = ["DISCUSSION_CREATED", "COMMENT_CREATED", "MENTION", "REVIEW_REQUESTED", "REVIEW_RESPONDED", "INVITE_ACCEPTED"] as const;
+export const NOTIFICATION_KINDS = [
+  "DISCUSSION_CREATED", "COMMENT_CREATED", "MENTION", "REVIEW_REQUESTED", "REVIEW_RESPONDED", "INVITE_ACCEPTED",
+  // Real time (H3 FRD, FR-65): each can be turned off like the others.
+  "DIRECT_MESSAGE", "CHANNEL_MESSAGE", "CHANNEL_ADDED", "REMINDER_DUE", "SCHEDULED_SEND_FAILED", "POLL_CLOSED",
+] as const;
 export const NOTIFICATION_LEVELS = ["ALL", "INVOLVED", "NONE"] as const;
 
 function isTimeZone(value: string) {

@@ -18,16 +18,28 @@ export type LiveStatus = "off" | "connecting" | "live" | "offline" | "reconnecti
 // Something new to tell screen-reader users about (FR-20).
 export type Arrival = { group: "reply" | "notification"; from: string };
 
+// The tab's one connection, shared with presence (real time TDD, Live
+// updates): the Ably realtime client, or the local transport (development
+// and CI), where presence goes through presence.set and presence.list.
+export type AblyRealtimeClient = ReturnType<typeof import("@ably/pubsub-device").createClient>;
+export type LiveConnection =
+  | { driver: "ably"; client: AblyRealtimeClient; channels: string[] }
+  | { driver: "local"; channels: string[] }
+  | null;
+
 type LiveContextValue = {
   status: LiveStatus;
   subscribe: (listener: (notice: LiveNotice) => void) => () => void;
   announce: (arrival: Arrival) => void;
+  connection: LiveConnection;
 };
 
-const LiveContext = createContext<LiveContextValue>({ status: "off", subscribe: () => () => undefined, announce: () => undefined });
+const LiveContext = createContext<LiveContextValue>({ status: "off", subscribe: () => () => undefined, announce: () => undefined, connection: null });
 
 export const useLiveStatus = () => useContext(LiveContext).status;
 export const useLiveAnnounce = () => useContext(LiveContext).announce;
+// Null until connected, and when live updates are off.
+export const useLiveConnection = () => useContext(LiveContext).connection;
 
 const ANNOUNCE_MS = 1_500;
 
@@ -70,6 +82,7 @@ export function LiveProvider({ userId, children }: { userId: string; children: R
   const utilsRef = useRef(utils);
   useEffect(() => { utilsRef.current = utils; });
   const [status, setStatus] = useState<LiveStatus>("connecting");
+  const [connection, setConnection] = useState<LiveConnection>(null);
   const listeners = useRef(new Set<(notice: LiveNotice) => void>());
   const pending = useRef<LiveNotice[]>([]);
   const timers = useRef<{ flush?: ReturnType<typeof setTimeout>; firstAt?: number; offline?: ReturnType<typeof setTimeout> }>({});
@@ -100,6 +113,8 @@ export function LiveProvider({ userId, children }: { userId: string; children: R
     if (!parsed.success) return;
     const notice = parsed.data;
     for (const listener of listeners.current) listener(notice);
+    // Typing is ephemeral: listeners only, never a refetch (H3 FR-33).
+    if (notice.k === "typing") return;
     if (notice.k === "notification.created" && notice.by !== userId) announceRef.current({ group: "notification", from: "" });
     if (notice.u === userId && RECONNECT_KINDS.has(notice.k)) restart.current();
     pending.current.push(notice);
@@ -149,6 +164,7 @@ export function LiveProvider({ userId, children }: { userId: string; children: R
         source.onmessage = (event) => { try { receive(JSON.parse(event.data)); } catch { /* ignore */ } };
         source.onerror = () => markDown();
         transport = { close: () => source.close() };
+        setConnection({ driver: "local", channels: token.channels });
         return;
       }
       // Accounts on Ably's per-user (MAU) pricing must use the device library
@@ -175,11 +191,13 @@ export function LiveProvider({ userId, children }: { userId: string; children: R
         });
       }
       transport = { close: () => client.close() };
+      setConnection({ driver: "ably", client, channels: token.channels });
     };
 
     const stop = () => {
       transport?.close();
       transport = null;
+      setConnection(null);
     };
     const start = () => {
       stop();
@@ -236,7 +254,7 @@ export function LiveProvider({ userId, children }: { userId: string; children: R
   useEffect(() => { announceRef.current = announce; }, [announce]);
   useEffect(() => () => clearTimeout(announceTimer.current), []);
 
-  const value = useMemo(() => ({ status, subscribe, announce }), [status, subscribe, announce]);
+  const value = useMemo(() => ({ status, subscribe, announce, connection }), [status, subscribe, announce, connection]);
   return <LiveContext.Provider value={value}>
     {children}
     <div aria-live="polite" aria-atomic="true" className="sr-only">{announcement}</div>

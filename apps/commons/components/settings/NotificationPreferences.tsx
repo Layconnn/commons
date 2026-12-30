@@ -5,12 +5,13 @@ import { useId, useMemo } from "react";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { SettingsHeader } from "@/components/settings/SettingsFrame";
 import { trpc } from "@/lib/trpc/api-client";
+import type { NotificationKind } from "@repo/validators/preferences";
 
 // Notification preferences (settings PRD, FR-4 to FR-6): which kinds of
 // notification reach you, how much each workspace may notify you, and when
 // the daily digest arrives.
 
-type Kind = "DISCUSSION_CREATED" | "COMMENT_CREATED" | "MENTION" | "REVIEW_REQUESTED" | "REVIEW_RESPONDED" | "INVITE_ACCEPTED";
+type Kind = NotificationKind;
 type Level = "ALL" | "INVOLVED" | "NONE";
 
 export const KINDS: { kind: Kind; label: string; description: string; important?: boolean }[] = [
@@ -20,6 +21,13 @@ export const KINDS: { kind: Kind; label: string; description: string; important?
   { kind: "COMMENT_CREATED", label: "Replies", description: "Replies in discussions you follow." },
   { kind: "DISCUSSION_CREATED", label: "New discussions", description: "When someone starts a discussion in one of your workspaces." },
   { kind: "INVITE_ACCEPTED", label: "People joining", description: "When someone joins with an invite link you created." },
+  // Real time (H3 FRD, FR-65).
+  { kind: "DIRECT_MESSAGE", label: "Direct messages", description: "New messages to you in direct and group messages.", important: true },
+  { kind: "CHANNEL_MESSAGE", label: "Channel messages", description: "New messages in channels you set to All messages." },
+  { kind: "CHANNEL_ADDED", label: "Added to a channel", description: "When someone adds you to a channel." },
+  { kind: "REMINDER_DUE", label: "Reminders", description: "When a reminder you set is due.", important: true },
+  { kind: "SCHEDULED_SEND_FAILED", label: "Scheduled messages not sent", description: "When a message you scheduled could not be sent." },
+  { kind: "POLL_CLOSED", label: "Polls closed", description: "When a poll you created closes at its time." },
 ];
 
 export const LEVELS: { level: Level; label: string }[] = [

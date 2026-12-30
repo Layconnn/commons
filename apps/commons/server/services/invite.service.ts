@@ -10,6 +10,7 @@ import { notificationService } from "./notification.service";
 import { requireWorkspaceAction } from "./workspace.access";
 import { assertCanAssignRoleOnAddMember, WORKSPACE_ACTIONS } from "./workspace.permissions";
 import { invalidateMembershipCaches } from "./workspace.service";
+import { joinDefaultChannels } from "./conversation-membership";
 import { emitLive } from "../live/publish";
 
 // Invite links (invite links PRD): managers create, list and revoke them;
@@ -138,6 +139,8 @@ export const inviteService = {
       await tx.workspaceMember.create({ data: { workspaceId: invite.workspaceId, userId, role: invite.role } });
       await tx.workspaceInvite.update({ where: { id: invite.id }, data: { uses: { increment: 1 } } });
       await tx.workspaceInviteUse.create({ data: { inviteId: invite.id, userId } });
+      // New members join #general (real time FR-8).
+      await joinDefaultChannels(tx, invite.workspaceId, userId);
       const label = await memberLabel(tx, userId);
       await recordActivity(tx, {
         workspaceId: invite.workspaceId,
