@@ -138,6 +138,7 @@ test("two people sending first messages at once share one conversation, and a re
 test("a first message that fails leaves no conversation behind (F4)", async () => {
   const t = await team();
   const original = messageService.send;
+  sent.length = 0;
   messageService.send = async () => { throw Object.assign(new Error("Refused"), { code: "BAD_REQUEST" }); };
   try {
     await assert.rejects(api(t.ada.id).direct.sendFirst(first(t, [t.sam.id])));
