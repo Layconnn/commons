@@ -1,14 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
 
 // Real time, row 5 (H3 FRD, F8; FR-30 to FR-32, FR-34, FR-66), with the local
 // live driver: the manager on the members page sees Maya become Active, her
 // status, do not disturb and "Set yourself as away" without a reload, each
 // dot named by person, state and status; and Away once she leaves (the
-// pagehide beacon). The account menu works at phone width too. Typing (FR-33) is checked in the
-// conversation once the composer ships (row 3); presence.integration covers
-// its throttle and audience.
+// pagehide beacon). The account menu works at phone width too. In a channel,
+// the other member sees "Sam is typing…" while Sam types, and it clears when
+// he sends (FR-33); presence.integration covers the throttle and audience.
 test.setTimeout(120_000);
 
 const PRESENCE_WITHIN = 15_000;
@@ -106,4 +106,39 @@ test("the status menu works at phone width", async ({ browser }) => {
   // No sideways scrolling at phone width.
   expect(await maya.page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(PHONE.width);
   await maya.context.close();
+});
+
+test("typing shows to the other member in a channel and clears when the message is sent", async ({ browser }) => {
+  const maya = await signUp(browser, "Maya");
+  const sam = await signUp(browser, "Sam");
+  const workspace = await sharedWorkspace(maya, sam);
+  const prisma = await db();
+  const name = `typing-${workspace.id.slice(-6)}`;
+  const channel = await prisma.conversation.create({ data: { workspaceId: workspace.id, kind: "PUBLIC_CHANNEL", name, createdById: maya.id, createdByLabel: "Maya", memberCount: 2 } });
+  await prisma.conversationMember.createMany({ data: [maya, sam].map((member) => ({ conversationId: channel.id, workspaceId: workspace.id, userId: member.id })) });
+  const path = `/workspace/${workspace.id}/c/${channel.id}`;
+  const composer = (page: Page) => page.getByRole("textbox", { name: `Message #${name}`, exact: true });
+
+  await maya.page.goto(path);
+  await waitUntilLive(maya.page);
+  await sam.page.goto(path);
+  await waitUntilLive(sam.page);
+  const line = maya.page.getByTestId("typing-indicator");
+  await expect(line).toHaveText("");
+
+  await composer(sam.page).pressSequentially("Shipping on Friday", { delay: 20 });
+  await expectLive(maya.page, async () => {
+    await expect(line).toHaveText("Sam is typing…", { timeout: LIVE_WITHIN });
+  });
+  // Sam never sees himself typing.
+  await expect(sam.page.getByTestId("typing-indicator")).toHaveText("");
+
+  await composer(sam.page).press("Enter");
+  await expectLive(maya.page, async () => {
+    await expect(maya.page.getByRole("article", { name: /^Message from Sam at / }).filter({ hasText: "Shipping on Friday" })).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(line).toHaveText("", { timeout: LIVE_WITHIN });
+  });
+
+  await maya.context.close();
+  await sam.context.close();
 });
