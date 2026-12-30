@@ -35,6 +35,7 @@ import { timeAgo } from "@/components/activity/RecentActivity";
 import { Markdown } from "@/components/common/Markdown";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { DecisionSource } from "@/components/decision/DecisionSource";
+import { MessageSource } from "@/components/conversation/MessagePromotion";
 import { RemindMeItem } from "@/components/scheduling/RemindMeItem";
 import { PollSource } from "@/components/poll/PollSource";
 import { TopBarActions } from "@/components/shell/TopBarActions";
@@ -242,7 +243,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
         <FailedAssumptionWarning record={record} />
         {/* /H2 sections */}
         {/* H3 slots (record body, sources): real-time rows replace their own placeholder with one line. */}
-        {/* H3 row 3: <MessageSource workspaceId={workspaceId} source={record.conversationSource} /> ("From a message in #x by …", or "From a private conversation") */}
+        {record.pollSource ? null : <MessageSource workspaceId={workspaceId} source={record.conversationSource} />}
         <PollSource workspaceId={workspaceId} source={record.pollSource} conversation={record.conversationSource} />
         {/* /H3 slots */}
       </>}

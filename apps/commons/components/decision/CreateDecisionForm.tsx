@@ -23,6 +23,7 @@ import { AttachmentComposer } from "@/components/files/AttachmentComposer";
 import { uploadBlocker, useUploader } from "@/hooks/useAttachments";
 import { Button } from "@/components/ui/Button";
 import { PromotionSourceQuote } from "@/components/comment/PromoteToDecision";
+import { MessageSourceQuote, useMessagePrefill } from "@/components/conversation/MessagePromotion";
 import { PollSourceNote, usePollPrefill } from "@/components/poll/usePollPrefill";
 
 // A promoted comment or selection (signature depth FRD, F1): the comment's id
@@ -42,7 +43,8 @@ export function questionFromQuote(quote: string): string {
 const selectClass = "mt-2 min-h-10 w-full rounded-[10px] border border-control-border bg-surface pl-3 text-sm text-text-primary disabled:opacity-60";
 
 export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle, onCancel, onPrefill }: {
-  workspaceId: string; discussionId: string; discussionTitle: string; onCancel: () => void;
+  // No discussion when promoting a message (H3 FR-26): the source is the message.
+  workspaceId: string; discussionId?: string; discussionTitle: string; onCancel: () => void;
   // Called when the address asks for a promoted comment, so the page can open the form.
   onPrefill?: () => void;
 }) {
@@ -81,7 +83,7 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
   }, [fromComment, quote, form, onPrefill]);
 
   // H3 slots (prefill): real-time rows replace their own placeholder with one line.
-  // H3 row 3: const messageSource = useMessagePrefill(params, form); (?fromMessage=&quote=: sourceMessageId and sourceQuote instead of sourceDiscussionId)
+  const messageSource = useMessagePrefill(params);
   const pollSource = usePollPrefill(workspaceId, params, form, onPrefill);
   // /H3 slots
 
@@ -93,7 +95,7 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
     inFlight.current = true;
     void form.handleSubmit(async (draft) => {
       const content = {
-        workspaceId, ...(pollSource ? { sourcePollId: pollSource.pollId } : { sourceDiscussionId: discussionId }), ...createContent(draft),
+        workspaceId, ...(pollSource ? { sourcePollId: pollSource.pollId } : messageSource.input ?? { sourceDiscussionId: discussionId }), ...createContent(draft),
         ...(confidence ? { confidence } : {}),
         ...(reversibility ? { reversibility } : {}),
         ...(revisitAt ? { revisitAt } : {}),
@@ -127,6 +129,7 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
     {/* The source with its author and time, quoted from the reply when no text was selected (signature depth F1, step 2). */}
     {pollSource ? <PollSourceNote source={pollSource} disabled={busy} /> : null}
     {source && !pollSource ? <PromotionSourceQuote source={{ commentId: source.commentId, quote: source.quote || null }} onQuestion={prefillQuestion} onRemove={() => setSource(null)} disabled={busy} /> : null}
+    {pollSource ? null : <MessageSourceQuote workspaceId={workspaceId} prefill={messageSource} onQuestion={prefillQuestion} disabled={busy} />}
     <AttachmentComposer uploader={uploader} disabled={busy}>
       <DecisionFields prefix="propose-decision" form={form} disabled={busy} />
     </AttachmentComposer>
