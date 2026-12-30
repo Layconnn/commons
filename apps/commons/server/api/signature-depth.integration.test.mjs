@@ -30,6 +30,10 @@ const { redis } = jiti("../cache/redis.ts");
 const { setRateLimitStore } = jiti("../middleware/rateLimit.ts");
 // Limits are off here; rateLimit.integration.test.mjs covers the real ones.
 setRateLimitStore({ limit: async () => ({ success: true }) });
+// Notifications (a promoted question tells its asker) are dropped, not queued;
+// question.integration.test.mjs covers them.
+const { notificationQueue } = jiti("../queue/notification.queue.ts");
+notificationQueue.add = async (_name, _payload, options) => ({ id: options.jobId });
 
 const suffix = () => randomUUID().replaceAll("-", "");
 const createdUserIds = [];
@@ -100,6 +104,7 @@ after(async () => {
   await prisma.workspace.deleteMany({ where: { ownerId: { in: createdUserIds } } });
   for (const id of createdUserIds.reverse()) await prisma.user.deleteMany({ where: { id } });
   await prisma.$disconnect();
+  await notificationQueue.close();
   redis.disconnect();
 });
 

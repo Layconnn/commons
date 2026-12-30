@@ -91,6 +91,7 @@ after(async () => {
   await prisma.workspace.deleteMany({ where: { ownerId: { in: createdUserIds } } });
   for (const id of createdUserIds.reverse()) await prisma.user.deleteMany({ where: { id } });
   await prisma.$disconnect();
+  await notificationQueue.close();
   redis.disconnect();
 });
 
