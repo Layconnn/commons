@@ -16,6 +16,7 @@ import { useConversationStore } from "@/hooks/useConversation";
 import { trpc } from "@/lib/trpc/api-client";
 import { resolveUserIdentity } from "@/lib/user-identity";
 import { PollCard } from "@/components/poll/PollCard";
+import { RemindMeItem } from "@/components/scheduling/RemindMeItem";
 import { EditedMessageButton } from "./MessageHistory";
 import { messagePromoteHref } from "./MessagePromotion";
 import { MessageReactions, ReactionPicker, useReactToMessage } from "./MessageReactions";
@@ -196,7 +197,7 @@ export function MessageItem({ workspaceId, conversationKind, message, grouped, v
               {canAct ? <Menu.Item value="promote" onSelect={() => router.push(messagePromoteHref(workspaceId, message.conversationId, message.id), { scroll: false })} unstyled className={`${menuItemClasses} cursor-pointer`}><GitPullRequestArrow size={15} aria-hidden="true" /> Promote to decision</Menu.Item> : null}
               {canAct && store ? <Menu.Item value="move" onSelect={() => setMoving(true)} unstyled className={`${menuItemClasses} cursor-pointer`}><ArrowRightLeft size={15} aria-hidden="true" /> Move to a discussion</Menu.Item> : null}
               {/* H3 slots (message menu): real-time rows replace their own placeholder with one line. */}
-              {/* H3 row 7: <RemindMeItem workspaceId={workspaceId} target={{ messageId: message.id }} variant="menu" /> */}
+              <RemindMeItem workspaceId={workspaceId} target={{ messageId: message.id }} variant="menu" />
               {/* /H3 slots */}
               {participant ? <Menu.Item value="unread" onSelect={() => markUnread.mutate({ workspaceId, conversationId: message.conversationId, messageId: message.id })} unstyled className={`${menuItemClasses} cursor-pointer`}><MailWarning size={15} aria-hidden="true" /> Mark unread</Menu.Item> : null}
               {canEdit && store ? <Menu.Item value="edit" onSelect={() => store.setEditingId(message.id)} unstyled className={`${menuItemClasses} cursor-pointer`}><Pencil size={15} aria-hidden="true" /> Edit message</Menu.Item> : null}

@@ -15,6 +15,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push, replace: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => ({ data: { name: "Acme", viewerRole: "MEMBER" } }) }));
+// Row 7's control is tested in components/scheduling.
+vi.mock("@/components/scheduling/RemindMeItem", () => ({ RemindMeItem: () => null }));
 vi.mock("@/lib/trpc/api-client", () => {
   const mutation = (fn: (input: unknown) => void) => () => ({ mutate: fn, reset: vi.fn(), isPending: false, error: null });
   return {

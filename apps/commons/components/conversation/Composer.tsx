@@ -15,6 +15,7 @@ import { clearDraft, readDraft, writeDraft } from "@/lib/live/drafts";
 import { ERROR_COPY } from "@/lib/realtime/labels";
 import { trpc } from "@/lib/trpc/api-client";
 import { PollButton } from "@/components/poll/PollButton";
+import { SendLaterButton } from "@/components/scheduling/SendLaterButton";
 import { ReplyingTo } from "./QuoteBlock";
 
 // The message composer (F5, FR-16): Markdown, mentions and files; Enter sends,
@@ -154,7 +155,7 @@ export function Composer({ workspaceId, conversationId, kind, label, disabled = 
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
           {/* H3 slots (composer): real-time rows replace their own placeholder with one line. */}
           <PollButton workspaceId={workspaceId} conversationId={conversationId} disabled={disabled} />
-          {/* H3 row 7: <SendLaterButton workspaceId={workspaceId} target={{ conversationId }} body={body} disabled={disabled} onScheduled={clear} /> */}
+          <SendLaterButton workspaceId={workspaceId} target={{ conversationId }} body={body} disabled={disabled} onScheduled={clear} />
           {/* H3 row 8: <SlashMenu workspaceId={workspaceId} place={kind === "PUBLIC_CHANNEL" || kind === "PRIVATE_CHANNEL" ? "channel" : "direct"} conversationId={conversationId} text={body} onReplace={setBody} onRan={clear} /> */}
           {/* /H3 slots */}
           <button
