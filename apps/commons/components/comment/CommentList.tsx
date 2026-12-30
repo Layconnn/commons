@@ -33,6 +33,7 @@ import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
 import { PromoteMenuItem } from "@/components/comment/PromoteToDecision";
 import { CommentSignals, QuestionMenuItems } from "@/components/comment/QuestionControls";
+import { RemindMeItem } from "@/components/scheduling/RemindMeItem";
 
 type CommentItem = inferRouterOutputs<AppRouter>["comment"]["listByDiscussion"]["items"][number];
 type Viewer = { id: string | undefined; canAct: boolean; canManageOthers: boolean };
@@ -250,7 +251,7 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
                     <PromoteMenuItem workspaceId={workspaceId} discussionId={discussionId} commentId={comment.id} /><QuestionMenuItems workspaceId={workspaceId} discussionId={discussionId} comment={{ id: comment.id, authorId: comment.author?.id, parentCommentId: comment.parentCommentId }} viewer={viewer} />
                     {/* /H2 menu items */}
                     {/* H3 slots (comment menu): real-time rows replace their own placeholder with one line. */}
-                    {/* H3 row 7: <RemindMeItem workspaceId={workspaceId} target={{ commentId: comment.id }} variant="menu" /> */}
+                    <RemindMeItem workspaceId={workspaceId} target={{ commentId: comment.id }} variant="menu" />
                     {/* /H3 slots */}
                     {canManage ? <>
                     <Menu.Item value="edit" onSelect={() => { update.reset(); form.reset({ commentId: comment.id, body: comment.body }); uploader.reset(comment.attachments); setEditProblem(null); setEditing(true); requestAnimationFrame(() => setFocus("body")); }} unstyled className={`${menuItemClasses} cursor-pointer`}>

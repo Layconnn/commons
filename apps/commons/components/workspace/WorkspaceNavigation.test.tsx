@@ -14,10 +14,12 @@ const workspaces = [{ workspaceId: "w1", name: "Platform" }, { workspaceId: "w2"
 describe("WorkspaceNavigation", () => {
   afterEach(() => { cleanup(); mocks.setCreate.mockReset(); mocks.pathname = "/workspace/w1/decisions"; });
 
-  it("shows Home, Inbox and Saved, the workspace's pages under its name, and the member's workspaces", () => {
+  it("shows Home, Inbox, Saved and Scheduled, the workspace's pages under its name, and the member's workspaces", () => {
     render(<WorkspaceNavigation workspaceId="w1" workspaceName="Platform" workspaces={workspaces} />);
     const primary = screen.getByRole("navigation", { name: "Primary navigation" });
-    expect(within(primary).getAllByRole("link").map((link) => link.textContent)).toEqual(["Home", "Saved"]);
+    expect(within(primary).getAllByRole("link").map((link) => link.textContent)).toEqual(["Home", "Saved", "Scheduled"]);
+    // Scheduled messages and reminders (real time FRD, F11, F12).
+    expect(within(primary).getByRole("link", { name: "Scheduled" }).getAttribute("href")).toBe("/scheduled");
     expect(within(primary).getByRole("button", { name: "Inbox (sidebar)" })).toBeTruthy();
     const workspace = screen.getByRole("navigation", { name: "Workspace navigation" });
     expect(within(workspace).getAllByRole("link").map((link) => link.textContent)).toEqual(["Overview", "Discussions", "Decisions", "Members", "Settings"]);

@@ -1,13 +1,13 @@
 import {
-  type ScheduledItem,
   createScheduledInputSchema,
   editScheduledInputSchema,
   listScheduledInputSchema,
   scheduledRefInputSchema,
 } from "@repo/validators/scheduling";
 
-import { AppError, execute } from "../../errors/app-error";
+import { execute } from "../../errors/app-error";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
+import { scheduleService } from "../../services/schedule.service";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 function limited(routeKey: string, limit: number) {
@@ -19,18 +19,25 @@ function limited(routeKey: string, limit: number) {
 }
 
 // Send later (real time TDD, APIs; FRD FR-41 to FR-44). Schedule and remind:
-// 30 per member per minute (NFR-9).
-// Registered by row 1 with final inputs, budgets and output types; row 7
-// replaces each notBuiltYet() with its service call and removes the helper.
-async function notBuiltYet<T = never>(): Promise<T> {
-  throw new AppError("SERVICE_UNAVAILABLE", "This isn't available yet.");
-}
-
+// 30 per member per minute (NFR-9). Every procedure acts on the caller's own
+// scheduled messages only.
 export const scheduleRouter = createTRPCRouter({
-  create: limited("schedule.create", 30).input(createScheduledInputSchema).mutation(() => execute<ScheduledItem>(notBuiltYet)),
-  list: limited("schedule.list", 120).input(listScheduledInputSchema).query(() => execute<ScheduledItem[]>(notBuiltYet)),
-  edit: limited("schedule.edit", 30).input(editScheduledInputSchema).mutation(() => execute<ScheduledItem>(notBuiltYet)),
-  sendNow: limited("schedule.sendNow", 30).input(scheduledRefInputSchema).mutation(() => execute(notBuiltYet)),
-  cancel: limited("schedule.cancel", 30).input(scheduledRefInputSchema).mutation(() => execute(notBuiltYet)),
-  count: limited("schedule.count", 240).query(() => execute<{ pending: number; failed: number }>(notBuiltYet)),
+  create: limited("schedule.create", 30).input(createScheduledInputSchema).mutation(({ ctx, input }) =>
+    execute(() => scheduleService.create(ctx.user.id, input, { requestId: ctx.requestId })),
+  ),
+  list: limited("schedule.list", 120).input(listScheduledInputSchema).query(({ ctx, input }) =>
+    execute(() => scheduleService.list(ctx.user.id, input)),
+  ),
+  edit: limited("schedule.edit", 30).input(editScheduledInputSchema).mutation(({ ctx, input }) =>
+    execute(() => scheduleService.edit(ctx.user.id, input)),
+  ),
+  sendNow: limited("schedule.sendNow", 30).input(scheduledRefInputSchema).mutation(({ ctx, input }) =>
+    execute(() => scheduleService.sendNow(ctx.user.id, input)),
+  ),
+  cancel: limited("schedule.cancel", 30).input(scheduledRefInputSchema).mutation(({ ctx, input }) =>
+    execute(() => scheduleService.cancel(ctx.user.id, input)),
+  ),
+  count: limited("schedule.count", 240).query(({ ctx }) =>
+    execute(() => scheduleService.count(ctx.user.id)),
+  ),
 });

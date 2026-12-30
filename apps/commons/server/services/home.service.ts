@@ -3,6 +3,7 @@ import type { DismissNeedsInput, NeedsYouInput } from "@repo/validators/home";
 import { prisma } from "../db/prisma";
 import { emitLive } from "../live/publish";
 import { zoneDay } from "./decision-reminders.service";
+import { reminderNeeds } from "./home.reminder-needs";
 
 // "Needs you": what is waiting on a member across all their workspaces.
 // Each provider returns items of one kind; the Home combines and orders them.
@@ -272,7 +273,7 @@ const PROVIDERS: Provider[] = [
   reviewRequests, mentions, replies, proposalsWaiting, ownProposals, revisitsDue, outcomeReviewsDue, openQuestions,
   // H3 slots (needsYou sources): real-time rows replace their own placeholder with one line.
   // H3 row 3: messageNeeds, (import from "./home.message-needs")
-  // H3 row 7: reminderNeeds, (import from "./home.reminder-needs")
+  reminderNeeds,
   // /H3 slots
 ];
 

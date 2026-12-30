@@ -265,6 +265,8 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/my_platform_e2e
       # Live updates over Redis pub/sub, for the two-session tests (e2e/live.spec.ts).
       LIVE_DRIVER: local
+      # A test-only run secret, so e2e/real-time/scheduling.spec.ts can call the sweep route.
+      DIGEST_RUN_SECRET: e2e-run-secret-not-a-real-one-0123456789
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

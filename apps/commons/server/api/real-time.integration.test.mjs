@@ -438,7 +438,6 @@ test("every new router is registered with its final inputs and answers SERVICE_U
   await expectCode(caller.channel.browse({ workspaceId: t.ws.id }), "SERVICE_UNAVAILABLE");
   await expectCode(caller.message.send({ workspaceId: t.ws.id, conversationId: t.general.id, body: "Hello", clientNonce: randomUUID() }), "SERVICE_UNAVAILABLE");
   await expectCode(caller.presence.clearStatus(), "SERVICE_UNAVAILABLE");
-  await expectCode(caller.schedule.count(), "SERVICE_UNAVAILABLE");
   await expectCode(caller.push.config(), "SERVICE_UNAVAILABLE");
   // Inputs are checked first.
   await expectCode(caller.message.send({ workspaceId: t.ws.id, conversationId: t.general.id, body: "   ", clientNonce: randomUUID() }), "BAD_REQUEST");

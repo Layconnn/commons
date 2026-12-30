@@ -12,6 +12,7 @@ import { MentionTextarea } from "@/components/common/MentionTextarea";
 import { MarkdownField } from "@/components/common/MarkdownField";
 import { AttachmentComposer } from "@/components/files/AttachmentComposer";
 import { uploadBlocker, useUploader } from "@/hooks/useAttachments";
+import { SendLaterButton } from "@/components/scheduling/SendLaterButton";
 import { Button } from "@/components/ui/Button";
 import { clearDraft, draftKey, readDraft, writeDraft } from "@/lib/live/drafts";
 
@@ -136,7 +137,7 @@ export function CreateCommentForm({ discussionId, workspaceId, parentCommentId, 
         <div className="ml-auto flex min-w-0 w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
           {/* H3 slots (reply form): real-time rows replace their own placeholder with one line. */}
           {/* H3 row 6: <PollButton workspaceId={workspaceId} discussionId={discussionId} parentCommentId={parentCommentId ?? null} disabled={busy} /> */}
-          {/* H3 row 7: <SendLaterButton workspaceId={workspaceId} target={{ discussionId, parentCommentId: parentCommentId ?? null }} body={body} disabled={busy} onScheduled={() => form.reset()} /> */}
+          <SendLaterButton workspaceId={workspaceId} target={{ discussionId, parentCommentId: parentCommentId ?? null }} body={body} disabled={busy} onScheduled={() => { clearDraft(storageKey); form.reset({ discussionId, parentCommentId, body: "", attachmentIds: [] }); }} />
           {/* H3 row 8: <SlashMenu workspaceId={workspaceId} place="discussion" discussionId={discussionId} parentCommentId={parentCommentId ?? null} text={body} onReplace={(text) => form.setValue("body", text, { shouldDirty: true })} onRan={() => form.reset()} /> */}
           {/* /H3 slots */}
           {onCancel ? (

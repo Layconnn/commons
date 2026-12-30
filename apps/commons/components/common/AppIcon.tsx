@@ -21,6 +21,7 @@ import {
   Settings,
   SunMoon,
   UserRound,
+  Clock3,
 } from "lucide-react";
 
 export type AppIconName =
@@ -44,7 +45,8 @@ export type AppIconName =
   | "account"
   | "appearance"
   | "overview"
-  | "security";
+  | "security"
+  | "clock";
 
 const icons: Record<AppIconName, LucideIcon> = {
   home: House,
@@ -68,6 +70,7 @@ const icons: Record<AppIconName, LucideIcon> = {
   appearance: SunMoon,
   overview: LayoutGrid,
   security: ShieldCheck,
+  clock: Clock3,
 };
 
 export function AppIcon({ name, className = "size-4" }: { name: AppIconName; className?: string }) {
