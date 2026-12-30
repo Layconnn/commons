@@ -163,7 +163,9 @@ function SettingsTab({ workspaceId, conversation, onLeft }: { workspaceId: strin
   });
   const [confirmArchive, setConfirmArchive] = useState(false);
   const levelName = useId();
-  const level = conversation.notifyLevel ?? defaultNotifyLevel(conversation.kind);
+  // The choice shows at once; it settles to the saved level (or back, on an error).
+  const [choosing, setChoosing] = useState<ConversationNotifyLevel | null>(null);
+  const level = choosing ?? conversation.notifyLevel ?? defaultNotifyLevel(conversation.kind);
   const ref = { workspaceId, conversationId: conversation.id };
   const error = channelError(setLevel.error ?? leave.error ?? archive.error ?? unarchive.error, "Could not save. Please try again.");
   return <div className="space-y-6">
@@ -172,7 +174,7 @@ function SettingsTab({ workspaceId, conversation, onLeft }: { workspaceId: strin
       <div className="mt-2 space-y-1.5">
         {LEVELS.map((option) => <label key={option.value} className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-[10px] px-2 py-2 hover:bg-surface-hover">
           <input type="radio" name={levelName} value={option.value} checked={level === option.value} disabled={setLevel.isPending}
-            onChange={() => setLevel.mutate({ ...ref, level: option.value })} className="mt-0.5 size-4 accent-[var(--color-brand-action)]" />
+            onChange={() => { setChoosing(option.value); setLevel.mutate({ ...ref, level: option.value }, { onSettled: () => setChoosing(null) }); }} className="mt-0.5 size-4 accent-[var(--color-brand-action)]" />
           <span className="min-w-0 text-sm">
             <span className="block font-medium text-text-primary">{option.label}{option.value === defaultNotifyLevel(conversation.kind) ? <span className="font-normal text-text-muted"> (default)</span> : null}</span>
             <span className="block text-xs leading-5 text-text-muted">{option.hint}</span>

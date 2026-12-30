@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 
 import type { ChannelCreationPolicy } from "@repo/validators/conversation";
 import { useChannelActions, useChannelCreationPolicy } from "@/hooks/useChannels";
@@ -25,7 +25,10 @@ export function ChannelCreationSetting({ workspaceId, canManage }: ChannelCreati
   const policy = useChannelCreationPolicy(workspaceId);
   const { setCreationPolicy } = useChannelActions(workspaceId);
   const name = useId();
+  // The choice shows at once; it settles to the saved value (or back, on an error).
+  const [choosing, setChoosing] = useState<ChannelCreationPolicy | null>(null);
   if (!policy.data) return null;
+  const current = choosing ?? policy.data.policy;
   const editable = canManage && policy.data.canChange;
   const error = channelError(setCreationPolicy.error, "Could not save. Please try again.");
   // The same section shape as the rest of workspace settings.
@@ -36,10 +39,10 @@ export function ChannelCreationSetting({ workspaceId, canManage }: ChannelCreati
       <legend className="sr-only">Who can create channels</legend>
       <div className="space-y-2">
         {OPTIONS.map((option) => {
-          const checked = policy.data.policy === option.value;
+          const checked = current === option.value;
           return <label key={option.value} className={`flex min-h-11 items-start gap-3 rounded-[10px] border px-3 py-2.5 ${checked ? "border-brand-link bg-callout" : "border-border-subtle"} ${editable ? "cursor-pointer hover:bg-surface-hover" : ""}`}>
             <input type="radio" name={name} value={option.value} checked={checked} disabled={!editable || setCreationPolicy.isPending}
-              onChange={() => setCreationPolicy.mutate({ workspaceId, policy: option.value })} className="mt-0.5 size-4 accent-[var(--color-brand-action)]" />
+              onChange={() => { setChoosing(option.value); setCreationPolicy.mutate({ workspaceId, policy: option.value }, { onSettled: () => setChoosing(null) }); }} className="mt-0.5 size-4 accent-[var(--color-brand-action)]" />
             <span className="min-w-0 text-sm">
               <span className="block font-medium text-text-primary">{option.label}</span>
               <span className="block text-xs leading-5 text-text-muted">{option.hint}</span>

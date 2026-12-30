@@ -193,7 +193,8 @@ describe("ChannelHeader and Channel details", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
     expect((screen.getByRole("radio", { name: /Mentions/ }) as HTMLInputElement).checked).toBe(true);
     fireEvent.click(screen.getByRole("radio", { name: /All messages/ }));
-    expect(mocks.setLevel!.mutate).toHaveBeenCalledWith({ workspaceId: W, conversationId: C, level: "ALL" });
+    expect(mocks.setLevel!.mutate).toHaveBeenCalledWith({ workspaceId: W, conversationId: C, level: "ALL" }, expect.anything());
+    expect((screen.getByRole("radio", { name: /All messages/ }) as HTMLInputElement).checked).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Archive channel" }));
     fireEvent.click(screen.getByRole("button", { name: "Archive" }));
     expect(mocks.actions.archive!.mutate).toHaveBeenCalledWith({ workspaceId: W, conversationId: C }, expect.anything());
@@ -215,7 +216,9 @@ describe("ChannelCreationSetting", () => {
     render(<ChannelCreationSetting workspaceId={W} canManage />);
     expect((screen.getByRole("radio", { name: /Every member/ }) as HTMLInputElement).checked).toBe(true);
     fireEvent.click(screen.getByRole("radio", { name: /Only managers/ }));
-    expect(mocks.actions.setCreationPolicy!.mutate).toHaveBeenCalledWith({ workspaceId: W, policy: "MANAGERS" });
+    expect(mocks.actions.setCreationPolicy!.mutate).toHaveBeenCalledWith({ workspaceId: W, policy: "MANAGERS" }, expect.anything());
+    // The choice shows at once, before the server answers.
+    expect((screen.getByRole("radio", { name: /Only managers/ }) as HTMLInputElement).checked).toBe(true);
   });
 
   it("shows members the setting read-only", () => {
