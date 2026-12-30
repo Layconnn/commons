@@ -8,6 +8,7 @@ import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "@/server/api/root";
 import { timeAgo } from "@/components/activity/RecentActivity";
 import { ErrorState } from "@/components/common/StateNotice";
+import { DecisionBadges } from "@/components/decision/DecisionBadges";
 import { reviewProgress } from "@/components/decision/DecisionReviews";
 import { DecisionFiltersBar } from "@/components/decision-insights/DecisionFiltersBar";
 import { Button } from "@/components/ui/Button";
@@ -49,6 +50,7 @@ function Item({ item, workspaceId, current }: { item: DecisionItem; workspaceId:
         {item.status === "PROPOSED" ? <StatusPill tone="proposal" className="!py-px">Proposal</StatusPill> : item.status === "DECIDED" ? <StatusPill tone="decided" className="!py-px">Decided</StatusPill> : null}
         <span className="min-w-0 truncate">{detail}</span>
       </span>
+      <DecisionBadges type={item.type} confidence={item.confidence} reversibility={item.reversibility} className="mt-1.5" />
     </Link>
   </li>;
 }

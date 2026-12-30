@@ -1,23 +1,52 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Quote, X } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useForm } from "react-hook-form";
 
-import { createDecisionInputSchema } from "@repo/validators/decision";
+import {
+  CONFIDENCE_LABELS,
+  createDecisionInputSchema,
+  DECISION_CONFIDENCES,
+  DECISION_REVERSIBILITIES,
+  REVERSIBILITY_LABELS,
+  type DecisionConfidence,
+  type DecisionReversibility,
+} from "@repo/validators/decision";
 import { useDecisionActions } from "@/hooks/useDecision";
-import { blankDecisionDraft, decisionDraftSchema, DecisionFields, optionalCreate, type DecisionDraft } from "./decisionFields";
+import { blankDecisionDraft, createContent, decisionDraftSchema, DecisionFields, withoutHiddenFields, type DecisionDraft } from "./decisionFields";
+import { monthsFromNowInput, REVISIT_QUICK_PICKS, tomorrowInput } from "./decisionDates";
 import { decisionError } from "./decisionUI";
 import { AttachmentComposer } from "@/components/files/AttachmentComposer";
 import { uploadBlocker, useUploader } from "@/hooks/useAttachments";
 import { Button } from "@/components/ui/Button";
 
-export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle, onCancel }: {
+// A promoted comment or selection (signature depth FRD, F1): the comment's id
+// and the quoted text, read from ?fromComment=&quote= on the discussion page.
+type Source = { commentId: string; quote: string };
+
+const QUOTE_MAX = 1000;
+const QUESTION_MAX = 240;
+const commentIdPattern = /^c[a-z0-9]{8,}$/;
+
+// The question a quote suggests: its first non-empty line, cut to fit.
+export function questionFromQuote(quote: string): string {
+  const line = quote.split("\n").map((part) => part.trim()).find(Boolean) ?? "";
+  return line.length > QUESTION_MAX ? `${line.slice(0, QUESTION_MAX - 1).trimEnd()}…` : line;
+}
+
+const selectClass = "mt-2 min-h-10 w-full rounded-[10px] border border-control-border bg-surface pl-3 text-sm text-text-primary disabled:opacity-60";
+
+export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle, onCancel, onPrefill }: {
   workspaceId: string; discussionId: string; discussionTitle: string; onCancel: () => void;
+  // Called when the address asks for a promoted comment, so the page can open the form.
+  onPrefill?: () => void;
 }) {
   const router = useRouter();
+  const params = useSearchParams();
   const { create } = useDecisionActions(workspaceId);
   const form = useForm<DecisionDraft>({ resolver: zodResolver(decisionDraftSchema), defaultValues: blankDecisionDraft, shouldFocusError: true });
   const submission = useRef<{ fingerprint: string; key: string } | null>(null);
@@ -25,7 +54,26 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
   const [createdId, setCreatedId] = useState<string | null>(null);
   const uploader = useUploader(workspaceId);
   const [blocked, setBlocked] = useState<string | null>(null);
+  const [confidence, setConfidence] = useState<DecisionConfidence | "">("");
+  const [reversibility, setReversibility] = useState<DecisionReversibility | "">("");
+  const [revisitAt, setRevisitAt] = useState("");
+  const [source, setSource] = useState<Source | null>(null);
   const busy = create.isPending || form.formState.isSubmitting || Boolean(createdId);
+
+  // Prefill once per promoted comment and quote (FR-1, FR-2).
+  const fromComment = params?.get("fromComment") ?? null;
+  const quote = (params?.get("quote") ?? "").trim().slice(0, QUOTE_MAX);
+  const prefilled = useRef<string | null>(null);
+  useEffect(() => {
+    if (!fromComment || !commentIdPattern.test(fromComment)) return;
+    const key = `${fromComment}\n${quote}`;
+    if (prefilled.current === key) return;
+    prefilled.current = key;
+    setSource({ commentId: fromComment, quote });
+    if (quote) form.setValue("question", questionFromQuote(quote), { shouldDirty: true });
+    onPrefill?.();
+    requestAnimationFrame(() => form.setFocus("question"));
+  }, [fromComment, quote, form, onPrefill]);
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     if (inFlight.current || createdId) { event.preventDefault(); return; }
@@ -35,9 +83,11 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
     inFlight.current = true;
     void form.handleSubmit(async (draft) => {
       const content = {
-        workspaceId, sourceDiscussionId: discussionId, question: draft.question.trim(),
-        outcome: optionalCreate(draft.outcome), rationale: optionalCreate(draft.rationale),
-        alternatives: optionalCreate(draft.alternatives), followUp: optionalCreate(draft.followUp),
+        workspaceId, sourceDiscussionId: discussionId, ...createContent(draft),
+        ...(confidence ? { confidence } : {}),
+        ...(reversibility ? { reversibility } : {}),
+        ...(revisitAt ? { revisitAt } : {}),
+        ...(source ? { sourceCommentId: source.commentId, ...(source.quote ? { sourceQuote: source.quote } : {}) } : {}),
         attachmentIds: uploader.attachmentIds,
       };
       const fingerprint = JSON.stringify(content);
@@ -54,16 +104,57 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
     }, () => { inFlight.current = false; })(event);
   };
 
-  return <form onSubmit={onSubmit} noValidate className="max-w-3xl space-y-4">
-    <p className="text-sm leading-6 text-text-secondary">Linked to <strong className="wrap-anywhere text-text-primary">{discussionTitle}</strong>. Add an outcome and rationale now or before a workspace manager finalizes it.</p>
+  const cancel = () => {
+    // Text in fields the chosen type lacks is kept only until the form closes (FR-15).
+    form.reset(withoutHiddenFields(form.getValues()), { keepDefaultValues: true });
+    setSource(null);
+    onCancel();
+  };
+
+  return <form onSubmit={onSubmit} noValidate className="space-y-5">
+    <p className="max-w-[72ch] text-sm leading-6 text-text-secondary">Linked to <strong className="wrap-anywhere text-text-primary">{discussionTitle}</strong>. Add an outcome and the type&apos;s fields now or before a workspace manager finalizes it.</p>
+    {source ? <figure className="relative rounded-[12px] border border-border-subtle border-l-[3px] border-l-brand-action bg-surface-subtle py-3 pl-4 pr-12">
+      <figcaption className="flex items-center gap-1.5 text-xs font-medium text-text-muted"><Quote size={13} aria-hidden="true" />From a comment · <a href={`#comment-${source.commentId}`} className="text-brand-link hover:underline">Open comment</a></figcaption>
+      {source.quote ? <blockquote className="mt-1.5 whitespace-pre-wrap wrap-anywhere text-sm leading-6 text-text-primary">{source.quote}</blockquote> : <p className="mt-1.5 text-sm text-text-secondary">The whole comment is linked as the source.</p>}
+      <button type="button" onClick={() => setSource(null)} disabled={busy} aria-label="Remove the source comment" className="absolute right-2 top-2 inline-flex size-9 items-center justify-center rounded-lg text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"><X size={15} aria-hidden="true" /></button>
+    </figure> : null}
     <AttachmentComposer uploader={uploader} disabled={busy}>
-      <DecisionFields prefix="propose-decision" register={form.register} errors={form.formState.errors} disabled={busy} />
+      <DecisionFields prefix="propose-decision" form={form} disabled={busy} />
     </AttachmentComposer>
+    <fieldset disabled={busy} className="min-w-0 border-t border-border-subtle pt-5">
+      <legend className="sr-only">Confidence, reversibility and revisit date</legend>
+      <p className="text-sm font-medium text-text-primary">How sure, how reversible, and when to look again</p>
+      <p className="mt-1 text-xs leading-5 text-text-muted">Optional. You become the owner; stewards can change these later.</p>
+      <div className="mt-3 grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="min-w-0">
+          <label htmlFor="propose-decision-confidence" className="block text-sm font-medium text-text-primary">Confidence</label>
+          <select id="propose-decision-confidence" value={confidence} onChange={(event) => setConfidence(event.target.value as DecisionConfidence | "")} className={selectClass}>
+            <option value="">Not set</option>
+            {DECISION_CONFIDENCES.map((value) => <option key={value} value={value}>{CONFIDENCE_LABELS[value]}</option>)}
+          </select>
+        </div>
+        <div className="min-w-0">
+          <label htmlFor="propose-decision-reversibility" className="block text-sm font-medium text-text-primary">Reversibility</label>
+          <select id="propose-decision-reversibility" value={reversibility} onChange={(event) => setReversibility(event.target.value as DecisionReversibility | "")} className={selectClass}>
+            <option value="">Not set</option>
+            {DECISION_REVERSIBILITIES.map((value) => <option key={value} value={value}>{REVERSIBILITY_LABELS[value]}</option>)}
+          </select>
+        </div>
+        <div className="min-w-0 sm:col-span-2 xl:col-span-1">
+          <label htmlFor="propose-decision-revisit" className="block text-sm font-medium text-text-primary">Revisit on</label>
+          <input id="propose-decision-revisit" type="date" min={tomorrowInput()} value={revisitAt} onChange={(event) => setRevisitAt(event.target.value)} aria-describedby="propose-decision-revisit-picks" className={`${selectClass} pr-3`} />
+          <div id="propose-decision-revisit-picks" role="group" aria-label="Revisit in" className="mt-2 flex flex-wrap gap-1.5">
+            {REVISIT_QUICK_PICKS.map((months) => <button key={months} type="button" onClick={() => setRevisitAt(monthsFromNowInput(months))} className="min-h-8 rounded-full border border-border-subtle px-2.5 text-xs text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">{months === 12 ? "1 year" : `${months} ${months === 1 ? "month" : "months"}`}</button>)}
+            {revisitAt ? <button type="button" onClick={() => setRevisitAt("")} className="min-h-8 rounded-full px-2.5 text-xs text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">Clear</button> : null}
+          </div>
+        </div>
+      </div>
+    </fieldset>
     {blocked && uploadBlocker(uploader) ? <p role="alert" className="text-sm text-danger">{uploadBlocker(uploader)}</p> : null}
-    {create.error ? <div role="alert" className="rounded-[10px] border-l-2 border-danger bg-surface-subtle px-4 py-3 text-sm text-danger">{decisionError(create.error, "Could not save the proposal. Your draft is still here; please try again.")}{["FORBIDDEN", "UNAUTHORIZED", "NOT_FOUND"].includes(create.error.data?.code ?? "") ? <Link href={`/workspace/${workspaceId}/decisions`} className="mt-2 block font-semibold underline">Open decisions</Link> : null}</div> : null}
+    {create.error ? <div role="alert" className="rounded-[10px] border-l-2 border-danger bg-surface-subtle px-4 py-3 text-sm text-danger">{decisionError(create.error, create.error.data?.code === "BAD_REQUEST" && create.error.message ? `${create.error.message} Your draft is still here.` : "Could not save the proposal. Your draft is still here; please try again.")}{["FORBIDDEN", "UNAUTHORIZED", "NOT_FOUND"].includes(create.error.data?.code ?? "") ? <Link href={`/workspace/${workspaceId}/decisions`} className="mt-2 block font-semibold underline">Open decisions</Link> : null}</div> : null}
     {createdId ? <p role="status" className="text-sm text-text-secondary">Proposal saved. <Link href={`/workspace/${workspaceId}/decisions/${createdId}`} className="font-semibold text-brand-link underline">Open decision</Link></p> : null}
     <div className="flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
-      <Button variant="ghost" onClick={onCancel} disabled={busy}>Cancel</Button>
+      <Button variant="ghost" onClick={cancel} disabled={busy}>Cancel</Button>
       <Button type="submit" variant="primary" disabled={busy}>{createdId ? "Proposal saved" : busy ? "Saving proposal..." : "Save proposal"}</Button>
     </div>
   </form>;

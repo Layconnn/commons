@@ -25,6 +25,10 @@ const mocks = vi.hoisted(() => ({
     previousDecision: null as null | { id: string; question: string },
     replacementDecision: null as null | { id: string; question: string },
     supersession: null as null | { reason: string; authorizedByLabel: string; createdAt: Date },
+    // Signature depth (H2) fields; their screens have tests in DecisionTypes.test.tsx.
+    type: "GENERAL" as const, templateFields: null, optionsMatrix: null, matrix: null, confidence: null, reversibility: null,
+    ownerId: "user-1" as string | null, owner: { id: "user-1", label: "Maya" } as null | { id: string; label: string },
+    revisitAt: null, outcomeReviewAt: null, assumptions: [] as Array<{ id: string; text: string; state: "HOLDING" | "FAILED"; note: string | null }>, source: null,
   },
   replacementItems: [] as Array<{ id: string; question: string; status: "DECIDED" | "SUPERSEDED"; replacement: null | { replacementDecisionId: string; reason: string; authorizedByLabel: string; createdAt: Date } }>,
   effectiveDecisionId: null as string | null,
@@ -49,6 +53,10 @@ vi.mock("next/navigation", () => ({
 }));
 // The filter bar's owner list (components/decision-insights has its own tests).
 vi.mock("@/components/decision-insights/DecisionFiltersBar", () => ({ DecisionFiltersBar: () => null }));
+vi.mock("@/hooks/useDecisionDetails", () => ({
+  useDecisionDetailsActions: () => Object.fromEntries(["setOwner", "setBadges", "setDates", "setAssumptions"].map((name) => [name, { mutate: vi.fn(), isPending: false, error: null }])),
+}));
+vi.mock("@/hooks/useWorkspaceMembers", () => ({ useWorkspaceMembers: () => ({ members: { data: { pages: [{ items: [] }] }, hasNextPage: false } }) }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: mocks.userId } }) }));
 vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => ({ data: { name: "Open Atlas", viewerRole: mocks.role }, error: mocks.workspaceError }) }));
 // The Review section has its own tests; here it is a stub with a summary the

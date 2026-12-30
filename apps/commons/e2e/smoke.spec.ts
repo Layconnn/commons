@@ -145,7 +145,8 @@ test("a new user registers, records a decision from a discussion and signs out",
     await page.getByRole("button", { name: "Propose decision" }).click();
     await page.getByLabel("Decision question").fill(question);
     await page.getByLabel("Proposed outcome").fill("Use PostgreSQL");
-    await page.getByLabel("Rationale").fill("Transactions and constraints fit the workflow.");
+    // General decisions name their rationale "Why" (signature depth FRD, States and copy).
+    await page.getByLabel("Why", { exact: true }).fill("Transactions and constraints fit the workflow.");
     await page.getByRole("button", { name: "Save proposal" }).click();
     await expect(page).toHaveURL(/\/decisions\/[a-z0-9]+$/);
     await expect(page.getByRole("heading", { level: 1, name: question })).toBeVisible();
