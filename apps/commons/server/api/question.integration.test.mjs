@@ -184,6 +184,14 @@ test("answering with a reply: who may, which reply, the asker hears, counts drop
   assert.equal(answeredNotices(f.question.id).length, 1);
   const other = await f.comment(f.owner, "Or Wednesday.", f.question.id);
   await expectCode(api(f.owner.id).question.answer({ ...input, answerCommentId: other.id }), "CONFLICT");
+
+  // Deleting the answering reply keeps the question answered and says so.
+  await prisma.comment.delete({ where: { id: f.reply.id } });
+  const [kept] = (await list(f, f.owner)).questions;
+  assert.ok(kept.answeredAt);
+  assert.deepEqual(kept.answer, { kind: "removed" });
+  assert.equal(kept.canReopen, true);
+  assert.equal(await openCount(f), 0);
 });
 
 test("the asker answering their own question is not notified; a removed asker gets nothing", async () => {

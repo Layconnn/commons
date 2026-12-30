@@ -413,6 +413,18 @@ describe("CommentList", () => {
     expect(screen.getByRole("link", { name: "Keep setup notes in the repo" }).getAttribute("href")).toBe(`/workspace/${workspaceId}/decisions/c000000000000000000000009`);
   });
 
+  it("says when a question's answering reply or proposal was deleted", () => {
+    const answered = { commentId: root.id, askerId: "user-1", excerpt: "Keep the setup context here.", askerLabel: "Maya Chen", answeredAt: new Date(), canAnswer: false, canReopen: false };
+    questionMocks.data = { questions: [{ ...answered, answer: { kind: "removed" } }], promotions: [] };
+    const rendered = render(view());
+    expect(screen.getByText("Question · Answered")).toBeTruthy();
+    expect(screen.getByText("The answer was deleted")).toBeTruthy();
+    questionMocks.data = { questions: [{ ...answered, answer: { kind: "decision", decision: null } }], promotions: [] };
+    rendered.rerender(view());
+    expect(screen.getByText("Answered by a decision")).toBeTruthy();
+    expect(screen.getByText("The proposal was deleted")).toBeTruthy();
+  });
+
   it("marks a reply as the answer to the question it replies to, and says when that fails", async () => {
     const user = userEvent.setup();
     mocks.replies[root.id] = [reply];

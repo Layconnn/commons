@@ -42,6 +42,12 @@ function QuestionBadge({ question, workspaceId }: { question: DiscussionQuestion
       <a href={`#comment-${answerId}`} onClick={(event) => jumpToComment(event, answerId)} className={linkClasses}>See the answer</a>
     </>;
   }
+  if (question.answer.kind === "removed") {
+    return <>
+      <StatusPill tone="decided"><CircleCheck size={12} aria-hidden="true" /> Question · Answered</StatusPill>
+      <span className="text-text-muted">The answer was deleted</span>
+    </>;
+  }
   const decision = question.answer.decision;
   return <>
     <StatusPill tone="decided"><CircleCheck size={12} aria-hidden="true" /> Answered by a decision</StatusPill>

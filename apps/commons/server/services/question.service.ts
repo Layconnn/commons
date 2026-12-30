@@ -89,7 +89,10 @@ function publicQuestion(row: QuestionRow, viewer: { role: WorkspaceRole; userId:
     ? null
     : row.answerCommentId
       ? { kind: "comment" as const, commentId: row.answerCommentId }
-      : { kind: "decision" as const, decision: row.answerDecision && !row.answerDecision.deletedAt ? { id: row.answerDecision.id, question: row.answerDecision.question } : null };
+      : row.answerDecision
+        ? { kind: "decision" as const, decision: row.answerDecision.deletedAt ? null : { id: row.answerDecision.id, question: row.answerDecision.question } }
+        // The answering reply was deleted (its link is set to null); the question stays answered.
+        : { kind: "removed" as const };
   return {
     commentId: row.commentId,
     askerId: row.askerId,
