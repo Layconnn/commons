@@ -9,7 +9,7 @@ import createJiti from "jiti";
 // once per client nonce; from a discussion composer it creates the proposal
 // and posts nothing; private conversations stay private (the card's notices
 // go to participants only, and the activity event and the record name no
-// private conversation); permissions; a failed proposal withdraws its card.
+// private conversation); permissions; a failed proposal removes its card.
 const databaseUrl = process.env.DECISION_TEST_DATABASE_URL;
 if (!databaseUrl || !new URL(databaseUrl).pathname.endsWith("_decision_test")) {
   throw new Error("Set DECISION_TEST_DATABASE_URL to an isolated database ending in _decision_test.");
@@ -220,7 +220,7 @@ test("/decide checks who may post: outsiders, non-participants, archived channel
   assert.equal(await prisma.message.count({ where: { workspaceId: t.ws.id, kind: "DECISION" } }), 0);
 });
 
-test("a proposal that fails after the card was posted withdraws the card, and a retry posts a fresh one (FR-49, NFR-12)", async (context) => {
+test("a proposal that fails after the card was posted removes the card, and a retry posts a fresh one (FR-49, NFR-12)", async (context) => {
   const t = await team();
   const input = { workspaceId: t.ws.id, conversationId: t.general.id, question: "Retry me?", clientNonce: nonce() };
   const create = decisionService.create;
@@ -235,14 +235,12 @@ test("a proposal that fails after the card was posted withdraws the card, and a 
   }
   if (failed?.code === "SERVICE_UNAVAILABLE") { context.skip("needs row 3's message service"); return; }
   assert.ok(failed, "the run fails");
-  const withdrawn = await prisma.message.findFirstOrThrow({ where: { conversationId: t.general.id, kind: "DECISION" } });
-  assert.ok(withdrawn.deletedAt, "the card is withdrawn");
-  assert.equal(withdrawn.body, "");
-  assert.equal(withdrawn.clientNonce, null);
-  assert.ok(published().some((notice) => notice.k === "message.updated" && notice.c === withdrawn.id));
+  // The card is gone and was never announced (a failed request publishes nothing).
+  assert.equal(await prisma.message.count({ where: { conversationId: t.general.id, kind: "DECISION" } }), 0);
+  assert.equal(published().some((notice) => notice.t === t.general.id), false);
 
   const result = await api(t.ada.id).slash.decide(input);
-  assert.notEqual(result.messageId, withdrawn.id);
+  assert.ok(result.messageId);
   assert.equal(await prisma.message.count({ where: { conversationId: t.general.id, kind: "DECISION", deletedAt: null } }), 1);
   assert.equal(await prisma.decision.count({ where: { workspaceId: t.ws.id } }), 1);
 });

@@ -52,7 +52,7 @@ export const slashService = {
       });
       decisionId = decision.id;
     } catch (error) {
-      await withdrawCard(userId, card.id, conversation);
+      await withdrawCard(card.id);
       throw error;
     }
 
@@ -66,16 +66,14 @@ export const slashService = {
   },
 };
 
-// The proposal failed after the card was posted: the card is withdrawn, so a
-// conversation never shows a decision card without its decision. Its nonce
-// is released, so retrying the same /decide posts a fresh card. A card that
-// already has a decision (an earlier run of the same nonce) is left alone.
-async function withdrawCard(userId: string, messageId: string, conversation: { id: string; workspaceId: string; kind: Parameters<typeof emitConversation>[0]["kind"] }) {
+// The proposal failed after the card was posted: the card goes, so a
+// conversation never shows a decision card without its decision. Nothing
+// announced it (a failed request publishes no live notices) and its
+// notifications skip a missing message, so removing it leaves no trace, and
+// a retry of the same /decide posts a fresh card. A card that already has a
+// decision (an earlier run of the same nonce) is left alone.
+async function withdrawCard(messageId: string) {
   const linked = await prisma.decision.count({ where: { sourceMessageId: messageId } });
   if (linked) return;
-  const withdrawn = await prisma.message.updateMany({
-    where: { id: messageId, kind: "DECISION", deletedAt: null },
-    data: { body: "", deletedAt: new Date(), deletedById: userId, clientNonce: null },
-  });
-  if (withdrawn.count) await emitConversation(conversation, { k: "message.updated", c: messageId, by: userId });
+  await prisma.message.deleteMany({ where: { id: messageId, kind: "DECISION" } });
 }
