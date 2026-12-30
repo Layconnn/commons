@@ -68,7 +68,8 @@ test("channels: create, browse and join live, private channels stay private, the
   // A private channel exists only for Maya: never in Sam's Browse or sidebar.
   await maya.page.goto(base);
   await createChannel(maya.page, "leads", "Private");
-  await expect(channels(maya.page).getByRole("link", { name: /^leads/ })).toBeVisible();
+  await expect(maya.page).toHaveURL(new RegExp(`${base}/c/[a-z0-9]+`));
+  await expect.poll(async () => (await prisma.conversation.findFirst({ where: { workspaceId: workspace.id, name: "leads" }, select: { kind: true } }))?.kind).toBe("PRIVATE_CHANNEL");
   await sam.page.goto(`${base}/channels`);
   await waitUntilLive(sam.page);
   await expect(browseList(sam.page).getByRole("link", { name: "design-reviews", exact: true })).toBeVisible();

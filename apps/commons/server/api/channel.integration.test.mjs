@@ -84,6 +84,9 @@ async function expectCode(promise, code, message) {
 
 const ref = (t, conversationId) => ({ workspaceId: t.ws.id, conversationId });
 const published = () => sent.flatMap((batch) => batch.notices.map((notice) => ({ channel: batch.channel, ...notice })));
+// Notices about one conversation; setup calls publish their own notices
+// outside a request, which may arrive while a test runs.
+const about = (conversationId) => published().filter((notice) => notice.t === conversationId);
 const systemLines = (conversationId) => prisma.message.findMany({ where: { conversationId, kind: "SYSTEM" }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
 const events = (subjectId) => prisma.activityEvent.findMany({ where: { subjectId }, orderBy: { createdAt: "asc" } });
 const participants = async (conversationId) => (await prisma.conversationMember.findMany({ where: { conversationId }, select: { userId: true } })).map((row) => row.userId).sort();
@@ -124,7 +127,7 @@ test("a private channel writes no event and its notice reaches only its creator'
   const created = await live(() => api(t.ada.id).channel.create({ workspaceId: t.ws.id, name: "leads", visibility: "PRIVATE" }));
   assert.equal((await prisma.conversation.findUniqueOrThrow({ where: { id: created.conversationId } })).kind, "PRIVATE_CHANNEL");
   assert.deepEqual(await events(created.conversationId), []);
-  const notices = published();
+  const notices = about(created.conversationId);
   assert.ok(notices.length > 0);
   assert.ok(notices.every((notice) => notice.channel === `user:${t.ada.id}` && notice.s === "p"));
 });
@@ -248,7 +251,7 @@ test("any participant adds workspace members; one system line; people added to a
   assert.equal(line.metadata.action, "added");
   assert.deepEqual(line.metadata.userIds, [t.sam.id, t.lin.id]);
   // Private: notices only on participants' own channels, including the people just added.
-  const notices = published();
+  const notices = about(secret.conversationId);
   assert.ok(notices.every((notice) => notice.channel.startsWith("user:") && notice.s === "p"));
   for (const person of [t.ada, t.sam, t.lin]) assert.ok(notices.some((notice) => notice.channel === `user:${person.id}` && notice.k === "message.created"));
   const direct = queued.find((payload) => payload.kind === "direct" && payload.type === "CHANNEL_ADDED");
@@ -294,7 +297,7 @@ test("someone removed from a private channel stops hearing about it and can no l
   await api(t.ada.id).channel.addMembers({ ...ref(t, secret.conversationId), userIds: [t.sam.id, t.lin.id] });
   sent.length = 0;
   await live(() => api(t.ada.id).channel.removeMember({ ...ref(t, secret.conversationId), userId: t.sam.id }));
-  const notices = published();
+  const notices = about(secret.conversationId);
   // Sam hears that it changed (it leaves the sidebar), but not the system line.
   assert.ok(notices.some((notice) => notice.channel === `user:${t.sam.id}` && notice.k === "conversation.changed"));
   assert.ok(!notices.some((notice) => notice.channel === `user:${t.sam.id}` && notice.k === "message.created"));
@@ -387,7 +390,7 @@ test("private channel changes write no events and notify participants only", asy
   await live(() => api(t.ada.id).channel.archive(ref(t, secret.conversationId)));
   await live(() => api(t.ada.id).channel.unarchive(ref(t, secret.conversationId)));
   assert.deepEqual(await events(secret.conversationId), []);
-  const notices = published();
+  const notices = about(secret.conversationId);
   assert.ok(notices.length > 0);
   assert.ok(notices.every((notice) => notice.s === "p" && [`user:${t.ada.id}`, `user:${t.sam.id}`].includes(notice.channel)));
   // A manager outside the private channel cannot see or change it.
