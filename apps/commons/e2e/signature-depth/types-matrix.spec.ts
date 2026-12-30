@@ -27,7 +27,7 @@ test("a typed decision with a matrix and details updates live for another member
     await form.getByLabel("Decision question").fill(question);
     await form.getByLabel("Why", { exact: true }).fill("Retries without a cron");
     await form.getByRole("radio", { name: /^ADR/ }).check({ force: true });
-    await expect(form.getByRole("status")).toHaveText("Fields not in ADR are kept until you close the form.");
+    await expect(form.locator("p[role=status]").filter({ hasText: "Fields not in" })).toHaveText("Fields not in ADR are kept until you close the form.");
     await form.getByLabel("Proposed outcome").fill("Use BullMQ on the existing Redis.");
     await form.getByRole("button", { name: "Save proposal" }).click();
     await expect(form.locator("p[role=alert]").filter({ hasText: "ADR decisions need context." })).toBeVisible();
