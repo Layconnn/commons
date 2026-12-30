@@ -184,6 +184,9 @@ export function NotificationSettings() {
     <SettingsGroup label="Email">
       <SettingsRow label="Daily digest" description="Once a day: what needs you and what changed." value={digestValue} href="/settings/notifications/digest" />
     </SettingsGroup>
+    {/* H3 slots (notifications settings): real-time rows replace their own placeholder with one line. */}
+    {/* H3 row 9: <SettingsGroup label="On your devices"><SettingsRow label="Devices and push" description="Push notifications on this and your other devices." value={pushValue} href="/settings/notifications/devices" /></SettingsGroup> */}
+    {/* /H3 slots */}
   </div>;
 }
 

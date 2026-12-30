@@ -17,6 +17,7 @@ import { discussionFollowerIds } from "./follow.service";
 import { extractMentions, normalizeUsername } from "../utils/mentions";
 import { toPaginatedResult, type PaginatedResult } from "../../src/common/utils/pagination";
 import { applyNotificationPreferences } from "./notification.preferences";
+import { planMessageDeliveries, type MessageCreatedEvent } from "./message.notifications";
 import { emitLive } from "../live/publish";
 
 type RequestContext = {
@@ -111,6 +112,9 @@ async function getWorkspaceRecipients(
 
 type Metadata = Record<string, string | number | boolean | null>;
 
+// Real time kinds sent to named people through the "direct" event.
+export type DirectNotificationType = Extract<NotificationType, "CHANNEL_ADDED" | "REMINDER_DUE" | "SCHEDULED_SEND_FAILED" | "POLL_CLOSED">;
+
 // A notification-worthy event. The request publishes one of these; the queue
 // consumer expands it into one notification per recipient, so a write never
 // waits on the size of the workspace.
@@ -174,6 +178,28 @@ export type NotificationEvent =
       message: string;
       occurredAt: string;
     }
+  | {
+      // Real time (H3 FRD, FR-65): a notification for named people, planned
+      // only against current membership. CHANNEL_ADDED, REMINDER_DUE,
+      // SCHEDULED_SEND_FAILED and POLL_CLOSED use it. dedupeKey is the stable
+      // part of each row's key, such as "reminder:<id>:<remindAt epoch>".
+      kind: "direct";
+      requestId: string;
+      actorUserId: string;
+      workspaceId: string;
+      type: DirectNotificationType;
+      recipientUserIds: string[];
+      message: string;
+      dedupeKey: string;
+      conversationId: string | null;
+      messageId: string | null;
+      discussionId: string | null;
+      commentId: string | null;
+      metadata: Metadata;
+      occurredAt: string;
+    }
+  // A message was sent (H3 FR-23 to FR-25): planned by planMessageDeliveries.
+  | MessageCreatedEvent
   | {
       kind: "mentions_added";
       requestId: string;
@@ -286,6 +312,27 @@ async function planEventDeliveries(event: NotificationEvent): Promise<Notificati
       metadata: { discussionId: event.discussionId, commentId: event.commentId, decisionId: event.decisionId },
     }];
   }
+  if (event.kind === "direct") {
+    // Only people who are still members of the workspace.
+    const members = await prisma.workspaceMember.findMany({
+      where: { workspaceId: event.workspaceId, userId: { in: [...new Set(event.recipientUserIds)] } },
+      select: { userId: true },
+    });
+    return members.map(({ userId }) => ({
+      dedupeKey: ["notification", event.type, userId, event.workspaceId, event.dedupeKey].join(":"),
+      recipientUserId: userId,
+      actorUserId: event.actorUserId,
+      workspaceId: event.workspaceId,
+      discussionId: event.discussionId,
+      commentId: event.commentId,
+      conversationId: event.conversationId,
+      messageId: event.messageId,
+      type: event.type,
+      message: event.message,
+      metadata: event.metadata,
+    }));
+  }
+  if (event.kind === "message_created") return planMessageDeliveries(event);
   if (event.kind === "mentions_added") {
     const [previous, updated] = await Promise.all([
       resolveMentionUserIds(event.resource.workspaceId, event.actorUserId, event.previousText),
@@ -417,6 +464,34 @@ export const notificationService = {
     );
   },
 
+  // Real time (H3): CHANNEL_ADDED, REMINDER_DUE, SCHEDULED_SEND_FAILED, POLL_CLOSED.
+  async enqueueDirect(params: Omit<Extract<NotificationEvent, { kind: "direct" }>, "kind" | "occurredAt" | "requestId" | "conversationId" | "messageId" | "discussionId" | "commentId" | "metadata"> & {
+    requestId?: string;
+    conversationId?: string | null;
+    messageId?: string | null;
+    discussionId?: string | null;
+    commentId?: string | null;
+    metadata?: Metadata;
+  }): Promise<void> {
+    if (!params.recipientUserIds.length) return;
+    await publishEvent(
+      {
+        kind: "direct", ...params, requestId: params.requestId ?? randomUUID(), occurredAt: new Date().toISOString(),
+        conversationId: params.conversationId ?? null, messageId: params.messageId ?? null,
+        discussionId: params.discussionId ?? null, commentId: params.commentId ?? null, metadata: params.metadata ?? {},
+      },
+      { workspaceId: params.workspaceId, discussionId: params.discussionId ?? null, commentId: params.commentId ?? null },
+    );
+  },
+
+  // Real time (H3): after a message commits; the consumer plans who hears.
+  async enqueueMessageCreated(params: Omit<MessageCreatedEvent, "kind" | "occurredAt" | "requestId"> & { requestId?: string }): Promise<void> {
+    await publishEvent(
+      { kind: "message_created", ...params, requestId: params.requestId ?? randomUUID(), occurredAt: new Date().toISOString() },
+      { workspaceId: params.workspaceId, discussionId: null, commentId: null },
+    );
+  },
+
   async enqueueNewMentionsFromEdit(params: {
     requestId: string;
     actorUserId: string;
@@ -481,6 +556,8 @@ export const notificationService = {
       workspaceId: string;
       discussionId: string | null;
       commentId: string | null;
+      conversationId: string | null;
+      messageId: string | null;
       metadata: Prisma.JsonValue | null;
       readAt: Date | null;
       createdAt: Date;
@@ -510,6 +587,8 @@ export const notificationService = {
         workspaceId: true,
         discussionId: true,
         commentId: true,
+        conversationId: true,
+        messageId: true,
         metadata: true,
         readAt: true,
         createdAt: true,

@@ -26,7 +26,9 @@ const URGENT_MS = 2 * DAY_MS;
 
 type NeedItem = {
   id: string;
-  kind: "REVIEW_REQUESTED" | "MENTION" | "REPLY" | "PROPOSAL_WAITING" | "OWN_PROPOSAL" | "REVISIT" | "OUTCOME_REVIEW" | "QUESTION";
+  kind: "REVIEW_REQUESTED" | "MENTION" | "REPLY" | "PROPOSAL_WAITING" | "OWN_PROPOSAL" | "REVISIT" | "OUTCOME_REVIEW" | "QUESTION"
+    // Real time (H3 FR-24, FR-46).
+    | "DIRECT_MESSAGE" | "MESSAGE_MENTION" | "REMINDER";
   workspace: { id: string; name: string };
   title: string;
   actor: string | null;
@@ -40,6 +42,9 @@ type NeedItem = {
   reviews?: { approved: number; requested: number } | null;
   decisionVersion?: number | null;
   replyToCommentId?: string | null;
+  conversationId?: string | null;
+  messageId?: string | null;
+  reminderId?: string | null;
 };
 
 type RecentDecision = {
@@ -78,12 +83,17 @@ export function needReason(item: NeedItem, now = Date.now()) {
     case "PROPOSAL_WAITING": return `Proposed by ${who} · waiting ${days(daysSince(item.at, now))} for a decision`;
     case "OWN_PROPOSAL": return `Your proposal · open for ${days(daysSince(item.at, now))}`;
     case "REVISIT": case "OUTCOME_REVIEW": case "QUESTION": return followThroughReason({ ...item, kind: item.kind });
+    case "DIRECT_MESSAGE": return `${who} sent you a message`;
+    case "MESSAGE_MENTION": return `${who} mentioned you in a conversation`;
+    case "REMINDER": return "Reminder";
   }
 }
 
 export function needHref(item: NeedItem) {
   if (isFollowThroughNeed(item)) return followThroughHref(item);
   const base = `/workspace/${item.workspace.id}`;
+  if (item.conversationId) return `${base}/c/${item.conversationId}${item.messageId ? `?m=${item.messageId}` : ""}`;
+  if (item.kind === "REMINDER" && !item.decisionId && !item.discussionId) return "/scheduled/reminders";
   return item.decisionId ? `${base}/decisions/${item.decisionId}` : `${base}/discussions/${item.discussionId ?? ""}`;
 }
 
@@ -143,15 +153,18 @@ function ConversationCard({ item, onOpen, onDone, doneDisabled }: { item: NeedIt
   return <article className={cardClasses}>
     <Lead actor={item.actor} aside={<time dateTime={new Date(item.at).toISOString()} className="text-xs">{timeAgo(item.at)}</time>}>
       <strong className="font-medium text-text-primary">{item.actor ?? "Someone"}</strong>
-      {item.kind === "MENTION" ? " mentioned you in " : " replied in "}
+      {item.kind === "MENTION" || item.kind === "MESSAGE_MENTION" ? " mentioned you in " : item.kind === "DIRECT_MESSAGE" ? " messaged you in " : item.kind === "REMINDER" ? " reminded you about " : " replied in "}
       <ItemLink item={item} onOpen={onOpen} className="font-medium text-brand-link">{item.title}</ItemLink>
       {" · "}{item.workspace.name}
     </Lead>
     {item.excerpt ? <blockquote className="mt-3 wrap-anywhere border-l-2 border-callout-line pl-3.5 text-[0.9375rem] leading-relaxed text-text-primary">{item.excerpt}</blockquote> : null}
     {item.discussionId ? <QuickReply discussionId={item.discussionId} parentCommentId={item.replyToCommentId ?? null} actor={item.actor} onReplied={onDone} /> : null}
     <div className={`flex flex-wrap items-center justify-end gap-2 ${item.discussionId ? "mt-1" : "mt-4"}`}>
+      {/* H3 slots (needs actions): real-time rows replace their own placeholder with one line. */}
+      {/* H3 row 7: {item.kind === "REMINDER" && item.reminderId ? <ReminderNeedActions reminderId={item.reminderId} title={item.title} /> : null} */}
+      {/* /H3 slots */}
       {item.notificationId ? <Button variant="ghost" aria-label={`Mark done: ${item.title}`} disabled={doneDisabled} onClick={onDone} icon={<Check size={15} aria-hidden="true" />}>Done</Button> : null}
-      <ButtonLink href={needHref(item)} onClick={onOpen} variant="secondary">Open discussion</ButtonLink>
+      <ButtonLink href={needHref(item)} onClick={onOpen} variant="secondary">{item.conversationId ? "Open conversation" : item.decisionId ? "Open decision" : "Open discussion"}</ButtonLink>
     </div>
   </article>;
 }

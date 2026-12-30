@@ -45,6 +45,17 @@ const envSchema = z.object({
   // Tests only: the stand-in provider's base URL. Refused in production.
   OAUTH_TEST_ISSUER: z.string().url().optional(),
   ABLY_API_KEY: z.string().regex(/^[^.:]+\.[^.:]+:.+$/, "ABLY_API_KEY must look like app.key:secret").optional(),
+  // Real time (H3 TDD, Rollout). All optional: without them features degrade,
+  // never break. QStash calls the due runner at each scheduled item's time;
+  // without QSTASH_TOKEN, items wait for the 5-minute sweep.
+  QSTASH_TOKEN: z.string().min(1).optional(),
+  QSTASH_URL: z.string().url().optional(),
+  QSTASH_CURRENT_SIGNING_KEY: z.string().min(1).optional(),
+  QSTASH_NEXT_SIGNING_KEY: z.string().min(1).optional(),
+  // Web push (VAPID). Without all three, Devices and push says push isn't set up.
+  VAPID_PUBLIC_KEY: z.string().min(1).optional(),
+  VAPID_PRIVATE_KEY: z.string().min(1).optional(),
+  VAPID_SUBJECT: z.string().regex(/^(mailto:|https:\/\/)/, "VAPID_SUBJECT must be a mailto: or https:// address").optional(),
 });
 
 export const env = envSchema.parse(process.env);

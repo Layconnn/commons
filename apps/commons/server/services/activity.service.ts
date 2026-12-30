@@ -86,7 +86,11 @@ const KINDS_BY_FILTER: Record<Exclude<ActivityFilter, "all">, ActivityKind[]> = 
     "DECISION_PROMOTED_FROM_COMMENT", "DECISION_DETAILS_CHANGED",
     "DECISION_DISSENT_RECORDED", "DECISION_DISSENT_EDITED", "DECISION_DISSENT_WITHDRAWN",
     "DECISION_LINKED", "DECISION_UNLINKED", "DECISION_REVISITED", "DECISION_OUTCOME_REVIEWED",
+    // Real time (H3 FRD, FR-64).
+    "DECISION_PROMOTED_FROM_MESSAGE", "POLL_CONVERTED",
   ],
+  // Public channels and polls outside private conversations (H3 FR-64).
+  channels: ["CHANNEL_CREATED", "CHANNEL_UPDATED", "CHANNEL_ARCHIVED", "CHANNEL_UNARCHIVED", "POLL_CREATED", "POLL_CLOSED", "POLL_CONVERTED"],
   members: ["WORKSPACE_CREATED", "WORKSPACE_UPDATED", "MEMBER_ADDED", "MEMBER_ROLE_CHANGED", "MEMBER_REMOVED", "OWNERSHIP_TRANSFERRED"],
 };
 
@@ -150,7 +154,7 @@ export const activityService = {
 
     // A question's subject is its comment's id.
     const commentIds = [...new Set([...idsOf("COMMENT"), ...idsOf("QUESTION")])];
-    const [discussions, comments, decisions, members] = await Promise.all([
+    const [discussions, comments, decisions, members, channels, polls] = await Promise.all([
       discussionIds.length
         ? prisma.discussion.findMany({ where: { workspaceId: input.workspaceId, id: { in: discussionIds } }, select: { id: true, title: true } })
         : [],
@@ -163,6 +167,13 @@ export const activityService = {
       idsOf("MEMBER").length
         ? prisma.workspaceMember.findMany({ where: { workspaceId: input.workspaceId, userId: { in: idsOf("MEMBER") } }, select: { userId: true } })
         : [],
+      // Events exist only for public channels and non-private polls (H3 FR-64).
+      idsOf("CHANNEL").length
+        ? prisma.conversation.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("CHANNEL") }, kind: "PUBLIC_CHANNEL" }, select: { id: true } })
+        : [],
+      idsOf("POLL").length
+        ? prisma.poll.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("POLL") } }, select: { id: true } })
+        : [],
     ]);
     const discussionById = new Map(discussions.map((d) => [d.id, d]));
     const existing = {
@@ -171,6 +182,8 @@ export const activityService = {
       QUESTION: new Set(comments.map((c) => c.id)),
       DECISION: new Set(decisions.map((d) => d.id)),
       MEMBER: new Set(members.map((m) => m.userId)),
+      CHANNEL: new Set(channels.map((c) => c.id)),
+      POLL: new Set(polls.map((p) => p.id)),
     };
 
     const items = page.map((row): ActivityItem => {

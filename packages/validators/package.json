@@ -23,7 +23,14 @@
     "./follow-through": "./src/follow-through.ts",
     "./decision-link": "./src/decision-link.ts",
     "./decision-insights": "./src/decision-insights.ts",
-    "./saved-view": "./src/saved-view.ts"
+    "./saved-view": "./src/saved-view.ts",
+    "./conversation": "./src/conversation.ts",
+    "./message": "./src/message.ts",
+    "./poll": "./src/poll.ts",
+    "./scheduling": "./src/scheduling.ts",
+    "./presence": "./src/presence.ts",
+    "./push": "./src/push.ts",
+    "./slash": "./src/slash.ts"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",

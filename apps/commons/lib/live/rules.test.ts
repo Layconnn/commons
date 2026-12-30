@@ -71,6 +71,35 @@ describe("live rules", () => {
     expect(affects(notice("session.changed", { u: "u1" }))(key("notification.listForUser"))).toBe(false);
   });
 
+  it("real time: conversations, messages, reads, presence and polls refresh what shows them (H3)", () => {
+    const changed = affects(notice("conversation.changed", { t: "t1" }));
+    expect(changed(key("conversation.list", { workspaceId: "w1" }))).toBe(true);
+    expect(changed(key("conversation.get", { workspaceId: "w1", conversationId: "t1" }))).toBe(true);
+    expect(changed(key("conversation.get", { workspaceId: "w1", conversationId: "t2" }))).toBe(false);
+    expect(changed(key("channel.members", { workspaceId: "w1", conversationId: "t1" }))).toBe(true);
+    expect(changed(key("channel.browse", { workspaceId: "w2" }))).toBe(false);
+    // A new message updates the sidebar and Home; the open view appends by itself.
+    const created = affects(notice("message.created", { t: "t1", c: "m1" }));
+    expect(created(key("conversation.list", { workspaceId: "w1" }))).toBe(true);
+    expect(created(key("home.needsYou"))).toBe(true);
+    expect(created(key("message.list", { workspaceId: "w1", conversationId: "t1" }))).toBe(false);
+    const updated = affects(notice("message.updated", { t: "t1", c: "m1" }));
+    expect(updated(key("message.history", { workspaceId: "w1", messageId: "m1" }))).toBe(true);
+    expect(updated(key("message.history", { workspaceId: "w1", messageId: "m2" }))).toBe(false);
+    expect(affects(notice("conversation.read", { u: "u1", t: "t1" }))(key("notification.listForUser"))).toBe(true);
+    // Typing never refetches anything (FR-33).
+    expect(affects(notice("typing", { t: "t1", u: "u1", s: "p" }))(key("conversation.list", { workspaceId: "w1" }))).toBe(false);
+    expect(affects(notice("presence.changed", { u: "u1" }))(key("presence.statuses", { workspaceId: "w1" }))).toBe(true);
+    const poll = affects(notice("poll.changed", { p: "p1" }));
+    expect(poll(key("poll.get", { workspaceId: "w1", pollId: "p1" }))).toBe(true);
+    expect(poll(key("poll.get", { workspaceId: "w1", pollId: "p2" }))).toBe(false);
+    expect(affects(notice("reminder.changed", { u: "u1" }))(key("reminder.list"))).toBe(true);
+    expect(affects(notice("schedule.changed", { u: "u1" }))(key("schedule.count"))).toBe(true);
+    expect(affects(notice("push.changed", { u: "u1" }))(key("push.devices"))).toBe(true);
+    // Members join #general and leave every conversation with the workspace.
+    expect(affects(notice("membership.removed", { u: "u1" }))(key("conversation.list", { workspaceId: "w1" }))).toBe(true);
+  });
+
   it("a teammate's new name refreshes everything on screen", () => {
     expect(affects(notice("profile.changed", { by: "u2" }))(key("comment.listByDiscussion", { discussionId: "d9" }))).toBe(true);
   });

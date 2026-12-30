@@ -111,6 +111,9 @@ export function WorkspaceSettings({ workspaceId, children }: { workspaceId: stri
         </p>
       </WorkspaceSection>
       {children}
+      {/* H3 slots (workspace settings): real-time rows replace their own placeholder with one line. */}
+      {/* H3 row 2: <ChannelCreationSetting workspaceId={workspaceId} canManage={data.viewerRole !== "MEMBER"} /> */}
+      {/* /H3 slots */}
       {data.viewerRole === "OWNER" ? <WorkspaceSection id="delete-title" title="Danger zone">
         <DeleteWorkspace workspaceId={workspaceId} name={data.name} />
       </WorkspaceSection> : null}

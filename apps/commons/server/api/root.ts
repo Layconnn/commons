@@ -28,6 +28,17 @@ import { followThroughRouter } from "./routers/follow-through.router";
 import { decisionLinkRouter } from "./routers/decision-link.router";
 import { decisionInsightsRouter } from "./routers/decision-insights.router";
 import { savedViewRouter } from "./routers/saved-view.router";
+// Real time (H3 TDD, APIs). Rows 2 to 9 fill the stub routers.
+import { channelRouter } from "./routers/channel.router";
+import { conversationRouter } from "./routers/conversation.router";
+import { messageRouter } from "./routers/message.router";
+import { directRouter } from "./routers/direct.router";
+import { presenceRouter } from "./routers/presence.router";
+import { pollRouter } from "./routers/poll.router";
+import { scheduleRouter } from "./routers/schedule.router";
+import { reminderRouter } from "./routers/reminder.router";
+import { slashRouter } from "./routers/slash.router";
+import { pushRouter } from "./routers/push.router";
 
 export const appRouter = createTRPCRouter({
   auth: authRouter,
@@ -58,6 +69,16 @@ export const appRouter = createTRPCRouter({
   decisionLink: decisionLinkRouter,
   decisionInsights: decisionInsightsRouter,
   savedView: savedViewRouter,
+  channel: channelRouter,
+  conversation: conversationRouter,
+  message: messageRouter,
+  direct: directRouter,
+  presence: presenceRouter,
+  poll: pollRouter,
+  schedule: scheduleRouter,
+  reminder: reminderRouter,
+  slash: slashRouter,
+  push: pushRouter,
 });
 
 export type AppRouter = typeof appRouter;

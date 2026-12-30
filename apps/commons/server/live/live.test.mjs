@@ -124,13 +124,62 @@ test("the Ably driver publishes one batch request and revokes by client id, decl
   await assert.rejects(failing.publish([{ channel: "ws:w1", notices: [] }]), /401/);
 });
 
-test("token requests are subscribe-only, scoped to the given channels and correctly signed", () => {
+test("token requests never publish, add presence on workspace channels only, and are correctly signed", () => {
   const request = signAblyTokenRequest("u1", ["ws:b", "user:u1", "ws:a"], 1_700_000_000_000);
   assert.equal(request.keyName, "appId.keyId");
   assert.equal(request.clientId, "u1");
   assert.equal(request.ttl, TOKEN_TTL_MS);
-  assert.deepEqual(JSON.parse(request.capability), { "user:u1": ["subscribe"], "ws:a": ["subscribe"], "ws:b": ["subscribe"] });
+  // Real time (H3 TDD, Live updates): presence on ws: channels, nothing else.
+  assert.deepEqual(JSON.parse(request.capability), { "user:u1": ["subscribe"], "ws:a": ["subscribe", "presence"], "ws:b": ["subscribe", "presence"] });
   const text = `${request.keyName}\n${request.ttl}\n${request.capability}\n${request.clientId}\n${request.timestamp}\n${request.nonce}\n`;
   assert.equal(request.mac, createHmac("sha256", "not-a-real-secret").update(text).digest("base64"));
   assert.notEqual(signAblyTokenRequest("u1", ["user:u1"]).nonce, signAblyTokenRequest("u1", ["user:u1"]).nonce);
+});
+
+// Real time (H3 TDD, test plan "Live scope"; FR-66, NFR-2).
+test("private notices reach only their recipient's channel, never the workspace", async () => {
+  const fake = fakeDriver();
+  setLiveDriverForTests(fake.driver);
+  await withLiveChanges(async () => {
+    emitLive({ k: "message.created", w: "w1", t: "t1", c: "m1", u: "u1", s: "p" });
+    emitLive({ k: "message.created", w: "w1", t: "t1", c: "m1", u: "u2", s: "p" });
+    emitLive({ k: "typing", w: "w1", t: "t1", u: "u2", s: "p", by: "u1" });
+    emitLive({ k: "message.created", w: "w1", t: "t2", c: "m2" });
+  });
+  const byChannel = Object.fromEntries(fake.sent.map((batch) => [batch.channel, batch.notices.map((notice) => `${notice.k}:${notice.t}`)]));
+  assert.deepEqual(byChannel, { "user:u1": ["message.created:t1"], "user:u2": ["message.created:t1", "typing:t1"], "ws:w1": ["message.created:t2"] });
+  assert.ok(fake.sent.filter((batch) => batch.channel.startsWith("ws:")).every((batch) => batch.notices.every((notice) => notice.s !== "p")));
+});
+
+test("the new kinds validate, a private notice needs its recipient, and conversations are part of the dedupe key", async () => {
+  const { liveNoticeSchema, channelsFor, LIVE_KINDS } = jiti("../../../../packages/validators/src/live.ts");
+  for (const k of ["conversation.changed", "conversation.read", "message.created", "message.updated", "typing", "presence.changed", "poll.changed", "schedule.changed", "reminder.changed", "push.changed"]) {
+    assert.ok(LIVE_KINDS.includes(k), k);
+    assert.ok(liveNoticeSchema.safeParse({ k, w: "w1", t: "t1", p: "p1", at: 1 }).success, k);
+  }
+  assert.equal(liveNoticeSchema.safeParse({ k: "message.created", w: "w1", t: "t1", s: "p", at: 1 }).success, false);
+  assert.equal(liveNoticeSchema.safeParse({ k: "message.created", w: "w1", s: "public", at: 1 }).success, false);
+  assert.deepEqual(channelsFor({ w: "w1", u: "u1", s: "p" }), ["user:u1"]);
+  assert.deepEqual(channelsFor({ w: "w1", u: "u1" }), ["ws:w1", "user:u1"]);
+  const fake = fakeDriver();
+  setLiveDriverForTests(fake.driver);
+  await withLiveChanges(async () => {
+    emitLive({ k: "conversation.changed", w: "w1", t: "t1" });
+    emitLive({ k: "conversation.changed", w: "w1", t: "t2" });
+    emitLive({ k: "conversation.changed", w: "w1", t: "t2" });
+  });
+  assert.deepEqual(fake.sent[0].notices.map((notice) => notice.t), ["t1", "t2"]);
+});
+
+test("real time activity maps to notices that never reveal a private source", () => {
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind: "CHANNEL_CREATED", subjectType: "CHANNEL", subjectId: "t" }),
+    { k: "conversation.changed", w: "w", by: "a", t: "t" });
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind: "CHANNEL_ARCHIVED", subjectType: "CHANNEL", subjectId: "t" }),
+    { k: "conversation.changed", w: "w", by: "a", t: "t" });
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind: "POLL_CREATED", subjectType: "POLL", subjectId: "p", summary: { discussionId: "d" } }),
+    { k: "poll.changed", w: "w", by: "a", p: "p", d: "d" });
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind: "POLL_CONVERTED", subjectType: "POLL", subjectId: "p" }),
+    { k: "poll.changed", w: "w", by: "a", p: "p" });
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind: "DECISION_PROMOTED_FROM_MESSAGE", subjectType: "DECISION", subjectId: "x", summary: { conversationId: "t" } }),
+    { k: "decision.proposed", w: "w", by: "a", x: "x" });
 });

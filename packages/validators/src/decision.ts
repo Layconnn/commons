@@ -133,7 +133,9 @@ function refineTemplate(value: TemplateDraft, ctx: z.RefinementCtx, options: { r
 // (a refined schema cannot be picked or extended).
 export const createDecisionFieldsSchema = z.object({
   workspaceId: id,
-  sourceDiscussionId: id,
+  // Exactly one source (real time TDD, APIs): a discussion (optionally one of
+  // its comments), a message, or a poll.
+  sourceDiscussionId: id.optional(),
   question: text(240),
   outcome: optionalText(5000),
   rationale: optionalText(5000),
@@ -155,11 +157,22 @@ export const createDecisionFieldsSchema = z.object({
   // Promoted from a comment or a selection in it (FR-1, FR-2).
   sourceCommentId: id.optional(),
   sourceQuote: text(1000).optional(),
+  // Real time (H3 FR-26, FR-39, FR-49): promoted from a message (or a
+  // selection in it), or converted from a poll.
+  sourceMessageId: id.optional(),
+  sourcePollId: id.optional(),
 });
+
+// How many sources a create names; exactly one is allowed.
+export function decisionSourceCount(value: { sourceDiscussionId?: string; sourceMessageId?: string; sourcePollId?: string }) {
+  return [value.sourceDiscussionId, value.sourceMessageId, value.sourcePollId].filter(Boolean).length;
+}
 
 export const createDecisionInputSchema = createDecisionFieldsSchema.superRefine((value, ctx) => {
   refineTemplate(value, ctx, { requireKey: true });
-  if (value.sourceQuote && !value.sourceCommentId) ctx.addIssue({ code: "custom", path: ["sourceQuote"], message: "A quote needs the comment it came from." });
+  if (decisionSourceCount(value) !== 1) ctx.addIssue({ code: "custom", path: ["sourceDiscussionId"], message: "A decision comes from one discussion, message or poll." });
+  if (value.sourceCommentId && !value.sourceDiscussionId) ctx.addIssue({ code: "custom", path: ["sourceCommentId"], message: "A comment needs its discussion." });
+  if (value.sourceQuote && !value.sourceCommentId && !value.sourceMessageId) ctx.addIssue({ code: "custom", path: ["sourceQuote"], message: "A quote needs the comment or message it came from." });
 });
 
 export const decisionByIdInputSchema = z.object({

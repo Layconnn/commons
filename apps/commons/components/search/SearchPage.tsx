@@ -35,7 +35,7 @@ const SINCE = [
   { param: "month", label: "Past month", days: 30 },
   { param: "year", label: "Past year", days: 365 },
 ] as const;
-const TYPE_LABEL: Record<SearchResultType, string> = { DECISION: "Decision", DISCUSSION: "Discussion", COMMENT: "Reply" };
+const TYPE_LABEL: Record<SearchResultType, string> = { DECISION: "Decision", DISCUSSION: "Discussion", COMMENT: "Reply", MESSAGE: "Message" };
 
 export type SearchResultItem = {
   type: SearchResultType;

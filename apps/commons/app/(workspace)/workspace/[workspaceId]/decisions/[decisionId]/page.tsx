@@ -176,6 +176,9 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
   return <div className="min-w-0 max-w-[60rem] pb-8">
     <TopBarActions>
       <SaveButton workspaceId={workspaceId} target={{ decisionId }} label="decision" />
+      {/* H3 slots (record actions): real-time rows replace their own placeholder with one line. */}
+      {/* H3 row 7: <RemindMeItem workspaceId={workspaceId} target={{ decisionId }} variant="button" /> */}
+      {/* /H3 slots */}
       {!editing && canEdit ? <Button ref={editButton} variant="secondary" onClick={startEdit}>Edit proposal</Button> : null}
       {!editing && canFinalize ? <Button ref={finalizeButton} variant="primary" onClick={() => { finalize.reset(); setOverrideReason(""); setConfirming(true); }} disabled={Boolean(blocker)} title={blocker ?? undefined}>Finalize decision</Button> : null}
       {canSupersede ? <Button ref={supersedeButton} variant="secondary" onClick={() => setSuperseding(true)}>Supersede decision</Button> : null}
@@ -236,6 +239,10 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
 
         <FailedAssumptionWarning record={record} />
         {/* /H2 sections */}
+        {/* H3 slots (record body, sources): real-time rows replace their own placeholder with one line. */}
+        {/* H3 row 3: <MessageSource workspaceId={workspaceId} source={record.conversationSource} /> ("From a message in #x by …", or "From a private conversation") */}
+        {/* H3 row 6: <PollSource workspaceId={workspaceId} source={record.pollSource} conversation={record.conversationSource} /> ("From a poll") */}
+        {/* /H3 slots */}
       </>}
     </article>
     {superseding && canSupersede ? <SupersedeDecisionDialog workspaceId={workspaceId} oldDecision={{ id: record.id, question: record.question, version: record.version }} onClose={() => { setSuperseding(false); requestAnimationFrame(() => supersedeButton.current?.focus()); }} /> : null}

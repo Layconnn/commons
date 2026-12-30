@@ -12,7 +12,10 @@ import { zoneDay } from "./decision-reminders.service";
 export type NeedKind =
   | "REVIEW_REQUESTED" | "MENTION" | "REPLY" | "PROPOSAL_WAITING" | "OWN_PROPOSAL"
   // Signature depth (H2 FRD, FR-23, FR-27; TDD, Background work).
-  | "REVISIT" | "OUTCOME_REVIEW" | "QUESTION";
+  | "REVISIT" | "OUTCOME_REVIEW" | "QUESTION"
+  // Real time (H3 FRD, FR-24, FR-46): unread direct messages, mentions in
+  // conversations, and reminders that fired.
+  | "DIRECT_MESSAGE" | "MESSAGE_MENTION" | "REMINDER";
 
 export type NeedItem = {
   id: string;
@@ -38,6 +41,11 @@ export type NeedItem = {
   // the comment a reply goes under (null for a reply to the discussion).
   decisionVersion: number | null;
   replyToCommentId: string | null;
+  // Real time (H3): the conversation and message an item opens, and the
+  // reminder its Done and Snooze act on.
+  conversationId?: string | null;
+  messageId?: string | null;
+  reminderId?: string | null;
 };
 
 // Replies nest at most this deep (comment service); a reply to a comment at
@@ -73,8 +81,10 @@ const noDetail = { excerpt: null, outcome: null, rationale: null, reviews: null,
 
 // today: the viewer's calendar day (their digest time zone, UTC if unset), at
 // 00:00 UTC like stored dates, for revisit and outcome review due dates.
-type ProviderContext = { userId: string; now: Date; today: Date };
+export type ProviderContext = { userId: string; now: Date; today: Date };
 type Provider = (context: ProviderContext) => Promise<NeedItem[]>;
+// Providers in their own modules (real time rows 3 and 7) use this type.
+export type NeedProvider = Provider;
 
 const PROVIDER_LIMIT = 100;
 // A proposal waiting longer than this is urgent (FR-2).
@@ -258,7 +268,13 @@ const openQuestions: Provider = async ({ userId, now }) =>
     ...noDetail, excerpt: plainExcerpt(q.comment.body), replyToCommentId: q.comment.id,
   }));
 
-const PROVIDERS: Provider[] = [reviewRequests, mentions, replies, proposalsWaiting, ownProposals, revisitsDue, outcomeReviewsDue, openQuestions];
+const PROVIDERS: Provider[] = [
+  reviewRequests, mentions, replies, proposalsWaiting, ownProposals, revisitsDue, outcomeReviewsDue, openQuestions,
+  // H3 slots (needsYou sources): real-time rows replace their own placeholder with one line.
+  // H3 row 3: messageNeeds, (import from "./home.message-needs")
+  // H3 row 7: reminderNeeds, (import from "./home.reminder-needs")
+  // /H3 slots
+];
 
 // Review requests, then revisits and outcome reviews due, then mentions,
 // then proposals waiting more than two days, then replies and open
@@ -268,8 +284,8 @@ const PROVIDERS: Provider[] = [reviewRequests, mentions, replies, proposalsWaiti
 export function rankNeeds(items: NeedItem[], now: Date): NeedItem[] {
   const rank = (item: NeedItem) => {
     if (item.kind === "REVIEW_REQUESTED") return -2;
-    if (item.kind === "REVISIT" || item.kind === "OUTCOME_REVIEW") return -1;
-    if (item.kind === "MENTION") return 0;
+    if (item.kind === "REVISIT" || item.kind === "OUTCOME_REVIEW" || item.kind === "REMINDER") return -1;
+    if (item.kind === "MENTION" || item.kind === "MESSAGE_MENTION" || item.kind === "DIRECT_MESSAGE") return 0;
     if (item.kind === "PROPOSAL_WAITING") return now.getTime() - item.at.getTime() > WAITING_URGENT_MS ? 1 : 3;
     if (item.kind === "REPLY" || item.kind === "QUESTION") return 2;
     return 4;

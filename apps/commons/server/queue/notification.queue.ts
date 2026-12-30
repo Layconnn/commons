@@ -18,6 +18,10 @@ export type NotificationJobData = {
   type: NotificationType;
   message: string;
   metadata: Record<string, string | number | boolean | null> | null;
+  // Real time (H3): message notifications point at their conversation and
+  // message, so reading the conversation marks them read (FR-65).
+  conversationId?: string | null;
+  messageId?: string | null;
 };
 
 type NotificationQueueDriver = "vercel" | "bullmq";
@@ -93,6 +97,10 @@ function fanoutJobId(event: NotificationEvent): string {
             ? [event.kind, event.workspaceId, event.inviteId, event.actorUserId]
           : event.kind === "question_answered"
             ? [event.kind, event.workspaceId, event.commentId, event.occurredAt]
+          : event.kind === "direct"
+            ? [event.kind, event.workspaceId, event.type, event.dedupeKey]
+          : event.kind === "message_created"
+            ? [event.kind, event.workspaceId, event.messageId]
           : [event.kind, event.workspaceId, event.discussionId];
   return createHash("sha256").update(parts.join(":")).digest("hex");
 }

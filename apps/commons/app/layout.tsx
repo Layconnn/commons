@@ -30,6 +30,10 @@ const instrumentSerif = Instrument_Serif({
   display: "swap",
 });
 
+// H3 slots (app metadata): real-time rows replace their own placeholder with one line.
+// H3 row 9: export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "…" }, { media: "(prefers-color-scheme: dark)", color: "…" }] }; plus appleWebApp in metadata
+// /H3 slots
+
 export const metadata: Metadata = {
   title: "Commons | Open-source communities",
   description: "A welcoming place for open-source communities to share ideas, ask questions, and build together.",

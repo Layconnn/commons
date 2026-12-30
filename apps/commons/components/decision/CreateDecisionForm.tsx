@@ -79,6 +79,11 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
     requestAnimationFrame(() => form.setFocus("question"));
   }, [fromComment, quote, form, onPrefill]);
 
+  // H3 slots (prefill): real-time rows replace their own placeholder with one line.
+  // H3 row 3: const messageSource = useMessagePrefill(params, form); (?fromMessage=&quote=: sourceMessageId and sourceQuote instead of sourceDiscussionId)
+  // H3 row 6: const pollSource = usePollPrefill(workspaceId, params, form); (?fromPoll=: sourcePollId, question, outcome, alternatives)
+  // /H3 slots
+
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     if (inFlight.current || createdId) { event.preventDefault(); return; }
     const blocker = uploadBlocker(uploader);

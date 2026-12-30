@@ -26,6 +26,7 @@ const FILTERS: Array<{ value: ActivityFilter; label: string }> = [
   { value: "discussions", label: "Discussions" },
   { value: "comments", label: "Replies" },
   { value: "decisions", label: "Decisions" },
+  { value: "channels", label: "Channels" },
   { value: "members", label: "Members" },
 ];
 
@@ -129,6 +130,35 @@ export function describeActivity(item: ActivityEntry, workspaceId: string): { le
     };
     case "DECISION_REVISITED": return { lead: "revisited", subject: subjectLink(`${base}/decisions/${item.subjectId}`, question), gone };
     case "DECISION_OUTCOME_REVIEWED": return { lead: "reviewed the outcome of", subject: subjectLink(`${base}/decisions/${item.subjectId}`, question), gone };
+    // Real time (H3 FRD, FR-64): public channels and non-private polls only;
+    // summaries carry public channel names, never message text.
+    case "CHANNEL_CREATED":
+    case "CHANNEL_UPDATED":
+    case "CHANNEL_ARCHIVED":
+    case "CHANNEL_UNARCHIVED": {
+      const channel = subjectLink(`${base}/c/${item.subjectId}`, `#${summaryText(item.summary, "name", "a channel")}`);
+      if (item.kind === "CHANNEL_CREATED") return { lead: "created the channel", subject: channel, gone };
+      if (item.kind === "CHANNEL_ARCHIVED") return { lead: "archived", subject: channel, gone };
+      if (item.kind === "CHANNEL_UNARCHIVED") return { lead: "unarchived", subject: channel, gone };
+      const change = summaryText(item.summary, "change", "");
+      if (change === "renamed") return { lead: "renamed", subject: plain(`#${summaryText(item.summary, "previousName", "a channel")}`), tail: `to #${summaryText(item.summary, "name", "")}` };
+      return { lead: change === "topic" ? "changed the topic of" : change === "description" ? "changed the description of" : "updated", subject: channel, gone };
+    }
+    case "POLL_CREATED":
+    case "POLL_CLOSED":
+    case "POLL_CONVERTED": {
+      const conversationId = summaryText(item.summary, "conversationId", "");
+      const discussionId = summaryText(item.summary, "discussionId", "");
+      const place = conversationId
+        ? subjectLink(`${base}/c/${conversationId}`, `#${summaryText(item.summary, "channel", "a channel")}`)
+        : discussionId ? subjectLink(`${base}/discussions/${discussionId}`, item.discussion?.title ?? summaryText(item.summary, "title", "a discussion")) : plain("a discussion");
+      if (item.kind === "POLL_CONVERTED") {
+        const decisionId = summaryText(item.summary, "decisionId", "");
+        return { lead: "converted a poll into", subject: decisionId ? subjectLink(`${base}/decisions/${decisionId}`, question) : plain(question) };
+      }
+      return { lead: item.kind === "POLL_CREATED" ? "started a poll in" : "closed a poll in", subject: place };
+    }
+    case "DECISION_PROMOTED_FROM_MESSAGE": return { lead: "promoted a message to the proposal", subject: subjectLink(`${base}/decisions/${item.subjectId}`, question), gone };
     case "QUESTION_ASKED":
     case "QUESTION_ANSWERED":
     case "QUESTION_REOPENED": {

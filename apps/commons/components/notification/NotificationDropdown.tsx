@@ -37,7 +37,36 @@ const titles: Record<NotificationItem["type"], string> = {
   OUTCOME_REVIEW_DUE: "How did it go",
   QUESTION_ANSWERED: "Question answered",
   DISSENT_ADDED: "Dissent recorded",
+  // Real time (H3 FRD, FR-65).
+  DIRECT_MESSAGE: "Direct message",
+  CHANNEL_MESSAGE: "New messages",
+  CHANNEL_ADDED: "Added to a channel",
+  REMINDER_DUE: "Reminder",
+  SCHEDULED_SEND_FAILED: "Scheduled message not sent",
+  POLL_CLOSED: "Poll closed",
 };
+
+// Where a notification opens (H3 adds conversations, reminders and scheduled messages).
+export function notificationHref(item: Pick<NotificationItem, "type" | "workspaceId" | "discussionId" | "conversationId" | "messageId" | "metadata">): string | null {
+  const metadata = item.metadata && typeof item.metadata === "object" && !Array.isArray(item.metadata) ? item.metadata as Record<string, unknown> : {};
+  const decisionId = metadata.decisionId;
+  if (item.type === "SCHEDULED_SEND_FAILED") return "/scheduled";
+  if (item.conversationId) return `/workspace/${item.workspaceId}/c/${item.conversationId}${item.messageId ? `?m=${item.messageId}` : ""}`;
+  if (item.discussionId) return `/workspace/${item.workspaceId}/discussions/${item.discussionId}`;
+  if (typeof decisionId === "string") return `/workspace/${item.workspaceId}/decisions/${decisionId}`;
+  if (item.type === "INVITE_ACCEPTED") return `/workspace/${item.workspaceId}/members`;
+  if (item.type === "REMINDER_DUE") return "/scheduled/reminders";
+  return null;
+}
+
+function notificationTarget(item: Pick<NotificationItem, "type" | "discussionId" | "conversationId">): string {
+  if (item.type === "SCHEDULED_SEND_FAILED") return "scheduled messages";
+  if (item.conversationId) return "conversation";
+  if (item.discussionId) return "discussion";
+  if (item.type === "INVITE_ACCEPTED") return "members";
+  if (item.type === "REMINDER_DUE") return "reminders";
+  return "decision";
+}
 
 function NotificationSkeleton() {
   return (
@@ -72,17 +101,8 @@ function NotificationRow({
   onNavigate: (item: NotificationItem) => void;
 }) {
   const actor = item.actor ? resolveUserIdentity(item.actor) : null;
-  const decisionId = item.metadata && typeof item.metadata === "object" && !Array.isArray(item.metadata)
-    ? (item.metadata as Record<string, unknown>).decisionId
-    : undefined;
-  const href = item.discussionId
-    ? `/workspace/${item.workspaceId}/discussions/${item.discussionId}`
-    : typeof decisionId === "string"
-      ? `/workspace/${item.workspaceId}/decisions/${decisionId}`
-      : item.type === "INVITE_ACCEPTED"
-        ? `/workspace/${item.workspaceId}/members`
-        : null;
-  const target = item.discussionId ? "discussion" : item.type === "INVITE_ACCEPTED" ? "members" : "decision";
+  const href = notificationHref(item);
+  const target = notificationTarget(item);
   const date = new Date(item.createdAt);
   const formattedDate = Number.isNaN(date.valueOf())
     ? null

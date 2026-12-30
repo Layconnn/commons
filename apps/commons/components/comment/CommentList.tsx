@@ -204,6 +204,9 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
                 {/* H2 sections (comment): signature depth rows replace their own placeholder with one line. */}
                 <CommentSignals workspaceId={workspaceId} discussionId={discussionId} commentId={comment.id} />
                 {/* /H2 sections */}
+                {/* H3 slots (comment body): real-time rows replace their own placeholder with one line. */}
+                {/* H3 row 6: <PollCard workspaceId={workspaceId} pollId={comment.pollId} /> (when the reply is a poll, FR-40) */}
+                {/* /H3 slots */}
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
                   <ReactionBar workspaceId={workspaceId} discussionId={discussionId} commentId={comment.id} reactions={reactions.data?.comments[comment.id] ?? []} disabled={!reactions.data} />
                   <SaveButton workspaceId={workspaceId} target={{ commentId: comment.id }} label="reply" compact />
@@ -246,6 +249,9 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
                         only to the author or a manager today; row 3 widens that for Promote and Mark as answer. */}
                     <PromoteMenuItem workspaceId={workspaceId} discussionId={discussionId} commentId={comment.id} /><QuestionMenuItems workspaceId={workspaceId} discussionId={discussionId} comment={{ id: comment.id, authorId: comment.author?.id, parentCommentId: comment.parentCommentId }} viewer={viewer} />
                     {/* /H2 menu items */}
+                    {/* H3 slots (comment menu): real-time rows replace their own placeholder with one line. */}
+                    {/* H3 row 7: <RemindMeItem workspaceId={workspaceId} target={{ commentId: comment.id }} variant="menu" /> */}
+                    {/* /H3 slots */}
                     {canManage ? <>
                     <Menu.Item value="edit" onSelect={() => { update.reset(); form.reset({ commentId: comment.id, body: comment.body }); uploader.reset(comment.attachments); setEditProblem(null); setEditing(true); requestAnimationFrame(() => setFocus("body")); }} unstyled className={`${menuItemClasses} cursor-pointer`}>
                       <Pencil size={15} aria-hidden="true" /> Edit comment

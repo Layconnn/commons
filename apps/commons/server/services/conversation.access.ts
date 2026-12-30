@@ -1,0 +1,107 @@
+import type { ConversationKind, ConversationNotifyLevel, Prisma, WorkspaceRole } from "../../app/generated/prisma/client";
+
+import { prisma } from "../db/prisma";
+import { AppError } from "../errors/app-error";
+
+// Who may see and post in a conversation (real time TDD, "Shared server
+// modules"; FRD Permissions, NFR-7). Every H3 service goes through
+// requireConversation. A private conversation the caller cannot see answers
+// NOT_FOUND, never FORBIDDEN, which would confirm it exists (NFR-2).
+
+type Db = Prisma.TransactionClient | typeof prisma;
+
+// read: a participant, or any member of the workspace for a public channel.
+// post: a participant of a conversation that is not archived.
+export type ConversationAccessMode = "read" | "post";
+
+export type AccessibleConversation = {
+  id: string;
+  workspaceId: string;
+  kind: ConversationKind;
+  name: string | null;
+  isGeneral: boolean;
+  archivedAt: Date | null;
+  createdById: string | null;
+  memberCount: number;
+  // The caller's workspace role and conversation membership.
+  role: WorkspaceRole;
+  participant: boolean;
+  membership: { lastReadAt: Date; notifyLevel: ConversationNotifyLevel | null; hiddenAt: Date | null } | null;
+};
+
+export const CONVERSATION_NOT_FOUND = "Conversation not found.";
+export const CHANNEL_ARCHIVED = "This channel is archived.";
+export const JOIN_TO_POST = "Join the channel to post.";
+
+export async function requireConversation(
+  db: Db,
+  userId: string,
+  conversationId: string,
+  mode: ConversationAccessMode,
+  options: { workspaceId?: string } = {},
+): Promise<AccessibleConversation> {
+  const row = await db.conversation.findUnique({
+    where: { id: conversationId },
+    select: {
+      id: true, workspaceId: true, kind: true, name: true, isGeneral: true, archivedAt: true, createdById: true, memberCount: true,
+      members: { where: { userId }, select: { lastReadAt: true, notifyLevel: true, hiddenAt: true } },
+      workspace: { select: { members: { where: { userId }, select: { role: true } } } },
+    },
+  });
+  if (!row || (options.workspaceId && row.workspaceId !== options.workspaceId)) throw new AppError("NOT_FOUND", CONVERSATION_NOT_FOUND);
+  const role = row.workspace.members[0]?.role;
+  if (!role) throw new AppError("NOT_FOUND", CONVERSATION_NOT_FOUND);
+  const membership = row.members[0] ?? null;
+  // Managers have no read bypass (PRD decision).
+  if (!membership && row.kind !== "PUBLIC_CHANNEL") throw new AppError("NOT_FOUND", CONVERSATION_NOT_FOUND);
+  if (mode === "post") {
+    if (!membership) throw new AppError("FORBIDDEN", JOIN_TO_POST);
+    if (row.archivedAt) throw new AppError("FORBIDDEN", CHANNEL_ARCHIVED);
+  }
+  return {
+    id: row.id,
+    workspaceId: row.workspaceId,
+    kind: row.kind,
+    name: row.name,
+    isGeneral: row.isGeneral,
+    archivedAt: row.archivedAt,
+    createdById: row.createdById,
+    memberCount: row.memberCount,
+    role,
+    participant: Boolean(membership),
+    membership,
+  };
+}
+
+// Whether the caller may read it, without throwing (record pages, search).
+export async function canReadConversation(db: Db, userId: string, conversationId: string): Promise<boolean> {
+  try {
+    await requireConversation(db, userId, conversationId, "read");
+    return true;
+  } catch (error) {
+    if (error instanceof AppError && error.code === "NOT_FOUND") return false;
+    throw error;
+  }
+}
+
+export async function isParticipant(db: Db, conversationId: string, userId: string): Promise<boolean> {
+  const row = await db.conversationMember.findUnique({ where: { conversationId_userId: { conversationId, userId } }, select: { userId: true } });
+  return Boolean(row);
+}
+
+export async function participantIds(db: Db, conversationId: string): Promise<string[]> {
+  const rows = await db.conversationMember.findMany({ where: { conversationId }, select: { userId: true }, orderBy: { userId: "asc" } });
+  return rows.map((row) => row.userId);
+}
+
+// A channel steward: the creator or a manager (FRD Permissions). Managers act
+// on private channels only as participants, which requireConversation ensures.
+export function isChannelSteward(conversation: Pick<AccessibleConversation, "createdById" | "role">, userId: string): boolean {
+  return conversation.createdById === userId || conversation.role === "OWNER" || conversation.role === "ADMIN";
+}
+
+// Private, direct and group conversations: their notices and events never
+// reach the workspace (FR-64, FR-66).
+export function isPrivateConversation(kind: ConversationKind): boolean {
+  return kind !== "PUBLIC_CHANNEL";
+}
