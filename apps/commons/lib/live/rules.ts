@@ -92,7 +92,8 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   "workspace.deleted": workspace,
   "membership.added": membership,
   "membership.role": membership,
-  "membership.removed": membership,
+  // A removed member stops owning decisions (FR-20): health's "No owner" moves.
+  "membership.removed": [...membership, { path: "decisionInsights.health", match: ws }, { path: "decisionInsights.healthForHome" }, { path: "decisionInsights.timeline", match: ws }],
   "membership.owner": membership,
   "invite.changed": [{ path: "invite.list", match: ws }],
   "discussion.created": [...discussionThread, { path: "saved.list" }, { path: "attachment.storageUsage", match: ws }],

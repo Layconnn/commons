@@ -40,7 +40,15 @@ vi.mock("@/hooks/useAttachments", async (importOriginal) => ({
   useUploader: () => ({ items: [], notice: null, add: () => {}, remove: () => {}, retry: () => {}, reset: () => {}, attachmentIds: [], uploading: false, failed: false }),
 }));
 vi.mock("@/components/common/SaveButton", () => ({ SaveButton: () => null }));
-vi.mock("next/navigation", () => ({ useParams: () => ({ workspaceId: mocks.workspaceId, decisionId: mocks.decisionId }), useRouter: () => ({ push: mocks.push }) }));
+vi.mock("next/navigation", () => ({
+  useParams: () => ({ workspaceId: mocks.workspaceId, decisionId: mocks.decisionId }),
+  useRouter: () => ({ push: mocks.push, replace: vi.fn() }),
+  useSelectedLayoutSegment: () => mocks.decisionId,
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => `/workspace/${mocks.workspaceId}/decisions/${mocks.decisionId}`,
+}));
+// The filter bar's owner list (components/decision-insights has its own tests).
+vi.mock("@/components/decision-insights/DecisionFiltersBar", () => ({ DecisionFiltersBar: () => null }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: mocks.userId } }) }));
 vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => ({ data: { name: "Open Atlas", viewerRole: mocks.role }, error: mocks.workspaceError }) }));
 // The Review section has its own tests; here it is a stub with a summary the
@@ -359,7 +367,7 @@ describe("decision frontend flow", () => {
     const waiting = within(rail).getByRole("region", { name: "Waiting on you · 1" });
     expect(within(waiting).getByRole("link").textContent).toContain("Maya · 0 of 2 approved");
     expect(rail.textContent).toContain("1 waiting on you");
-    expect(mocks.listArgs).toEqual([mocks.workspaceId]);
+    expect(mocks.listArgs).toEqual([mocks.workspaceId, {}]);
     delete (mocks.decision as Record<string, unknown>).review;
   });
 });
