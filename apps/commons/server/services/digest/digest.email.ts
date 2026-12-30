@@ -1,5 +1,5 @@
 import type { NeedItem } from "../home.service";
-import type { Digest } from "./digest.service";
+import type { Digest, OpenQuestion } from "./digest.service";
 
 // HTML and plain-text renderings of a digest (daily digest PRD, FR-4, NFR-4).
 // Email clients ignore stylesheets and most layout CSS, so the HTML uses
@@ -35,8 +35,21 @@ export function needLine(item: NeedItem, now: Date) {
     case "REPLY": return `${who} replied to your discussion`;
     case "PROPOSAL_WAITING": return `Proposed by ${who}, waiting ${days(new Date(item.at), now)} for a decision`;
     case "OWN_PROPOSAL": return `Your proposal, open for ${days(new Date(item.at), now)}`;
+    // Signature depth (H2 FRD, FR-41).
+    case "REVISIT": return `Time to revisit, due ${dueDay(item.at)}`;
+    case "OUTCOME_REVIEW": return `How did it go? Outcome review due ${dueDay(item.at)}`;
+    case "QUESTION": return "Your question has replies. Mark one as the answer";
   }
 }
+
+// A due date is a calendar day, stored at 00:00 UTC.
+const dueDay = (value: Date | string) => new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value));
+
+export function questionUrl(item: OpenQuestion, baseUrl: string) {
+  return `${baseUrl}/workspace/${item.workspace.id}/discussions/${item.discussion.id}#comment-${item.commentId}`;
+}
+
+const questionLine = (item: OpenQuestion) => `${item.excerpt ? `“${item.excerpt}” · ` : ""}${item.workspace.name}`;
 
 export function needUrl(item: NeedItem, baseUrl: string) {
   const base = `${baseUrl}/workspace/${item.workspace.id}`;
@@ -81,6 +94,8 @@ export function renderDigest(digest: Digest, links: DigestLinks): { subject: str
     `${links.baseUrl}/workspace/${item.workspace.id}/decisions/${item.decisionId}`,
     `${item.action === "SUPERSEDED" ? `Replaced${item.replacement ? ` by “${item.replacement.question}”` : ""}` : "Finalized"} by ${item.actor} · ${item.workspace.name}${filesNote(item.files)}`,
   )).join("");
+  const revisitsHtml = digest.revisitsDue.items.map((item) => row(item.title, needUrl(item, links.baseUrl), `${needLine(item, now)} · ${item.workspace.name}`)).join("");
+  const questionsHtml = digest.openQuestions.items.map((item) => row(item.discussion.title, questionUrl(item, links.baseUrl), questionLine(item))).join("");
   const activityHtml = digest.activity.map((item) => row(item.workspace.name, `${links.baseUrl}/workspace/${item.workspace.id}`, activityLine(item))).join("");
 
   const workspaceStops = Object.entries(links.unsubscribeWorkspace ?? {});
@@ -100,6 +115,8 @@ export function renderDigest(digest: Digest, links: DigestLinks): { subject: str
 <tr><td style="padding-top:12px;font:700 22px/1.3 Arial,Helvetica,sans-serif;color:${INK};">Good morning, ${escapeHtml(digest.user.name)}</td></tr>
 <tr><td style="padding-top:6px;font:15px/1.5 Arial,Helvetica,sans-serif;color:${MUTED};">Here is what happened in your workspaces in the last day.</td></tr>
 ${digest.needs.items.length ? section(`Needs you · ${digest.needs.total}`, needsHtml) : ""}
+${digest.revisitsDue.items.length ? section(`Revisits due · ${digest.revisitsDue.total}`, revisitsHtml) : ""}
+${digest.openQuestions.items.length ? section(`Open questions · ${digest.openQuestions.total}`, questionsHtml) : ""}
 ${digest.decided.length ? section("Decided in the last day", decidedHtml) : ""}
 ${digest.activity.length ? section("In your workspaces", activityHtml) : ""}
 <tr><td style="padding:28px 0 24px 0;"><a href="${escapeHtml(home)}" style="display:inline-block;background:${INK};color:#FFFDF7;font:600 15px/1 Arial,Helvetica,sans-serif;text-decoration:none;padding:14px 20px;border-radius:6px;">Open Commons</a></td></tr>
@@ -112,6 +129,16 @@ ${digest.activity.length ? section("In your workspaces", activityHtml) : ""}
     lines.push(`NEEDS YOU (${digest.needs.total})`);
     for (const item of digest.needs.items) lines.push(`- ${item.title}`, `  ${needLine(item, now)} · ${item.workspace.name}`, `  ${needUrl(item, links.baseUrl)}`);
     if (more > 0) lines.push(`And ${more} more on Home: ${home}`);
+    lines.push("");
+  }
+  if (digest.revisitsDue.items.length) {
+    lines.push(`REVISITS DUE (${digest.revisitsDue.total})`);
+    for (const item of digest.revisitsDue.items) lines.push(`- ${item.title}`, `  ${needLine(item, now)} · ${item.workspace.name}`, `  ${needUrl(item, links.baseUrl)}`);
+    lines.push("");
+  }
+  if (digest.openQuestions.items.length) {
+    lines.push(`OPEN QUESTIONS (${digest.openQuestions.total})`);
+    for (const item of digest.openQuestions.items) lines.push(`- ${item.discussion.title}`, `  ${questionLine(item)}`, `  ${questionUrl(item, links.baseUrl)}`);
     lines.push("");
   }
   if (digest.decided.length) {

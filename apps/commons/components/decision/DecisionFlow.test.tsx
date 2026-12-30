@@ -55,6 +55,8 @@ vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => ({ data: { na
 // finalize dialog reads.
 vi.mock("@/components/decision/DecisionReviews", async (importOriginal) => ({ ...(await importOriginal<object>()), DecisionReviews: () => <p>Review section</p> }));
 vi.mock("@/components/decision/DecisionDissent", () => ({ DecisionDissent: () => null }));
+// Follow-through has its own tests (FollowThroughHistory.test.tsx).
+vi.mock("@/components/decision/FollowThroughHistory", () => ({ FailedAssumptionWarning: () => null, FollowThroughHistory: () => null }));
 vi.mock("@/hooks/useDecisionReviews", () => ({
   useDecisionReviews: () => ({ data: mocks.reviews, error: null, isLoading: false }),
 }));

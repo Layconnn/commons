@@ -21,6 +21,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # Revisit and outcome review reminders (signature depth TDD, Background
+      # work): one call, idempotent, before the digest so it can list them.
+      # A failure is reported but does not stop the digest.
+      - name: Call /api/decisions/reminders
+        env:
+          RUN_URL: https://collab-platform-web.vercel.app/api/decisions/reminders
+          DIGEST_RUN_SECRET: ${{ secrets.DIGEST_RUN_SECRET }}
+        run: |
+          if [ -z "$DIGEST_RUN_SECRET" ]; then
+            echo "::notice::DIGEST_RUN_SECRET is not set; decision reminders are not switched on yet."
+            exit 0
+          fi
+          code=$(curl -sS -o body.json -w '%{http_code}' --retry 2 --retry-delay 10 --max-time 90 \
+            -X POST -H "Authorization: Bearer $DIGEST_RUN_SECRET" "$RUN_URL" || echo "000")
+          echo "Reminders: HTTP $code $(cat body.json 2>/dev/null)"
+          if [ "$code" != "200" ]; then
+            echo "::warning::The decision reminder run failed (HTTP $code). See docs/how-to-do-devops.md."
+          fi
       - name: Call /api/digest/run until done
         env:
           RUN_URL: https://collab-platform-web.vercel.app/api/digest/run

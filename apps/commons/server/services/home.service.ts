@@ -2,13 +2,17 @@ import type { DismissNeedsInput, NeedsYouInput } from "@repo/validators/home";
 
 import { prisma } from "../db/prisma";
 import { emitLive } from "../live/publish";
+import { zoneDay } from "./decision-reminders.service";
 
 // "Needs you": what is waiting on a member across all their workspaces.
 // Each provider returns items of one kind; the Home combines and orders them.
 // Later features (decision reviews, revisit dates, open questions) add a
 // provider here without changing the endpoint or the UI (FR-6).
 
-export type NeedKind = "REVIEW_REQUESTED" | "MENTION" | "REPLY" | "PROPOSAL_WAITING" | "OWN_PROPOSAL";
+export type NeedKind =
+  | "REVIEW_REQUESTED" | "MENTION" | "REPLY" | "PROPOSAL_WAITING" | "OWN_PROPOSAL"
+  // Signature depth (H2 FRD, FR-23, FR-27; TDD, Background work).
+  | "REVISIT" | "OUTCOME_REVIEW" | "QUESTION";
 
 export type NeedItem = {
   id: string;
@@ -67,7 +71,9 @@ export function plainExcerpt(text: string | null | undefined, length = EXCERPT_L
 
 const noDetail = { excerpt: null, outcome: null, rationale: null, reviews: null, decisionVersion: null, replyToCommentId: null };
 
-type ProviderContext = { userId: string; now: Date };
+// today: the viewer's calendar day (their digest time zone, UTC if unset), at
+// 00:00 UTC like stored dates, for revisit and outcome review due dates.
+type ProviderContext = { userId: string; now: Date; today: Date };
 type Provider = (context: ProviderContext) => Promise<NeedItem[]>;
 
 const PROVIDER_LIMIT = 100;
@@ -190,23 +196,88 @@ const ownProposals: Provider = async ({ userId }) =>
     ...detailOf(d),
   }));
 
-const PROVIDERS: Provider[] = [reviewRequests, mentions, replies, proposalsWaiting, ownProposals];
+// Revisits and outcome reviews due on decisions the viewer owns (FR-23,
+// FR-27). Read from the due dates, not from the reminders, so recording the
+// revisit or outcome clears the item at once (TDD, Background work).
+const followThroughSelect = {
+  id: true, question: true, outcome: true, version: true, revisitAt: true, outcomeReviewAt: true,
+  workspace: { select: { id: true, name: true } },
+} as const;
 
-// Review requests, then mentions, then proposals waiting more than two days, then replies, then
-// newer proposals, then the user's own proposals (FR-2). Notifications are
-// newest first; proposals longest-waiting first.
+const revisitsDue: Provider = async ({ userId, today }) =>
+  (await prisma.decision.findMany({
+    where: {
+      ownerId: userId, deletedAt: null, status: { in: ["PROPOSED", "DECIDED"] }, revisitAt: { lte: today },
+      workspace: { members: { some: { userId } } },
+    },
+    orderBy: { revisitAt: "asc" },
+    take: PROVIDER_LIMIT,
+    select: followThroughSelect,
+  })).map((d) => ({
+    id: `revisit:${d.id}`, kind: "REVISIT", workspace: d.workspace, title: d.question,
+    actor: null, discussionId: null, decisionId: d.id, at: d.revisitAt!, notificationId: null,
+    ...noDetail, outcome: plainExcerpt(d.outcome), decisionVersion: d.version,
+  }));
+
+const outcomeReviewsDue: Provider = async ({ userId, today }) =>
+  (await prisma.decision.findMany({
+    where: {
+      ownerId: userId, deletedAt: null, status: "DECIDED", outcomeReviewAt: { lte: today },
+      workspace: { members: { some: { userId } } },
+    },
+    orderBy: { outcomeReviewAt: "asc" },
+    take: PROVIDER_LIMIT,
+    select: followThroughSelect,
+  })).map((d) => ({
+    id: `outcome:${d.id}`, kind: "OUTCOME_REVIEW", workspace: d.workspace, title: d.question,
+    actor: null, discussionId: null, decisionId: d.id, at: d.outcomeReviewAt!, notificationId: null,
+    ...noDetail, outcome: plainExcerpt(d.outcome), decisionVersion: d.version,
+  }));
+
+// Open questions the viewer asked more than two days ago that have replies:
+// time to mark one as the answer (TDD, Background work).
+export const QUESTION_NUDGE_MS = 2 * 24 * 60 * 60 * 1000;
+
+const openQuestions: Provider = async ({ userId, now }) =>
+  (await prisma.commentQuestion.findMany({
+    where: {
+      askerId: userId, answeredAt: null, createdAt: { lt: new Date(now.getTime() - QUESTION_NUDGE_MS) },
+      comment: { replies: { some: {} } },
+      discussion: { workspace: { members: { some: { userId } } } },
+    },
+    orderBy: { createdAt: "asc" },
+    take: PROVIDER_LIMIT,
+    select: {
+      id: true, createdAt: true, discussionId: true,
+      discussion: { select: { title: true, workspace: { select: { id: true, name: true } } } },
+      comment: { select: { id: true, body: true } },
+    },
+  })).map((q) => ({
+    id: `question:${q.id}`, kind: "QUESTION", workspace: q.discussion.workspace, title: q.discussion.title,
+    actor: null, discussionId: q.discussionId, decisionId: null, at: q.createdAt, notificationId: null,
+    ...noDetail, excerpt: plainExcerpt(q.comment.body), replyToCommentId: q.comment.id,
+  }));
+
+const PROVIDERS: Provider[] = [reviewRequests, mentions, replies, proposalsWaiting, ownProposals, revisitsDue, outcomeReviewsDue, openQuestions];
+
+// Review requests, then revisits and outcome reviews due, then mentions,
+// then proposals waiting more than two days, then replies and open
+// questions, then newer proposals, then the user's own proposals (FR-2;
+// signature depth TDD). Notifications are newest first; proposals and due
+// dates longest-waiting first.
 export function rankNeeds(items: NeedItem[], now: Date): NeedItem[] {
   const rank = (item: NeedItem) => {
-    if (item.kind === "REVIEW_REQUESTED") return -1;
+    if (item.kind === "REVIEW_REQUESTED") return -2;
+    if (item.kind === "REVISIT" || item.kind === "OUTCOME_REVIEW") return -1;
     if (item.kind === "MENTION") return 0;
     if (item.kind === "PROPOSAL_WAITING") return now.getTime() - item.at.getTime() > WAITING_URGENT_MS ? 1 : 3;
-    if (item.kind === "REPLY") return 2;
+    if (item.kind === "REPLY" || item.kind === "QUESTION") return 2;
     return 4;
   };
   return [...items].sort((a, b) => {
     const byRank = rank(a) - rank(b);
     if (byRank) return byRank;
-    const proposal = a.kind === "PROPOSAL_WAITING" || a.kind === "OWN_PROPOSAL" || a.kind === "REVIEW_REQUESTED";
+    const proposal = a.kind === "PROPOSAL_WAITING" || a.kind === "OWN_PROPOSAL" || a.kind === "REVIEW_REQUESTED" || a.kind === "REVISIT" || a.kind === "OUTCOME_REVIEW";
     return proposal ? a.at.getTime() - b.at.getTime() : b.at.getTime() - a.at.getTime();
   });
 }
@@ -215,7 +286,9 @@ const HOME_LIMIT = 20;
 
 export const homeService = {
   async needsYou(userId: string, input: NeedsYouInput, now = new Date()): Promise<{ items: NeedItem[]; total: number }> {
-    const groups = await Promise.all(PROVIDERS.map((provider) => provider({ userId, now })));
+    const preference = await prisma.userPreference.findUnique({ where: { userId }, select: { timeZone: true } });
+    const today = zoneDay(now, preference?.timeZone);
+    const groups = await Promise.all(PROVIDERS.map((provider) => provider({ userId, now, today })));
     const ranked = rankNeeds(groups.flat(), now);
     return { items: input.all ? ranked : ranked.slice(0, HOME_LIMIT), total: ranked.length };
   },

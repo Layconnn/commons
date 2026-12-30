@@ -10,6 +10,7 @@ import { ErrorState } from "@/components/common/StateNotice";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { FileCount } from "@/components/files/FileCount";
 import { HomeHealthCard } from "@/components/decision-insights/HomeHealthCard";
+import { FollowThroughNeed, followThroughHref, followThroughReason, isFollowThroughNeed } from "@/components/home/FollowThroughNeed";
 import { QuickReply, ReviewActions } from "@/components/home/HomeActions";
 import { WorkspaceActivity } from "@/components/home/WorkspaceActivity";
 import { TopBarActions } from "@/components/shell/TopBarActions";
@@ -25,7 +26,7 @@ const URGENT_MS = 2 * DAY_MS;
 
 type NeedItem = {
   id: string;
-  kind: "REVIEW_REQUESTED" | "MENTION" | "REPLY" | "PROPOSAL_WAITING" | "OWN_PROPOSAL";
+  kind: "REVIEW_REQUESTED" | "MENTION" | "REPLY" | "PROPOSAL_WAITING" | "OWN_PROPOSAL" | "REVISIT" | "OUTCOME_REVIEW" | "QUESTION";
   workspace: { id: string; name: string };
   title: string;
   actor: string | null;
@@ -76,10 +77,12 @@ export function needReason(item: NeedItem, now = Date.now()) {
     case "REPLY": return `${who} replied to your discussion`;
     case "PROPOSAL_WAITING": return `Proposed by ${who} · waiting ${days(daysSince(item.at, now))} for a decision`;
     case "OWN_PROPOSAL": return `Your proposal · open for ${days(daysSince(item.at, now))}`;
+    case "REVISIT": case "OUTCOME_REVIEW": case "QUESTION": return followThroughReason({ ...item, kind: item.kind });
   }
 }
 
 export function needHref(item: NeedItem) {
+  if (isFollowThroughNeed(item)) return followThroughHref(item);
   const base = `/workspace/${item.workspace.id}`;
   return item.decisionId ? `${base}/decisions/${item.decisionId}` : `${base}/discussions/${item.discussionId ?? ""}`;
 }
@@ -195,7 +198,9 @@ function NeedsYou({ now }: { now: number }) {
           ? <ProposalCard item={item} now={now} onOpen={() => done(item)} />
           : item.kind === "OWN_PROPOSAL"
             ? <OwnProposalRow item={item} now={now} />
-            : <ConversationCard item={item} onOpen={() => done(item)} onDone={() => done(item)} doneDisabled={dismiss.isPending} />}
+            : isFollowThroughNeed(item)
+              ? <FollowThroughNeed item={item} />
+              : <ConversationCard item={item} onOpen={() => done(item)} onDone={() => done(item)} doneDisabled={dismiss.isPending} />}
       </li>)}
     </ul> : null}
     {needs.data && total > items.length ? <Button variant="ghost" className="mt-3" onClick={() => setShowAll(true)}>Show all {total}</Button> : null}

@@ -90,6 +90,8 @@ export function composeDigestEmail(digest: Awaited<ReturnType<typeof buildDigest
   const allToken = createUnsubscribeToken({ userId: digest.user.id, scope: "all" }, now);
   const workspaces = new Map<string, string>();
   for (const item of digest.needs.items) workspaces.set(item.workspace.id, item.workspace.name);
+  for (const item of digest.revisitsDue.items) workspaces.set(item.workspace.id, item.workspace.name);
+  for (const item of digest.openQuestions.items) workspaces.set(item.workspace.id, item.workspace.name);
   for (const item of digest.decided) workspaces.set(item.workspace.id, item.workspace.name);
   for (const item of digest.activity) workspaces.set(item.workspace.id, item.workspace.name);
   const unsubscribeWorkspace = Object.fromEntries([...workspaces].map(([workspaceId, name]) => [
