@@ -395,6 +395,7 @@ test("emitConversation: a public channel notifies the workspace once; private on
   const open = await conversation(t, "PUBLIC_CHANNEL", [t.ada]);
   const closed = await conversation(t, "PRIVATE_CHANNEL", [t.ada, t.sam]);
   const group = await conversation(t, "GROUP", [t.ada, t.sam, t.admin]);
+  sent.length = 0;
   await withLiveChanges(async () => {
     await emitConversation(open, { k: "message.created", c: "cmsg1", by: t.ada.id });
     await emitConversation(closed, { k: "message.created", c: "cmsg2", by: t.ada.id });
@@ -402,7 +403,7 @@ test("emitConversation: a public channel notifies the workspace once; private on
     // Known participants skip the read; a transaction client finds new ones.
     await emitConversation({ ...closed, participantIds: [t.sam.id] }, { k: "conversation.read" });
   });
-  const notices = published();
+  const notices = published().filter((notice) => [open.id, closed.id, group.id].includes(notice.t));
   assert.deepEqual(notices.filter((notice) => notice.t === open.id).map((notice) => notice.channel), [`ws:${t.ws.id}`]);
   const privateNotices = notices.filter((notice) => notice.t !== open.id);
   assert.ok(privateNotices.length >= 6);

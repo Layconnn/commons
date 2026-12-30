@@ -491,7 +491,7 @@ ALTER TABLE "Reminder" ADD CONSTRAINT "Reminder_snoozeCount_check" CHECK ("snooz
 -- null, in minutes after midnight.
 ALTER TABLE "UserPreference" ADD CONSTRAINT "UserPreference_quiet_hours_check" CHECK (
   ("quietStart" IS NULL AND "quietEnd" IS NULL)
-  OR ("quietStart" BETWEEN 0 AND 1439 AND "quietEnd" BETWEEN 0 AND 1439)
+  OR ("quietStart" IS NOT NULL AND "quietEnd" IS NOT NULL AND "quietStart" BETWEEN 0 AND 1439 AND "quietEnd" BETWEEN 0 AND 1439)
 );
 ALTER TABLE "UserPreference" ADD CONSTRAINT "UserPreference_statusText_check" CHECK ("statusText" IS NULL OR char_length("statusText") BETWEEN 1 AND 100);
 
