@@ -1,19 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ArrowRight, AtSign, Download, FileLock2, GitBranch, History, Inbox, KeyRound, Mail, MessageSquare, MessagesSquare, Network, Pin, RefreshCw, Replace, Scale, Search, ShieldCheck, TrendingUp, Users } from "lucide-react";
+import { ArrowRight, AtSign, Bookmark, CalendarClock, ClipboardCheck, Download, FileLock2, Handshake, Hash, History, Inbox, KeyRound, LayoutTemplate, ListChecks, Mail, MessageSquare, MessageSquareQuote, MessagesSquare, Network, Pin, Radio, Replace, Scale, Search, ShieldCheck, Table2, TrendingUp, Users } from "lucide-react";
 
 import { Band, Card, display, eyebrow, h2, label, primary, secondary, wrap } from "@/components/marketing/landing";
 import { ProductShot } from "@/components/marketing/ProductShot";
 
 export const metadata: Metadata = {
   title: "Product | Commons",
-  description: "What each part of Commons does today: Home and search, decision records and reviews, threaded discussions, and security and your data.",
+  description: "What each part of Commons does today: Home and search, decision records and reviews, decisions with depth (templates, options matrix, dissent, revisits, outcome reviews and the decision graph), threaded discussions, and security and your data.",
 };
 
 // Features (landing pages PRD, FR-5): every live feature by pillar beside a
-// real screen, and what comes next. Every claim matches shipped code; "Next"
-// items are Horizon 2 in the roadmap.
+// real screen, and what comes next. Every claim matches shipped code; the
+// "Decisions with depth" band is Horizon 2 (signature depth FRD, FR-45) and
+// "Next" items are Horizon 3 in the roadmap.
 type Item = { icon: LucideIcon; title: string; body: string };
 type Pillar = { id: string; name: string; title: string; shot: "search" | "decision" | "history" | "sessions"; alt: string; items: Item[]; more?: { href: string; text: string } };
 
@@ -62,11 +64,38 @@ const PILLARS: Pillar[] = [
   },
 ];
 
-const NEXT: Item[] = [
-  { icon: RefreshCw, title: "Revisit dates", body: "Record the assumptions behind a decision; Commons reminds the owner to check them." },
-  { icon: Network, title: "Decision graph", body: "See what depends on what, and what replaced what, across a workspace." },
-  { icon: GitBranch, title: "Open questions and dissent", body: "Keep what is still unknown, and who disagreed and why, on the record." },
+// Signature depth (Horizon 2): the structure around a decision, from where it
+// came from to whether it worked.
+const DEPTH: Item[] = [
+  { icon: LayoutTemplate, title: "Types and templates", body: "General, ADR, RFC, product, policy and incident records, each with the fields that type needs." },
+  { icon: Table2, title: "Options matrix", body: "Score each option against weighted criteria; Commons works out the totals." },
+  { icon: MessageSquareQuote, title: "Promote and ask", body: "Turn a reply, or the words you selected, into a decision; mark a reply as an open question." },
+  { icon: Handshake, title: "Disagree and commit", body: "Approve and say why you disagree; the dissent note stays on the record." },
+  { icon: CalendarClock, title: "Revisits and assumptions", body: "Write down what must hold true; the owner is reminded on the revisit date." },
+  { icon: ClipboardCheck, title: "Outcome reviews", body: "Record whether it worked and what you learned, then keep, revisit or replace it." },
+  { icon: Network, title: "Links and graph", body: "Depends on, conflicts with, relates to: see how decisions connect, as a graph or a list." },
+  { icon: ListChecks, title: "Timeline and health", body: "Decisions month by month, and what is overdue, unowned or resting on a failed assumption." },
+  { icon: Bookmark, title: "Saved views", body: "Keep any filtered list, timeline or graph one click away in your sidebar." },
 ];
+
+const NEXT: Item[] = [
+  { icon: Hash, title: "Channels", body: "Quick talk in the same place as the decisions it leads to." },
+  { icon: MessagesSquare, title: "Direct messages", body: "One to one or a small group, without another chat tool." },
+  { icon: Radio, title: "Presence", body: "See who is around before you ask." },
+];
+
+const SECTIONS = [...PILLARS.slice(0, 2).map((pillar) => ({ id: pillar.id, name: pillar.name })), { id: "depth", name: "Decisions with depth" }, ...PILLARS.slice(2).map((pillar) => ({ id: pillar.id, name: pillar.name }))];
+
+function DepthBand() {
+  return <section id="depth" aria-labelledby="depth-title" className={`${wrap} mt-24 scroll-mt-24 sm:mt-28`}>
+    <span className={eyebrow}>Decisions with depth</span>
+    <h2 id="depth-title" className={`${h2} mt-4 max-w-[22ch]`}>From the first question to whether it worked.</h2>
+    <p className="mt-4 max-w-[62ch] text-[17px] leading-relaxed text-[var(--mk-muted)]">A decision is more than its outcome. Commons keeps the options you weighed, who disagreed and why, what had to stay true, and what happened next.</p>
+    <div className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+      {DEPTH.map((item) => <Card key={item.title} compact icon={item.icon} title={item.title}>{item.body}</Card>)}
+    </div>
+  </section>;
+}
 
 export default function Features() {
   return <>
@@ -74,14 +103,14 @@ export default function Features() {
       <section className={`${wrap} pt-16 sm:pt-20`}>
         <span className={eyebrow}>Product</span>
         <h1 className={`${display} mt-5 max-w-[15ch] text-[clamp(3rem,7vw,5.5rem)]`}>Everything a team needs to keep its <span className="text-[var(--mk-coral)]">reasoning.</span></h1>
-        <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)] sm:text-[19px]">From the first discussion to the finalized decision. Here is what each part of Commons does today, and what comes next.</p>
+        <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)] sm:text-[19px]">From the first discussion to the finalized decision, and back to it when it is time to check. Here is what each part of Commons does today, and what comes next.</p>
         <nav aria-label="On this page" className="mt-8 flex flex-wrap gap-2.5">
-          {PILLARS.map((pillar) => <a key={pillar.id} href={`#${pillar.id}`} className="glass rounded-full px-3.5 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">{pillar.name}</a>)}
+          {SECTIONS.map((pillar) => <a key={pillar.id} href={`#${pillar.id}`} className="glass rounded-full px-3.5 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">{pillar.name}</a>)}
         </nav>
       </section>
     </Band>
 
-    {PILLARS.map((pillar, index) => <section key={pillar.id} id={pillar.id} aria-labelledby={`${pillar.id}-title`} className={`${wrap} mt-24 grid scroll-mt-24 items-center gap-8 sm:mt-28 lg:gap-14 ${index % 2 ? "lg:grid-cols-[1.2fr_1fr]" : "lg:grid-cols-[1fr_1.2fr]"}`}>
+    {PILLARS.map((pillar, index) => <Fragment key={pillar.id}>{index === 2 ? <DepthBand /> : null}<section id={pillar.id} aria-labelledby={`${pillar.id}-title`} className={`${wrap} mt-24 grid scroll-mt-24 items-center gap-8 sm:mt-28 lg:gap-14 ${index % 2 ? "lg:grid-cols-[1.2fr_1fr]" : "lg:grid-cols-[1fr_1.2fr]"}`}>
       <div className={index % 2 ? "lg:order-2" : ""}>
         <span className={eyebrow}>{pillar.name}</span>
         <h2 id={`${pillar.id}-title`} className={`${h2} mt-4`}>{pillar.title}</h2>
@@ -91,13 +120,13 @@ export default function Features() {
         {pillar.more ? <Link href={pillar.more.href} className={`${secondary} mt-6`}>{pillar.more.text}</Link> : null}
       </div>
       <div className={index % 2 ? "lg:order-1" : ""}><ProductShot name={pillar.shot} alt={pillar.alt} eager={index === 0} /></div>
-    </section>)}
+    </section></Fragment>)}
 
     <section aria-labelledby="next-title" className={`${wrap} mt-24 sm:mt-28`}>
       <span className={label}>Coming next</span>
-      <h2 id="next-title" className={`${h2} mt-3.5`}>The signature features, in progress.</h2>
+      <h2 id="next-title" className={`${h2} mt-3.5`}>Real time, in progress.</h2>
       <div className="mt-8 grid gap-4 md:grid-cols-3">
-        {NEXT.map((item) => <Card key={item.title} compact kicker="Next · Horizon 2" icon={item.icon} title={item.title}>{item.body}</Card>)}
+        {NEXT.map((item) => <Card key={item.title} compact kicker="Next · Horizon 3" icon={item.icon} title={item.title}>{item.body}</Card>)}
       </div>
       <div className="mt-10 flex flex-wrap gap-3">
         <Link href="/register" className={primary}>Get started free<ArrowRight size={17} aria-hidden="true" /></Link>
