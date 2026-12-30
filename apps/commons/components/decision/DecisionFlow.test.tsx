@@ -46,6 +46,7 @@ vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => ({ data: { na
 // The Review section has its own tests; here it is a stub with a summary the
 // finalize dialog reads.
 vi.mock("@/components/decision/DecisionReviews", async (importOriginal) => ({ ...(await importOriginal<object>()), DecisionReviews: () => <p>Review section</p> }));
+vi.mock("@/components/decision/DecisionDissent", () => ({ DecisionDissent: () => null }));
 vi.mock("@/hooks/useDecisionReviews", () => ({
   useDecisionReviews: () => ({ data: mocks.reviews, error: null, isLoading: false }),
 }));

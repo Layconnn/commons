@@ -9,6 +9,7 @@ import { useForm } from "react-hook-form";
 
 import { editDecisionInputSchema } from "@repo/validators/decision";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { DecisionDissent } from "@/components/decision/DecisionDissent";
 import { DecisionReviews } from "@/components/decision/DecisionReviews";
 import { SaveButton } from "@/components/common/SaveButton";
 import { DeleteDecisionDialog } from "@/components/decision/DeleteDecisionDialog";
@@ -260,7 +261,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
     {/* H2 sections (below the record): one line per row, same props as above. Keep the blank lines between rows. */}
     {/* H2 row 2: <DecisionDetailsPanel /> (owner, confidence, reversibility, assumptions, dates) */}
 
-    {/* H2 row 4: <DecisionDissent /> */}
+    <DecisionDissent workspaceId={workspaceId} decisionId={decisionId} record={record} />
 
     {/* H2 row 5: <RevisitDialog />, <OutcomeReview /> and <FollowThroughHistory /> */}
 

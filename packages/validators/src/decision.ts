@@ -322,10 +322,15 @@ export const withdrawDecisionReviewInputSchema = decisionByIdInputSchema.extend(
 
 export const respondToDecisionReviewInputSchema = decisionByIdInputSchema.extend({
   expectedVersion: z.number().int().positive(),
-  response: z.enum(["APPROVED", "OBJECTED"]),
+  // DISAGREE_COMMIT (signature depth FRD, FR-9): counts as an approval and
+  // says why in 10 to 2,000 characters, like a dissent note.
+  response: z.enum(["APPROVED", "OBJECTED", "DISAGREE_COMMIT"]),
   note: reviewNote.optional(),
 }).refine((value) => value.response !== "OBJECTED" || Boolean(value.note), {
   message: "Say why you object.",
+  path: ["note"],
+}).refine((value) => value.response !== "DISAGREE_COMMIT" || (value.note?.length ?? 0) >= 10, {
+  message: "Say why you disagree in at least 10 characters.",
   path: ["note"],
 });
 

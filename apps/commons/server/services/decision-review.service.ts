@@ -29,15 +29,26 @@ export const REVIEW_EVENT_KINDS: ActivityKind[] = [
   "DECISION_REVIEW_RULE_CHANGED",
 ];
 
-const ACTIVE_STATES: DecisionReviewState[] = ["PENDING", "APPROVED", "OBJECTED"];
+const ACTIVE_STATES: DecisionReviewState[] = ["PENDING", "APPROVED", "OBJECTED", "DISAGREE_COMMIT"];
+// Answers that count toward the rule. "Disagree and commit" is an approval
+// with its reason on the record (signature depth FRD, FR-9).
+export const APPROVING_STATES: DecisionReviewState[] = ["APPROVED", "DISAGREE_COMMIT"];
 const HISTORY_LIMIT = 50;
+const RESPONSE_VERB: Record<RespondToDecisionReviewInput["response"], string> = {
+  APPROVED: "approved",
+  OBJECTED: "objected to",
+  DISAGREE_COMMIT: "disagreed with but committed to",
+};
 
 export type ReviewSummary = {
   rule: DecisionReviewRule;
   // The number of approvals the rule asks for, given the active reviewers.
   needed: number;
   active: number;
+  // Approvals, including "disagree and commit"; disagreed is the share of
+  // approved that disagreed and committed.
   approved: number;
+  disagreed: number;
   objected: number;
   pending: number;
   // True when there are no active reviewers, or the rule is satisfied.
@@ -46,13 +57,15 @@ export type ReviewSummary = {
 
 // The rule, evaluated over the reviewers still asked. "Everyone" needs every
 // active reviewer to approve; "at least N" needs N approvals, capped at the
-// number of active reviewers, and is not blocked by objections.
+// number of active reviewers, and is not blocked by objections. "Disagree and
+// commit" counts as an approval under both rules.
 export function summarizeReviews(
   decision: { reviewRule: DecisionReviewRule; requiredApprovals: number | null },
   reviews: Array<{ state: DecisionReviewState }>,
 ): ReviewSummary {
   const active = reviews.filter((review) => review.state !== "WITHDRAWN");
-  const approved = active.filter((review) => review.state === "APPROVED").length;
+  const approved = active.filter((review) => APPROVING_STATES.includes(review.state)).length;
+  const disagreed = active.filter((review) => review.state === "DISAGREE_COMMIT").length;
   const objected = active.filter((review) => review.state === "OBJECTED").length;
   const needed = decision.reviewRule === "ALL"
     ? active.length
@@ -62,6 +75,7 @@ export function summarizeReviews(
     needed,
     active: active.length,
     approved,
+    disagreed,
     objected,
     pending: active.length - approved - objected,
     met: active.length === 0 || approved >= needed,
@@ -175,7 +189,7 @@ export async function resetReviewsAfterEdit(
   input: { workspaceId: string; decision: { id: string; question: string; version: number }; actor: { userId: string; label: string } },
 ) {
   const answered = await tx.decisionReview.findMany({
-    where: { decisionId: input.decision.id, state: { in: ["APPROVED", "OBJECTED"] } },
+    where: { decisionId: input.decision.id, state: { in: ["APPROVED", "OBJECTED", "DISAGREE_COMMIT"] } },
     select: { id: true, reviewerId: true, reviewerLabel: true },
   });
   if (!answered.length) return [];
@@ -394,7 +408,7 @@ export const decisionReviewService = {
       await notificationService.enqueueDecisionReview({
         actorUserId: userId, workspaceId: input.workspaceId, decisionId: input.decisionId, question: answered.question,
         type: "REVIEW_RESPONDED", recipientUserIds: [answered.authorId],
-        message: `${answered.reviewerLabel} ${input.response === "APPROVED" ? "approved" : "objected to"} “${answered.question}”.`,
+        message: `${answered.reviewerLabel} ${RESPONSE_VERB[input.response]} “${answered.question}”.`,
       });
     }
     return this.list(userId, input);

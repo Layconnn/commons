@@ -1,17 +1,19 @@
 "use client";
 
-import { Check, CircleDashed, MinusCircle, UserPlus, X } from "lucide-react";
+import { Check, CircleDashed, GitMerge, MinusCircle, UserPlus, X } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 
 import { Markdown } from "@/components/common/Markdown";
 import { Modal } from "@/components/common/Modal";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { DecisionDate } from "@/components/decision/decisionUI";
+import { DISAGREE_REASON_MAX, disagreeReasonProblem, ReviewPositions } from "@/components/decision/DisagreeAndCommit";
 import { useDecisionReviews, useReviewActions } from "@/hooks/useDecisionReviews";
 import { useWorkspaceMembers } from "@/hooks/useWorkspaceMembers";
 
 type ReviewState = "PENDING" | "APPROVED" | "OBJECTED" | "WITHDRAWN" | "DISAGREE_COMMIT";
 type Rule = "ALL" | "AT_LEAST";
+type Answer = "APPROVED" | "DISAGREE_COMMIT" | "OBJECTED";
 export type ReviewSummary = { rule: Rule; needed: number; active: number; approved: number; objected: number; pending: number; met: boolean };
 type HistoryEvent = { id: string; kind: string; actorLabel: string; summary: unknown; createdAt: Date | string };
 
@@ -32,7 +34,12 @@ const CARD_STYLE: Record<ReviewState, string> = {
   WITHDRAWN: "border-border-subtle bg-surface-subtle",
   DISAGREE_COMMIT: "border-border-subtle bg-surface",
 };
-const STATE_ICON = { PENDING: CircleDashed, APPROVED: Check, OBJECTED: X, WITHDRAWN: MinusCircle, DISAGREE_COMMIT: Check } as const;
+const STATE_ICON = { PENDING: CircleDashed, APPROVED: Check, OBJECTED: X, WITHDRAWN: MinusCircle, DISAGREE_COMMIT: GitMerge } as const;
+// The reviewer's three answers (FR-9), in the order they are offered.
+const ANSWERS: Answer[] = ["APPROVED", "DISAGREE_COMMIT", "OBJECTED"];
+const ANSWER_LABEL: Record<Answer, string> = { APPROVED: "Approve", DISAGREE_COMMIT: "Disagree and commit", OBJECTED: "Object" };
+const ANSWER_PAST: Record<Answer, string> = { APPROVED: "approved", DISAGREE_COMMIT: "disagreed and committed", OBJECTED: "objected" };
+const isAnswer = (value: unknown): value is Answer => value === "APPROVED" || value === "DISAGREE_COMMIT" || value === "OBJECTED";
 
 const button = "inline-flex min-h-9 items-center justify-center gap-2 rounded-[9px] px-3 text-[0.8125rem] font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-55";
 const primary = `${button} bg-brand-action px-3.5 text-on-brand-action hover:bg-brand-action-hover`;
@@ -58,8 +65,8 @@ export function reviewEventText(event: Pick<HistoryEvent, "kind" | "actorLabel" 
   switch (event.kind) {
     case "DECISION_REVIEW_REQUESTED": return `${who} asked ${summary.reviewer ?? "someone"} to review`;
     case "DECISION_REVIEW_RESPONDED": {
-      const verb = summary.response === "APPROVED" ? "approved" : "objected";
-      const changed = summary.previous === "APPROVED" || summary.previous === "OBJECTED" ? ` (changed from ${summary.previous === "APPROVED" ? "approved" : "objected"})` : "";
+      const verb = isAnswer(summary.response) ? ANSWER_PAST[summary.response] : "answered";
+      const changed = isAnswer(summary.previous) ? ` (changed from ${ANSWER_PAST[summary.previous]})` : "";
       return `${who} ${verb}${summary.version ? ` version ${summary.version}` : ""}${changed}${summary.note ? `: “${summary.note}”` : ""}`;
     }
     case "DECISION_REVIEW_WITHDRAWN": return summary.reason === "left the workspace"
@@ -146,17 +153,19 @@ function RespondForm({ workspaceId, decisionId, version, current }: {
   workspaceId: string; decisionId: string; version: number; current: { state: ReviewState; note: string | null };
 }) {
   const { respond } = useReviewActions(workspaceId, decisionId);
-  const answered = current.state === "APPROVED" || current.state === "OBJECTED";
-  const [choice, setChoice] = useState<"APPROVED" | "OBJECTED">(current.state === "OBJECTED" ? "OBJECTED" : "APPROVED");
+  const answered = isAnswer(current.state);
+  const [choice, setChoice] = useState<Answer>(isAnswer(current.state) ? current.state : "APPROVED");
   const [note, setNote] = useState(current.note ?? "");
   const [editing, setEditing] = useState(!answered);
-  const [missingReason, setMissingReason] = useState(false);
+  const [reasonProblem, setReasonProblem] = useState<string | null>(null);
   const noteRef = useRef<HTMLTextAreaElement>(null);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (respond.isPending) return;
-    if (choice === "OBJECTED" && !note.trim()) { setMissingReason(true); noteRef.current?.focus(); return; }
+    const problem = choice === "OBJECTED" && !note.trim() ? "Say why you object, so the author can respond."
+      : choice === "DISAGREE_COMMIT" ? disagreeReasonProblem(note) : null;
+    if (problem) { setReasonProblem(problem); noteRef.current?.focus(); return; }
     respond.mutate(
       { workspaceId, decisionId, expectedVersion: version, response: choice, note: note.trim() || undefined },
       { onSuccess: () => setEditing(false) },
@@ -165,8 +174,8 @@ function RespondForm({ workspaceId, decisionId, version, current }: {
 
   if (!editing) {
     return <div className="glass-float z-10 lg:sticky lg:bottom-5 mt-6 flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3">
-      <span aria-hidden="true" className={`size-2 rounded-full ${current.state === "APPROVED" ? "bg-live" : "bg-danger"}`} />
-      <p className="flex-1 text-sm text-text-primary">You {current.state === "APPROVED" ? "approved" : "objected to"} this version.</p>
+      <span aria-hidden="true" className={`size-2 rounded-full ${current.state === "OBJECTED" ? "bg-danger" : current.state === "DISAGREE_COMMIT" ? "bg-attention" : "bg-live"}`} />
+      <p className="flex-1 text-sm text-text-primary">{current.state === "DISAGREE_COMMIT" ? "You disagreed and committed to this version. It counts as an approval." : `You ${current.state === "APPROVED" ? "approved" : "objected to"} this version.`}</p>
       <button type="button" onClick={() => setEditing(true)} className={quiet}>Change your review</button>
     </div>;
   }
@@ -178,19 +187,20 @@ function RespondForm({ workspaceId, decisionId, version, current }: {
       <span className="text-xs text-text-muted">on version {version}</span>
     </div>
     <div role="radiogroup" aria-label="Your answer" className="flex flex-wrap gap-2">
-      {(["APPROVED", "OBJECTED"] as const).map((value) => <label key={value} className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-[9px] border px-3 text-[0.8125rem] font-medium focus-within:outline-2 focus-within:outline-focus-ring ${choice === value ? "border-brand-action bg-surface text-text-primary" : "border-border text-text-secondary hover:bg-surface-hover"}`}>
-        <input type="radio" name="review-answer" value={value} checked={choice === value} onChange={() => { setChoice(value); setMissingReason(false); }} className="size-4 accent-[var(--color-brand-action)]" />
-        {value === "APPROVED" ? "Approve" : "Object"}
+      {ANSWERS.map((value) => <label key={value} className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-[9px] border px-3 text-[0.8125rem] font-medium focus-within:outline-2 focus-within:outline-focus-ring ${choice === value ? "border-brand-action bg-surface text-text-primary" : "border-border text-text-secondary hover:bg-surface-hover"}`}>
+        <input type="radio" name="review-answer" value={value} checked={choice === value} onChange={() => { setChoice(value); setReasonProblem(null); }} className="size-4 accent-[var(--color-brand-action)]" />
+        {ANSWER_LABEL[value]}
       </label>)}
     </div>
+    {choice === "DISAGREE_COMMIT" ? <p id="review-disagree-hint" className="text-xs text-text-muted">You go along with the proposal and it counts as an approval. Your reason stays on the record.</p> : null}
     <div>
-      <label htmlFor="review-note" className="text-sm font-medium text-text-primary">{choice === "OBJECTED" ? "Why do you object?" : "Note (optional)"}</label>
-      <textarea id="review-note" ref={noteRef} rows={2} maxLength={2000} value={note} onChange={(event) => { setNote(event.target.value); setMissingReason(false); }} aria-invalid={missingReason} aria-describedby={missingReason ? "review-note-error" : undefined} className={`mt-1 ${field}`} />
-      {missingReason ? <p id="review-note-error" role="alert" className="mt-1 text-xs text-danger">Say why you object, so the author can respond.</p> : null}
+      <label htmlFor="review-note" className="text-sm font-medium text-text-primary">{choice === "OBJECTED" ? "Why do you object?" : choice === "DISAGREE_COMMIT" ? "Why do you disagree?" : "Note (optional)"}</label>
+      <textarea id="review-note" ref={noteRef} rows={2} maxLength={DISAGREE_REASON_MAX} value={note} onChange={(event) => { setNote(event.target.value); setReasonProblem(null); }} aria-invalid={Boolean(reasonProblem)} aria-describedby={[reasonProblem ? "review-note-error" : "", choice === "DISAGREE_COMMIT" ? "review-disagree-hint" : ""].filter(Boolean).join(" ") || undefined} className={`mt-1 ${field}`} />
+      {reasonProblem ? <p id="review-note-error" role="alert" className="mt-1 text-xs text-danger">{reasonProblem}</p> : null}
     </div>
     {respond.error ? <p role="alert" className="text-sm text-danger">{respond.error.data?.code === "CONFLICT" ? "The proposal changed since you opened it. Reload and review the current version." : respond.error.message || "Could not send your review."}</p> : null}
     <div className="flex flex-wrap gap-2">
-      <button type="submit" disabled={respond.isPending} className={primary}>{respond.isPending ? "Sending..." : choice === "APPROVED" ? "Approve" : "Object"}</button>
+      <button type="submit" disabled={respond.isPending} className={primary}>{respond.isPending ? "Sending..." : ANSWER_LABEL[choice]}</button>
       {answered ? <button type="button" onClick={() => setEditing(false)} disabled={respond.isPending} className={`${button} text-text-secondary hover:bg-surface-hover`}>Cancel</button> : null}
     </div>
   </form>;
@@ -232,6 +242,7 @@ export function DecisionReviews({ workspaceId, decisionId, authorId }: { workspa
       {data.summary.active ? <p className="mt-2.5 text-sm text-text-secondary">{ruleText(data.summary)}. {data.summary.met ? <strong className="font-semibold text-success">The rule is met.</strong> : <span>Waiting for {data.summary.needed - data.summary.approved} more {data.summary.needed - data.summary.approved === 1 ? "approval" : "approvals"}.</span>}</p>
         : <p className="mt-2 max-w-[62ch] text-sm leading-6 text-text-secondary">{data.viewer.canManage ? "Ask teammates to approve or object before this is finalized. Their answers are kept with the decision." : "Nobody has been asked to review this proposal."}</p>}
       {data.viewer.canManage && data.summary.active ? <RuleEditor key={`${data.summary.rule}-${data.requiredApprovals}`} workspaceId={workspaceId} decisionId={decisionId} summary={data.summary} requiredApprovals={data.requiredApprovals} /> : null}
+      <ReviewPositions reviews={data.reviews} />
       {data.reviews.length ? <ul aria-label="Reviewers" className="mt-4 grid gap-2.5 sm:grid-cols-2">
         {data.reviews.map((review) => <li key={`${review.reviewerId ?? review.reviewerLabel}-${review.createdAt.toString()}`} className={`flex flex-wrap items-start gap-x-3 gap-y-2 rounded-xl border px-3.5 py-3 ${CARD_STYLE[review.state]}`}>
           <div className="min-w-0 flex-1">
