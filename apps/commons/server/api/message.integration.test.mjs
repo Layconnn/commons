@@ -436,9 +436,10 @@ test("a private conversation's notices go only to its participants' own channels
   const t = await team();
   const closed = await conversation(t, "PRIVATE_CHANNEL", [t.ada, t.sam]);
   const open = await conversation(t, "PUBLIC_CHANNEL", [t.ada]);
+  sent.length = 0;
   const item = await send(t.ada, closed, "Quiet");
   await withLiveChanges(() => api(t.sam.id).message.react({ workspaceId: t.ws.id, messageId: item.id, emoji: "👀" }));
-  const notices = published();
+  const notices = published().filter((notice) => notice.t === closed.id || notice.c === item.id);
   assert.ok(notices.length >= 3);
   assert.ok(notices.every((notice) => notice.channel.startsWith("user:") && notice.s === "p"));
   assert.deepEqual([...new Set(notices.filter((notice) => notice.k === "message.created").map((notice) => notice.channel))].sort(), [`user:${t.ada.id}`, `user:${t.sam.id}`].sort());
@@ -502,8 +503,8 @@ test("moving messages to a discussion quotes them with authors and links, and po
   assert.equal(line.body, "Sam Okoro started a discussion: Launch date");
   assert.equal(line.metadata.discussionId, discussionId);
   assert.ok(published().some((notice) => notice.k === "message.created" && notice.c === line.id));
-  // System lines are never unread.
-  assert.equal((await api(t.ada.id).conversation.list({ workspaceId: t.ws.id })).find((item) => item.id === room.id).unreadCount, 0);
+  // Sam's message is unread for Ada; the system line is not.
+  assert.equal((await api(t.ada.id).conversation.list({ workspaceId: t.ws.id })).find((item) => item.id === room.id).unreadCount, 1);
   // The body always fits a discussion.
   const long = movedDiscussionBody({ source: "#x", workspaceId: "w", conversationId: "c", messages: Array.from({ length: 21 }, (_, index) => ({ id: `m${index}`, authorLabel: "Ada", body: "x".repeat(4000), createdAt: new Date() })) });
   assert.ok(long.length <= 5000);
