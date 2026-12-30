@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 import { AppIcon, type AppIconName } from "@/components/common/AppIcon";
 import { NotificationDropdown } from "@/components/notification/NotificationDropdown";
+import { SavedViewsNav } from "@/components/saved-views/SavedViewsNav";
 import { workspaceInitials } from "@/lib/workspace-identity";
 import { useUiStore } from "@/stores/ui.store";
 
@@ -79,7 +80,7 @@ export function WorkspaceNavigation({
         </div>
       ) : null}
       {/* H2 sections (sidebar): signature depth rows replace their own placeholder with one line. */}
-      {/* H2 row 8: <SavedViewsNav workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} /> (the "Views" section) */}
+      <SavedViewsNav workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} />
       {/* /H2 sections */}
       {!collapsed ? (
         <div>

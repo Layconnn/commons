@@ -13,6 +13,8 @@ import { reviewProgress } from "@/components/decision/DecisionReviews";
 import { DecisionFiltersBar } from "@/components/decision-insights/DecisionFiltersBar";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
+import { SavedViewNotice } from "@/components/saved-views/SavedViewNotice";
+import { SaveViewButton } from "@/components/saved-views/SaveViewButton";
 import { useDecisionList } from "@/hooks/useDecision";
 import { useDecisionFilters } from "@/hooks/useDecisionFilters";
 import { hasFilters } from "@/lib/decision-filters";
@@ -83,7 +85,9 @@ export function DecisionRail({ workspaceId, workspaceName, selectedId }: { works
         {plural(items.length, "record")}{more} · {plural(counts.proposals, "proposal")}
         {counts.waiting ? <> · <span className="font-medium text-attention-text">{counts.waiting} waiting on you</span></> : null}
       </p> : null}
+      <SaveViewButton workspaceId={workspaceId} page="DECISIONS" className="mt-3" />
     </div>
+    <SavedViewNotice workspaceId={workspaceId} className="mt-3" />
 
     <label className="mt-4 flex min-h-9 items-center gap-2 rounded-[9px] border border-border-subtle bg-surface px-2.5 text-text-muted canopy-field-frame">
       <Search size={14} aria-hidden="true" />

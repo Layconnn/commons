@@ -26,7 +26,7 @@ type Options = { client?: Client; sessionId?: string };
 export const accountService = {
   // FR-17: everything a person put into Commons, as one JSON document.
   async exportData(userId: string, options: Options = {}) {
-    const [user, memberships, discussions, comments, decisions, reactions, saved, preference, levels, digest, digestOptOuts, connections] = await Promise.all([
+    const [user, memberships, discussions, comments, decisions, reactions, saved, preference, levels, digest, digestOptOuts, connections, views] = await Promise.all([
       prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, email: true, username: true, name: true, createdAt: true, usernameChangedAt: true, totpEnabledAt: true } }),
       prisma.workspaceMember.findMany({ where: { userId }, select: { role: true, createdAt: true, workspace: { select: { id: true, name: true, slug: true } } }, orderBy: { createdAt: "asc" } }),
       prisma.discussion.findMany({ where: { authorId: userId }, select: { id: true, workspaceId: true, title: true, body: true, createdAt: true, updatedAt: true }, orderBy: { createdAt: "asc" } }),
@@ -45,6 +45,8 @@ export const accountService = {
       // Google and GitHub (Google and GitHub sign-in FRD, FR-27): which ones
       // and their emails, never a token (none are stored).
       prisma.oAuthAccount.findMany({ where: { userId }, select: { provider: true, email: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
+      // Saved views (signature depth TDD, Security and privacy).
+      prisma.savedView.findMany({ where: { userId }, select: { workspaceId: true, name: true, page: true, query: true, position: true, createdAt: true }, orderBy: [{ workspaceId: "asc" }, { position: "asc" }] }),
     ]);
     await recordSecurityEvent(userId, "DATA_EXPORTED", options);
     return {
@@ -58,6 +60,7 @@ export const accountService = {
       decisions,
       reactions,
       savedItems: saved,
+      savedViews: views,
       connectedAccounts: connections.map((row) => ({ provider: row.provider === "GOOGLE" ? "google" : "github", email: row.email, connectedAt: row.createdAt })),
       settings: {
         preferences: preference,
@@ -164,6 +167,7 @@ async function eraseAccount(userId: string, storage: FileStorage | null): Promis
     await tx.securityEvent.deleteMany({ where: { userId } });
     await tx.userPreference.deleteMany({ where: { userId } });
     await tx.savedItem.deleteMany({ where: { userId } });
+    await tx.savedView.deleteMany({ where: { userId } });
     await tx.discussionFollow.deleteMany({ where: { userId } });
     await tx.recoveryCode.deleteMany({ where: { userId } });
     // The user row stays as "Former member", so its connections are deleted

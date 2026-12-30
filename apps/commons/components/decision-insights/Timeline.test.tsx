@@ -16,6 +16,9 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mocks.replace }),
   usePathname: () => "/workspace/c000000000000000000000001/decisions/timeline",
 }));
+// Saved views have their own tests (components/saved-views).
+vi.mock("@/components/saved-views/SaveViewButton", () => ({ SaveViewButton: () => <button type="button">Save view</button> }));
+vi.mock("@/components/saved-views/SavedViewNotice", () => ({ SavedViewNotice: () => null }));
 vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => ({ data: { name: "Open Atlas" } }) }));
 vi.mock("@/lib/trpc/api-client", () => ({
   trpc: {

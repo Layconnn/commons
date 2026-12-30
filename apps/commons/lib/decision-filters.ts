@@ -13,11 +13,15 @@ import type { SavedViewPage } from "@repo/validators/saved-view";
 //
 // Address keys: type, owner, status, confidence, health. Unknown keys and
 // values are dropped and reported, so a stale saved view opens with that
-// filter removed and a notice.
+// filter removed and a notice. `view` is not a filter: it names the saved
+// view an address was opened from, so the page can show that notice.
 
 export type FilterKey = keyof DecisionFilters;
 
 export const FILTER_KEYS: readonly FilterKey[] = ["type", "owner", "status", "confidence", "health"];
+
+// Address keys the codec leaves alone (neither kept nor reported as dropped).
+export const SAVED_VIEW_PARAM = "view";
 
 // Which filters each page offers.
 export const PAGE_FILTERS: Record<SavedViewPage, readonly FilterKey[]> = {
@@ -61,7 +65,7 @@ export function parseFilters(query: QueryLike, page: SavedViewPage = "DECISIONS"
   const filters: Record<string, string> = {};
   const dropped: string[] = [];
   for (const [key, value] of params) {
-    if (key in filters || dropped.includes(key)) continue;
+    if (key === SAVED_VIEW_PARAM || key in filters || dropped.includes(key)) continue;
     const valid = allowed.has(key) && VALID[key as FilterKey](value)
       && !(key === "owner" && value !== "none" && options.knownOwners && !options.knownOwners.has(value));
     if (valid) filters[key] = value;

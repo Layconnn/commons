@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useParams: () => ({ workspaceId: "c000000000000000000000001" }) }));
 vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => mocks.workspace }));
 vi.mock("@/hooks/useDiscussion", () => ({ useDiscussionList: () => mocks.discussions }));
+vi.mock("@/components/saved-views/SaveViewButton", () => ({ SaveViewButton: () => <button type="button">Save view</button> }));
+vi.mock("@/components/saved-views/SavedViewNotice", () => ({ SavedViewNotice: () => null }));
 vi.mock("@/components/discussion/DiscussionList", () => ({ DiscussionList: () => <div>Discussion feed</div> }));
 vi.mock("@/components/discussion/CreateDiscussionForm", () => ({ CreateDiscussionForm: () => <label>Composer form <input /></label> }));
 

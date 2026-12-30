@@ -32,6 +32,10 @@ describe("decision filters", () => {
     expect(parseFilters("owner=none", "DECISIONS", { knownOwners: new Set() }).filters).toEqual({ owner: "none" });
   });
 
+  it("leaves the saved view key alone: neither a filter nor dropped", () => {
+    expect(parseFilters("status=DECIDED&view=v1")).toEqual({ filters: { status: "DECIDED" }, dropped: [] });
+  });
+
   it("builds the address a saved view opens", () => {
     expect(pagePath("w1", "TIMELINE")).toBe("/workspace/w1/decisions/timeline");
     expect(viewHref("w1", "DECISIONS", "status=DECIDED&junk=1")).toBe("/workspace/w1/decisions?status=DECIDED");

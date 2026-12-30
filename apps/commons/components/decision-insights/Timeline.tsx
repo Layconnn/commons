@@ -9,6 +9,9 @@ import { OUTCOME_RESULT_LABELS, type OutcomeResult, type RevisitChoice } from "@
 import type { AppRouter } from "@/server/api/root";
 import { ErrorState } from "@/components/common/StateNotice";
 import { DecisionFiltersBar } from "@/components/decision-insights/DecisionFiltersBar";
+import { SavedViewNotice } from "@/components/saved-views/SavedViewNotice";
+import { SaveViewButton } from "@/components/saved-views/SaveViewButton";
+import { TopBarActions } from "@/components/shell/TopBarActions";
 import { Button } from "@/components/ui/Button";
 import { SectionLabel, StatusPill } from "@/components/ui/Canopy";
 import { PageIntro } from "@/components/ui/PageIntro";
@@ -106,6 +109,7 @@ export function Timeline({ workspaceId }: { workspaceId: string }) {
   const shown = timeline.data ? `${plural(items.length, "decision")}${more}` : undefined;
 
   return <div className="min-w-0">
+    <TopBarActions><SaveViewButton workspaceId={workspaceId} page="TIMELINE" /></TopBarActions>
     <PageIntro
       eyebrow={`${workspace.data?.name ?? "Workspace"} · decision record`}
       title="Timeline"
@@ -114,6 +118,7 @@ export function Timeline({ workspaceId }: { workspaceId: string }) {
     <div className="mt-6">
       <DecisionFiltersBar workspaceId={workspaceId} page="TIMELINE" state={filterState} resultLabel={filtered && shown ? `Showing ${shown}` : undefined} />
     </div>
+    <SavedViewNotice workspaceId={workspaceId} className="mt-4" />
 
     {timeline.isLoading && !timeline.data ? <div role="status" aria-label="Loading the timeline" className="mt-8 space-y-3">
       {[1, 2, 3].map((row) => <span key={row} aria-hidden="true" className="block h-28 animate-pulse rounded-[14px] bg-surface-active" />)}

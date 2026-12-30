@@ -6,6 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { CreateDiscussionForm } from "@/components/discussion/CreateDiscussionForm";
 import { DiscussionList } from "@/components/discussion/DiscussionList";
+import { SavedViewNotice } from "@/components/saved-views/SavedViewNotice";
+import { SaveViewButton } from "@/components/saved-views/SaveViewButton";
 import { TopBarActions } from "@/components/shell/TopBarActions";
 import { Button } from "@/components/ui/Button";
 import { SectionLabel } from "@/components/ui/Canopy";
@@ -60,6 +62,7 @@ export default function DiscussionListPage() {
     <div className="min-w-0">
       {!accessDenied ? (
         <TopBarActions>
+          <SaveViewButton workspaceId={workspaceId} page="DISCUSSIONS" />
           <Button
             ref={createButtonRef}
             variant={composerOpen ? "secondary" : "primary"}
@@ -82,6 +85,8 @@ export default function DiscussionListPage() {
           {decided ? <><span aria-hidden="true">·</span><span>{decided} decided</span></> : null}
         </> : <span>Questions, decisions and updates stay together so everyone can return to the conversation.</span>}
       />
+
+      {!accessDenied ? <SavedViewNotice workspaceId={workspaceId} className="mt-5" /> : null}
 
       <section id="new-discussion" aria-label="New discussion" className="scroll-mt-24">
         {!accessDenied ? (
