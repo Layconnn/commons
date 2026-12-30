@@ -6,6 +6,7 @@ import { AppIcon } from "@/components/common/AppIcon";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { resolveUserIdentity } from "@/lib/user-identity";
 import { ThemeModePicker } from "@/components/theme/ThemeModePicker";
+import { StatusMenu } from "@/components/presence/StatusMenu";
 import { useDismissibleDetails } from "@/components/shell/useDismissibleDetails";
 import { menuItemClasses, solidPanelClasses } from "@/components/ui/overlay";
 
@@ -51,7 +52,7 @@ export function AccountMenu({
           </div>
         </div>
         {/* H3 slots (account menu): real-time rows replace their own placeholder with one line. */}
-        {/* H3 row 5: <StatusMenu /> */}
+        <StatusMenu />
         {/* H3 row 9: <InstallItem /> */}
         {/* /H3 slots */}
         <ThemeModePicker className="border-b border-border-subtle px-2 py-3" />

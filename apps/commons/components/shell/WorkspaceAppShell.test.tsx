@@ -56,6 +56,7 @@ vi.mock("@/components/shell/WorkspaceSwitcher", () => ({ WorkspaceSwitcher: ({ c
 vi.mock("@/components/notification/NotificationDropdown", () => ({ NotificationDropdown: () => <div>Notifications</div> }));
 vi.mock("@/components/live/LiveProvider", () => ({ LiveProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>, LiveStatusNote: () => null }));
 vi.mock("@/components/common/SmoothScroll", () => ({ SmoothScroll: () => null }));
+vi.mock("@/components/presence/PresenceProvider", () => ({ PresenceProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock("@/components/workspace/WorkspaceNavigation", () => ({ WorkspaceNavigation: ({ workspaceId }: { workspaceId?: string }) => <nav data-workspace-id={workspaceId ?? ""}>Workspace links</nav> }));
 
 vi.mock("@/components/settings/PreferencesSync", () => ({ PreferencesSync: () => null }));

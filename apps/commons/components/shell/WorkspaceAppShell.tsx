@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { LiveProvider, LiveStatusNote } from "@/components/live/LiveProvider";
+import { PresenceProvider } from "@/components/presence/PresenceProvider";
 import { PreferencesSync } from "@/components/settings/PreferencesSync";
 import { AccountMenu } from "@/components/shell/AccountMenu";
 import { AppIcon } from "@/components/common/AppIcon";
@@ -245,7 +246,7 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
   return (
     <LiveProvider userId={user!.id}>
     {/* H3 slots (providers): real-time rows replace their own placeholder with one line. */}
-    {/* H3 row 5: <PresenceProvider userId={user!.id}> (wraps the shell below; close it before </LiveProvider>) */}
+    <PresenceProvider userId={user!.id}>
     {/* H3 row 9: <ServiceWorkerRegistrar /> */}
     {/* /H3 slots */}
     <div className={`min-h-screen bg-canvas text-text-primary md:grid md:transition-[grid-template-columns] md:duration-150 motion-reduce:transition-none ${sidebarExpanded ? "md:grid-cols-[16.5rem_minmax(0,1fr)]" : "md:grid-cols-[4.5rem_minmax(0,1fr)]"}`}>
@@ -363,6 +364,7 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
         </div>
       ) : null}
     </div>
+    </PresenceProvider>
     </LiveProvider>
   );
 }

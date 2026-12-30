@@ -14,6 +14,7 @@ import { useConversationStore } from "@/hooks/useConversation";
 import { clearDraft, readDraft, writeDraft } from "@/lib/live/drafts";
 import { ERROR_COPY } from "@/lib/realtime/labels";
 import { trpc } from "@/lib/trpc/api-client";
+import { useTypingEmitter } from "@/hooks/useTypingEmitter";
 import { PollButton } from "@/components/poll/PollButton";
 import { SendLaterButton } from "@/components/scheduling/SendLaterButton";
 import { ReplyingTo } from "./QuoteBlock";
@@ -61,7 +62,7 @@ export function Composer({ workspaceId, conversationId, kind, label, disabled = 
   };
 
   // H3 slots (composer hooks): real-time rows replace their own placeholder with one line.
-  // H3 row 5: const typing = useTypingEmitter({ workspaceId, conversationId, enabled: !disabled }); (call onInput on change, onSent after a send)
+  const typing = useTypingEmitter({ workspaceId, conversationId, enabled: !disabled });
   // /H3 slots
 
   // The draft survives a reload or leaving the conversation (live updates FR-16).
@@ -83,6 +84,7 @@ export function Composer({ workspaceId, conversationId, kind, label, disabled = 
     if (text.length > MESSAGE_MAX) { setProblem(`Keep messages under ${MESSAGE_MAX.toLocaleString("en-US")} characters.`); return; }
     const attachments = uploader.items.flatMap((item) => (item.status === "ready" && item.attachmentId ? [{ id: item.attachmentId, fileName: item.fileName, contentType: item.contentType, size: item.size }] : []));
     clear();
+    typing.onSent();
     focusField();
     if (store) {
       void store.send({ body: text, replyTo, attachmentIds, attachments });
@@ -133,7 +135,7 @@ export function Composer({ workspaceId, conversationId, kind, label, disabled = 
         <MarkdownField>
           <MentionTextarea
             workspaceId={workspaceId}
-            registration={form.register("body")}
+            registration={{ ...form.register("body"), onChange: (event) => { typing.onInput(); return form.register("body").onChange(event); } }}
             value={body}
             onInsert={(value) => setBody(value)}
             id={fieldId}

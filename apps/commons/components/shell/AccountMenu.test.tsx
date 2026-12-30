@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 
 vi.mock("@/components/theme/ThemeModePicker", () => ({ ThemeModePicker: () => <button>Appearance</button> }));
 vi.mock("@/components/auth/SignOutButton", () => ({ SignOutButton: () => <button>Sign out</button> }));
+// Presence has its own tests (components/presence).
+vi.mock("@/components/presence/StatusMenu", () => ({ StatusMenu: () => null }));
 
 import { AccountMenu } from "@/components/shell/AccountMenu";
 

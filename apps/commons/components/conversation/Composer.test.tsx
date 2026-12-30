@@ -18,6 +18,8 @@ vi.mock("@/hooks/useMentionMembers", () => ({
 // Row 7's control is tested in components/scheduling.
 vi.mock("@/components/poll/PollButton", () => ({ PollButton: () => null }));
 vi.mock("@/components/scheduling/SendLaterButton", () => ({ SendLaterButton: () => null }));
+const typing = vi.hoisted(() => ({ onInput: vi.fn(), onSent: vi.fn() }));
+vi.mock("@/hooks/useTypingEmitter", () => ({ useTypingEmitter: () => typing }));
 vi.mock("@/lib/trpc/api-client", () => ({
   trpc: {
     message: { send: { useMutation: () => ({ mutate: mocks.fallbackSend, isPending: false }) } },
@@ -60,6 +62,9 @@ describe("Composer", () => {
     await user.keyboard("{Enter}");
     expect(value.send).toHaveBeenCalledWith({ body: "Hello\nteam", replyTo: null, attachmentIds: [], attachments: [] });
     await waitFor(() => expect((field as HTMLTextAreaElement).value).toBe(""));
+    // Typing notices while typing, and a fresh start after the send (H3 FR-33).
+    expect(typing.onInput).toHaveBeenCalled();
+    expect(typing.onSent).toHaveBeenCalled();
   });
 
   it("does not send an empty message", async () => {

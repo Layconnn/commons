@@ -89,6 +89,8 @@ const presence: LiveTarget[] = [
   { path: "presence.list", match: ws },
   { path: "workspace.listMembers", match: ws },
   { path: "direct.candidates", match: ws },
+  // The account menu's own status (H3 row 5).
+  { path: "presence.mine" },
 ];
 
 const membership: LiveTarget[] = [
