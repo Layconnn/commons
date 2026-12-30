@@ -37,6 +37,8 @@ import { WORKSPACE_ACTIONS } from "./workspace.permissions";
 
 const PERSON_NOT_IN_WORKSPACE = "Someone you chose isn't in this workspace.";
 export const ONLY_GROUPS_CAN_BE_LEFT = "Only group messages can be left. Close the conversation instead.";
+// The read point of a participant who has seen nothing yet.
+const NEVER_READ = new Date(0);
 // Matching members the New message picker shows at once.
 export const CANDIDATES_TAKE = 50;
 
@@ -117,9 +119,12 @@ export const directService = {
             },
             select: { id: true, workspaceId: true, kind: true },
           });
-          const now = new Date();
+          // Nothing came before the first message, so read points start at
+          // the epoch: the first message is unread for the others whatever the
+          // app server's and the database's clocks say (the send moves the
+          // sender's read point to it).
           await tx.conversationMember.createMany({
-            data: participants.map((id) => ({ conversationId: row.id, workspaceId: input.workspaceId, userId: id, joinedAt: now, lastReadAt: now })),
+            data: participants.map((id) => ({ conversationId: row.id, workspaceId: input.workspaceId, userId: id, lastReadAt: NEVER_READ })),
           });
           return row;
         });

@@ -101,6 +101,13 @@ test("opening a direct message answers a draft until the first message creates e
   assert.equal(conversation.memberCount, 2);
   assert.equal(conversation.createdByLabel, "Ada Lovelace");
   assert.deepEqual(conversation.members.map((member) => member.userId).sort(), [t.ada.id, t.sam.id].sort());
+  // The first message is unread for Sam, and in his sidebar under Ada's name (FR-14).
+  const samList = await api(t.sam.id).conversation.list({ workspaceId: t.ws.id });
+  const samRow = samList.find((item) => item.id === conversation.id);
+  assert.equal(samRow.label, "Ada Lovelace");
+  assert.equal(samRow.unreadCount, 1);
+  assert.deepEqual(samRow.participants.map((person) => person.id), [t.ada.id]);
+  assert.equal((await api(t.ada.id).conversation.list({ workspaceId: t.ws.id })).find((item) => item.id === conversation.id).unreadCount, 0);
 
   // The conversation appears for both people, on their own channels only.
   const changed = published().filter((notice) => notice.k === "conversation.changed" && notice.t === conversation.id);
@@ -187,6 +194,9 @@ test("message yourself: a direct conversation with only you, on first use (FR-13
   assert.equal(row.kind, "DIRECT");
   assert.equal(row.dmKey, t.ada.id);
   assert.deepEqual(row.members.map((member) => member.userId), [t.ada.id]);
+  const listed = (await api(t.ada.id).conversation.list({ workspaceId: t.ws.id })).find((item) => item.id === row.id);
+  assert.equal(listed.label, "Ada Lovelace (you)");
+  assert.equal(listed.self, true);
   assert.deepEqual(await api(t.ada.id).direct.open({ workspaceId: t.ws.id, userIds: [] }), { conversationId: row.id, draftKey: null });
   // Nobody else can reach it, managers included.
   await expectCode(api(t.owner.id).direct.leave({ workspaceId: t.ws.id, conversationId: row.id }), "NOT_FOUND");
@@ -241,16 +251,23 @@ test("leaving detaches the group when the remaining people already have a conver
 test("opening a conversation you closed brings it back to your sidebar, with a personal notice (FR-14)", async () => {
   const t = await team();
   const pair = await api(t.ada.id).direct.sendFirst(first(t, [t.sam.id]));
-  await prisma.conversationMember.update({ where: { conversationId_userId: { conversationId: pair.conversationId, userId: t.ada.id } }, data: { hiddenAt: new Date() } });
+  await api(t.ada.id).conversation.hide({ workspaceId: t.ws.id, conversationId: pair.conversationId });
+  assert.ok(!(await api(t.ada.id).conversation.list({ workspaceId: t.ws.id })).some((item) => item.id === pair.conversationId), "closed: gone from the sidebar");
   sent.length = 0;
   await api(t.ada.id).direct.open({ workspaceId: t.ws.id, userIds: [t.sam.id] });
   const member = await prisma.conversationMember.findUniqueOrThrow({ where: { conversationId_userId: { conversationId: pair.conversationId, userId: t.ada.id } } });
   assert.equal(member.hiddenAt, null);
+  assert.ok((await api(t.ada.id).conversation.list({ workspaceId: t.ws.id })).some((item) => item.id === pair.conversationId), "back in the sidebar");
   assert.deepEqual(published().filter((notice) => notice.k === "conversation.changed").map((notice) => notice.channel), [`user:${t.ada.id}`]);
   // Opening one that is not closed announces nothing.
   sent.length = 0;
   await api(t.ada.id).direct.open({ workspaceId: t.ws.id, userIds: [t.sam.id] });
   assert.equal(published().length, 0);
+  // Closed again, a new message brings it back (FR-14).
+  await api(t.ada.id).conversation.hide({ workspaceId: t.ws.id, conversationId: pair.conversationId });
+  await api(t.sam.id).message.send({ workspaceId: t.ws.id, conversationId: pair.conversationId, body: "Still there?", clientNonce: randomUUID() });
+  const back = (await api(t.ada.id).conversation.list({ workspaceId: t.ws.id })).find((item) => item.id === pair.conversationId);
+  assert.equal(back.unreadCount, 1);
 });
 
 test("the picker lists the workspace's members, you first, matching name or username (FR-15)", async () => {
