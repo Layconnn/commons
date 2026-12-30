@@ -9,8 +9,9 @@ import {
   setConversationNotifyLevelInputSchema,
 } from "@repo/validators/conversation";
 
-import { AppError, execute } from "../../errors/app-error";
+import { execute } from "../../errors/app-error";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
+import { conversationService } from "../../services/conversation.service";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 function limited(routeKey: string, limit: number) {
@@ -22,18 +23,14 @@ function limited(routeKey: string, limit: number) {
 }
 
 // Conversations: the sidebar's summaries, read state and levels (real time
-// TDD, APIs; FRD FR-10, FR-14, FR-24, FR-25).
-// Registered by row 1 with final inputs, budgets and output types; row 3
-// replaces each notBuiltYet() with its service call and removes the helper.
-async function notBuiltYet<T = never>(): Promise<T> {
-  throw new AppError("SERVICE_UNAVAILABLE", "This isn't available yet.");
-}
-
+// TDD, APIs; FRD FR-10, FR-14, FR-24, FR-25). Access is checked in the
+// service through requireConversation; private conversations answer
+// NOT_FOUND to anyone outside them.
 export const conversationRouter = createTRPCRouter({
-  list: limited("conversation.list", 240).input(listConversationsInputSchema).query(() => execute<ConversationSummary[]>(notBuiltYet)),
-  get: limited("conversation.get", 240).input(getConversationInputSchema).query(() => execute<ConversationDetail>(notBuiltYet)),
-  markRead: limited("conversation.markRead", 240).input(markConversationReadInputSchema).mutation(() => execute(notBuiltYet)),
-  markUnread: limited("conversation.markUnread", 60).input(markConversationUnreadInputSchema).mutation(() => execute(notBuiltYet)),
-  setNotifyLevel: limited("conversation.setNotifyLevel", 30).input(setConversationNotifyLevelInputSchema).mutation(() => execute(notBuiltYet)),
-  hide: limited("conversation.hide", 30).input(hideConversationInputSchema).mutation(() => execute(notBuiltYet)),
+  list: limited("conversation.list", 240).input(listConversationsInputSchema).query(({ ctx, input }) => execute<ConversationSummary[]>(() => conversationService.list(ctx.user.id, input))),
+  get: limited("conversation.get", 240).input(getConversationInputSchema).query(({ ctx, input }) => execute<ConversationDetail>(() => conversationService.get(ctx.user.id, input))),
+  markRead: limited("conversation.markRead", 240).input(markConversationReadInputSchema).mutation(({ ctx, input }) => execute(() => conversationService.markRead(ctx.user.id, input))),
+  markUnread: limited("conversation.markUnread", 60).input(markConversationUnreadInputSchema).mutation(({ ctx, input }) => execute(() => conversationService.markUnread(ctx.user.id, input))),
+  setNotifyLevel: limited("conversation.setNotifyLevel", 30).input(setConversationNotifyLevelInputSchema).mutation(({ ctx, input }) => execute(() => conversationService.setNotifyLevel(ctx.user.id, input))),
+  hide: limited("conversation.hide", 30).input(hideConversationInputSchema).mutation(({ ctx, input }) => execute(() => conversationService.hide(ctx.user.id, input))),
 });

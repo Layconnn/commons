@@ -3,6 +3,7 @@ import type { DismissNeedsInput, NeedsYouInput } from "@repo/validators/home";
 import { prisma } from "../db/prisma";
 import { emitLive } from "../live/publish";
 import { zoneDay } from "./decision-reminders.service";
+import { messageNeeds } from "./home.message-needs";
 import { reminderNeeds } from "./home.reminder-needs";
 
 // "Needs you": what is waiting on a member across all their workspaces.
@@ -272,7 +273,7 @@ const openQuestions: Provider = async ({ userId, now }) =>
 const PROVIDERS: Provider[] = [
   reviewRequests, mentions, replies, proposalsWaiting, ownProposals, revisitsDue, outcomeReviewsDue, openQuestions,
   // H3 slots (needsYou sources): real-time rows replace their own placeholder with one line.
-  // H3 row 3: messageNeeds, (import from "./home.message-needs")
+  messageNeeds,
   reminderNeeds,
   // /H3 slots
 ];

@@ -16,7 +16,8 @@ import { trpc } from "@/lib/trpc/api-client";
 export type LiveStatus = "off" | "connecting" | "live" | "offline" | "reconnecting" | "paused";
 
 // Something new to tell screen-reader users about (FR-20).
-export type Arrival = { group: "reply" | "notification"; from: string };
+// Messages (H3 NFR-4) name their conversation: "3 new messages from Ada in #design".
+export type Arrival = { group: "reply" | "notification" | "message"; from: string; place?: string };
 
 // The tab's one connection, shared with presence (real time TDD, Live
 // updates): the Ably realtime client, or the local transport (development
@@ -46,12 +47,16 @@ const ANNOUNCE_MS = 1_500;
 // One sentence per group for everything that arrived together.
 export function announcementFor(arrivals: Arrival[]): string {
   const sentences: string[] = [];
-  for (const group of ["reply", "notification"] as const) {
+  for (const group of ["message", "reply", "notification"] as const) {
     const items = arrivals.filter((arrival) => arrival.group === group);
     if (!items.length) continue;
     const people = [...new Set(items.map((item) => item.from).filter(Boolean))];
     const from = people.length === 1 && items.every((item) => item.from) ? ` from ${people[0]}` : "";
-    if (group === "reply") sentences.push(`${items.length} new ${items.length === 1 ? "reply" : "replies"}${from}.`);
+    if (group === "message") {
+      const places = [...new Set(items.map((item) => item.place).filter(Boolean))];
+      const place = places.length === 1 ? ` in ${places[0]}` : "";
+      sentences.push(`${items.length} new ${items.length === 1 ? "message" : "messages"}${from}${place}.`);
+    } else if (group === "reply") sentences.push(`${items.length} new ${items.length === 1 ? "reply" : "replies"}${from}.`);
     else sentences.push(items.length === 1 ? `New notification${from}.` : `${items.length} new notifications${from}.`);
   }
   return sentences.join(" ");

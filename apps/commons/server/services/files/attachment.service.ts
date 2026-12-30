@@ -5,6 +5,7 @@ import type { Prisma, WorkspaceRole } from "../../../app/generated/prisma/client
 
 import { prisma } from "../../db/prisma";
 import { AppError } from "../../errors/app-error";
+import { canReadConversation } from "../conversation.access";
 import { getMembershipRole } from "../workspace.access";
 import { canPerformWorkspaceAction, WORKSPACE_ACTIONS } from "../workspace.permissions";
 import { configuredStorage, type FileStorage } from "./storage";
@@ -38,7 +39,8 @@ export function contentDisposition(type: "inline" | "attachment", fileName: stri
   return `${type}; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(fileName).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`;
 }
 
-export type AttachmentTarget = { discussionId: string } | { commentId: string } | { decisionId: string };
+// Real time (H3 FR-21): messages carry files too.
+export type AttachmentTarget = { discussionId: string } | { commentId: string } | { decisionId: string } | { messageId: string };
 
 // What a post shows of its files (FR-7). Selected with the post itself.
 export const attachmentsSelect = {
@@ -218,11 +220,17 @@ export const attachmentService = {
         key: true, fileName: true, contentType: true, status: true, workspaceId: true, discussionId: true, decisionId: true,
         comment: { select: { workspaceId: true } },
         decision: { select: { deletedAt: true } },
+        message: { select: { workspaceId: true, conversationId: true, deletedAt: true } },
       },
     });
     if (!attachment || attachment.status !== "ATTACHED") throw notFound;
     if (attachment.comment && attachment.comment.workspaceId !== attachment.workspaceId) throw notFound;
     if (attachment.decision?.deletedAt) throw notFound;
+    // A message's file: only people who can read its conversation (H3 FR-21, NFR-2).
+    if (attachment.message) {
+      if (attachment.message.workspaceId !== attachment.workspaceId || attachment.message.deletedAt) throw notFound;
+      if (!(await canReadConversation(prisma, userId, attachment.message.conversationId))) throw notFound;
+    }
     const role = await getMembershipRole(attachment.workspaceId, userId);
     const action = attachment.decisionId ? WORKSPACE_ACTIONS.READ : WORKSPACE_ACTIONS.READ_DISCUSSION;
     if (!role || !canPerformWorkspaceAction(role, action)) throw notFound;

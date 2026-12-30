@@ -100,7 +100,8 @@ function fanoutJobId(event: NotificationEvent): string {
           : event.kind === "direct"
             ? [event.kind, event.workspaceId, event.type, event.dedupeKey]
           : event.kind === "message_created"
-            ? [event.kind, event.workspaceId, event.messageId]
+            // An edit that adds mentions is a new job (H3 FR-18).
+            ? [event.kind, event.workspaceId, event.messageId, event.editedAt ?? ""]
           : [event.kind, event.workspaceId, event.discussionId];
   return createHash("sha256").update(parts.join(":")).digest("hex");
 }
