@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import type { SlashPlace } from "@repo/validators/slash";
-import { PollButton } from "@/components/poll/PollButton";
+import { PollDialog, type PollPlace } from "@/components/poll/PollDialog";
+import { DialogLayer } from "@/components/scheduling/DialogLayer";
 import type { SlashAction } from "@/lib/slash/parse";
 
 import { DecideDialog, RemindPickerDialog } from "./SlashDialogs";
@@ -54,7 +55,7 @@ export function SlashActions({ ids, timeZone, request, text, quiet, onRan, onDia
   const shown = !quiet && notice && (notice.tone === "status" || noticeFor === text) ? notice : null;
   const dialogError = notice?.tone === "error" ? notice.text : null;
   const closeDialog = () => { setDialog(null); onDialogClosed(); };
-  const pollPlace = ids.conversationId ? { conversationId: ids.conversationId } : { discussionId: ids.discussionId, parentCommentId: ids.parentCommentId };
+  const pollPlace: PollPlace = ids.conversationId ? { conversationId: ids.conversationId } : { discussionId: ids.discussionId!, parentCommentId: ids.parentCommentId ?? null };
 
   return <>
     {shown ? <p role={shown.tone === "error" ? "alert" : "status"} className={`m-0 mr-auto min-w-0 max-w-full text-[0.8125rem] leading-5 wrap-anywhere ${shown.tone === "error" ? "text-danger" : "text-text-secondary"}`}>
@@ -81,9 +82,14 @@ export function SlashActions({ ids, timeZone, request, text, quiet, onRan, onDia
       onClose={closeDialog}
       onPick={(at, value) => void runner.remind(dialog.target, at, value, { onRan })}
     /> : null}
-    {/* /poll opens the poll dialog prefilled (FR-50); the Poll button's own control stays out of sight. */}
-    {dialog?.type === "poll" ? <span hidden key={dialog.key}>
-      <PollButton workspaceId={ids.workspaceId} {...pollPlace} initial={{ question: dialog.question, options: dialog.options }} />
-    </span> : null}
+    {/* /poll opens the poll dialog prefilled (FR-50); posting from it clears the composer. */}
+    {dialog?.type === "poll" ? <DialogLayer><PollDialog
+      key={dialog.key}
+      workspaceId={ids.workspaceId}
+      place={pollPlace}
+      initial={{ question: dialog.question, options: dialog.options }}
+      onClose={closeDialog}
+      onPosted={() => { setNotice({ tone: "status", text: "Poll posted." }); onRan(); }}
+    /></DialogLayer> : null}
   </>;
 }

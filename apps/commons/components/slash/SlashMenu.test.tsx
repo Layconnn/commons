@@ -38,8 +38,8 @@ vi.mock("@/hooks/useScheduling", () => ({
   useScheduleActions: () => ({ create: { mutateAsync: mocks.fn("schedule.create") } }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
-vi.mock("@/components/poll/PollButton", () => ({
-  PollButton: ({ initial }: { initial?: { question: string; options: string[] } }) => <div data-testid="poll-dialog">{initial?.question} | {initial?.options.join(", ")}</div>,
+vi.mock("@/components/poll/PollDialog", () => ({
+  PollDialog: ({ initial, onPosted }: { initial?: { question: string; options: string[] }; onPosted?: () => void }) => <div data-testid="poll-dialog">{initial?.question} | {initial?.options.join(", ")}<button type="button" onClick={onPosted}>Post poll</button></div>,
 }));
 
 import { SlashMenu } from "./SlashMenu";
@@ -221,12 +221,15 @@ describe("running commands", () => {
     expect((await screen.findByRole("status")).textContent).toContain("Scheduled for #design on");
   });
 
-  it("/poll opens the poll dialog prefilled (FR-50)", async () => {
+  it("/poll opens the poll dialog prefilled, and posting it clears the composer (FR-50)", async () => {
     const user = userEvent.setup();
     render(<Composer onSend={vi.fn()} />);
     await user.click(field());
     await user.keyboard("/poll Lunch? | Pizza | Salad{Enter}");
-    expect((await screen.findByTestId("poll-dialog")).textContent).toBe("Lunch? | Pizza, Salad");
+    expect((await screen.findByTestId("poll-dialog")).textContent).toBe("Lunch? | Pizza, SaladPost poll");
+    expect(field().value).toBe("/poll Lunch? | Pizza | Salad");
+    await user.click(screen.getByRole("button", { name: "Post poll" }));
+    await waitFor(() => expect(field().value).toBe(""));
   });
 
   it("/topic, /invite, /mute and /leave call the channel routers (FR-53)", async () => {
