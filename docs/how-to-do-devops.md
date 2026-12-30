@@ -57,6 +57,8 @@ Never print these values. To check a day's run, read the workflow log (counts of
 
 Switching on for everyone: buy a domain, verify it in Resend (SPF and DKIM), set `DIGEST_FROM` to an address on it, then set `DIGEST_DELIVERY=all` and redeploy. No code change.
 
+Decision reminders (signature depth, FR-23 and FR-27) run from the same workflow: its first step calls `POST /api/decisions/reminders` once with the same `DIGEST_RUN_SECRET`, before the digest. It writes one in-app `REVISIT_DUE` or `OUTCOME_REVIEW_DUE` notification per decision and due date (dedupe keys `revisit:<decisionId>:<yyyy-mm-dd>` and `outcome:<decisionId>:<yyyy-mm-dd>`), so re-running it is a no-op. A failed call is a warning in the log and the digest still runs; the next hour catches up.
+
 ## File uploads (Cloudflare R2)
 
 Attachments ([PRD](../apps/commons/documentation/projects/2026-11-25-file-uploads/PRD.md)) live in a private R2 bucket. The browser uploads straight to R2 with a signed URL valid for 10 minutes; downloads go through `GET /api/files/<id>`, which checks membership and redirects to a signed URL valid for 5 minutes. Without all four R2 settings, attaching is switched off and the app behaves as before.

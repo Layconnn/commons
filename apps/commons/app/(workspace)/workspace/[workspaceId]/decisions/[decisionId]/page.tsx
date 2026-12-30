@@ -11,6 +11,7 @@ import { editDecisionInputSchema } from "@repo/validators/decision";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { DecisionDissent } from "@/components/decision/DecisionDissent";
 import { DecisionReviews } from "@/components/decision/DecisionReviews";
+import { FailedAssumptionWarning, FollowThroughHistory } from "@/components/decision/FollowThroughHistory";
 import { SaveButton } from "@/components/common/SaveButton";
 import { DeleteDecisionDialog } from "@/components/decision/DeleteDecisionDialog";
 import { DecisionDate, DecisionStatus, decisionError } from "@/components/decision/decisionUI";
@@ -227,7 +228,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
 
         {/* H2 row 3: source quote ("From a comment by ...") */}
 
-        {/* H2 row 5: failed assumption warning ("An assumption failed") */}
+        <FailedAssumptionWarning record={record} />
         {/* /H2 sections */}
       </>}
     </article>
@@ -263,7 +264,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
 
     <DecisionDissent workspaceId={workspaceId} decisionId={decisionId} record={record} />
 
-    {/* H2 row 5: <RevisitDialog />, <OutcomeReview /> and <FollowThroughHistory /> */}
+    <FollowThroughHistory workspaceId={workspaceId} decisionId={decisionId} record={record} />
 
     {/* H2 row 6: <DecisionLinks /> */}
     {/* /H2 sections */}
