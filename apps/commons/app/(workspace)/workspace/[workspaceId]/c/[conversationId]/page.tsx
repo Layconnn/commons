@@ -11,6 +11,7 @@ import { Composer } from "@/components/conversation/Composer";
 import { ConversationView, JumpToLatest } from "@/components/conversation/ConversationView";
 import { PromoteSelectionBar } from "@/components/conversation/MessagePromotion";
 import { PromoteMessageDialog } from "@/components/conversation/PromoteMessageDialog";
+import { TypingIndicator } from "@/components/presence/TypingIndicator";
 import { useAuth } from "@/hooks/useAuth";
 import { ConversationContext, useConversation } from "@/hooks/useConversation";
 import { trpc } from "@/lib/trpc/api-client";
@@ -68,7 +69,7 @@ function Conversation({ workspaceId, data, focusMessageId }: { workspaceId: stri
           <JumpToLatest store={store} />
         </div>
         {/* H3 slots (conversation footer): real-time rows replace their own placeholder with one line. */}
-        {/* H3 row 5: <TypingIndicator workspaceId={workspaceId} conversationId={conversationId} viewerId={viewerId} /> */}
+        <TypingIndicator workspaceId={workspaceId} conversationId={conversationId} viewerId={user?.id ?? ""} />
         <ChannelJoinBar workspaceId={workspaceId} conversation={data} />
         {/* /H3 slots */}
         {data.can.post ? <Composer workspaceId={workspaceId} conversationId={conversationId} kind={data.kind} label={data.label} /> : null}

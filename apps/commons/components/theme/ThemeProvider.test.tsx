@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { applyTheme, normalizeThemeMode, resolveTheme, themeInitScript } from "@/lib/theme";
 
 vi.mock("@/components/auth/SignOutButton", () => ({ SignOutButton: () => <button>Sign out</button> }));
+vi.mock("@/components/presence/StatusMenu", () => ({ StatusMenu: () => null }));
 
 const user = { name: "Maya Chen", username: "maya", email: "maya@example.com" };
 

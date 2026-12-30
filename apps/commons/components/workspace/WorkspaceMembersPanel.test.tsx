@@ -20,6 +20,9 @@ const mocks = vi.hoisted(() => ({
   transfer: vi.fn(),
 }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mocks.user }) }));
+// Presence has its own tests (components/presence).
+vi.mock("@/components/presence/PresenceDot", () => ({ PresenceDot: () => null }));
+vi.mock("@/components/presence/StatusText", () => ({ StatusText: () => null }));
 vi.mock("@/hooks/useWorkspace", () => ({
   useWorkspaceDetail: () => mocks.workspace,
 }));

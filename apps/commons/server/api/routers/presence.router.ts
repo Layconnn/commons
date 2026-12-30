@@ -1,6 +1,4 @@
 import {
-  type MemberStatus,
-  type PresenceState,
   presenceListInputSchema,
   presenceStatusesInputSchema,
   setAwayInputSchema,
@@ -10,8 +8,9 @@ import {
   typingInputSchema,
 } from "@repo/validators/presence";
 
-import { AppError, execute } from "../../errors/app-error";
+import { execute } from "../../errors/app-error";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
+import { presenceService } from "../../services/presence.service";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 function limited(routeKey: string, limit: number) {
@@ -24,20 +23,35 @@ function limited(routeKey: string, limit: number) {
 
 // Presence, do not disturb, status and typing (real time TDD, APIs; FRD
 // FR-30 to FR-34). Typing: 30 per member per minute (NFR-9), and the server's
-// SET NX EX 3 throttle (NFR-10).
-// Registered by row 1 with final inputs, budgets and output types; row 5
-// replaces each notBuiltYet() with its service call and removes the helper.
-async function notBuiltYet<T = never>(): Promise<T> {
-  throw new AppError("SERVICE_UNAVAILABLE", "This isn't available yet.");
-}
-
+// SET NX EX 3 throttle (NFR-10). Reads check workspace membership and typing
+// checks the conversation in the service; the rest change only the caller.
 export const presenceRouter = createTRPCRouter({
-  set: limited("presence.set", 60).input(setPresenceInputSchema).mutation(() => execute(notBuiltYet)),
-  list: limited("presence.list", 120).input(presenceListInputSchema).query(() => execute<PresenceState[]>(notBuiltYet)),
-  statuses: limited("presence.statuses", 120).input(presenceStatusesInputSchema).query(() => execute<MemberStatus[]>(notBuiltYet)),
-  setStatus: limited("presence.setStatus", 30).input(setStatusInputSchema).mutation(() => execute(notBuiltYet)),
-  clearStatus: limited("presence.clearStatus", 30).mutation(() => execute(notBuiltYet)),
-  setDnd: limited("presence.setDnd", 30).input(setDndInputSchema).mutation(() => execute(notBuiltYet)),
-  setAway: limited("presence.setAway", 30).input(setAwayInputSchema).mutation(() => execute(notBuiltYet)),
-  typing: limited("presence.typing", 30).input(typingInputSchema).mutation(() => execute(notBuiltYet)),
+  set: limited("presence.set", 60).input(setPresenceInputSchema).mutation(({ ctx, input }) =>
+    execute(() => presenceService.set(ctx.user.id, input)),
+  ),
+  list: limited("presence.list", 120).input(presenceListInputSchema).query(({ ctx, input }) =>
+    execute(() => presenceService.list(ctx.user.id, input)),
+  ),
+  statuses: limited("presence.statuses", 120).input(presenceStatusesInputSchema).query(({ ctx, input }) =>
+    execute(() => presenceService.statuses(ctx.user.id, input)),
+  ),
+  // The caller's own status, do not disturb and away (the account menu).
+  mine: limited("presence.mine", 120).query(({ ctx }) =>
+    execute(() => presenceService.mine(ctx.user.id)),
+  ),
+  setStatus: limited("presence.setStatus", 30).input(setStatusInputSchema).mutation(({ ctx, input }) =>
+    execute(() => presenceService.setStatus(ctx.user.id, input)),
+  ),
+  clearStatus: limited("presence.clearStatus", 30).mutation(({ ctx }) =>
+    execute(() => presenceService.clearStatus(ctx.user.id)),
+  ),
+  setDnd: limited("presence.setDnd", 30).input(setDndInputSchema).mutation(({ ctx, input }) =>
+    execute(() => presenceService.setDnd(ctx.user.id, input)),
+  ),
+  setAway: limited("presence.setAway", 30).input(setAwayInputSchema).mutation(({ ctx, input }) =>
+    execute(() => presenceService.setAway(ctx.user.id, input)),
+  ),
+  typing: limited("presence.typing", 30).input(typingInputSchema).mutation(({ ctx, input }) =>
+    execute(() => presenceService.typing(ctx.user.id, input)),
+  ),
 });

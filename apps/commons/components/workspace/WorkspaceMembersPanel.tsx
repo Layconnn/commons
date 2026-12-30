@@ -22,6 +22,8 @@ import { useWorkspaceDetail } from "@/hooks/useWorkspace";
 import { useWorkspaceMembers } from "@/hooks/useWorkspaceMembers";
 import { ErrorState } from "@/components/common/StateNotice";
 import { UserAvatar } from "@/components/common/UserAvatar";
+import { PresenceDot } from "@/components/presence/PresenceDot";
+import { StatusText } from "@/components/presence/StatusText";
 import { resolveUserIdentity } from "@/lib/user-identity";
 import { floatPanelClasses, menuItemClasses } from "@/components/ui/overlay";
 
@@ -338,7 +340,7 @@ export function WorkspaceMembersPanel({
                         className="size-9"
                       />
                       {/* H3 slots (member presence): real-time rows replace their own placeholder with one line. */}
-                      {/* H3 row 5: <PresenceDot workspaceId={workspaceId} userId={member.userId} label={identity.label} /> */}
+                      <PresenceDot workspaceId={workspaceId} userId={member.userId} label={identity.label} className="-ml-[1.4375rem] translate-y-3 sm:-ml-[1.6875rem]" />
                       {/* /H3 slots */}
                       <div className="min-w-0 flex-1">
                         <p className="wrap-anywhere text-sm font-medium leading-5 text-text-primary">
@@ -349,6 +351,7 @@ export function WorkspaceMembersPanel({
                             </span>
                           ) : null}
                         </p>
+                        <StatusText workspaceId={workspaceId} userId={member.userId} className="mt-0.5 block" />
                         {member.user.username &&
                         identity.label !== member.user.username ? (
                           <p className="mt-0.5 truncate text-xs text-text-muted">
