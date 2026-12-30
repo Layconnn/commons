@@ -16,7 +16,14 @@
     "./files": "./src/files.ts",
     "./preferences": "./src/preferences.ts",
     "./security": "./src/security.ts",
-    "./live": "./src/live.ts"
+    "./live": "./src/live.ts",
+    "./decision-templates": "./src/decision-templates.ts",
+    "./question": "./src/question.ts",
+    "./dissent": "./src/dissent.ts",
+    "./follow-through": "./src/follow-through.ts",
+    "./decision-link": "./src/decision-link.ts",
+    "./decision-insights": "./src/decision-insights.ts",
+    "./saved-view": "./src/saved-view.ts"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",

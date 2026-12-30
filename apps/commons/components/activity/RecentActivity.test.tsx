@@ -142,6 +142,17 @@ describe("review activity", () => {
     expect(sentence(review("DECISION_REVIEWS_RESET", { reviewers: 2 }))[0]).toBe("changed the proposal and asked reviewers again on");
     expect(sentence(review("DECISION_FINALIZED", { overrideReason: "Board date." }))).toEqual(["finalized", "before the review rule was met"]);
   });
+
+  // Signature depth (H2 FRD, FR-39): every new event reads as a sentence.
+  it("describes signature depth events", () => {
+    expect(sentence(review("DECISION_PROMOTED_FROM_COMMENT", {}))[0]).toBe("promoted a reply to the proposal");
+    expect(sentence(review("DECISION_DETAILS_CHANGED", { change: "owner" }))[0]).toBe("changed the details of");
+    expect(sentence(review("DECISION_DISSENT_RECORDED", {}))[0]).toBe("recorded dissent on");
+    expect(sentence(review("DECISION_LINKED", { otherQuestion: "Pick a database" }))).toEqual(["linked", "to “Pick a database”"]);
+    expect(sentence(review("DECISION_OUTCOME_REVIEWED", {}))[0]).toBe("reviewed the outcome of");
+    const asked = describeActivity(event({ kind: "QUESTION_ASKED", subjectType: "QUESTION", subjectId: "c000000000000000000000005", discussion: { id: "c000000000000000000000006", title: "Pricing" }, summary: { discussionId: "c000000000000000000000006" } }) as never, "c000000000000000000000001");
+    expect(asked.lead).toBe("asked a question in");
+  });
 });
 
 

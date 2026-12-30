@@ -2,10 +2,10 @@ import type { FieldErrors, UseFormRegister } from "react-hook-form";
 import { MarkdownField } from "@/components/common/MarkdownField";
 import { z } from "zod";
 
-import { createDecisionInputSchema } from "@repo/validators/decision";
+import { createDecisionFieldsSchema } from "@repo/validators/decision";
 
 // Empty optional text is kept in the form, then mapped to absent/null at the API boundary.
-export const decisionDraftSchema = createDecisionInputSchema.pick({ question: true }).extend({
+export const decisionDraftSchema = createDecisionFieldsSchema.pick({ question: true }).extend({
   outcome: z.string().max(5000),
   rationale: z.string().max(5000),
   alternatives: z.string().max(5000),

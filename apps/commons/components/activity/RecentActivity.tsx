@@ -109,6 +109,34 @@ export function describeActivity(item: ActivityEntry, workspaceId: string): { le
       gone,
     };
     case "DECISION_DELETED": return { lead: "deleted the decision", subject: plain(question) };
+    // Signature depth (H2 FRD, FR-39).
+    case "DECISION_PROMOTED_FROM_COMMENT": return { lead: "promoted a reply to the proposal", subject: subjectLink(`${base}/decisions/${item.subjectId}`, question), gone };
+    case "DECISION_DETAILS_CHANGED": return { lead: "changed the details of", subject: subjectLink(`${base}/decisions/${item.subjectId}`, question), gone };
+    case "DECISION_DISSENT_RECORDED": return { lead: "recorded dissent on", subject: subjectLink(`${base}/decisions/${item.subjectId}`, question), gone };
+    case "DECISION_DISSENT_EDITED": return { lead: "edited their dissent on", subject: subjectLink(`${base}/decisions/${item.subjectId}`, question), gone };
+    case "DECISION_DISSENT_WITHDRAWN": return { lead: "withdrew their dissent on", subject: subjectLink(`${base}/decisions/${item.subjectId}`, question), gone };
+    case "DECISION_LINKED": return {
+      lead: "linked",
+      subject: subjectLink(`${base}/decisions/${item.subjectId}`, question),
+      tail: `to “${summaryText(item.summary, "otherQuestion", "another decision")}”`,
+      gone,
+    };
+    case "DECISION_UNLINKED": return {
+      lead: "removed a link from",
+      subject: subjectLink(`${base}/decisions/${item.subjectId}`, question),
+      tail: `to “${summaryText(item.summary, "otherQuestion", "another decision")}”`,
+      gone,
+    };
+    case "DECISION_REVISITED": return { lead: "revisited", subject: subjectLink(`${base}/decisions/${item.subjectId}`, question), gone };
+    case "DECISION_OUTCOME_REVIEWED": return { lead: "reviewed the outcome of", subject: subjectLink(`${base}/decisions/${item.subjectId}`, question), gone };
+    case "QUESTION_ASKED":
+    case "QUESTION_ANSWERED":
+    case "QUESTION_REOPENED": {
+      const discussionId = summaryText(item.summary, "discussionId", "");
+      const title = item.discussion?.title ?? summaryText(item.summary, "title", "a discussion");
+      const lead = item.kind === "QUESTION_ASKED" ? "asked a question in" : item.kind === "QUESTION_ANSWERED" ? "answered a question in" : "reopened a question in";
+      return { lead, subject: discussionId ? subjectLink(`${base}/discussions/${discussionId}`, title) : plain(title) };
+    }
     case "MEMBER_ADDED": return item.summary?.via === "invite"
       ? { lead: "joined with an invite link", subject: "", tail: `as ${roleLabel(item.summary?.role)}` }
       : { lead: "added", subject: plain(member), tail: `as ${roleLabel(item.summary?.role)}` };

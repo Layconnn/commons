@@ -180,6 +180,9 @@ jobs:
         run: pnpm -C apps/commons run test:email-change-api
       - name: Workspace settings (real database)
         run: pnpm -C apps/commons run test:workspace-settings-api
+      # Signature depth (H2): one step runs every row's suite that exists yet.
+      - name: Signature depth (real database)
+        run: pnpm -C apps/commons run test:signature-depth-api
       - name: "Live updates: publishing (unit)"
         run: pnpm -C apps/commons run test:live
       - name: "Live updates: notices and tokens (real database)"

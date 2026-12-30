@@ -33,6 +33,10 @@ const titles: Record<NotificationItem["type"], string> = {
   REVIEW_REQUESTED: "Review requested",
   REVIEW_RESPONDED: "Review response",
   INVITE_ACCEPTED: "Joined with your link",
+  REVISIT_DUE: "Time to revisit",
+  OUTCOME_REVIEW_DUE: "How did it go",
+  QUESTION_ANSWERED: "Question answered",
+  DISSENT_ADDED: "Dissent recorded",
 };
 
 function NotificationSkeleton() {

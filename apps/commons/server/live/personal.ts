@@ -13,6 +13,11 @@ export async function emitPersonalChange(path: string, userId: string) {
     emitLive({ k: "preferences.changed", u: userId, by: userId });
     return;
   }
+  // Saved views are personal (signature depth FRD, FR-37, FR-38).
+  if (path.startsWith("savedView.")) {
+    emitLive({ k: "views.changed", u: userId, by: userId });
+    return;
+  }
   if (PROFILE_MUTATIONS.has(path)) {
     emitLive({ k: "profile.changed", u: userId, by: userId });
     const memberships = await prisma.workspaceMember.findMany({ where: { userId }, select: { workspaceId: true } });

@@ -1,26 +1,50 @@
-import { createHash } from "node:crypto";
-
-import type {
-  CreateDecisionInput,
-  DecisionByIdInput,
-  DecisionRevisionsInput,
-  DeleteDecisionInput,
-  EditDecisionInput,
-  FinalizeDecisionInput,
-  ListDecisionsInput,
-  ReplacementCandidatesInput,
-  SupersedeDecisionInput,
+import {
+  columnTemplateKeys,
+  requiredTemplateKey,
+  templateText,
+  type CreateDecisionInput,
+  type DecisionByIdInput,
+  type DecisionFilters,
+  type DecisionRevisionsInput,
+  type DecisionType,
+  type DeleteDecisionInput,
+  type EditDecisionInput,
+  type FinalizeDecisionInput,
+  type ListDecisionsInput,
+  type ReplacementCandidatesInput,
+  type SupersedeDecisionInput,
 } from "@repo/validators/decision";
-import { Prisma, type WorkspaceRole } from "../../app/generated/prisma/client";
+import { REVIEW_WAIT_DAYS } from "@repo/validators/decision-insights";
+import { Prisma } from "../../app/generated/prisma/client";
 
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
+import { normalizeMatrix, readMatrix, summarizeMatrix } from "../../lib/options-matrix";
 import { toPaginatedResult } from "../../src/common/utils/pagination";
 import { recordActivity } from "./activity.service";
+import {
+  actorLabel,
+  addUtcDays,
+  assertColumnsFitType,
+  assertRequiredField,
+  assertTemplateFields,
+  futureDay,
+  hash,
+  jsonOrNull,
+  lockDecision,
+  normalizeTemplateFields,
+  OUTCOME_REVIEW_DEFAULT_DAYS,
+  readTemplateFields,
+  requireMutationMember,
+  requireOwnerCandidate,
+  revisionSnapshot,
+  startOfUtcDay,
+  type Tx,
+} from "./decision-record";
 import { attachmentService, attachmentsSelect, newUploadIds } from "./files/attachment.service";
 import { resetReviewsAfterEdit, reviewGate, summarizeReviews } from "./decision-review.service";
 import { notificationService } from "./notification.service";
-import { assertCanDeleteDecision, assertCanEditDecision, canManageDecisions } from "./workspace.permissions";
+import { assertCanDeleteDecision, assertCanSteward, canManageDecisions } from "./workspace.permissions";
 
 const decisionSelect = {
   id: true,
@@ -41,6 +65,18 @@ const decisionSelect = {
   supersededAt: true,
   createdAt: true,
   updatedAt: true,
+  // Signature depth (H2 TDD, Data model).
+  type: true,
+  templateFields: true,
+  optionsMatrix: true,
+  confidence: true,
+  reversibility: true,
+  ownerId: true,
+  owner: { select: { id: true, name: true, username: true } },
+  revisitAt: true,
+  outcomeReviewAt: true,
+  sourceCommentId: true,
+  sourceQuote: true,
 } as const;
 
 const revisionSelect = {
@@ -60,16 +96,24 @@ const revisionSelect = {
   overrideReason: true,
   fileNames: true,
   createdAt: true,
+  type: true,
+  templateFields: true,
+  optionsMatrix: true,
+  confidence: true,
+  reversibility: true,
+  ownerId: true,
+  ownerLabel: true,
+  assumptions: true,
+  revisitAt: true,
+  outcomeReviewAt: true,
 } as const;
 
 const linkedDecisionSelect = { id: true, question: true, status: true, version: true, deletedAt: true } as const;
 
-type Tx = Prisma.TransactionClient;
-
-// The decision's file names now, for its revision snapshot (FR-11).
-async function fileNames(tx: Tx, decisionId: string) {
-  const files = await tx.attachment.findMany({ where: { decisionId }, orderBy: { position: "asc" }, select: { fileName: true } });
-  return files.map((file) => file.fileName);
+// The owner as lists and the record show them; the stored id stays for checks.
+function withOwner<T extends { owner: { id: string; name: string | null; username: string } | null }>(record: T) {
+  const { owner, ...rest } = record;
+  return { ...rest, owner: owner ? { id: owner.id, label: actorLabel(owner) } : null };
 }
 
 async function requireMember(db: Tx | typeof prisma, workspaceId: string, userId: string) {
@@ -81,34 +125,8 @@ async function requireMember(db: Tx | typeof prisma, workspaceId: string, userId
   return member.role;
 }
 
-// Orders a content change or finalization against review requests and
-// answers, which lock the same row.
-async function lockDecision(tx: Tx, workspaceId: string, decisionId: string) {
-  await tx.$queryRaw`
-    SELECT "id" FROM "Decision"
-    WHERE "workspaceId" = ${workspaceId} AND "id" = ${decisionId} AND "deletedAt" IS NULL
-    FOR UPDATE
-  `;
-}
-
-async function requireMutationMember(tx: Tx, workspaceId: string, userId: string): Promise<WorkspaceRole> {
-  // Hold the membership row through commit so removal and a decision mutation
-  // have a clear order; an already removed member cannot commit a mutation.
-  const rows = await tx.$queryRaw<Array<{ role: WorkspaceRole }>>`
-    SELECT "role" FROM "WorkspaceMember"
-    WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId}
-    FOR SHARE
-  `;
-  if (!rows[0]) throw new AppError("NOT_FOUND", "Decision not found.");
-  return rows[0].role;
-}
-
-function hash(parts: unknown[]) {
-  return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
-}
-
 function creationFingerprint(input: CreateDecisionInput) {
-  return hash([
+  const base = [
     input.workspaceId,
     input.sourceDiscussionId,
     input.question,
@@ -116,11 +134,74 @@ function creationFingerprint(input: CreateDecisionInput) {
     input.rationale ?? null,
     input.alternatives ?? null,
     input.followUp ?? null,
-  ]);
+  ];
+  // Signature depth fields join the fingerprint only when used, so creation
+  // keys recorded before them still replay.
+  const depth = [
+    input.type ?? null, input.templateFields ?? null, input.optionsMatrix ?? null, input.confidence ?? null,
+    input.reversibility ?? null, input.ownerId ?? null, input.revisitAt ?? null, input.outcomeReviewAt ?? null,
+    input.sourceCommentId ?? null, input.sourceQuote ?? null,
+  ];
+  return hash(depth.some((value) => value !== null) ? [...base, ...depth] : base);
 }
 
-function actorLabel(user: { name: string | null; username: string }) {
-  return user.name?.trim() || user.username;
+const sameJson = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+// The where clause for the shared filters (FR-34) and health slices (FR-35).
+// "Due" is today or earlier in UTC; the reminder job uses the owner's zone.
+export function decisionFilterWhere(filters: DecisionFilters, now = new Date()): Prisma.DecisionWhereInput[] {
+  const today = startOfUtcDay(now);
+  const notReplaced = { status: { in: ["PROPOSED" as const, "DECIDED" as const] } };
+  const where: Prisma.DecisionWhereInput[] = [];
+  if (filters.type) where.push({ type: filters.type });
+  if (filters.status) where.push({ status: filters.status });
+  if (filters.confidence) where.push({ confidence: filters.confidence });
+  if (filters.owner) where.push({ ownerId: filters.owner === "none" ? null : filters.owner });
+  switch (filters.health) {
+    case "overdue-revisit": where.push({ revisitAt: { lte: today }, ...notReplaced }); break;
+    case "waiting-review": where.push({ status: "PROPOSED", reviews: { some: { state: "PENDING", createdAt: { lt: addUtcDays(now, -REVIEW_WAIT_DAYS) } } } }); break;
+    case "failed-assumption": where.push({ assumptions: { some: { state: "FAILED" } }, ...notReplaced }); break;
+    case "outcome-due": where.push({ status: "DECIDED", outcomeReviewAt: { lte: today } }); break;
+    case "no-owner": where.push({ ownerId: null, ...notReplaced }); break;
+    case undefined: break;
+  }
+  return where;
+}
+
+type TemplateState = {
+  type: DecisionType;
+  rationale: string | null;
+  alternatives: string | null;
+  followUp: string | null;
+  templateFields: unknown;
+};
+
+// The type and template fields after an edit (FR-13 to FR-15). A new type
+// keeps text under keys both types share; columns and keys the new type has
+// no place for are cleared here (the previous revision keeps them).
+function nextTemplate(current: TemplateState, input: EditDecisionInput) {
+  const type = input.type ?? current.type;
+  const typeChanged = type !== current.type;
+  const fieldsGiven = input.templateFields !== undefined;
+  assertTemplateFields(type, input.templateFields);
+  assertColumnsFitType(type, input);
+  const allowed = new Set<string>(columnTemplateKeys(type));
+  const column = (key: "rationale" | "alternatives" | "followUp") => {
+    if (!allowed.has(key)) return null;
+    return input[key] !== undefined ? input[key] : current[key];
+  };
+  const templateFields = normalizeTemplateFields(type, fieldsGiven ? input.templateFields : readTemplateFields(current.templateFields));
+  if (requiredTemplateKey(type) && (typeChanged || fieldsGiven)) assertRequiredField(type, templateFields);
+  return {
+    data: {
+      type,
+      rationale: column("rationale"),
+      alternatives: column("alternatives"),
+      followUp: column("followUp"),
+      templateFields: jsonOrNull(templateFields),
+      templateText: templateText(type, templateFields),
+    },
+  };
 }
 
 function isUniqueViolation(error: unknown) {
@@ -152,25 +233,42 @@ export const decisionService = {
       const { creationPayloadHash: _fingerprint, deletedAt: _deletedAt, ...result } = existing;
       void _fingerprint;
       void _deletedAt;
-      return result;
+      return withOwner(result);
     };
 
     const existing = await replay();
     if (existing) return existing;
+    // Signature depth fields (FR-13, FR-14, FR-17, FR-19 to FR-22).
+    const type: DecisionType = input.type ?? "GENERAL";
+    assertTemplateFields(type, input.templateFields);
+    assertColumnsFitType(type, input);
+    const templateFields = normalizeTemplateFields(type, input.templateFields);
+    if (type !== "GENERAL") assertRequiredField(type, templateFields);
+    const revisitAt = futureDay(input.revisitAt);
+    const outcomeReviewAt = futureDay(input.outcomeReviewAt);
     const attachmentIds = await attachmentService.verifyUploads(userId, input.workspaceId, input.attachmentIds ?? []);
 
     try {
       return await prisma.$transaction(async (tx) => {
         await requireMutationMember(tx, input.workspaceId, userId);
-        const [source, user] = await Promise.all([
+        const [source, user, comment] = await Promise.all([
           tx.discussion.findFirst({
             where: { id: input.sourceDiscussionId, workspaceId: input.workspaceId },
             select: { title: true },
           }),
           tx.user.findUnique({ where: { id: userId }, select: { name: true, username: true } }),
+          // Promoting a comment (FR-1): it must belong to the source discussion.
+          input.sourceCommentId
+            ? tx.comment.findFirst({ where: { id: input.sourceCommentId, workspaceId: input.workspaceId, discussionId: input.sourceDiscussionId }, select: { id: true, body: true } })
+            : null,
         ]);
         if (!source) throw new AppError("NOT_FOUND", "Discussion not found.");
         if (!user) throw new AppError("UNAUTHORIZED", "Authentication required.");
+        if (input.sourceCommentId && !comment) throw new AppError("NOT_FOUND", "Comment not found.");
+        if (input.ownerId && input.ownerId !== userId) await requireOwnerCandidate(tx, input.workspaceId, input.ownerId);
+        // The quote survives edits and deletion of the comment (FR-3): without
+        // a selection it is the comment's text.
+        const sourceQuote = comment ? (input.sourceQuote ?? comment.body.trim().slice(0, 1000)) || null : null;
         const created = await tx.decision.create({
           data: {
             workspaceId: input.workspaceId,
@@ -186,6 +284,17 @@ export const decisionService = {
             followUp: input.followUp,
             idempotencyKey: storedKey,
             creationPayloadHash: fingerprint,
+            type,
+            templateFields: jsonOrNull(templateFields),
+            templateText: templateText(type, templateFields),
+            optionsMatrix: jsonOrNull(input.optionsMatrix ? normalizeMatrix(input.optionsMatrix) : null),
+            confidence: input.confidence,
+            reversibility: input.reversibility,
+            ownerId: input.ownerId ?? userId,
+            revisitAt,
+            outcomeReviewAt,
+            sourceCommentId: comment?.id,
+            sourceQuote,
           },
           select: decisionSelect,
         });
@@ -200,25 +309,38 @@ export const decisionService = {
             action: "CREATE",
             actorUserId: userId,
             actorLabel: actorLabel(user),
-            question: created.question,
-            outcome: created.outcome,
-            rationale: created.rationale,
-            alternatives: created.alternatives,
-            followUp: created.followUp,
-            fileNames: await fileNames(tx, created.id),
-            status: created.status,
+            ...(await revisionSnapshot(tx, created.id)),
           },
         });
         await recordActivity(tx, {
           workspaceId: input.workspaceId,
           actorUserId: userId,
           actorLabel: actorLabel(user),
-          kind: "DECISION_PROPOSED",
+          // One event per action (FR-39): a promotion is the proposal.
+          kind: comment ? "DECISION_PROMOTED_FROM_COMMENT" : "DECISION_PROPOSED",
           subjectType: "DECISION",
           subjectId: created.id,
-          summary: { question: created.question, status: created.status },
+          summary: { question: created.question, status: created.status, type, discussionId: input.sourceDiscussionId, ...(comment ? { commentId: comment.id } : {}) },
         });
-        return created;
+        // A question promoted to a decision is answered by it (FR-6).
+        if (comment) {
+          const answered = await tx.commentQuestion.updateMany({
+            where: { commentId: comment.id, answeredAt: null },
+            data: { answeredAt: new Date(), answerDecisionId: created.id, answerCommentId: null },
+          });
+          if (answered.count) {
+            await recordActivity(tx, {
+              workspaceId: input.workspaceId,
+              actorUserId: userId,
+              actorLabel: actorLabel(user),
+              kind: "QUESTION_ANSWERED",
+              subjectType: "QUESTION",
+              subjectId: comment.id,
+              summary: { discussionId: input.sourceDiscussionId, decisionId: created.id, question: created.question },
+            });
+          }
+        }
+        return withOwner(created);
       });
     } catch (error) {
       if (isUniqueViolation(error)) {
@@ -240,12 +362,24 @@ export const decisionService = {
         ...decisionSelect,
         predecessorLink: { select: { previousDecision: { select: linkedDecisionSelect } } },
         replacementLink: { select: { reason: true, authorizedByLabel: true, createdAt: true, replacementDecision: { select: linkedDecisionSelect } } },
+        assumptions: { orderBy: { position: "asc" }, select: { id: true, text: true, state: true, note: true, checkedAt: true } },
+        sourceComment: { select: { id: true, createdAt: true, author: { select: { name: true, username: true } } } },
       },
     });
     if (!decision) throw new AppError("NOT_FOUND", "Decision not found.");
-    const { predecessorLink, replacementLink, ...record } = decision;
+    const { predecessorLink, replacementLink, sourceComment, ...record } = decision;
+    const matrix = readMatrix(record.optionsMatrix);
     return {
-      ...record,
+      ...withOwner(record),
+      templateFields: readTemplateFields(record.templateFields),
+      // Totals are computed here, never taken from a client (FR-17).
+      matrix: matrix ? summarizeMatrix(matrix) : null,
+      // A promoted decision's source (FR-1 to FR-3): a quote without its
+      // comment means the comment was deleted.
+      source: record.sourceQuote ? {
+        quote: record.sourceQuote,
+        comment: sourceComment ? { id: sourceComment.id, createdAt: sourceComment.createdAt, authorLabel: actorLabel(sourceComment.author) } : null,
+      } : null,
       previousDecision: predecessorLink?.previousDecision.deletedAt ? null : predecessorLink?.previousDecision ?? null,
       replacementDecision: replacementLink?.replacementDecision.deletedAt ? null : replacementLink?.replacementDecision ?? null,
       supersession: replacementLink ? {
@@ -337,9 +471,12 @@ export const decisionService = {
         workspaceId: input.workspaceId,
         deletedAt: null,
         workspace: { members: { some: { userId } } },
-        status: input.status,
         id: input.cursor ? { lt: input.cursor } : undefined,
-        ...(input.waitingForMe ? { status: "PROPOSED" as const, reviews: { some: { reviewerId: userId, state: "PENDING" as const } } } : {}),
+        // Type, owner, status, confidence and health filters (FR-16, FR-19, FR-34, FR-35).
+        AND: [
+          ...decisionFilterWhere(input),
+          ...(input.waitingForMe ? [{ status: "PROPOSED" as const, reviews: { some: { reviewerId: userId, state: "PENDING" as const } } }] : []),
+        ],
       },
       select: { ...decisionSelect, reviewRule: true, requiredApprovals: true, reviews: { select: { state: true, reviewerId: true } } },
       orderBy: { id: "desc" },
@@ -347,7 +484,8 @@ export const decisionService = {
     });
     // Each item carries its review progress, when it has reviewers.
     const items = rows.map(({ reviewRule, requiredApprovals, reviews, ...decision }) => ({
-      ...decision,
+      ...withOwner(decision),
+      templateFields: readTemplateFields(decision.templateFields),
       review: reviews.length ? {
         ...summarizeReviews({ reviewRule, requiredApprovals }, reviews),
         waitingForMe: reviews.some((review) => review.reviewerId === userId && review.state === "PENDING"),
@@ -385,17 +523,25 @@ export const decisionService = {
       if (!member) throw new AppError("NOT_FOUND", "Decision not found.");
       await attachmentService.verifyUploads(userId, input.workspaceId, await newUploadIds(target, input.attachmentIds));
     }
+    const revisitAt = futureDay(input.revisitAt);
+    const outcomeReviewAt = futureDay(input.outcomeReviewAt);
     const result = await prisma.$transaction(async (tx) => {
       const role = await requireMutationMember(tx, input.workspaceId, userId);
       await lockDecision(tx, input.workspaceId, input.decisionId);
       const current = await tx.decision.findFirst({
         where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null },
-        select: { status: true, createdById: true, version: true, question: true, outcome: true, rationale: true, alternatives: true },
+        select: {
+          status: true, createdById: true, ownerId: true, version: true, question: true, outcome: true, rationale: true, alternatives: true, followUp: true,
+          type: true, templateFields: true, optionsMatrix: true,
+        },
       });
       if (!current) throw new AppError("NOT_FOUND", "Decision not found.");
       if (current.status !== "PROPOSED") throw new AppError("CONFLICT", "Finalized decisions cannot be edited.");
-      assertCanEditDecision(role, current.createdById === userId);
+      // Stewards edit proposals: the creator, the owner or a manager (FRD, Permissions).
+      assertCanSteward(role, current, userId);
       if (current.version !== input.expectedVersion) throw new AppError("CONFLICT", "Decision changed. Reload and try again.");
+      const fields = nextTemplate(current, input);
+      if (input.ownerId && input.ownerId !== current.ownerId) await requireOwnerCandidate(tx, input.workspaceId, input.ownerId);
       const files = input.attachmentIds
         ? await attachmentService.sync(tx, { userId, workspaceId: input.workspaceId, target, desired: input.attachmentIds })
         : null;
@@ -405,17 +551,22 @@ export const decisionService = {
         data: {
           question: input.question,
           outcome: input.outcome,
-          rationale: input.rationale,
-          alternatives: input.alternatives,
-          followUp: input.followUp,
+          ...fields.data,
+          optionsMatrix: input.optionsMatrix === undefined ? undefined : jsonOrNull(input.optionsMatrix ? normalizeMatrix(input.optionsMatrix) : null),
+          confidence: input.confidence,
+          reversibility: input.reversibility,
+          ownerId: input.ownerId,
+          revisitAt,
+          outcomeReviewAt,
           version: { increment: 1 },
         },
       });
       if (updatedCount.count !== 1) throw new AppError("CONFLICT", "Decision changed. Reload and try again.");
-      const [updated, user] = await Promise.all([
+      const [updatedRecord, user] = await Promise.all([
         tx.decision.findUniqueOrThrow({ where: { id: input.decisionId }, select: decisionSelect }),
         tx.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true, username: true } }),
       ]);
+      const updated = withOwner(updatedRecord);
       await tx.decisionRevision.create({
         data: {
           decisionId: updated.id,
@@ -423,13 +574,7 @@ export const decisionService = {
           action: "EDIT",
           actorUserId: userId,
           actorLabel: actorLabel(user),
-          question: updated.question,
-          outcome: updated.outcome,
-          rationale: updated.rationale,
-          alternatives: updated.alternatives,
-          followUp: updated.followUp,
-          fileNames: await fileNames(tx, updated.id),
-          status: updated.status,
+          ...(await revisionSnapshot(tx, updated.id)),
         },
       });
       await recordActivity(tx, {
@@ -443,7 +588,11 @@ export const decisionService = {
       });
       // Approvals refer to what the proposal said, files included; changing it
       // asks again (decision reviews FR-6).
-      const changed = filesChanged || (["question", "outcome", "rationale", "alternatives"] as const).some((field) => current[field] !== updated[field]);
+      // The type, its fields and the matrix are part of what it says (H2).
+      const changed = filesChanged
+        || (["question", "outcome", "rationale", "alternatives", "type"] as const).some((field) => current[field] !== updated[field])
+        || !sameJson(current.templateFields, updatedRecord.templateFields)
+        || !sameJson(current.optionsMatrix, updatedRecord.optionsMatrix);
       if (changed) {
         const reset = await resetReviewsAfterEdit(tx, { workspaceId: input.workspaceId, decision: updated, actor: { userId, label: actorLabel(user) } });
         askedAgain = reset.flatMap((review) => (review.reviewerId ? [review.reviewerId] : []));
@@ -465,28 +614,40 @@ export const decisionService = {
       await lockDecision(tx, input.workspaceId, input.decisionId);
       const current = await tx.decision.findFirst({
         where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null },
-        select: { status: true, outcome: true, rationale: true, version: true, reviewRule: true, requiredApprovals: true },
+        select: { status: true, outcome: true, rationale: true, version: true, reviewRule: true, requiredApprovals: true, type: true, templateFields: true, outcomeReviewAt: true },
       });
       if (!current) throw new AppError("NOT_FOUND", "Decision not found.");
       if (!canManageDecisions(role)) throw new AppError("FORBIDDEN", "Only a workspace manager can finalize decisions.");
       if (current.status !== "PROPOSED") throw new AppError("CONFLICT", "Only proposals can be finalized.");
       if (current.version !== input.expectedVersion) throw new AppError("CONFLICT", "Decision changed. Reload and try again.");
-      if (!current.outcome?.trim() || !current.rationale?.trim()) {
+      // A General decision needs its rationale; other types need their
+      // required template field instead (FR-14).
+      if (current.type === "GENERAL" && (!current.outcome?.trim() || !current.rationale?.trim())) {
         throw new AppError("BAD_REQUEST", "Outcome and rationale are required before finalization.");
+      }
+      if (current.type !== "GENERAL") {
+        if (!current.outcome?.trim()) throw new AppError("BAD_REQUEST", "An outcome is required before finalization.");
+        assertRequiredField(current.type, readTemplateFields(current.templateFields));
       }
       // The review rule must be met, unless a manager finalizes anyway with a reason (FR-9).
       const gate = await reviewGate(tx, input.decisionId, current);
       const overrideReason = gate.met ? null : input.overrideReason ?? null;
       if (!gate.met && !overrideReason) throw new AppError("CONFLICT", gate.message);
+      const now = new Date();
+      // The outcome review date (FR-26): as chosen now, or while proposed, or 90 days on.
+      const outcomeReviewAt = input.outcomeReviewAt !== undefined
+        ? futureDay(input.outcomeReviewAt, now)
+        : current.outcomeReviewAt ?? addUtcDays(startOfUtcDay(now), OUTCOME_REVIEW_DEFAULT_DAYS);
       const updatedCount = await tx.decision.updateMany({
         where: { id: input.decisionId, workspaceId: input.workspaceId, status: "PROPOSED", deletedAt: null, version: input.expectedVersion },
-        data: { status: "DECIDED", decidedAt: new Date(), version: { increment: 1 } },
+        data: { status: "DECIDED", decidedAt: now, outcomeReviewAt, version: { increment: 1 } },
       });
       if (updatedCount.count !== 1) throw new AppError("CONFLICT", "Decision changed. Reload and try again.");
-      const [updated, user] = await Promise.all([
+      const [updatedRecord, user] = await Promise.all([
         tx.decision.findUniqueOrThrow({ where: { id: input.decisionId }, select: decisionSelect }),
         tx.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true, username: true } }),
       ]);
+      const updated = withOwner(updatedRecord);
       await tx.decisionRevision.create({
         data: {
           decisionId: updated.id,
@@ -495,13 +656,7 @@ export const decisionService = {
           actorUserId: userId,
           actorLabel: actorLabel(user),
           overrideReason,
-          question: updated.question,
-          outcome: updated.outcome,
-          rationale: updated.rationale,
-          alternatives: updated.alternatives,
-          followUp: updated.followUp,
-          fileNames: await fileNames(tx, updated.id),
-          status: updated.status,
+          ...(await revisionSnapshot(tx, updated.id)),
         },
       });
       await recordActivity(tx, {
@@ -563,8 +718,8 @@ export const decisionService = {
           data: { workspaceId: input.workspaceId, previousDecisionId: old.id, replacementDecisionId: replacement.id, reason: input.reason, authorizedById: userId, authorizedByLabel: label, createdAt: now },
         });
         await tx.decisionRevision.createMany({ data: [
-          { decisionId: old.id, version: old.version + 1, action: "SUPERSEDE", actorUserId: userId, actorLabel: label, reason: input.reason, question: old.question, outcome: old.outcome, rationale: old.rationale, alternatives: old.alternatives, followUp: old.followUp, fileNames: await fileNames(tx, old.id), status: "SUPERSEDED", createdAt: now },
-          { decisionId: replacement.id, version: replacement.version + 1, action: "SUPERSEDE", actorUserId: userId, actorLabel: label, reason: input.reason, question: replacement.question, outcome: replacement.outcome, rationale: replacement.rationale, alternatives: replacement.alternatives, followUp: replacement.followUp, fileNames: await fileNames(tx, replacement.id), status: "DECIDED", createdAt: now },
+          { decisionId: old.id, version: old.version + 1, action: "SUPERSEDE", actorUserId: userId, actorLabel: label, reason: input.reason, ...(await revisionSnapshot(tx, old.id)), createdAt: now },
+          { decisionId: replacement.id, version: replacement.version + 1, action: "SUPERSEDE", actorUserId: userId, actorLabel: label, reason: input.reason, ...(await revisionSnapshot(tx, replacement.id)), createdAt: now },
         ] });
         await recordActivity(tx, {
           workspaceId: input.workspaceId,
@@ -619,13 +774,7 @@ export const decisionService = {
           action: "SOFT_DELETE",
           actorUserId: userId,
           actorLabel: actorLabel(user),
-          question: current.question,
-          outcome: current.outcome,
-          rationale: current.rationale,
-          alternatives: current.alternatives,
-          followUp: current.followUp,
-          fileNames: await fileNames(tx, current.id),
-          status: current.status,
+          ...(await revisionSnapshot(tx, current.id)),
         },
       });
       await recordActivity(tx, {

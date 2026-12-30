@@ -31,6 +31,25 @@ describe("live rules", () => {
     expect(test(key("home.needsYou"))).toBe(true);
   });
 
+  it("signature depth: details, links, questions and views refresh what shows them", () => {
+    const edited = affects(notice("decision.edited", { x: "x1" }));
+    expect(edited(key("dissent.list", { workspaceId: "w1", decisionId: "x1" }))).toBe(true);
+    expect(edited(key("followThrough.history", { workspaceId: "w1", decisionId: "x2" }))).toBe(false);
+    expect(edited(key("decisionInsights.health", { workspaceId: "w1" }))).toBe(true);
+    // A link shows on both ends, so every link list in the workspace refreshes.
+    const linked = affects(notice("decision.linked", { x: "x1" }));
+    expect(linked(key("decisionLink.list", { workspaceId: "w1", decisionId: "x2" }))).toBe(true);
+    expect(linked(key("decisionLink.list", { workspaceId: "w2", decisionId: "x2" }))).toBe(false);
+    const question = affects(notice("question.changed", { d: "d1", c: "c1" }));
+    expect(question(key("question.listByDiscussion", { workspaceId: "w1", discussionId: "d1" }))).toBe(true);
+    expect(question(key("question.listByDiscussion", { workspaceId: "w1", discussionId: "d2" }))).toBe(false);
+    expect(question(key("question.openCount", { workspaceId: "w1" }))).toBe(true);
+    expect(question(key("decision.getById", { workspaceId: "w1", decisionId: "x1" }))).toBe(false);
+    // A promoted reply shows its badge.
+    expect(affects(notice("decision.proposed", { x: "x1", d: "d1" }))(key("comment.listByDiscussion", { discussionId: "d1" }))).toBe(true);
+    expect(affects(notice("views.changed", { u: "u1" }))(key("savedView.list", { workspaceId: "w1" }))).toBe(true);
+  });
+
   it("personal notices refresh personal data", () => {
     expect(affects(notice("notification.created", { u: "u1" }))(key("notification.listForUser", { take: 20 }))).toBe(true);
     expect(affects(notice("session.changed", { u: "u1" }))(key("security.sessions"))).toBe(true);
