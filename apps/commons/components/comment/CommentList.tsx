@@ -199,6 +199,9 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
               <>
                 {comment.body ? <Markdown text={comment.body} className="mt-1.5 text-[0.9375rem] leading-relaxed text-text-secondary" /> : null}
                 <Attachments attachments={comment.attachments} />
+                {/* H2 sections (comment): signature depth rows replace their own placeholder with one line. */}
+                {/* H2 row 3: <QuestionControls /> badge ("Question · Open", "Answered") and "Promoted to a decision" */}
+                {/* /H2 sections */}
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
                   <ReactionBar workspaceId={workspaceId} discussionId={discussionId} commentId={comment.id} reactions={reactions.data?.comments[comment.id] ?? []} disabled={!reactions.data} />
                   <SaveButton workspaceId={workspaceId} target={{ commentId: comment.id }} label="reply" compact />
@@ -236,6 +239,10 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
               <Portal>
                 <Menu.Positioner className="z-50">
                   <Menu.Content unstyled className={`${floatPanelClasses} min-w-44 p-1`}>
+                    {/* H2 menu items: signature depth rows replace their own placeholder with one line. The menu shows
+                        only to the author or a manager today; row 3 widens that for Promote and Mark as answer. */}
+                    {/* H2 row 3: <PromoteToDecision /> and question items (Mark as question, Mark as answer, Reopen) */}
+                    {/* /H2 menu items */}
                     <Menu.Item value="edit" onSelect={() => { update.reset(); form.reset({ commentId: comment.id, body: comment.body }); uploader.reset(comment.attachments); setEditProblem(null); setEditing(true); requestAnimationFrame(() => setFocus("body")); }} unstyled className={`${menuItemClasses} cursor-pointer`}>
                       <Pencil size={15} aria-hidden="true" /> Edit comment
                     </Menu.Item>

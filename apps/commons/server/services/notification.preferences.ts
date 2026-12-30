@@ -6,7 +6,12 @@ import { prisma } from "../db/prisma";
 // so a change takes effect on the next one (NFR-3).
 
 // Kinds that concern the person directly; "only what involves me" keeps them.
-const ABOUT_YOU = new Set(["MENTION", "REVIEW_REQUESTED", "REVIEW_RESPONDED", "INVITE_ACCEPTED"]);
+// Signature depth (H2 FRD, FR-40): reminders for decisions you own, answers
+// to your questions and dissent on your decisions are about you too.
+const ABOUT_YOU = new Set([
+  "MENTION", "REVIEW_REQUESTED", "REVIEW_RESPONDED", "INVITE_ACCEPTED",
+  "REVISIT_DUE", "OUTCOME_REVIEW_DUE", "QUESTION_ANSWERED", "DISSENT_ADDED",
+]);
 
 export async function applyNotificationPreferences(deliveries: NotificationJobData[]): Promise<NotificationJobData[]> {
   if (!deliveries.length) return deliveries;

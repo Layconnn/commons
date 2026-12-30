@@ -30,6 +30,21 @@ const KIND: Record<ActivityKind, LiveKind> = {
   DECISION_REVIEW_WITHDRAWN: "decision.review",
   DECISION_REVIEWS_RESET: "decision.review",
   DECISION_REVIEW_RULE_CHANGED: "decision.review",
+  // Signature depth (H2 TDD, Live updates): changes around a decision refresh
+  // it; links refresh both ends (the rule matches the workspace); questions
+  // refresh their discussion.
+  DECISION_PROMOTED_FROM_COMMENT: "decision.proposed",
+  DECISION_DETAILS_CHANGED: "decision.edited",
+  DECISION_DISSENT_RECORDED: "decision.edited",
+  DECISION_DISSENT_EDITED: "decision.edited",
+  DECISION_DISSENT_WITHDRAWN: "decision.edited",
+  DECISION_REVISITED: "decision.edited",
+  DECISION_OUTCOME_REVIEWED: "decision.edited",
+  DECISION_LINKED: "decision.linked",
+  DECISION_UNLINKED: "decision.linked",
+  QUESTION_ASKED: "question.changed",
+  QUESTION_ANSWERED: "question.changed",
+  QUESTION_REOPENED: "question.changed",
 };
 
 export function noticeFromActivity(input: {
@@ -47,7 +62,10 @@ export function noticeFromActivity(input: {
     case "WORKSPACE": return input.kind === "WORKSPACE_CREATED" ? { ...notice, u: input.actorUserId } : notice;
     case "DISCUSSION": return { ...notice, d: input.subjectId };
     case "COMMENT": return { ...notice, c: input.subjectId, ...(discussionId ? { d: discussionId } : {}) };
-    case "DECISION": return { ...notice, x: input.subjectId };
+    // A promotion names its discussion, so the promoted reply's badge refreshes.
+    case "DECISION": return { ...notice, x: input.subjectId, ...(input.kind === "DECISION_PROMOTED_FROM_COMMENT" && discussionId ? { d: discussionId } : {}) };
+    // A question's subject is its comment.
+    case "QUESTION": return { ...notice, c: input.subjectId, ...(discussionId ? { d: discussionId } : {}) };
     default: return notice;
   }
 }

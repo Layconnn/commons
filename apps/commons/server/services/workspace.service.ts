@@ -27,6 +27,7 @@ import {
 } from "../observability/security-events";
 import { memberLabel, recordActivity } from "./activity.service";
 import { withdrawReviewsForMember } from "./decision-review.service";
+import { clearOwnerForMember } from "./decision-record";
 import { getMembershipRole, requireWorkspaceAction } from "./workspace.access";
 import {
   WORKSPACE_ACTIONS,
@@ -612,8 +613,10 @@ export const workspaceService = {
           },
         },
       });
-      // Open review requests leave with the member (decision reviews, FR-7).
+      // Open review requests and decision ownership leave with the member
+      // (decision reviews, FR-7; signature depth, FR-20).
       await withdrawReviewsForMember(tx, input.workspaceId, input.userId, { userId: actorUserId, label: await memberLabel(tx, actorUserId) });
+      await clearOwnerForMember(tx, input.workspaceId, input.userId);
       await recordActivity(tx, {
         workspaceId: input.workspaceId,
         actorUserId,
@@ -660,8 +663,10 @@ export const workspaceService = {
       if (count !== 1) {
         throw new AppError("NOT_FOUND", "Workspace not found.");
       }
-      // Open review requests leave with the member (decision reviews, FR-7).
+      // Open review requests and decision ownership leave with the member
+      // (decision reviews, FR-7; signature depth, FR-20).
       await withdrawReviewsForMember(tx, input.workspaceId, userId, { userId, label });
+      await clearOwnerForMember(tx, input.workspaceId, userId);
       await recordActivity(tx, {
         workspaceId: input.workspaceId,
         actorUserId: userId,

@@ -78,6 +78,9 @@ export function WorkspaceNavigation({
           </nav>
         </div>
       ) : null}
+      {/* H2 sections (sidebar): signature depth rows replace their own placeholder with one line. */}
+      {/* H2 row 8: <SavedViewsNav workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} /> (the "Views" section) */}
+      {/* /H2 sections */}
       {!collapsed ? (
         <div>
           <SidebarSectionLabel>Your workspaces</SidebarSectionLabel>

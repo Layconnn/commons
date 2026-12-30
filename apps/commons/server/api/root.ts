@@ -20,6 +20,14 @@ import { profileRouter } from "./routers/profile.router";
 import { securityRouter } from "./routers/security.router";
 import { workspaceRouter } from "./routers/workspace.router";
 import { liveRouter } from "./routers/live.router";
+// Signature depth (H2 TDD, APIs). Rows 3 to 8 fill the stub routers.
+import { decisionDetailsRouter } from "./routers/decision-details.router";
+import { questionRouter } from "./routers/question.router";
+import { dissentRouter } from "./routers/dissent.router";
+import { followThroughRouter } from "./routers/follow-through.router";
+import { decisionLinkRouter } from "./routers/decision-link.router";
+import { decisionInsightsRouter } from "./routers/decision-insights.router";
+import { savedViewRouter } from "./routers/saved-view.router";
 
 export const appRouter = createTRPCRouter({
   auth: authRouter,
@@ -43,6 +51,13 @@ export const appRouter = createTRPCRouter({
   activity: activityRouter,
   search: searchRouter,
   home: homeRouter,
+  decisionDetails: decisionDetailsRouter,
+  question: questionRouter,
+  dissent: dissentRouter,
+  followThrough: followThroughRouter,
+  decisionLink: decisionLinkRouter,
+  decisionInsights: decisionInsightsRouter,
+  savedView: savedViewRouter,
 });
 
 export type AppRouter = typeof appRouter;

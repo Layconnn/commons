@@ -99,6 +99,15 @@ test("activity records map to notices with the ids pages need", () => {
     { k: "decision.review", w: "w", by: "a", x: "x" });
   assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind: "WORKSPACE_CREATED", subjectType: "WORKSPACE", subjectId: "w" }),
     { k: "workspace.created", w: "w", by: "a", u: "a" });
+  // Signature depth (H2 TDD, Live updates).
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind: "QUESTION_ANSWERED", subjectType: "QUESTION", subjectId: "c", summary: { discussionId: "d" } }),
+    { k: "question.changed", w: "w", by: "a", c: "c", d: "d" });
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind: "DECISION_LINKED", subjectType: "DECISION", subjectId: "x" }),
+    { k: "decision.linked", w: "w", by: "a", x: "x" });
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind: "DECISION_DETAILS_CHANGED", subjectType: "DECISION", subjectId: "x", summary: { discussionId: "d" } }),
+    { k: "decision.edited", w: "w", by: "a", x: "x" });
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind: "DECISION_PROMOTED_FROM_COMMENT", subjectType: "DECISION", subjectId: "x", summary: { discussionId: "d" } }),
+    { k: "decision.proposed", w: "w", by: "a", x: "x", d: "d" });
 });
 
 test("the Ably driver publishes one batch request and revokes by client id, declared as the server", async () => {

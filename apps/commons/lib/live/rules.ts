@@ -46,6 +46,25 @@ const decision: LiveTarget[] = [
   { path: "home.recentDecisions" },
   { path: "search.query" },
   { path: "saved.list" },
+  // Signature depth (H2 TDD, Live updates): the reads around a decision.
+  { path: "dissent.list", match: dec },
+  { path: "followThrough.history", match: dec },
+  { path: "decisionLink.list", match: dec },
+  { path: "decisionInsights.timeline", match: ws },
+  { path: "decisionInsights.health", match: ws },
+  { path: "decisionInsights.graph", match: ws },
+  { path: "decisionInsights.healthForHome" },
+  ...pulse,
+];
+
+// Open questions (FR-4 to FR-8): the strip, the counts and the thread's badges.
+const question: LiveTarget[] = [
+  { path: "question.listByDiscussion", match: disc },
+  { path: "question.openCount", match: ws },
+  { path: "comment.listByDiscussion", match: disc },
+  { path: "decisionInsights.health", match: ws },
+  { path: "decisionInsights.healthForHome" },
+  { path: "home.needsYou" },
   ...pulse,
 ];
 
@@ -85,12 +104,17 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   "comment.deleted": [...discussionThread, { path: "pin.list", match: disc }, { path: "saved.list" }, { path: "attachment.storageUsage", match: ws }],
   "comment.pinned": [{ path: "pin.list", match: disc }, { path: "comment.listByDiscussion", match: disc }, ...pulse],
   "comment.reacted": [{ path: "reaction.forDiscussion", match: disc }],
-  "decision.proposed": decision,
+  // A promoted reply shows "Promoted to a decision" (FR-1).
+  "decision.proposed": [...decision, { path: "comment.listByDiscussion", match: disc }, { path: "question.listByDiscussion", match: disc }, { path: "question.openCount", match: ws }],
   "decision.edited": [...decision, { path: "attachment.storageUsage", match: ws }],
   "decision.finalized": decision,
   "decision.replaced": decision,
   "decision.deleted": [...decision, { path: "attachment.storageUsage", match: ws }],
   "decision.review": decision,
+  // A link shows on both decisions: its list refreshes across the workspace.
+  "decision.linked": [...decision, { path: "decisionLink.list", match: ws }, { path: "decisionLink.candidates", match: ws }],
+  "question.changed": question,
+  "views.changed": [{ path: "savedView.list" }],
   "notification.created": [{ path: "notification.listForUser" }, { path: "home.needsYou" }],
   "notification.read": [{ path: "notification.listForUser" }, { path: "home.needsYou" }],
   "saved.changed": [{ path: "saved.list" }, { path: "saved.idsInWorkspace" }],

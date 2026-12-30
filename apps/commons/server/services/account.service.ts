@@ -6,6 +6,7 @@ import { invalidateUserSessions } from "../middleware/auth";
 import { recordActivity } from "./activity.service";
 import { confirmIdentity } from "./confirm.service";
 import { withdrawReviewsForMember } from "./decision-review.service";
+import { clearOwnerForMember } from "./decision-record";
 import type { FileStorage } from "./files/storage";
 import { recordSecurityEvent, sessionService, type Client } from "./session.service";
 import { verifyTwoStepCode } from "./two-step.service";
@@ -147,6 +148,7 @@ async function eraseAccount(userId: string, storage: FileStorage | null): Promis
     for (const membership of memberships) {
       await tx.workspaceMember.delete({ where: { workspaceId_userId: { workspaceId: membership.workspaceId, userId } } });
       await withdrawReviewsForMember(tx, membership.workspaceId, userId, { userId, label: FORMER_MEMBER });
+      await clearOwnerForMember(tx, membership.workspaceId, userId);
       await recordActivity(tx, {
         workspaceId: membership.workspaceId,
         actorUserId: userId,

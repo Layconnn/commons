@@ -27,6 +27,10 @@ export const LIVE_KINDS = [
   "decision.replaced",
   "decision.deleted",
   "decision.review",
+  // Signature depth (H2 TDD, Live updates).
+  "decision.linked",
+  "question.changed",
+  "views.changed",
   "notification.created",
   "notification.read",
   "saved.changed",

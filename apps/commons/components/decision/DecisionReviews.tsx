@@ -10,18 +10,19 @@ import { DecisionDate } from "@/components/decision/decisionUI";
 import { useDecisionReviews, useReviewActions } from "@/hooks/useDecisionReviews";
 import { useWorkspaceMembers } from "@/hooks/useWorkspaceMembers";
 
-type ReviewState = "PENDING" | "APPROVED" | "OBJECTED" | "WITHDRAWN";
+type ReviewState = "PENDING" | "APPROVED" | "OBJECTED" | "WITHDRAWN" | "DISAGREE_COMMIT";
 type Rule = "ALL" | "AT_LEAST";
 export type ReviewSummary = { rule: Rule; needed: number; active: number; approved: number; objected: number; pending: number; met: boolean };
 type HistoryEvent = { id: string; kind: string; actorLabel: string; summary: unknown; createdAt: Date | string };
 
 const MAX_REVIEWERS = 10;
-const STATE_TEXT: Record<ReviewState, string> = { PENDING: "Waiting", APPROVED: "Approved", OBJECTED: "Objected", WITHDRAWN: "Withdrawn" };
+const STATE_TEXT: Record<ReviewState, string> = { PENDING: "Waiting", APPROVED: "Approved", OBJECTED: "Objected", WITHDRAWN: "Withdrawn", DISAGREE_COMMIT: "Disagreed and committed" };
 const STATE_STYLE: Record<ReviewState, string> = {
   PENDING: "text-attention-text",
   APPROVED: "text-success",
   OBJECTED: "text-danger",
   WITHDRAWN: "text-text-muted",
+  DISAGREE_COMMIT: "text-success",
 };
 // Reviewer cards: a waiting review is outlined in coral (dashboard redesign).
 const CARD_STYLE: Record<ReviewState, string> = {
@@ -29,8 +30,9 @@ const CARD_STYLE: Record<ReviewState, string> = {
   APPROVED: "border-border-subtle bg-surface",
   OBJECTED: "border-danger/40 bg-surface",
   WITHDRAWN: "border-border-subtle bg-surface-subtle",
+  DISAGREE_COMMIT: "border-border-subtle bg-surface",
 };
-const STATE_ICON = { PENDING: CircleDashed, APPROVED: Check, OBJECTED: X, WITHDRAWN: MinusCircle } as const;
+const STATE_ICON = { PENDING: CircleDashed, APPROVED: Check, OBJECTED: X, WITHDRAWN: MinusCircle, DISAGREE_COMMIT: Check } as const;
 
 const button = "inline-flex min-h-9 items-center justify-center gap-2 rounded-[9px] px-3 text-[0.8125rem] font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-55";
 const primary = `${button} bg-brand-action px-3.5 text-on-brand-action hover:bg-brand-action-hover`;

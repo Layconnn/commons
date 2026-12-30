@@ -93,7 +93,9 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
   const missing = workspace.error?.data?.code === "NOT_FOUND" || decision.error?.data?.code === "NOT_FOUND" || Boolean(decision.data && decision.data.workspaceId !== workspaceId);
   const role = workspace.data?.viewerRole;
   const manager = role === "ADMIN" || role === "OWNER";
-  const canEdit = Boolean(user && workspace.data && !workspace.error && decision.data?.status === "PROPOSED" && (manager || decision.data.createdById === user.id));
+  // Stewards: the creator, the owner or a manager (signature depth FRD, Permissions).
+  const steward = Boolean(user && workspace.data && !workspace.error && decision.data && (manager || decision.data.createdById === user.id || decision.data.ownerId === user.id));
+  const canEdit = Boolean(steward && decision.data?.status === "PROPOSED");
   const canFinalize = Boolean(user && workspace.data && !workspace.error && decision.data?.status === "PROPOSED" && manager);
   const canSupersede = Boolean(user && workspace.data && !workspace.error && decision.data?.status === "DECIDED" && manager);
   // Records in a replacement history stay; the server enforces the same rule.
@@ -218,6 +220,14 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
         </div>
         {record.followUp ? <section aria-labelledby="follow-up-heading" className="mt-7"><SectionLabel as="h2" id="follow-up-heading">Follow-up notes</SectionLabel><div className="mt-2.5 leading-relaxed text-text-secondary"><Markdown text={record.followUp} /></div></section> : null}
         {files ? <section aria-labelledby="files-heading" className="mt-7"><SectionLabel as="h2" id="files-heading">Files · {files}</SectionLabel><Attachments attachments={record.attachments} /></section> : null}
+        {/* H2 sections (record body): signature depth rows replace their own placeholder with one line,
+            using workspaceId, decisionId, record (decision.getById) and steward. Keep the blank lines between rows. */}
+        {/* H2 row 2: template fields, <OptionsMatrix /> and <DecisionBadges /> */}
+
+        {/* H2 row 3: source quote ("From a comment by ...") */}
+
+        {/* H2 row 5: failed assumption warning ("An assumption failed") */}
+        {/* /H2 sections */}
       </>}
     </article>
     {superseding && canSupersede ? <SupersedeDecisionDialog workspaceId={workspaceId} oldDecision={{ id: record.id, question: record.question, version: record.version }} onClose={() => { setSuperseding(false); requestAnimationFrame(() => supersedeButton.current?.focus()); }} /> : null}
@@ -247,6 +257,15 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
       </div>
     </div> : null}
     {record.status === "PROPOSED" || reviews.data?.reviews.length ? <DecisionReviews workspaceId={workspaceId} decisionId={decisionId} authorId={record.createdById} /> : null}
+    {/* H2 sections (below the record): one line per row, same props as above. Keep the blank lines between rows. */}
+    {/* H2 row 2: <DecisionDetailsPanel /> (owner, confidence, reversibility, assumptions, dates) */}
+
+    {/* H2 row 4: <DecisionDissent /> */}
+
+    {/* H2 row 5: <RevisitDialog />, <OutcomeReview /> and <FollowThroughHistory /> */}
+
+    {/* H2 row 6: <DecisionLinks /> */}
+    {/* /H2 sections */}
     <ReplacementHistory workspaceId={workspaceId} decisionId={decisionId} history={replacementHistory} />
     <RevisionHistory workspaceId={workspaceId} decisionId={decisionId} />
   </div>;

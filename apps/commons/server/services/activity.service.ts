@@ -74,10 +74,18 @@ export async function memberLabel(db: Pick<Prisma.TransactionClient, "user">, us
 
 const KINDS_BY_FILTER: Record<Exclude<ActivityFilter, "all">, ActivityKind[]> = {
   discussions: ["DISCUSSION_CREATED", "DISCUSSION_UPDATED", "DISCUSSION_DELETED"],
-  comments: ["COMMENT_CREATED", "COMMENT_UPDATED", "COMMENT_DELETED", "COMMENT_PINNED", "COMMENT_UNPINNED"],
+  comments: [
+    "COMMENT_CREATED", "COMMENT_UPDATED", "COMMENT_DELETED", "COMMENT_PINNED", "COMMENT_UNPINNED",
+    // Questions are comments (signature depth FRD, FR-39).
+    "QUESTION_ASKED", "QUESTION_ANSWERED", "QUESTION_REOPENED",
+  ],
   decisions: [
     "DECISION_PROPOSED", "DECISION_EDITED", "DECISION_FINALIZED", "DECISION_SUPERSEDED", "DECISION_DELETED",
     "DECISION_REVIEW_REQUESTED", "DECISION_REVIEW_RESPONDED", "DECISION_REVIEW_WITHDRAWN", "DECISION_REVIEWS_RESET", "DECISION_REVIEW_RULE_CHANGED",
+    // Signature depth (H2 FRD, FR-39).
+    "DECISION_PROMOTED_FROM_COMMENT", "DECISION_DETAILS_CHANGED",
+    "DECISION_DISSENT_RECORDED", "DECISION_DISSENT_EDITED", "DECISION_DISSENT_WITHDRAWN",
+    "DECISION_LINKED", "DECISION_UNLINKED", "DECISION_REVISITED", "DECISION_OUTCOME_REVIEWED",
   ],
   members: ["WORKSPACE_CREATED", "WORKSPACE_UPDATED", "MEMBER_ADDED", "MEMBER_ROLE_CHANGED", "MEMBER_REMOVED", "OWNERSHIP_TRANSFERRED"],
 };
@@ -135,17 +143,19 @@ export const activityService = {
     const idsOf = (type: ActivitySubjectType) => [...new Set(page.filter((row) => row.subjectType === type).map((row) => row.subjectId))];
     const summaryOf = (row: (typeof page)[number]) => (row.summary ?? null) as ActivitySummary | null;
     const commentDiscussionIds = page
-      .filter((row) => row.subjectType === "COMMENT")
+      .filter((row) => row.subjectType === "COMMENT" || row.subjectType === "QUESTION")
       .map((row) => summaryOf(row)?.discussionId)
       .filter((id): id is string => typeof id === "string");
     const discussionIds = [...new Set([...idsOf("DISCUSSION"), ...commentDiscussionIds])];
 
+    // A question's subject is its comment's id.
+    const commentIds = [...new Set([...idsOf("COMMENT"), ...idsOf("QUESTION")])];
     const [discussions, comments, decisions, members] = await Promise.all([
       discussionIds.length
         ? prisma.discussion.findMany({ where: { workspaceId: input.workspaceId, id: { in: discussionIds } }, select: { id: true, title: true } })
         : [],
-      idsOf("COMMENT").length
-        ? prisma.comment.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("COMMENT") } }, select: { id: true } })
+      commentIds.length
+        ? prisma.comment.findMany({ where: { workspaceId: input.workspaceId, id: { in: commentIds } }, select: { id: true } })
         : [],
       idsOf("DECISION").length
         ? prisma.decision.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("DECISION") }, deletedAt: null }, select: { id: true } })
@@ -158,13 +168,14 @@ export const activityService = {
     const existing = {
       DISCUSSION: new Set(discussions.map((d) => d.id)),
       COMMENT: new Set(comments.map((c) => c.id)),
+      QUESTION: new Set(comments.map((c) => c.id)),
       DECISION: new Set(decisions.map((d) => d.id)),
       MEMBER: new Set(members.map((m) => m.userId)),
     };
 
     const items = page.map((row): ActivityItem => {
       const summary = summaryOf(row);
-      const discussionId = row.subjectType === "DISCUSSION" ? row.subjectId : row.subjectType === "COMMENT" ? summary?.discussionId : undefined;
+      const discussionId = row.subjectType === "DISCUSSION" ? row.subjectId : row.subjectType === "COMMENT" || row.subjectType === "QUESTION" ? summary?.discussionId : undefined;
       const discussion = typeof discussionId === "string" ? discussionById.get(discussionId) ?? null : null;
       return {
         id: row.id,

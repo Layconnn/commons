@@ -98,6 +98,48 @@ export function assertCanDeleteDecision(
   if (status !== "PROPOSED") throw new AppError("FORBIDDEN", "Only a workspace manager can delete a finalized decision.");
 }
 
+// ---------------------------------------------------------------------------
+// Signature depth (H2 FRD, Permissions)
+// ---------------------------------------------------------------------------
+
+type StewardedDecision = { createdById: string | null; ownerId: string | null };
+
+// A decision's stewards: its creator, its owner, or a manager. They set its
+// type, fields and matrix (while proposed) and its details, and link it.
+export function canSteward(role: WorkspaceRole, decision: StewardedDecision, userId: string): boolean {
+  return canManageDecisions(role) || decision.createdById === userId || decision.ownerId === userId;
+}
+
+export function assertCanSteward(role: WorkspaceRole, decision: StewardedDecision, userId: string): void {
+  if (!canSteward(role, decision, userId)) {
+    throw new AppError("FORBIDDEN", "Only the decision's creator, its owner or a workspace manager can change this.");
+  }
+}
+
+// Revisits and outcome reviews: the owner or a manager (FR-24, FR-28).
+export function canRecordFollowThrough(role: WorkspaceRole, decision: { ownerId: string | null }, userId: string): boolean {
+  return canManageDecisions(role) || decision.ownerId === userId;
+}
+
+// Marking a comment as a question: its author or a manager (FR-4).
+export function canMarkQuestion(role: WorkspaceRole, commentAuthorId: string | null, userId: string): boolean {
+  return canManageDecisions(role) || commentAuthorId === userId;
+}
+
+// Answering: the asker, the discussion's author, or a manager (FR-5).
+export function canAnswerQuestion(
+  role: WorkspaceRole,
+  question: { askerId: string | null; discussionAuthorId: string | null },
+  userId: string,
+): boolean {
+  return canManageDecisions(role) || question.askerId === userId || question.discussionAuthorId === userId;
+}
+
+// Reopening: the asker or a manager (FR-7).
+export function canReopenQuestion(role: WorkspaceRole, question: { askerId: string | null }, userId: string): boolean {
+  return canManageDecisions(role) || question.askerId === userId;
+}
+
 export function assertCanAssignRoleOnAddMember(actorRole: WorkspaceRole, assignedRole: WorkspaceRole): void {
   assertCanPerformWorkspaceAction(actorRole, WORKSPACE_ACTIONS.ADD_MEMBER);
 

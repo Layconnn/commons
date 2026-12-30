@@ -343,6 +343,9 @@ export function HomePage() {
         />
         {firstRun ? <FirstRun username={user?.username ?? ""} /> : <>
           <NeedsYou now={now.getTime()} />
+          {/* H2 sections (Home): signature depth rows replace their own placeholder with one line. */}
+          {/* H2 row 7: <HomeHealthCard /> (a health card per workspace with a non-zero count) */}
+          {/* /H2 sections */}
           <PickUp />
         </>}
       </div>
