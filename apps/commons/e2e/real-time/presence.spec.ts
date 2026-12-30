@@ -3,11 +3,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
 
 // Real time, row 5 (H3 FRD, F8; FR-30 to FR-32, FR-34, FR-66), with the local
-// live driver: a teammate on the members page sees Maya become Active, her
+// live driver: the manager on the members page sees Maya become Active, her
 // status, do not disturb and "Set yourself as away" without a reload, each
 // dot named by person, state and status; and Away once she leaves (the
-// pagehide beacon). Maya's own
-// account menu works at phone width too. Typing (FR-33) is checked in the
+// pagehide beacon). The account menu works at phone width too. Typing (FR-33) is checked in the
 // conversation once the composer ships (row 3); presence.integration covers
 // its throttle and audience.
 test.setTimeout(120_000);
@@ -25,17 +24,18 @@ async function openAccountMenu(page: Page) {
 }
 
 test("presence, status, do not disturb and away show to a teammate live", async ({ browser }) => {
+  // Olu manages the workspace, so the member directory is open to him.
+  const olu = await signUp(browser, "Olu");
   const maya = await signUp(browser, "Maya");
-  const sam = await signUp(browser, "Sam");
-  const workspace = await sharedWorkspace(maya, sam);
+  const workspace = await sharedWorkspace(olu, maya);
 
   // Maya has Commons open (she signed up a moment ago): Active (FR-30),
   // shown by shape and named with her state (FR-34).
   await maya.page.goto(`/workspace/${workspace.id}`);
   await waitUntilLive(maya.page);
-  await sam.page.goto(`/workspace/${workspace.id}/members`);
-  await waitUntilLive(sam.page);
-  await expect(dotFor(sam.page, /^Maya, Active$/)).toHaveAttribute("data-presence", "active", { timeout: PRESENCE_WITHIN });
+  await olu.page.goto(`/workspace/${workspace.id}/members`);
+  await waitUntilLive(olu.page);
+  await expect(dotFor(olu.page, /^Maya, Active$/)).toHaveAttribute("data-presence", "active", { timeout: PRESENCE_WITHIN });
 
   // A status from a suggestion (FR-32).
   const menu = await openAccountMenu(maya.page);
@@ -44,9 +44,9 @@ test("presence, status, do not disturb and away show to a teammate live", async 
   await dialog.getByRole("button", { name: /In a meeting/ }).click();
   await dialog.getByRole("button", { name: "Save status" }).click();
   await expect(dialog).toHaveCount(0);
-  await expectLive(sam.page, async () => {
-    await expect(dotFor(sam.page, /^Maya, Active, 📅 In a meeting$/)).toBeVisible({ timeout: LIVE_WITHIN });
-    await expect(members(sam.page).getByText("📅 In a meeting")).toBeVisible();
+  await expectLive(olu.page, async () => {
+    await expect(dotFor(olu.page, /^Maya, Active, 📅 In a meeting$/)).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(members(olu.page).getByText("📅 In a meeting")).toBeVisible();
   });
 
   // Do not disturb for an hour, then ended early (FR-31).
@@ -54,34 +54,37 @@ test("presence, status, do not disturb and away show to a teammate live", async 
   await again.getByRole("button", { name: "Do not disturb", exact: true }).click();
   await again.getByRole("button", { name: "1 hour", exact: true }).click();
   await expect(again.getByText(/^Do not disturb until /)).toBeVisible();
-  await expectLive(sam.page, async () => {
-    await expect(dotFor(sam.page, /^Maya, Do not disturb until .+, 📅 In a meeting$/)).toHaveAttribute("data-presence", "dnd", { timeout: LIVE_WITHIN });
+  await expectLive(olu.page, async () => {
+    await expect(dotFor(olu.page, /^Maya, Do not disturb until .+, 📅 In a meeting$/)).toHaveAttribute("data-presence", "dnd", { timeout: LIVE_WITHIN });
   });
   await again.getByRole("button", { name: "End do not disturb" }).click();
-  await expectLive(sam.page, async () => {
-    await expect(dotFor(sam.page, /^Maya, Active, 📅 In a meeting$/)).toBeVisible({ timeout: LIVE_WITHIN });
+  await expectLive(olu.page, async () => {
+    await expect(dotFor(olu.page, /^Maya, Active, 📅 In a meeting$/)).toBeVisible({ timeout: LIVE_WITHIN });
   });
 
   // Set yourself as away, then back; then clear the status.
-  await again.getByRole("switch", { name: "Set yourself as away" }).check();
-  await expectLive(sam.page, async () => {
-    await expect(dotFor(sam.page, /^Maya, Away, 📅 In a meeting$/)).toHaveAttribute("data-presence", "away", { timeout: LIVE_WITHIN });
+  const away = again.getByRole("switch", { name: "Set yourself as away" });
+  await again.getByText("Set yourself as away", { exact: true }).click();
+  await expect(away).toBeChecked();
+  await expectLive(olu.page, async () => {
+    await expect(dotFor(olu.page, /^Maya, Away, 📅 In a meeting$/)).toHaveAttribute("data-presence", "away", { timeout: LIVE_WITHIN });
   });
-  await again.getByRole("switch", { name: "Set yourself as away" }).uncheck();
+  await again.getByText("Set yourself as away", { exact: true }).click();
+  await expect(away).not.toBeChecked();
   await again.getByRole("button", { name: "Clear status: 📅 In a meeting" }).click();
-  await expectLive(sam.page, async () => {
-    await expect(dotFor(sam.page, /^Maya, Active$/)).toBeVisible({ timeout: LIVE_WITHIN });
-    await expect(members(sam.page).getByText("📅 In a meeting")).toHaveCount(0);
+  await expectLive(olu.page, async () => {
+    await expect(dotFor(olu.page, /^Maya, Active$/)).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(members(olu.page).getByText("📅 In a meeting")).toHaveCount(0);
   });
 
   // Maya leaves: the beacon marks her away (FR-30).
   await maya.page.goto("about:blank");
-  await expectLive(sam.page, async () => {
-    await expect(dotFor(sam.page, /^Maya, Away$/)).toBeVisible({ timeout: PRESENCE_WITHIN });
+  await expectLive(olu.page, async () => {
+    await expect(dotFor(olu.page, /^Maya, Away$/)).toBeVisible({ timeout: PRESENCE_WITHIN });
   });
 
   await maya.context.close();
-  await sam.context.close();
+  await olu.context.close();
 });
 
 test("the status menu works at phone width", async ({ browser }) => {
