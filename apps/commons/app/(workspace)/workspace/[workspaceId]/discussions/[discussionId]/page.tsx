@@ -274,7 +274,7 @@ export default function DiscussionDetailPage() {
             <h2 id="decision-proposal-heading" className="mt-1.5 font-serif text-[1.75rem] leading-tight text-text-primary">Propose a decision</h2>
             <p className="mt-1.5 max-w-[60ch] text-sm leading-6 text-text-secondary">Capture the question, proposed outcome, and why it matters while this conversation is fresh.</p>
             <div id="decision-proposal-form" className="mt-5">
-              <CreateDecisionForm workspaceId={workspaceId} discussionId={discussionId} discussionTitle={discussion.data.title} onCancel={() => toggleProposal(false)} />
+              <CreateDecisionForm workspaceId={workspaceId} discussionId={discussionId} discussionTitle={discussion.data.title} onCancel={() => toggleProposal(false)} onPrefill={() => toggleProposal(true)} />
             </div>
           </section> : null}
 

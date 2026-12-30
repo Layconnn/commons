@@ -15,7 +15,12 @@ import { FailedAssumptionWarning, FollowThroughHistory } from "@/components/deci
 import { SaveButton } from "@/components/common/SaveButton";
 import { DeleteDecisionDialog } from "@/components/decision/DeleteDecisionDialog";
 import { DecisionDate, DecisionStatus, decisionError } from "@/components/decision/decisionUI";
-import { decisionDraftSchema, DecisionFields, optionalEdit, type DecisionDraft } from "@/components/decision/decisionFields";
+import { decisionDraftSchema, DecisionFields, draftFromRecord, editContent, type DecisionDraft } from "@/components/decision/decisionFields";
+import { DecisionBadges } from "@/components/decision/DecisionBadges";
+import { DecisionDetailsPanel } from "@/components/decision/DecisionDetailsPanel";
+import { OptionsMatrixView } from "@/components/decision/OptionsMatrix";
+import { finalizeBlocker, TemplateFieldsView } from "@/components/decision/TemplateFields";
+import { revisionChanges, revisionEntries } from "@/components/decision/revisionContent";
 import { ReplacementHistory } from "@/components/decision/ReplacementHistory";
 import { AttachmentComposer } from "@/components/files/AttachmentComposer";
 import { Attachments } from "@/components/files/Attachments";
@@ -49,10 +54,11 @@ function RevisionHistory({ workspaceId, decisionId }: { workspaceId: string; dec
       <span aria-hidden="true" className={`absolute -left-[20.5px] top-1.5 size-[7px] rounded-full ring-[3px] ring-canvas ${index === 0 ? "bg-live" : "bg-border"}`} />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h3 className="text-sm font-medium text-text-primary">{revision.action === "CREATE" ? "Proposal created" : revision.action === "EDIT" ? "Proposal edited" : revision.action === "FINALIZE" ? "Decision finalized" : revision.action === "SUPERSEDE" ? revision.status === "SUPERSEDED" ? "Decision superseded" : "Linked as replacement" : "Decision deleted"}</h3><span className="text-xs text-text-muted">Version {revision.version}</span></div>
       <p className="mt-1 text-xs text-text-muted">{revision.actorLabel} · <DecisionDate value={revision.createdAt} /></p>
+      {revisionChanges(items[index - 1], revision).length ? <p className="mt-1.5 text-xs text-text-secondary"><span className="text-text-muted">Changed: </span>{revisionChanges(items[index - 1], revision).join(", ")}</p> : null}
       {revision.reason ? <p className="mt-3 whitespace-pre-wrap wrap-anywhere text-sm text-text-secondary">Reason: {revision.reason}</p> : null}
       {revision.overrideReason ? <p className="mt-3 whitespace-pre-wrap wrap-anywhere text-sm text-text-secondary">Finalized before the review rule was met. Reason: {revision.overrideReason}</p> : null}
       <details className="mt-1.5 text-sm"><summary className="inline-flex min-h-8 cursor-pointer items-center rounded-lg px-2 text-xs font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">Recorded content</summary>
-        <dl className="mt-2 space-y-3 rounded-xl border border-border-subtle bg-surface px-3.5 py-3 text-text-secondary"><div><dt className="font-semibold text-text-primary">Recorded status</dt><dd className="mt-1"><DecisionStatus status={revision.status} /></dd></div><div><dt className="font-semibold text-text-primary">Question</dt><dd className="whitespace-pre-wrap wrap-anywhere">{revision.question}</dd></div>{(["outcome", "rationale", "alternatives", "followUp"] as const).map((field) => <div key={field}><dt className="font-semibold text-text-primary">{{ outcome: "Outcome", rationale: "Rationale", alternatives: "Alternatives", followUp: "Follow-up" }[field]}</dt><dd className="whitespace-pre-wrap wrap-anywhere">{revision[field] || "Not recorded"}</dd></div>)}<div><dt className="font-semibold text-text-primary">Files</dt><dd className="wrap-anywhere">{revision.fileNames?.length ? revision.fileNames.join(", ") : "None"}</dd></div></dl>
+        <dl className="mt-2 space-y-3 rounded-xl border border-border-subtle bg-surface px-3.5 py-3 text-text-secondary"><div><dt className="font-semibold text-text-primary">Recorded status</dt><dd className="mt-1"><DecisionStatus status={revision.status} /></dd></div>{revisionEntries(revision).map((entry) => <div key={entry.label}><dt className="font-semibold text-text-primary">{entry.label}</dt><dd className="whitespace-pre-wrap wrap-anywhere">{entry.value}</dd></div>)}<div><dt className="font-semibold text-text-primary">Files</dt><dd className="wrap-anywhere">{revision.fileNames?.length ? revision.fileNames.join(", ") : "None"}</dd></div></dl>
       </details>
     </li>)}</ol> : null}
     {revisions.hasNextPage ? <Button variant="secondary" className="mt-4" disabled={revisions.isFetchingNextPage} onClick={() => void revisions.fetchNextPage()}>{revisions.isFetchingNextPage ? "Loading..." : "Load more history"}</Button> : null}
@@ -135,7 +141,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
 
   const startEdit = () => {
     edit.reset();
-    form.reset({ question: record.question, outcome: record.outcome ?? "", rationale: record.rationale ?? "", alternatives: record.alternatives ?? "", followUp: record.followUp ?? "" });
+    form.reset(draftFromRecord(record));
     setEditVersion(record.version);
     uploader.reset(record.attachments);
     setFilesProblem(null);
@@ -150,7 +156,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
     if (problem) { event.preventDefault(); return; }
     saving.current = true;
     void form.handleSubmit(async (draft) => {
-      const parsed = editDecisionInputSchema.safeParse({ workspaceId, decisionId, expectedVersion: editVersion, question: draft.question.trim(), outcome: optionalEdit(draft.outcome), rationale: optionalEdit(draft.rationale), alternatives: optionalEdit(draft.alternatives), followUp: optionalEdit(draft.followUp), attachmentIds: uploader.attachmentIds });
+      const parsed = editDecisionInputSchema.safeParse({ workspaceId, decisionId, expectedVersion: editVersion, ...editContent(draft), attachmentIds: uploader.attachmentIds });
       if (!parsed.success) { saving.current = false; return; }
       try { await edit.mutateAsync(parsed.data); stopEdit(); } catch { /* Keep the draft and its base version. */ } finally { saving.current = false; }
     }, () => { saving.current = false; })(event);
@@ -163,12 +169,13 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
 
   const pill = record.status === "PROPOSED" ? { tone: "proposal" as const, label: "Proposal" } : record.status === "DECIDED" ? { tone: "decided" as const, label: "Decided" } : { tone: "replaced" as const, label: "Replaced" };
   const files = record.attachments.length;
+  const blocker = finalizeBlocker(record);
 
   return <div className="min-w-0 max-w-[60rem] pb-8">
     <TopBarActions>
       <SaveButton workspaceId={workspaceId} target={{ decisionId }} label="decision" />
       {!editing && canEdit ? <Button ref={editButton} variant="secondary" onClick={startEdit}>Edit proposal</Button> : null}
-      {!editing && canFinalize ? <Button ref={finalizeButton} variant="primary" onClick={() => { finalize.reset(); setOverrideReason(""); setConfirming(true); }} disabled={!record.outcome?.trim() || !record.rationale?.trim()} title={!record.outcome?.trim() || !record.rationale?.trim() ? "Add an outcome and rationale before finalizing" : undefined}>Finalize decision</Button> : null}
+      {!editing && canFinalize ? <Button ref={finalizeButton} variant="primary" onClick={() => { finalize.reset(); setOverrideReason(""); setConfirming(true); }} disabled={Boolean(blocker)} title={blocker ?? undefined}>Finalize decision</Button> : null}
       {canSupersede ? <Button ref={supersedeButton} variant="secondary" onClick={() => setSuperseding(true)}>Supersede decision</Button> : null}
       {!editing && canDelete ? <Button ref={deleteButton} variant="ghost" className="!text-danger" onClick={() => setDeleting(true)}>{record.status === "PROPOSED" ? "Delete proposal" : "Delete decision"}</Button> : null}
     </TopBarActions>
@@ -179,6 +186,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
       <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
         <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
         {record.status === "DECIDED" ? <span className="text-xs font-medium text-success">Current decision</span> : null}
+        <DecisionBadges type={record.type} confidence={record.confidence} reversibility={record.reversibility} showGeneral />
         <span className="type-canopy-label min-w-0 text-xs tracking-[0.06em]">
           Version {record.version} · from {record.sourceDiscussionId
             ? <Link href={`/workspace/${workspaceId}/discussions/${record.sourceDiscussionId}`} className="font-sans normal-case tracking-normal text-brand-link hover:underline">{record.sourceDiscussionTitle}</Link>
@@ -206,25 +214,21 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
       {editing && canEdit ? <form onSubmit={onEdit} noValidate className="mt-7 space-y-4 rounded-2xl border border-border-subtle bg-surface p-5 shadow-card sm:p-6">
         <div><h2 className="font-serif text-[1.5rem] text-text-primary">Edit proposal</h2><p className="mt-1 text-sm text-text-secondary">Changes create a new revision. Finalized content cannot be edited.</p></div>
         <AttachmentComposer uploader={uploader} disabled={edit.isPending}>
-          <DecisionFields prefix="edit-decision" register={form.register} errors={form.formState.errors} disabled={edit.isPending} />
+          <DecisionFields prefix="edit-decision" form={form} disabled={edit.isPending} />
         </AttachmentComposer>
         {filesProblem ? <p role="alert" className="text-sm text-danger">{filesProblem}</p> : null}
-        {edit.error ? <div role="alert" className="text-sm text-danger">{decisionError(edit.error, "Could not save changes. Your draft is still here.")}{edit.error.data?.code === "CONFLICT" ? <button type="button" onClick={() => void decision.refetch()} className="ml-2 font-semibold underline">Refresh latest version (then cancel to reopen the editor)</button> : null}</div> : null}
+        {edit.error ? <div role="alert" className="text-sm text-danger">{decisionError(edit.error, edit.error.data?.code === "BAD_REQUEST" && edit.error.message ? `${edit.error.message} Your draft is still here.` : "Could not save changes. Your draft is still here.")}{edit.error.data?.code === "CONFLICT" ? <button type="button" onClick={() => void decision.refetch()} className="ml-2 font-semibold underline">Refresh latest version (then cancel to reopen the editor)</button> : null}</div> : null}
         <div className="flex flex-wrap gap-2 border-t border-border-subtle pt-4"><Button type="submit" variant="primary" disabled={edit.isPending || form.formState.isSubmitting}>{edit.isPending ? "Saving..." : "Save revision"}</Button><Button variant="ghost" disabled={edit.isPending} onClick={stopEdit}>Cancel</Button></div>
       </form> : <>
         <div className="mt-7 rounded-2xl border border-callout-line bg-callout px-6 py-5">
           <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-brand-link">{record.status === "PROPOSED" ? "Proposed outcome" : "Outcome"}</p>
           <div className="mt-2 text-[1.25rem] leading-snug text-text-primary">{record.outcome ? <Markdown text={record.outcome} /> : <span className="text-base text-text-muted">Not recorded yet.</span>}</div>
         </div>
-        <div className={`mt-7 grid gap-7 ${record.alternatives ? "md:grid-cols-2" : ""}`}>
-          <section aria-labelledby="rationale-heading"><SectionLabel as="h2" id="rationale-heading">Rationale</SectionLabel><div className="mt-2.5 leading-relaxed text-text-secondary">{record.rationale ? <Markdown text={record.rationale} /> : <span className="text-text-muted">Not recorded yet.</span>}</div></section>
-          {record.alternatives ? <section aria-labelledby="alternatives-heading"><SectionLabel as="h2" id="alternatives-heading">Alternatives considered</SectionLabel><div className="mt-2.5 leading-relaxed text-text-secondary"><Markdown text={record.alternatives} /></div></section> : null}
-        </div>
-        {record.followUp ? <section aria-labelledby="follow-up-heading" className="mt-7"><SectionLabel as="h2" id="follow-up-heading">Follow-up notes</SectionLabel><div className="mt-2.5 leading-relaxed text-text-secondary"><Markdown text={record.followUp} /></div></section> : null}
+        <TemplateFieldsView record={record} />
         {files ? <section aria-labelledby="files-heading" className="mt-7"><SectionLabel as="h2" id="files-heading">Files · {files}</SectionLabel><Attachments attachments={record.attachments} /></section> : null}
         {/* H2 sections (record body): signature depth rows replace their own placeholder with one line,
             using workspaceId, decisionId, record (decision.getById) and steward. Keep the blank lines between rows. */}
-        {/* H2 row 2: template fields, <OptionsMatrix /> and <DecisionBadges /> */}
+        <OptionsMatrixView value={record.optionsMatrix} />
 
         {/* H2 row 3: source quote ("From a comment by ...") */}
 
@@ -260,7 +264,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
     </div> : null}
     {record.status === "PROPOSED" || reviews.data?.reviews.length ? <DecisionReviews workspaceId={workspaceId} decisionId={decisionId} authorId={record.createdById} /> : null}
     {/* H2 sections (below the record): one line per row, same props as above. Keep the blank lines between rows. */}
-    {/* H2 row 2: <DecisionDetailsPanel /> (owner, confidence, reversibility, assumptions, dates) */}
+    <DecisionDetailsPanel workspaceId={workspaceId} decisionId={decisionId} record={record} steward={steward} />
 
     <DecisionDissent workspaceId={workspaceId} decisionId={decisionId} record={record} />
 
