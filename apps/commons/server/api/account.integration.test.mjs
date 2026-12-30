@@ -184,7 +184,7 @@ async function signatureDepthFor(sam, ws) {
   const storage = await decision("Keep jobs in Postgres");
   await prisma.decisionAssumption.create({ data: { workspaceId: ws.id, decisionId: queue.id, position: 0, text: "Volume stays under 1M a day" } });
   const dissent = await prisma.decisionDissent.create({
-    data: { workspaceId: ws.id, decisionId: queue.id, authorId: sam.user.id, authorLabel: "Sam Okoro", body: "Lock-in worries me.", editCount: 1, revisions: { create: { body: "Lock-in." } } },
+    data: { workspaceId: ws.id, decisionId: queue.id, authorId: sam.user.id, authorLabel: "Sam Okoro", body: "Lock-in worries me.", editCount: 1, revisions: { create: { body: "Lock-in is a risk." } } },
   });
   const revisit = await prisma.decisionRevisit.create({ data: { workspaceId: ws.id, decisionId: queue.id, actorId: sam.user.id, actorLabel: "Sam Okoro", choice: "KEEP_DONE", assumptions: [] } });
   const outcome = await prisma.decisionOutcome.create({ data: { workspaceId: ws.id, decisionId: queue.id, actorId: sam.user.id, actorLabel: "Sam Okoro", result: "WORKED", learning: "Cheaper than we feared.", nextStep: "KEEP" } });
@@ -203,7 +203,7 @@ test("downloading your data includes your signature depth work", async () => {
   assert.equal(exported.type, "ADR");
   assert.equal(exported.confidence, "HIGH");
   assert.deepEqual(exported.assumptions.map((a) => [a.text, a.state]), [["Volume stays under 1M a day", "HOLDING"]]);
-  assert.deepEqual(data.dissentNotes.map((d) => [d.decisionId, d.body, d.earlierWordings.map((r) => r.body)]), [[queue.id, "Lock-in worries me.", ["Lock-in."]]]);
+  assert.deepEqual(data.dissentNotes.map((d) => [d.decisionId, d.body, d.earlierWordings.map((r) => r.body)]), [[queue.id, "Lock-in worries me.", ["Lock-in is a risk."]]]);
   assert.equal(data.questionsAsked.length, 1);
   assert.equal(data.questionsAsked[0].answeredAt, null);
   assert.deepEqual(data.revisits.map((r) => r.choice), ["KEEP_DONE"]);
