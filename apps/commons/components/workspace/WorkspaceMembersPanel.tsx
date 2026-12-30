@@ -17,6 +17,7 @@ import { Menu, Portal } from "@chakra-ui/react";
 import type { AppRouter } from "@/server/api/root";
 import { AddMemberForm } from "@/components/workspace/AddMemberForm";
 import { InviteLinks } from "@/components/workspace/InviteLinks";
+import { MessageButton } from "@/components/direct/MessageButton";
 import { useAuth } from "@/hooks/useAuth";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
 import { useWorkspaceMembers } from "@/hooks/useWorkspaceMembers";
@@ -369,7 +370,7 @@ export function WorkspaceMembersPanel({
                       </div>
                       <div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0">
                         {/* H3 slots (member actions): real-time rows replace their own placeholder with one line. */}
-                        {/* H3 row 4: {member.userId !== user?.id ? <MessageButton workspaceId={workspaceId} userId={member.userId} label={identity.label} /> : null} */}
+                        {member.userId !== user?.id ? <MessageButton workspaceId={workspaceId} userId={member.userId} label={identity.label} /> : null}
                         {/* /H3 slots */}
                         {isOwner && member.role !== "OWNER" ? (
                           <select
