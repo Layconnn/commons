@@ -48,6 +48,7 @@ const decision: LiveTarget[] = [
   { path: "saved.list" },
   // Signature depth (H2 TDD, Live updates): the reads around a decision.
   { path: "dissent.list", match: dec },
+  { path: "dissent.history", match: dec },
   { path: "followThrough.history", match: dec },
   { path: "decisionLink.list", match: dec },
   { path: "decisionInsights.timeline", match: ws },

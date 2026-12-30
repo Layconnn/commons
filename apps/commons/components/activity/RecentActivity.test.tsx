@@ -138,6 +138,7 @@ describe("review activity", () => {
     expect(sentence(review("DECISION_REVIEW_REQUESTED", { reviewer: "Lee" }))).toEqual(["asked Lee to review", ""]);
     expect(sentence(review("DECISION_REVIEW_RESPONDED", { response: "APPROVED" }))).toEqual(["approved", ""]);
     expect(sentence(review("DECISION_REVIEW_RESPONDED", { response: "OBJECTED", note: "Too low." }))).toEqual(["objected to", ": “Too low.”"]);
+    expect(sentence(review("DECISION_REVIEW_RESPONDED", { response: "DISAGREE_COMMIT", note: "Price is too low." }))).toEqual(["disagreed and committed to", ": “Price is too low.”"]);
     expect(sentence(review("DECISION_REVIEW_WITHDRAWN", { reviewer: "Maya", reason: "left the workspace" }))[0]).toBe("withdrew Maya's review after they left, on");
     expect(sentence(review("DECISION_REVIEWS_RESET", { reviewers: 2 }))[0]).toBe("changed the proposal and asked reviewers again on");
     expect(sentence(review("DECISION_FINALIZED", { overrideReason: "Board date." }))).toEqual(["finalized", "before the review rule was met"]);

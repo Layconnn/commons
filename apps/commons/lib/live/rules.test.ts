@@ -34,6 +34,7 @@ describe("live rules", () => {
   it("signature depth: details, links, questions and views refresh what shows them", () => {
     const edited = affects(notice("decision.edited", { x: "x1" }));
     expect(edited(key("dissent.list", { workspaceId: "w1", decisionId: "x1" }))).toBe(true);
+    expect(edited(key("dissent.history", { workspaceId: "w1", decisionId: "x1", dissentId: "n1" }))).toBe(true);
     expect(edited(key("followThrough.history", { workspaceId: "w1", decisionId: "x2" }))).toBe(false);
     expect(edited(key("decisionInsights.health", { workspaceId: "w1" }))).toBe(true);
     // A link shows on both ends, so every link list in the workspace refreshes.

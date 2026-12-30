@@ -94,8 +94,8 @@ export function describeActivity(item: ActivityEntry, workspaceId: string): { le
       gone,
     };
     case "DECISION_REVIEW_REQUESTED": return { lead: `asked ${summaryText(item.summary, "reviewer", "a member")} to review`, subject: subjectLink(`${base}/decisions/${item.subjectId}`, question), gone };
-    case "DECISION_REVIEW_RESPONDED": return item.summary?.response === "OBJECTED"
-      ? { lead: "objected to", subject: subjectLink(`${base}/decisions/${item.subjectId}`, question), tail: item.summary?.note ? `: “${summaryText(item.summary, "note", "")}”` : undefined, gone }
+    case "DECISION_REVIEW_RESPONDED": return item.summary?.response === "OBJECTED" || item.summary?.response === "DISAGREE_COMMIT"
+      ? { lead: item.summary?.response === "OBJECTED" ? "objected to" : "disagreed and committed to", subject: subjectLink(`${base}/decisions/${item.subjectId}`, question), tail: item.summary?.note ? `: “${summaryText(item.summary, "note", "")}”` : undefined, gone }
       : { lead: "approved", subject: subjectLink(`${base}/decisions/${item.subjectId}`, question), gone };
     case "DECISION_REVIEW_WITHDRAWN": return item.summary?.reason === "left the workspace"
       ? { lead: `withdrew ${summaryText(item.summary, "reviewer", "a reviewer")}'s review after they left, on`, subject: subjectLink(`${base}/decisions/${item.subjectId}`, question), gone }

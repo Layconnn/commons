@@ -140,6 +140,13 @@ export function canReopenQuestion(role: WorkspaceRole, question: { askerId: stri
   return canManageDecisions(role) || question.askerId === userId;
 }
 
+// Dissent notes: any member records their own on a finalized or superseded
+// decision; only its author edits or withdraws it, managers included (FR-11,
+// FR-12). A note whose author was erased belongs to nobody.
+export function canChangeDissent(dissent: { authorId: string | null }, userId: string): boolean {
+  return dissent.authorId !== null && dissent.authorId === userId;
+}
+
 export function assertCanAssignRoleOnAddMember(actorRole: WorkspaceRole, assignedRole: WorkspaceRole): void {
   assertCanPerformWorkspaceAction(actorRole, WORKSPACE_ACTIONS.ADD_MEMBER);
 

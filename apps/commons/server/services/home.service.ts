@@ -131,7 +131,7 @@ function detailOf(decision: { version: number; outcome: string | null; rationale
     outcome: plainExcerpt(decision.outcome),
     rationale: plainExcerpt(decision.rationale),
     reviews: decision.reviews.length
-      ? { approved: decision.reviews.filter((review) => review.state === "APPROVED").length, requested: decision.reviews.length }
+      ? { approved: decision.reviews.filter((review) => review.state === "APPROVED" || review.state === "DISAGREE_COMMIT").length, requested: decision.reviews.length }
       : null,
   };
 }

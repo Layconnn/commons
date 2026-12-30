@@ -107,3 +107,11 @@ test("questions: authors mark, askers and discussion authors answer, askers reop
   assert.equal(canReopenQuestion("MEMBER", question, "asker"), true);
   assert.equal(canReopenQuestion("ADMIN", question, "other"), true);
 });
+
+test("dissent notes change only by their author, managers included", () => {
+  const { canChangeDissent } = jiti("./workspace.permissions.ts");
+  assert.equal(canChangeDissent({ authorId: "me" }, "me"), true);
+  assert.equal(canChangeDissent({ authorId: "other" }, "me"), false);
+  // An erased author's note belongs to nobody.
+  assert.equal(canChangeDissent({ authorId: null }, "me"), false);
+});

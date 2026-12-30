@@ -136,14 +136,15 @@ export type NotificationEvent =
     }
   | {
       // Decision reviews (decision reviews PRD, FR-13): reviewers when asked or
-      // asked again, the author when someone answers.
+      // asked again, the author when someone answers. Dissent notes (signature
+      // depth FRD, FR-11, FR-40): the decision's owner.
       kind: "decision_review";
       requestId: string;
       actorUserId: string;
       workspaceId: string;
       decisionId: string;
       question: string;
-      type: "REVIEW_REQUESTED" | "REVIEW_RESPONDED";
+      type: "REVIEW_REQUESTED" | "REVIEW_RESPONDED" | "DISSENT_ADDED";
       recipientUserIds: string[];
       message: string;
       occurredAt: string;

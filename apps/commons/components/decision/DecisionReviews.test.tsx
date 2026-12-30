@@ -116,3 +116,56 @@ describe("review wording", () => {
     expect(reviewEventText({ kind: "DECISION_REVIEW_RULE_CHANGED", actorLabel: "Sam", summary: { rule: "AT_LEAST", requiredApprovals: 2 } })).toBe("Sam set the rule to at least 2 approvals");
   });
 });
+
+// Signature depth (H2 FRD, F3, FR-9, FR-10).
+describe("disagree and commit", () => {
+  beforeEach(() => { mocks.respond.mockReset(); });
+  afterEach(() => cleanup());
+
+  it("offers Approve, Disagree and commit and Object, and needs a 10 character reason to disagree", () => {
+    mocks.data = view({ viewer: { canManage: false, canRespond: true, review: { state: "PENDING", note: null } } });
+    render(<DecisionReviews workspaceId={ws} decisionId={decision} authorId="sam" />);
+    const form = screen.getByRole("form", { name: "Your review" });
+    expect(within(form).getAllByRole("radio").map((radio) => radio.closest("label")?.textContent)).toEqual(["Approve", "Disagree and commit", "Object"]);
+    fireEvent.click(within(form).getByRole("radio", { name: "Disagree and commit" }));
+    expect(within(form).getByText(/it counts as an approval/)).toBeTruthy();
+    const reason = within(form).getByLabelText("Why do you disagree?");
+    fireEvent.change(reason, { target: { value: "Too soon" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Disagree and commit" }));
+    expect(mocks.respond).not.toHaveBeenCalled();
+    expect(within(form).getByRole("alert").textContent).toMatch(/at least 10 characters/);
+    expect(reason.getAttribute("aria-invalid")).toBe("true");
+    fireEvent.change(reason, { target: { value: "Pricing should wait a quarter." } });
+    fireEvent.click(within(form).getByRole("button", { name: "Disagree and commit" }));
+    expect(mocks.respond).toHaveBeenCalledWith({ workspaceId: ws, decisionId: decision, expectedVersion: 3, response: "DISAGREE_COMMIT", note: "Pricing should wait a quarter." }, expect.anything());
+  });
+
+  it("says an earlier disagree and commit counts as an approval", () => {
+    mocks.data = view({ viewer: { canManage: false, canRespond: true, review: { state: "DISAGREE_COMMIT", note: "Pricing should wait a quarter." } } });
+    render(<DecisionReviews workspaceId={ws} decisionId={decision} authorId="sam" />);
+    expect(screen.getByText(/You disagreed and committed to this version. It counts as an approval./)).toBeTruthy();
+  });
+
+  it("lists who agreed and who disagreed and committed, with their reasons", () => {
+    mocks.data = view({
+      summary: { rule: "ALL", needed: 3, active: 3, approved: 2, disagreed: 1, objected: 0, pending: 1, met: false },
+      reviews: [
+        review({ state: "APPROVED", respondedAt: new Date() }),
+        review({ reviewerId: "lee", reviewerLabel: "Lee", state: "DISAGREE_COMMIT", note: "Pricing should wait a quarter.", respondedAt: new Date() }),
+        review({ reviewerId: "kim", reviewerLabel: "Kim" }),
+        review({ reviewerId: "ola", reviewerLabel: "Ola", state: "WITHDRAWN" }),
+      ],
+    });
+    render(<DecisionReviews workspaceId={ws} decisionId={decision} authorId="sam" />);
+    expect(within(screen.getByRole("list", { name: "Agreed" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Maya"]);
+    const disagreed = within(screen.getByRole("list", { name: "Disagreed and committed" })).getAllByRole("listitem");
+    expect(disagreed.map((item) => item.textContent)).toEqual([expect.stringContaining("Lee")]);
+    expect(disagreed[0]!.textContent).toContain("Pricing should wait a quarter.");
+    expect(screen.getByRole("heading", { name: "Review · 2 of 3 approved" })).toBeTruthy();
+  });
+
+  it("words disagree and commit in the review history", () => {
+    expect(reviewEventText({ kind: "DECISION_REVIEW_RESPONDED", actorLabel: "Lee", summary: { response: "DISAGREE_COMMIT", previous: "OBJECTED", note: "Pricing should wait.", version: 2 } }))
+      .toBe("Lee disagreed and committed version 2 (changed from objected): “Pricing should wait.”");
+  });
+});
