@@ -35,6 +35,7 @@ import { timeAgo } from "@/components/activity/RecentActivity";
 import { Markdown } from "@/components/common/Markdown";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { DecisionSource } from "@/components/decision/DecisionSource";
+import { RemindMeItem } from "@/components/scheduling/RemindMeItem";
 import { TopBarActions } from "@/components/shell/TopBarActions";
 import { Button } from "@/components/ui/Button";
 import { SectionLabel, StatusPill } from "@/components/ui/Canopy";
@@ -177,7 +178,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
     <TopBarActions>
       <SaveButton workspaceId={workspaceId} target={{ decisionId }} label="decision" />
       {/* H3 slots (record actions): real-time rows replace their own placeholder with one line. */}
-      {/* H3 row 7: <RemindMeItem workspaceId={workspaceId} target={{ decisionId }} variant="button" /> */}
+      <RemindMeItem workspaceId={workspaceId} target={{ decisionId }} variant="button" />
       {/* /H3 slots */}
       {!editing && canEdit ? <Button ref={editButton} variant="secondary" onClick={startEdit}>Edit proposal</Button> : null}
       {!editing && canFinalize ? <Button ref={finalizeButton} variant="primary" onClick={() => { finalize.reset(); setOverrideReason(""); setConfirming(true); }} disabled={Boolean(blocker)} title={blocker ?? undefined}>Finalize decision</Button> : null}

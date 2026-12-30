@@ -71,7 +71,7 @@ export function WorkspaceNavigation({
         <NotificationDropdown variant="sidebar" collapsed={collapsed} />
         <NavLink item={primary[1]!} collapsed={collapsed} onNavigate={onNavigate} />
         {/* H3 slots (global items): real-time rows replace their own placeholder with one line. */}
-        {/* H3 row 7: <NavLink item={{ label: "Scheduled", href: "/scheduled", icon: "clock", active: pathname.startsWith("/scheduled") }} collapsed={collapsed} onNavigate={onNavigate} /> */}
+        <NavLink item={{ label: "Scheduled", href: "/scheduled", icon: "clock", active: pathname.startsWith("/scheduled") }} collapsed={collapsed} onNavigate={onNavigate} />
         {/* /H3 slots */}
       </nav>
       {workspaceItems.length ? (

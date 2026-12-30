@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FileText, Pin } from "lucide-react";
 
 import { UserAvatar } from "@/components/common/UserAvatar";
+import { RemindMeItem } from "@/components/scheduling/RemindMeItem";
 import { Button } from "@/components/ui/Button";
 import { ContextPanel, SectionLabel, StatusPill, type StatusTone } from "@/components/ui/Canopy";
 import { formatBytes } from "@/hooks/useAttachments";
@@ -39,7 +40,7 @@ export function DiscussionContext({ workspaceId, discussionId, files, canPropose
 
   return <ContextPanel label="About this discussion" className="canopy-rise">
     {/* H3 slots (discussion actions): real-time rows replace their own placeholder with one line. */}
-    {/* H3 row 7: <RemindMeItem workspaceId={workspaceId} target={{ discussionId }} variant="button" /> */}
+    <RemindMeItem workspaceId={workspaceId} target={{ discussionId }} variant="button" />
     {/* /H3 slots */}
     <section aria-labelledby="panel-decision-heading">
       <SectionLabel id="panel-decision-heading" className="mb-2.5">{decisions.length > 1 ? `Decisions · ${decisions.length}` : "Decision"}</SectionLabel>

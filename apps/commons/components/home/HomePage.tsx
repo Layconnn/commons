@@ -16,6 +16,7 @@ import { WorkspaceActivity } from "@/components/home/WorkspaceActivity";
 import { TopBarActions } from "@/components/shell/TopBarActions";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { ContextPanel, SectionLabel, StatusPill } from "@/components/ui/Canopy";
+import { ReminderNeedActions } from "@/components/scheduling/ReminderNeedActions";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { useAuth } from "@/hooks/useAuth";
 import { useDismissNeeds, useNeedsYou, useRecentDecisions, useWorkspacePulse } from "@/hooks/useHome";
@@ -161,7 +162,7 @@ function ConversationCard({ item, onOpen, onDone, doneDisabled }: { item: NeedIt
     {item.discussionId ? <QuickReply discussionId={item.discussionId} parentCommentId={item.replyToCommentId ?? null} actor={item.actor} onReplied={onDone} /> : null}
     <div className={`flex flex-wrap items-center justify-end gap-2 ${item.discussionId ? "mt-1" : "mt-4"}`}>
       {/* H3 slots (needs actions): real-time rows replace their own placeholder with one line. */}
-      {/* H3 row 7: {item.kind === "REMINDER" && item.reminderId ? <ReminderNeedActions reminderId={item.reminderId} title={item.title} /> : null} */}
+      {item.kind === "REMINDER" && item.reminderId ? <ReminderNeedActions reminderId={item.reminderId} title={item.title} /> : null}
       {/* /H3 slots */}
       {item.notificationId ? <Button variant="ghost" aria-label={`Mark done: ${item.title}`} disabled={doneDisabled} onClick={onDone} icon={<Check size={15} aria-hidden="true" />}>Done</Button> : null}
       <ButtonLink href={needHref(item)} onClick={onOpen} variant="secondary">{item.conversationId ? "Open conversation" : item.decisionId ? "Open decision" : "Open discussion"}</ButtonLink>
