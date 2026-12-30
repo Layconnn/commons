@@ -60,8 +60,10 @@ test("a discussion poll: created, voted, closed and converted, with each step li
 
   // Sam votes; Maya's results follow (FR-36, FR-37).
   const samCard = pollCard(sam.page);
-  await samCard.getByRole("radio", { name: "Abuja", exact: true }).check();
+  // The radio follows the saved vote, so click and wait for the result.
+  await samCard.getByRole("radio", { name: "Abuja", exact: true }).click();
   await expect(samCard.getByText("1 vote · 100%")).toBeVisible();
+  await expect(samCard.getByRole("radio", { name: "Abuja", exact: true })).toBeChecked();
   await expect(samCard.getByText("Your vote")).toBeVisible();
   expect(await sam.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await expectLive(maya.page, async () => {
