@@ -350,6 +350,8 @@ export type WorkspacePulse = {
   replies: number;
   activePeople: number;
   openProposals: number;
+  // Open questions in the workspace (signature depth FRD, FR-8).
+  openQuestions: number;
   // Events per day, oldest first; the last entry is the most recent 24 hours.
   daily: number[];
 };
@@ -366,7 +368,7 @@ export async function workspacePulse(userId: string, now = new Date()): Promise<
   // Prisma sends a Date the same way, so compare them as plain timestamps.
   // Casting to timestamptz would read the parameter in the session's time
   // zone and shift "now" whenever that zone is not UTC.
-  const [rows, daily, proposals] = await Promise.all([
+  const [rows, daily, proposals, questions] = await Promise.all([
     prisma.$queryRaw<PulseRow[]>`
       SELECT w."id" AS workspace_id, w."name", m."role"::text AS role,
         (SELECT max(e."createdAt") FROM "ActivityEvent" e WHERE e."workspaceId" = w."id") AS last_activity_at,
@@ -392,9 +394,15 @@ export async function workspacePulse(userId: string, now = new Date()): Promise<
       where: { status: "PROPOSED", deletedAt: null, workspace: { members: { some: { userId } } } },
       _count: { _all: true },
     }),
+    prisma.commentQuestion.groupBy({
+      by: ["workspaceId"],
+      where: { answeredAt: null, discussion: { workspace: { members: { some: { userId } } } } },
+      _count: { _all: true },
+    }),
   ]);
 
   const openByWorkspace = new Map(proposals.map((p) => [p.workspaceId, p._count._all]));
+  const questionsByWorkspace = new Map(questions.map((q) => [q.workspaceId, q._count._all]));
   const dailyByWorkspace = new Map<string, number[]>();
   for (const row of daily) {
     const series = dailyByWorkspace.get(row.workspace_id) ?? Array<number>(PULSE_DAYS).fill(0);
@@ -414,6 +422,7 @@ export async function workspacePulse(userId: string, now = new Date()): Promise<
       replies: row.replies,
       activePeople: row.active_people,
       openProposals: openByWorkspace.get(row.workspace_id) ?? 0,
+      openQuestions: questionsByWorkspace.get(row.workspace_id) ?? 0,
       daily: dailyByWorkspace.get(row.workspace_id) ?? Array<number>(PULSE_DAYS).fill(0),
     }))
     // Busiest first: the most recent activity, then name; never-active last.

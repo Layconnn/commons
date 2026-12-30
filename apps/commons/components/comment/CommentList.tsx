@@ -31,6 +31,8 @@ import { resolveUserIdentity } from "@/lib/user-identity";
 import { floatPanelClasses, menuItemClasses } from "@/components/ui/overlay";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
+import { PromoteMenuItem } from "@/components/comment/PromoteToDecision";
+import { CommentSignals, QuestionMenuItems } from "@/components/comment/QuestionControls";
 
 type CommentItem = inferRouterOutputs<AppRouter>["comment"]["listByDiscussion"]["items"][number];
 type Viewer = { id: string | undefined; canAct: boolean; canManageOthers: boolean };
@@ -200,7 +202,7 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
                 {comment.body ? <Markdown text={comment.body} className="mt-1.5 text-[0.9375rem] leading-relaxed text-text-secondary" /> : null}
                 <Attachments attachments={comment.attachments} />
                 {/* H2 sections (comment): signature depth rows replace their own placeholder with one line. */}
-                {/* H2 row 3: <QuestionControls /> badge ("Question · Open", "Answered") and "Promoted to a decision" */}
+                <CommentSignals workspaceId={workspaceId} discussionId={discussionId} commentId={comment.id} />
                 {/* /H2 sections */}
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
                   <ReactionBar workspaceId={workspaceId} discussionId={discussionId} commentId={comment.id} reactions={reactions.data?.comments[comment.id] ?? []} disabled={!reactions.data} />
@@ -229,7 +231,8 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
             {deleteError ? <p role="alert" className="mt-2 text-sm text-danger">{deleteError}</p> : null}
             {postedReply ? <p role="status" className="mt-2 text-xs font-medium text-success">Reply posted in this thread.</p> : null}
           </div>
-          {canManage && !editing ? (
+          {/* Every member who can act may promote a reply (signature depth FR-1); editing and deleting stay with its author or a manager. */}
+          {viewer.canAct && viewer.id && !editing ? (
             <Menu.Root positioning={{ placement: "bottom-end", strategy: "fixed" }}>
               <Menu.Trigger asChild>
                 <button ref={menuTriggerRef} type="button" aria-label={`Actions for comment by ${authorName}`} title="Comment actions" disabled={remove.isPending} className="grid size-9 shrink-0 place-items-center rounded-lg text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60">
@@ -241,14 +244,16 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
                   <Menu.Content unstyled className={`${floatPanelClasses} min-w-44 p-1`}>
                     {/* H2 menu items: signature depth rows replace their own placeholder with one line. The menu shows
                         only to the author or a manager today; row 3 widens that for Promote and Mark as answer. */}
-                    {/* H2 row 3: <PromoteToDecision /> and question items (Mark as question, Mark as answer, Reopen) */}
+                    <PromoteMenuItem workspaceId={workspaceId} discussionId={discussionId} commentId={comment.id} /><QuestionMenuItems workspaceId={workspaceId} discussionId={discussionId} comment={{ id: comment.id, authorId: comment.author?.id, parentCommentId: comment.parentCommentId }} viewer={viewer} />
                     {/* /H2 menu items */}
+                    {canManage ? <>
                     <Menu.Item value="edit" onSelect={() => { update.reset(); form.reset({ commentId: comment.id, body: comment.body }); uploader.reset(comment.attachments); setEditProblem(null); setEditing(true); requestAnimationFrame(() => setFocus("body")); }} unstyled className={`${menuItemClasses} cursor-pointer`}>
                       <Pencil size={15} aria-hidden="true" /> Edit comment
                     </Menu.Item>
                     <Menu.Item value="delete" onSelect={() => { if (window.confirm("Delete this comment and its replies?")) remove.mutate({ commentId: comment.id }); }} unstyled className={`${menuItemClasses} cursor-pointer !text-danger`}>
                       <Trash2 size={15} aria-hidden="true" /> Delete comment
                     </Menu.Item>
+                    </> : null}
                   </Menu.Content>
                 </Menu.Positioner>
               </Portal>

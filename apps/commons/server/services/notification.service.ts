@@ -161,6 +161,20 @@ export type NotificationEvent =
       occurredAt: string;
     }
   | {
+      // Open questions (signature depth FRD, FR-5, FR-40): the asker, when a
+      // reply or a proposal answers their question.
+      kind: "question_answered";
+      requestId: string;
+      actorUserId: string;
+      workspaceId: string;
+      discussionId: string;
+      commentId: string;
+      recipientUserId: string;
+      decisionId: string | null;
+      message: string;
+      occurredAt: string;
+    }
+  | {
       kind: "mentions_added";
       requestId: string;
       actorUserId: string;
@@ -250,6 +264,26 @@ async function planEventDeliveries(event: NotificationEvent): Promise<Notificati
       type: "INVITE_ACCEPTED",
       message: event.message,
       metadata: { inviteId: event.inviteId },
+    }];
+  }
+  if (event.kind === "question_answered") {
+    // Only if the asker is still a member, and never for answering your own.
+    if (event.recipientUserId === event.actorUserId) return [];
+    const member = await prisma.workspaceMember.findUnique({
+      where: { workspaceId_userId: { workspaceId: event.workspaceId, userId: event.recipientUserId } },
+      select: { userId: true },
+    });
+    if (!member) return [];
+    return [{
+      dedupeKey: ["notification", "QUESTION_ANSWERED", event.recipientUserId, event.workspaceId, "question", event.commentId, event.occurredAt].join(":"),
+      recipientUserId: event.recipientUserId,
+      actorUserId: event.actorUserId,
+      workspaceId: event.workspaceId,
+      discussionId: event.discussionId,
+      commentId: event.commentId,
+      type: "QUESTION_ANSWERED",
+      message: event.message,
+      metadata: { discussionId: event.discussionId, commentId: event.commentId, decisionId: event.decisionId },
     }];
   }
   if (event.kind === "mentions_added") {
@@ -373,6 +407,13 @@ export const notificationService = {
     await publishEvent(
       { kind: "invite_accepted", ...params, occurredAt: new Date().toISOString() },
       { workspaceId: params.workspaceId, discussionId: null, commentId: null },
+    );
+  },
+
+  async enqueueQuestionAnswered(params: Omit<Extract<NotificationEvent, { kind: "question_answered" }>, "kind" | "occurredAt" | "requestId"> & { requestId?: string }): Promise<void> {
+    await publishEvent(
+      { kind: "question_answered", ...params, requestId: params.requestId ?? randomUUID(), occurredAt: new Date().toISOString() },
+      { workspaceId: params.workspaceId, discussionId: params.discussionId, commentId: params.commentId },
     );
   },
 

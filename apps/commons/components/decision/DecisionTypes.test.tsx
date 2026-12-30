@@ -27,6 +27,10 @@ vi.mock("@/hooks/useAttachments", async (importOriginal) => ({
   useUploader: () => ({ items: [], notice: null, add: () => {}, remove: () => {}, retry: () => {}, reset: () => {}, attachmentIds: [], uploading: false, failed: false }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }), useSearchParams: () => new URLSearchParams(mocks.params) }));
+// The promoted source quotes its reply (row 3's PromotionSourceQuote).
+vi.mock("@/lib/trpc/api-client", () => ({
+  trpc: { comment: { getById: { useQuery: () => ({ data: { id: "c000000000000000000000009", body: "Should we move to queues?", author: { id: "user-2", name: "Sam", username: "sam" }, createdAt: new Date("2026-12-20T10:00:00Z") }, error: null }) } } },
+}));
 vi.mock("@/hooks/useDecision", () => ({
   useDecisionActions: () => ({ create: { mutateAsync: mocks.create, isPending: false, error: null } }),
 }));

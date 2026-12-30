@@ -103,7 +103,8 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   "discussion.reacted": [{ path: "reaction.forDiscussion", match: disc }],
   "comment.created": [...discussionThread, { path: "attachment.storageUsage", match: ws }],
   "comment.updated": [...discussionThread, { path: "comment.history" }, { path: "pin.list", match: disc }, { path: "attachment.storageUsage", match: ws }],
-  "comment.deleted": [...discussionThread, { path: "pin.list", match: disc }, { path: "saved.list" }, { path: "attachment.storageUsage", match: ws }],
+  // A deleted comment takes its question with it (FR-8).
+  "comment.deleted": [...discussionThread, { path: "pin.list", match: disc }, { path: "saved.list" }, { path: "attachment.storageUsage", match: ws }, { path: "question.listByDiscussion", match: disc }, { path: "question.openCount", match: ws }],
   "comment.pinned": [{ path: "pin.list", match: disc }, { path: "comment.listByDiscussion", match: disc }, ...pulse],
   "comment.reacted": [{ path: "reaction.forDiscussion", match: disc }],
   // A promoted reply shows "Promoted to a decision" (FR-1).
@@ -111,7 +112,8 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   "decision.edited": [...decision, { path: "attachment.storageUsage", match: ws }],
   "decision.finalized": decision,
   "decision.replaced": decision,
-  "decision.deleted": [...decision, { path: "attachment.storageUsage", match: ws }],
+  // A deleted proposal drops its reply's "Promoted to a decision" badge.
+  "decision.deleted": [...decision, { path: "attachment.storageUsage", match: ws }, { path: "question.listByDiscussion", match: ws }],
   "decision.review": decision,
   // A link shows on both decisions: its list refreshes across the workspace.
   "decision.linked": [...decision, { path: "decisionLink.list", match: ws }, { path: "decisionLink.candidates", match: ws }],

@@ -17,6 +17,8 @@ export type PulseCard = {
   replies: number;
   activePeople: number;
   openProposals: number;
+  // Open questions (signature depth FRD, FR-8).
+  openQuestions: number;
   daily: number[];
 };
 
@@ -58,6 +60,7 @@ function Row({ card, max }: { card: PulseCard; max: number }) {
       <span className="sr-only">
         {quiet ? "Quiet this week." : `${plural(total, "event")} this week. ${dailySummary(card.daily)}.`}
         {card.openProposals ? ` ${plural(card.openProposals, "open proposal")}.` : ""}
+        {card.openQuestions ? ` ${plural(card.openQuestions, "open question")}.` : ""}
         {card.lastActivityAt ? ` Active ${timeAgo(card.lastActivityAt)}.` : " No activity yet."}
       </span>
     </span>

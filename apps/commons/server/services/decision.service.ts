@@ -44,6 +44,7 @@ import {
 import { attachmentService, attachmentsSelect, newUploadIds } from "./files/attachment.service";
 import { resetReviewsAfterEdit, reviewGate, summarizeReviews } from "./decision-review.service";
 import { notificationService } from "./notification.service";
+import { notifyQuestionAnswered } from "./question.service";
 import { assertCanDeleteDecision, assertCanSteward, canManageDecisions } from "./workspace.permissions";
 
 const decisionSelect = {
@@ -248,8 +249,11 @@ export const decisionService = {
     const outcomeReviewAt = futureDay(input.outcomeReviewAt);
     const attachmentIds = await attachmentService.verifyUploads(userId, input.workspaceId, input.attachmentIds ?? []);
 
+    // A question answered by this proposal, so its asker hears after commit (FR-6).
+    let answeredQuestion: { askerId: string | null; title: string; actorLabel: string } | null = null;
     try {
-      return await prisma.$transaction(async (tx) => {
+      const result = await prisma.$transaction(async (tx) => {
+        answeredQuestion = null;
         await requireMutationMember(tx, input.workspaceId, userId);
         const [source, user, comment] = await Promise.all([
           tx.discussion.findFirst({
@@ -324,6 +328,7 @@ export const decisionService = {
         });
         // A question promoted to a decision is answered by it (FR-6).
         if (comment) {
+          const asked = await tx.commentQuestion.findFirst({ where: { commentId: comment.id, answeredAt: null }, select: { askerId: true } });
           const answered = await tx.commentQuestion.updateMany({
             where: { commentId: comment.id, answeredAt: null },
             data: { answeredAt: new Date(), answerDecisionId: created.id, answerCommentId: null },
@@ -338,10 +343,20 @@ export const decisionService = {
               subjectId: comment.id,
               summary: { discussionId: input.sourceDiscussionId, decisionId: created.id, question: created.question },
             });
+            answeredQuestion = { askerId: asked?.askerId ?? null, title: source.title, actorLabel: actorLabel(user) };
           }
         }
         return withOwner(created);
       });
+      const answered = answeredQuestion as { askerId: string | null; title: string; actorLabel: string } | null;
+      if (answered && input.sourceCommentId) {
+        await notifyQuestionAnswered({
+          actorUserId: userId, actorLabel: answered.actorLabel, workspaceId: input.workspaceId, discussionId: input.sourceDiscussionId,
+          commentId: input.sourceCommentId, askerId: answered.askerId, discussionTitle: answered.title,
+          decision: { id: result.id, question: result.question },
+        });
+      }
+      return result;
     } catch (error) {
       if (isUniqueViolation(error)) {
         const duplicate = await replay();

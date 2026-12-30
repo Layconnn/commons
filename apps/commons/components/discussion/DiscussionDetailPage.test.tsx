@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   replace: vi.fn(),
   refetchDiscussion: vi.fn(),
+  search: "",
 }));
 
 // File uploads are covered in components/files; here they are switched off.
@@ -47,7 +48,12 @@ vi.mock("@/hooks/useReactions", async (importOriginal) => ({
 }));
 vi.mock("next/navigation", () => ({
   useParams: () => ({ workspaceId: "c000000000000000000000002", discussionId: "c000000000000000000000001" }),
-  useRouter: () => ({ replace: mocks.replace }),
+  useRouter: () => ({ replace: mocks.replace, push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(mocks.search),
+}));
+// Open questions have their own tests; here the strip shows one question.
+vi.mock("@/hooks/useQuestions", () => ({
+  useDiscussionQuestions: () => ({ data: { questions: [{ commentId: "c000000000000000000000005", askerLabel: "Maya", excerpt: "Who owns setup?", answer: null }], promotions: [] } }),
 }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mocks.userId ? { id: mocks.userId } : null }) }));
 vi.mock("@/hooks/useWorkspace", () => ({
@@ -95,6 +101,7 @@ describe("Discussion detail page", () => {
     mocks.remove.mockReset();
     mocks.replace.mockReset();
     mocks.refetchDiscussion.mockReset();
+    mocks.search = "";
   });
   afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
@@ -187,5 +194,20 @@ describe("Discussion detail page", () => {
     await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith({ discussionId: "c000000000000000000000001" }));
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/workspace/c000000000000000000000002/discussions"));
     confirm.mockRestore();
+  });
+
+  it("shows the discussion's open questions above the conversation (FR-4)", () => {
+    render(view());
+    expect(screen.getByRole("region", { name: "Open questions · 1" }).textContent).toContain("Who owns setup?");
+  });
+
+  it("opens the proposal when a reply is promoted, and closing drops the source (FR-1)", async () => {
+    const user = userEvent.setup();
+    mocks.search = "fromComment=c000000000000000000000005&quote=Who+owns+setup";
+    render(view());
+    const proposal = document.getElementById("decision-proposal")!;
+    expect(proposal.hidden).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Close proposal" }));
+    expect(mocks.replace).toHaveBeenCalledWith("/workspace/c000000000000000000000002/discussions/c000000000000000000000001", { scroll: false });
   });
 });

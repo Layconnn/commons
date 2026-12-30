@@ -112,6 +112,8 @@ function ThisWeek({ card }: { card: PulseCard }) {
   const figures: Array<[string, number]> = [
     ["Decided", card.decisionsFinalized],
     ["Open proposals", card.openProposals],
+    // Signature depth (FR-8): questions waiting for an answer.
+    ["Open questions", card.openQuestions],
     ["Discussions", card.discussionsStarted],
     ["Replies", card.replies],
     ["People active", card.activePeople],
