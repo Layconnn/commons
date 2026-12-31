@@ -97,20 +97,30 @@ export function diffBlocks(before: Json, after: Json): BlockDiff {
     }
   };
 
-  for (const block of next) {
+  // For each position, the old index of the next block that survived: an
+  // added block follows the removed ones it replaced.
+  const nextSurvivor: number[] = new Array(next.length);
+  for (let position = next.length - 1, survivor = old.length; position >= 0; position -= 1) {
+    nextSurvivor[position] = survivor;
+    const index = oldIndex.get(next[position]!.blockId);
+    if (index !== undefined) survivor = index;
+  }
+
+  next.forEach((block, position) => {
     const index = oldIndex.get(block.blockId);
     if (index === undefined) {
+      removedUpTo(nextSurvivor[position]!);
       counts.added += 1;
       blocks.push({ blockId: block.blockId, change: "added", type: block.type, before: null, after: block.text, words: block.text ? [{ type: "added", text: block.text }] : [] });
-      continue;
+      return;
     }
     // A block that moved up past others does not pull them back.
     if (index >= cursor) removedUpTo(index);
     const was = old[index]!;
-    if (was.text === block.text && was.signature === block.signature) continue;
+    if (was.text === block.text && was.signature === block.signature) return;
     counts.changed += 1;
     blocks.push({ blockId: block.blockId, change: "changed", type: block.type, before: was.text, after: block.text, words: toWords(was.text, block.text) });
-  }
+  });
   removedUpTo(old.length);
   return { blocks, counts };
 }

@@ -43,6 +43,12 @@ describe("diffBlocks", () => {
     expect(diffBlocks(before, after).blocks).toEqual([]);
   });
 
+  it("lists the blocks a new one replaced before it", () => {
+    const before = doc(p("a", "Ship on Friday"), p("b", "Old note"));
+    const after = doc(p("a", "Ship on Monday"), p("c", "New idea"));
+    expect(diffBlocks(before, after).blocks.map((block) => [block.blockId, block.change])).toEqual([["a", "changed"], ["b", "removed"], ["c", "added"]]);
+  });
+
   it("keeps removed blocks where they stood", () => {
     const before = doc(p("a", "One"), p("x", "Gone"), p("b", "Two"), p("y", "Also gone"));
     const after = doc(p("a", "One"), p("b", "Two"));
