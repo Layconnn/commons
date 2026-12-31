@@ -6,33 +6,36 @@ import { Band, display, eyebrow, label, primary, secondary, wrap } from "@/compo
 
 export const metadata: Metadata = {
   title: "Roadmap | Commons",
-  description: "Where Commons is going: seven horizons, from daily use to enterprise, what is live today and what comes next.",
+  description: "Where Commons is going: seven horizons, from daily use to enterprise, what has shipped and what comes next.",
 };
 
 // Roadmap (landing pages PRD, FR-9). Mirrors documentation/ROADMAP-commons.md;
-// update both together.
-type Status = "Now" | "Next" | "Later";
+// update both together. Horizons 1 to 3 have shipped (real time FRD, FR-69);
+// Horizon 4 is next.
+type Status = "Shipped" | "Now" | "Next" | "Later";
 type Horizon = { id: string; name: string; status: Status; goal: string; items: string[]; live?: string[]; gate: string };
 
 const HORIZONS: Horizon[] = [
   {
-    id: "H1", name: "Foundations and daily use", status: "Now", goal: "Make Commons findable and usable every day.",
+    id: "H1", name: "Foundations and daily use", status: "Shipped", goal: "Make Commons findable and usable every day.",
     live: ["Search and Ctrl K", "Event log and activity", "The new Home", "Markdown, reactions, follow and pin", "Decision reviews", "Daily digest email", "File uploads", "Invite links", "Edit history", "Settings", "Dashboard redesign", "Workspace settings", "Landing pages", "Live updates"],
     items: [],
     gate: "A test team of 3 to 5 people uses Commons daily for a week without moving threads back to chat.",
   },
   {
-    id: "H2", name: "Signature depth", status: "Next", goal: "Make decisions the reason to use Commons.",
-    items: ["Promote to decision", "Open questions", "Recorded dissent", "Decision types and templates", "Options matrix", "Confidence", "Revisit dates and assumptions", "Outcome reviews", "Decision graph", "Timeline and health", "Saved views"],
+    id: "H2", name: "Signature depth", status: "Shipped", goal: "Make decisions the reason to use Commons.",
+    items: [],
+    live: ["Promote to decision", "Open questions", "Recorded dissent", "Decision types and templates", "Options matrix", "Confidence", "Revisit dates and assumptions", "Outcome reviews", "Decision graph", "Timeline and health", "Saved views"],
     gate: "Teams return to old decisions and use revisits; at least one decision is replaced through Commons.",
   },
   {
-    id: "H3", name: "Real time", status: "Later", goal: "Quick talk without another chat tool.",
-    items: ["Channels", "Direct messages", "Presence", "Polls", "Reminders", "Slash commands", "Installable app"],
+    id: "H3", name: "Real time", status: "Shipped", goal: "Quick talk without another chat tool.",
+    items: [],
+    live: ["Channels", "Direct messages", "Presence, status and typing", "Polls", "Promote a message", "Send later", "Reminders", "Slash commands", "Installable app", "Push notifications"],
     gate: "Quick talk happens in Commons instead of a separate chat tool.",
   },
   {
-    id: "H4", name: "Knowledge", status: "Later", goal: "Write the specs that produce decisions.",
+    id: "H4", name: "Knowledge", status: "Next", goal: "Write the specs that produce decisions.",
     items: ["Pages", "Block editor", "Templates", "Backlinks", "Decision embeds", "Block comments", "Page history", "Databases", "Collaborative editing", "Verified pages", "Meeting notes to decisions"],
     gate: "Proposals are written in Commons instead of an external editor.",
   },
@@ -54,6 +57,7 @@ const HORIZONS: Horizon[] = [
 ];
 
 const STATUS_STYLE: Record<Status, string> = {
+  Shipped: "bg-[color-mix(in_srgb,var(--mk-accent)_16%,transparent)] text-[var(--mk-accent)]",
   Now: "bg-[color-mix(in_srgb,var(--mk-accent)_16%,transparent)] text-[var(--mk-accent)]",
   Next: "bg-[color-mix(in_srgb,var(--mk-coral)_14%,transparent)] text-[var(--mk-coral)]",
   Later: "bg-[color-mix(in_srgb,var(--mk-ink)_8%,transparent)] text-[var(--mk-muted)]",

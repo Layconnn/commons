@@ -141,7 +141,7 @@ describe("ScheduledList (FR-42, FR-44)", () => {
     render(wrap(<ScheduledList />));
     const pending = screen.getByRole("list", { name: "Scheduled messages" });
     expect(within(pending).getByRole("link", { name: "#design" }).getAttribute("href")).toBe(`/workspace/${W}/c/c000000000000000000000002`);
-    await user.click(within(pending).getByRole("button", { name: "Send the message to #design now" }));
+    await user.click(within(pending).getByRole("button", { name: "Send now: the message to #design" }));
     expect(mocks.schedule.sendNow!.mutate).toHaveBeenCalledWith({ scheduledId: "s1" });
     await user.click(within(pending).getByRole("button", { name: "Cancel the message to #design" }));
     expect(mocks.schedule.cancel!.mutate).toHaveBeenCalledWith({ scheduledId: "s1" });

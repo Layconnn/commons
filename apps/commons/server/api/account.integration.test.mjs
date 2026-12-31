@@ -26,6 +26,7 @@ const { base32Decode, hotp, stepAt } = jiti("../services/totp.ts");
 const { prisma } = jiti("../db/prisma.ts");
 const { redis } = jiti("../cache/redis.ts");
 const { setRateLimitStore } = jiti("../middleware/rateLimit.ts");
+const { setLiveDriverForTests } = jiti("../live/drivers.ts");
 // Limits are off here; rateLimit.integration.test.mjs covers the real ones.
 const noLimits = { limit: async () => ({ success: true }) };
 setRateLimitStore(noLimits);
@@ -248,4 +249,158 @@ test("erasure keeps dissent notes and outcome reviews as Former member and delet
   const ownerEvent = await prisma.activityEvent.findFirstOrThrow({ where: { workspaceId: ws.id, kind: "DECISION_DETAILS_CHANGED" } });
   assert.equal(ownerEvent.summary.owner, "Former member");
   assert.equal(await prisma.savedView.count({ where: { userId: sam.user.id } }), 0);
+});
+
+// Real time (H3 FRD, FR-68; NFR-2): the export carries messages (naming only
+// conversations the person can still see), conversations, polls, their own
+// votes, scheduled messages, reminders, status and push devices (labels
+// only); erasure keeps messages and polls as "Former member", keeps votes in
+// the counts without the voter, and deletes the rest.
+async function realTimeFor(sam, owner, ws) {
+  const conversation = (data) => prisma.conversation.create({ data: { workspaceId: ws.id, createdById: owner.user.id, createdByLabel: "Maya", ...data } });
+  const launch = await conversation({ kind: "PUBLIC_CHANNEL", name: `launch-${suffix()}`, createdById: sam.user.id, createdByLabel: "Sam Okoro", memberCount: 2 });
+  // A private channel Sam wrote in and then left: never named in the export.
+  const secret = await conversation({ kind: "PRIVATE_CHANNEL", name: `secret-${suffix()}`, memberCount: 1 });
+  const direct = await conversation({ kind: "DIRECT", dmKey: [owner.user.id, sam.user.id].sort().join(","), memberCount: 2 });
+  await prisma.conversationMember.createMany({
+    data: [
+      { conversationId: launch.id, workspaceId: ws.id, userId: sam.user.id, notifyLevel: "ALL" },
+      { conversationId: launch.id, workspaceId: ws.id, userId: owner.user.id },
+      { conversationId: secret.id, workspaceId: ws.id, userId: owner.user.id },
+      { conversationId: direct.id, workspaceId: ws.id, userId: sam.user.id },
+      { conversationId: direct.id, workspaceId: ws.id, userId: owner.user.id },
+    ],
+  });
+  const message = (conversationId, body, data = {}) => prisma.message.create({ data: { workspaceId: ws.id, conversationId, authorId: sam.user.id, authorLabel: "Sam Okoro", body, ...data } });
+  const hello = await message(launch.id, "Shipping Friday.", { editCount: 1, editedAt: new Date(), revisions: { create: { body: "Shipping Thursday.", editorId: sam.user.id } } });
+  await message(secret.id, "Budget is tight.");
+  await message(direct.id, "Lunch?");
+  await message(launch.id, "", { kind: "SYSTEM", metadata: { action: "joined" } });
+  const ownerLine = await prisma.message.create({ data: { workspaceId: ws.id, conversationId: launch.id, authorId: owner.user.id, authorLabel: "Maya", body: "@sam can you check?" } });
+  await prisma.messageMention.create({ data: { messageId: ownerLine.id, conversationId: launch.id, userId: sam.user.id } });
+  await prisma.reaction.create({ data: { workspaceId: ws.id, messageId: ownerLine.id, userId: sam.user.id, emoji: "\u{1F44D}" } });
+
+  // Sam's poll in the public channel, and Maya's poll in the private channel
+  // that Sam voted on before leaving.
+  const pollMessage = await message(launch.id, "Which day?", { kind: "POLL" });
+  const samPoll = await prisma.poll.create({
+    data: {
+      workspaceId: ws.id, conversationId: launch.id, messageId: pollMessage.id, question: "Which day?", createdById: sam.user.id, createdByLabel: "Sam Okoro",
+      closedAt: new Date(), closedById: sam.user.id, closedByLabel: "Sam Okoro",
+      options: { create: [{ position: 0, label: "Thursday" }, { position: 1, label: "Friday" }] },
+    },
+    include: { options: { orderBy: { position: "asc" } } },
+  });
+  const secretMessage = await prisma.message.create({ data: { workspaceId: ws.id, conversationId: secret.id, authorId: owner.user.id, authorLabel: "Maya", kind: "POLL", body: "Cut the budget?" } });
+  const secretPoll = await prisma.poll.create({
+    data: {
+      workspaceId: ws.id, conversationId: secret.id, messageId: secretMessage.id, question: "Cut the budget?", createdById: owner.user.id, createdByLabel: "Maya",
+      options: { create: [{ position: 0, label: "Yes" }, { position: 1, label: "No" }] },
+    },
+    include: { options: { orderBy: { position: "asc" } } },
+  });
+  await prisma.pollVote.createMany({
+    data: [
+      { pollId: samPoll.id, optionId: samPoll.options[1].id, userId: sam.user.id },
+      { pollId: samPoll.id, optionId: samPoll.options[1].id, userId: owner.user.id },
+      { pollId: secretPoll.id, optionId: secretPoll.options[0].id, userId: sam.user.id },
+    ],
+  });
+
+  const scheduled = await prisma.scheduledMessage.create({ data: { workspaceId: ws.id, authorId: sam.user.id, conversationId: launch.id, body: "Reminder: demo at 3.", sendAt: new Date(Date.now() + DAY), timeZone: "Africa/Lagos" } });
+  const reminder = await prisma.reminder.create({ data: { workspaceId: ws.id, userId: sam.user.id, messageId: ownerLine.id, remindAt: new Date(Date.now() + DAY) } });
+  await prisma.pushSubscription.create({ data: { userId: sam.user.id, endpoint: `https://push.example.test/${suffix()}`, p256dh: "p256dh-key", auth: "auth-secret", deviceLabel: "Chrome on Windows" } });
+  const status = { statusEmoji: "\u{1F334}", statusText: "On leave", dndUntil: new Date(Date.now() + DAY), quietStart: 1320, quietEnd: 420 };
+  await prisma.userPreference.upsert({ where: { userId: sam.user.id }, create: { userId: sam.user.id, ...status }, update: status });
+  return { launch, secret, direct, hello, ownerLine, samPoll, secretPoll, scheduled, reminder };
+}
+
+test("downloading your data includes your real-time work, never naming what you can no longer see", async () => {
+  const sam = await signUp("Sam Okoro");
+  const { owner, ws } = await teamWith(sam);
+  const { launch, secret, direct, hello, ownerLine, samPoll, secretPoll } = await realTimeFor(sam, owner, ws);
+
+  const data = await sam.security.exportData();
+  // Conversations Sam is in now.
+  assert.deepEqual(
+    data.conversations.filter((c) => c.workspaceId === ws.id).map((c) => [c.conversationId, c.kind, c.name, c.notifyLevel]).sort(),
+    [[launch.id, "PUBLIC_CHANNEL", launch.name, "ALL"], [direct.id, "DIRECT", null, null]].sort(),
+  );
+  // Messages: system lines left out, the private channel Sam left unnamed.
+  const byBody = new Map(data.messages.map((m) => [m.body, m]));
+  assert.equal(byBody.get("Shipping Friday.").conversation, launch.name);
+  assert.deepEqual(byBody.get("Shipping Friday.").earlierWordings.map((r) => r.body), ["Shipping Thursday."]);
+  assert.equal(byBody.get("Budget is tight.").conversationId, secret.id);
+  assert.equal(byBody.get("Budget is tight.").conversation, null);
+  assert.equal(byBody.get("Lunch?").conversation, null);
+  assert.equal(byBody.get("Lunch?").conversationKind, "DIRECT");
+  assert.ok(data.messages.every((m) => m.kind !== "SYSTEM"));
+  assert.ok(!data.messages.some((m) => m.id === ownerLine.id));
+  assert.ok(data.messages.some((m) => m.id === hello.id));
+  assert.ok(!JSON.stringify(data).includes(secret.name));
+  // Reactions on messages, polls Sam made, and only Sam's own votes.
+  assert.deepEqual(data.reactions.filter((r) => r.messageId).map((r) => [r.messageId, r.emoji]), [[ownerLine.id, "\u{1F44D}"]]);
+  assert.deepEqual(data.polls.map((p) => [p.id, p.question, p.options]), [[samPoll.id, "Which day?", ["Thursday", "Friday"]]]);
+  const votes = new Map(data.pollVotes.map((v) => [v.pollId, v]));
+  assert.equal(data.pollVotes.length, 2);
+  assert.deepEqual([votes.get(samPoll.id).question, votes.get(samPoll.id).option], ["Which day?", "Friday"]);
+  assert.deepEqual([votes.get(secretPoll.id).question, votes.get(secretPoll.id).option], [null, null]);
+  assert.ok(data.pollVotes.every((v) => !("userId" in v)));
+  // Scheduled messages, reminders, status and devices (labels only).
+  assert.deepEqual(data.scheduledMessages.map((s) => [s.body, s.status, s.timeZone]), [["Reminder: demo at 3.", "PENDING", "Africa/Lagos"]]);
+  assert.deepEqual(data.reminders.map((r) => [r.messageId, r.status]), [[ownerLine.id, "PENDING"]]);
+  assert.deepEqual([data.settings.status.emoji, data.settings.status.text], ["\u{1F334}", "On leave"]);
+  assert.ok(data.settings.status.doNotDisturbUntil);
+  assert.deepEqual([data.settings.preferences.quietStart, data.settings.preferences.quietEnd], [1320, 420]);
+  assert.equal("statusText" in data.settings.preferences, false);
+  assert.deepEqual(data.pushDevices.map((d) => d.device), ["Chrome on Windows"]);
+  const text = JSON.stringify(data);
+  assert.ok(!text.includes("push.example.test") && !text.includes("auth-secret") && !text.includes("p256dh-key"));
+});
+
+test("erasure keeps messages and polls as Former member, keeps vote counts and deletes the rest", async () => {
+  const sam = await signUp("Sam Okoro");
+  const { owner, ws } = await teamWith(sam);
+  const { launch, secret, hello, ownerLine, samPoll, secretPoll, scheduled, reminder } = await realTimeFor(sam, owner, ws);
+  await redis.set(`presence:${sam.user.id}`, JSON.stringify({ state: "active", visible: true, at: Date.now() }), "EX", 300);
+  await sam.security.closeAccount({ password: sam.credentials.password });
+  // Live notices from the erasure job (H3 TDD, row 10 live rule).
+  const sent = [];
+  setLiveDriverForTests({ name: "local", publish: async (batches) => { sent.push(...batches); }, revokeUser: async () => undefined });
+  try {
+    const done = await accountService.eraseClosedAccounts({ storage: null, deadline: Date.now() + 30_000, now: new Date(Date.now() + 31 * DAY) });
+    assert.ok(done.erased >= 1);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  } finally {
+    setLiveDriverForTests(undefined);
+  }
+  const notices = sent.flatMap((batch) => batch.notices.map((notice) => ({ channel: batch.channel, ...notice })));
+  assert.ok(notices.some((n) => n.channel === `ws:${ws.id}` && n.k === "membership.removed" && n.u === sam.user.id), "membership.removed on the workspace");
+  assert.ok(notices.some((n) => n.channel === `ws:${ws.id}` && n.k === "profile.changed" && n.by === sam.user.id), "profile.changed on the workspace");
+  // Nothing about the private channel reaches the workspace channel (NFR-2).
+  assert.ok(notices.every((n) => !n.channel.startsWith("ws:") || n.t !== secret.id));
+
+  // Messages and their history stay, shown as "Former member".
+  const kept = await prisma.message.findUniqueOrThrow({ where: { id: hello.id }, include: { revisions: true } });
+  assert.deepEqual([kept.body, kept.authorLabel, kept.revisions.length], ["Shipping Friday.", "Former member", 1]);
+  assert.equal(await prisma.message.count({ where: { authorId: sam.user.id, authorLabel: { not: "Former member" } } }), 0);
+  assert.equal(await prisma.reaction.count({ where: { messageId: ownerLine.id } }), 1);
+  // Polls stay; votes keep their counts but lose the voter.
+  const poll = await prisma.poll.findUniqueOrThrow({ where: { id: samPoll.id }, include: { votes: true } });
+  assert.deepEqual([poll.createdByLabel, poll.closedByLabel, poll.votes.length], ["Former member", "Former member", 2]);
+  assert.equal(poll.votes.filter((v) => v.userId === null).length, 1);
+  assert.equal(poll.votes.filter((v) => v.userId === owner.user.id).length, 1);
+  assert.equal(await prisma.pollVote.count({ where: { pollId: secretPoll.id } }), 1);
+  assert.equal(await prisma.pollVote.count({ where: { userId: sam.user.id } }), 0);
+  assert.equal((await prisma.conversation.findUniqueOrThrow({ where: { id: launch.id } })).createdByLabel, "Former member");
+  // Scheduled messages, reminders, memberships, mentions, devices, status and
+  // the presence mirror are gone.
+  assert.equal(await prisma.scheduledMessage.count({ where: { id: scheduled.id } }), 0);
+  assert.equal(await prisma.reminder.count({ where: { id: reminder.id } }), 0);
+  for (const [model, where] of [["conversationMember", { userId: sam.user.id }], ["messageMention", { userId: sam.user.id }], ["pushSubscription", { userId: sam.user.id }], ["userPreference", { userId: sam.user.id }]]) {
+    assert.equal(await prisma[model].count({ where }), 0, model);
+  }
+  assert.equal(await redis.get(`presence:${sam.user.id}`), null);
+  // The channel's member count follows (Maya alone in it now).
+  assert.equal((await prisma.conversation.findUniqueOrThrow({ where: { id: launch.id } })).memberCount, 1);
 });

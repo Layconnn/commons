@@ -15,11 +15,17 @@ const unique = () => `${Date.now().toString(36)}${Math.random().toString(36).sli
 
 type Violation = { id: string; impact: string | null; help: string; nodes: Array<{ target: string[] }> };
 
-async function audit(page: Page, path: string) {
+async function audit(page: Page, path: string, ready?: () => Promise<void>) {
   await page.goto(path);
   await expect(page.getByRole("main")).toBeVisible();
   // Landing pages keep a connection open, so network idle may never come.
   await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => undefined);
+  if (ready) await ready();
+  return auditHere(page);
+}
+
+// Audits the page as it is now (an open dialog, a switched tab).
+async function auditHere(page: Page) {
   await page.addScriptTag({ path: axeSource });
   const violations = await page.evaluate(async () => {
     const result = await (window as unknown as { axe: { run: (context: Document, options: object) => Promise<{ violations: Violation[] }> } })
@@ -158,6 +164,61 @@ test("signature depth screens meet WCAG 2.2 AA in light and dark", async ({ brow
       return result.violations.map((violation) => `${violation.id} (${violation.impact}) ${violation.help}`);
     });
     problems.push(...listViolations.map((violation) => `${colorScheme} graph list: ${violation}`));
+  }
+  expect(problems, problems.join("\n")).toEqual([]);
+});
+
+test("real-time screens meet WCAG 2.2 AA in light and dark", async ({ browser }) => {
+  // Real time FRD, NFR-4 and FR-34: a channel with a poll card, Channel
+  // details, a direct message, Browse channels, New message, the Scheduled
+  // and Reminders lists and the push devices settings, light and dark.
+  test.setTimeout(240_000);
+  const maya = await signUp(browser, "Maya");
+  const sam = await signUp(browser, "Sam");
+  const workspace = await sharedWorkspace(maya, sam);
+  const prisma = await db();
+  const name = `launch-${workspace.id.slice(-6)}`;
+  const channel = await prisma.conversation.create({ data: { workspaceId: workspace.id, kind: "PUBLIC_CHANNEL", name, topic: "Shipping the beta", createdById: maya.id, createdByLabel: "Maya", memberCount: 2, lastMessageAt: new Date() } });
+  const direct = await prisma.conversation.create({ data: { workspaceId: workspace.id, kind: "DIRECT", dmKey: [maya.id, sam.id].sort().join(","), createdById: maya.id, createdByLabel: "Maya", memberCount: 2, lastMessageAt: new Date() } });
+  await prisma.conversationMember.createMany({
+    data: [channel, direct].flatMap((conversation) => [maya, sam].map((member) => ({ conversationId: conversation.id, workspaceId: workspace.id, userId: member.id }))),
+  });
+  const message = (conversationId: string, author: typeof maya, body: string, kind: "USER" | "POLL" = "USER") =>
+    prisma.message.create({ data: { workspaceId: workspace.id, conversationId, authorId: author.id, authorLabel: author.name, kind, body } });
+  const friday = await message(channel.id, sam, "Shall we ship on **Friday**?");
+  await message(channel.id, maya, "Friday works if QA signs off.");
+  const pollLine = await message(channel.id, sam, "Which day for the launch?", "POLL");
+  const poll = await prisma.poll.create({
+    data: {
+      workspaceId: workspace.id, conversationId: channel.id, messageId: pollLine.id, question: "Which day for the launch?", createdById: sam.id, createdByLabel: "Sam",
+      options: { create: [{ position: 0, label: "Thursday" }, { position: 1, label: "Friday" }] },
+    },
+    include: { options: { orderBy: { position: "asc" } } },
+  });
+  await prisma.pollVote.create({ data: { pollId: poll.id, optionId: poll.options[1]!.id, userId: sam.id } });
+  await message(direct.id, sam, "Lunch after the demo?");
+  await prisma.scheduledMessage.create({ data: { workspaceId: workspace.id, authorId: maya.id, conversationId: channel.id, body: "Reminder: demo at 3.", sendAt: new Date(Date.now() + 86_400_000), timeZone: "UTC" } });
+  await prisma.reminder.create({ data: { workspaceId: workspace.id, userId: maya.id, messageId: friday.id, note: "Check QA", remindAt: new Date(Date.now() + 86_400_000) } });
+
+  const page = maya.page;
+  const base = `/workspace/${workspace.id}`;
+  const pollCard = page.getByRole("region", { name: /Which day for the launch\?/ });
+  const problems: string[] = [];
+  const report = (colorScheme: string, screen: string, violations: Awaited<ReturnType<typeof auditHere>>) => {
+    for (const violation of violations) problems.push(`${colorScheme} ${screen}: ${violation.id} (${violation.impact}) ${violation.help} at ${violation.targets.join(", ")}`);
+  };
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    report(colorScheme, "channel with a poll", await audit(page, `${base}/c/${channel.id}`, () => expect(pollCard).toBeVisible()));
+    // Channel details, opened from the header.
+    await page.getByRole("button", { name: "Channel details", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: `#${name}` })).toBeVisible();
+    report(colorScheme, "channel details", await auditHere(page));
+    await page.keyboard.press("Escape");
+    report(colorScheme, "direct message", await audit(page, `${base}/c/${direct.id}`, () => expect(page.getByRole("article", { name: /^Message from Sam at / }).filter({ hasText: "Lunch after the demo?" })).toBeVisible()));
+    for (const [screen, path] of [["browse channels", `${base}/channels`], ["new message", `${base}/c/new`], ["scheduled", "/scheduled"], ["reminders", "/scheduled/reminders"], ["devices", "/settings/notifications/devices"]] as const) {
+      report(colorScheme, screen, await audit(page, path));
+    }
   }
   expect(problems, problems.join("\n")).toEqual([]);
 });

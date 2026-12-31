@@ -49,15 +49,20 @@ describe("Changelog", () => {
 describe("Roadmap", () => {
   afterEach(cleanup);
 
-  it("shows seven horizons in order, with H1 now and H2 next", () => {
+  it("shows seven horizons in order, with H1 to H3 shipped and H4 next (H3 FR-69)", () => {
     const { container } = render(<Roadmap />);
     const horizons = within(screen.getByRole("list", { name: "Horizons" })).getAllByRole("article");
     expect(horizons.map((horizon) => within(horizon).getByRole("heading", { level: 2 }).textContent)).toEqual([
       "Foundations and daily use", "Signature depth", "Real time", "Knowledge", "Work", "Intelligence", "Enterprise",
     ]);
-    expect(within(horizons[0]!).getByText("Now")).toBeTruthy();
-    expect(within(horizons[1]!).getByText("Next")).toBeTruthy();
-    expect(within(horizons[0]!).getAllByText("(live)").length).toBeGreaterThan(5);
+    for (const shipped of horizons.slice(0, 3)) {
+      expect(within(shipped).getByText("Shipped")).toBeTruthy();
+      expect(within(shipped).getAllByText("(live)").length).toBeGreaterThan(5);
+      expect(within(shipped).queryByRole("heading", { level: 3, name: "In progress" })).toBeNull();
+    }
+    expect(within(horizons[2]!).getByText("Channels")).toBeTruthy();
+    expect(within(horizons[3]!).getByText("Next")).toBeTruthy();
+    for (const later of horizons.slice(4)) expect(within(later).getByText("Later")).toBeTruthy();
     expect(internalLinks(container).filter((href) => !LANDING_PATHS.has(href))).toEqual([]);
   });
 });

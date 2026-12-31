@@ -1,13 +1,17 @@
 
 import { Prisma } from "../../app/generated/prisma/client";
+import { redis } from "../cache/redis";
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
+import { emitLive } from "../live/publish";
 import { invalidateUserSessions } from "../middleware/auth";
+import { captureError } from "../observability/sentry";
 import { recordActivity } from "./activity.service";
 import { confirmIdentity } from "./confirm.service";
 import { withdrawReviewsForMember } from "./decision-review.service";
 import { clearOwnerForMember } from "./decision-record";
 import { afterMemberLeft } from "./conversation-membership";
+import { presenceKey } from "./presence.service";
 import type { FileStorage } from "./files/storage";
 import { recordSecurityEvent, sessionService, type Client } from "./session.service";
 import { verifyTwoStepCode } from "./two-step.service";
@@ -43,9 +47,17 @@ export const accountService = {
         },
         orderBy: { createdAt: "asc" },
       }),
-      prisma.reaction.findMany({ where: { userId }, select: { workspaceId: true, discussionId: true, commentId: true, emoji: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
+      prisma.reaction.findMany({ where: { userId }, select: { workspaceId: true, discussionId: true, commentId: true, messageId: true, emoji: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
       prisma.savedItem.findMany({ where: { userId }, select: { workspaceId: true, discussionId: true, commentId: true, decisionId: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
-      prisma.userPreference.findUnique({ where: { userId }, select: { theme: true, motion: true, density: true, startPage: true, defaultWorkspaceId: true, mutedKinds: true, digestHour: true, timeZone: true } }),
+      prisma.userPreference.findUnique({
+        where: { userId },
+        select: {
+          theme: true, motion: true, density: true, startPage: true, defaultWorkspaceId: true, mutedKinds: true, digestHour: true, timeZone: true,
+          // Real time (H3 FRD, FR-68): push previews, quiet hours and status.
+          pushPreviews: true, quietStart: true, quietEnd: true,
+          statusEmoji: true, statusText: true, statusExpiresAt: true, dndUntil: true, setAway: true,
+        },
+      }),
       prisma.workspaceNotificationLevel.findMany({ where: { userId }, select: { workspaceId: true, level: true } }),
       prisma.digestPreference.findUnique({ where: { userId }, select: { enabled: true } }),
       prisma.digestWorkspaceOptOut.findMany({ where: { userId }, select: { workspaceId: true } }),
@@ -66,7 +78,9 @@ export const accountService = {
       prisma.decisionOutcome.findMany({ where: { actorId: userId }, select: { workspaceId: true, decisionId: true, result: true, learning: true, nextStep: true, nextAt: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
       prisma.decisionLink.findMany({ where: { createdById: userId }, select: { workspaceId: true, fromId: true, toId: true, type: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
     ]);
+    const realTime = await exportRealTime(userId);
     await recordSecurityEvent(userId, "DATA_EXPORTED", options);
+    const { statusEmoji, statusText, statusExpiresAt, dndUntil, setAway, ...preferences } = preference ?? {};
     return {
       format: "commons-export",
       version: 1,
@@ -84,9 +98,11 @@ export const accountService = {
       revisits,
       outcomeReviews: outcomes,
       decisionLinks: links,
+      ...realTime,
       connectedAccounts: connections.map((row) => ({ provider: row.provider === "GOOGLE" ? "google" : "github", email: row.email, connectedAt: row.createdAt })),
       settings: {
-        preferences: preference,
+        preferences: preference ? preferences : null,
+        status: preference ? { emoji: statusEmoji ?? null, text: statusText ?? null, expiresAt: statusExpiresAt ?? null, doNotDisturbUntil: dndUntil ?? null, setAway: setAway ?? false } : null,
         notificationLevels: levels,
         dailyDigest: { enabled: digest?.enabled ?? true, workspacesLeftOut: digestOptOuts.map((row) => row.workspaceId) },
       },
@@ -147,6 +163,94 @@ export const accountService = {
     return result;
   },
 };
+
+// Real time (H3 FRD, FR-68; NFR-2): the person's messages, conversations,
+// polls, own votes, scheduled messages, reminders and push devices. A
+// conversation's name is included only where they can still see it (a public
+// channel of a workspace they belong to, or one they are in), so a private
+// channel they have left is never named; nobody else's vote is included.
+async function exportRealTime(userId: string) {
+  const [workspaces, joined, messages, polls, votes, scheduled, reminders, devices] = await Promise.all([
+    prisma.workspaceMember.findMany({ where: { userId }, select: { workspaceId: true } }),
+    prisma.conversationMember.findMany({
+      where: { userId },
+      select: { conversationId: true, workspaceId: true, joinedAt: true, lastReadAt: true, notifyLevel: true, conversation: { select: { kind: true, name: true, archivedAt: true } } },
+      orderBy: { joinedAt: "asc" },
+    }),
+    prisma.message.findMany({
+      where: { authorId: userId, kind: { not: "SYSTEM" } },
+      select: {
+        id: true, workspaceId: true, conversationId: true, kind: true, body: true, replyToId: true, editedAt: true, deletedAt: true, createdAt: true,
+        conversation: { select: { kind: true, name: true } },
+        revisions: { select: { body: true, createdAt: true }, orderBy: { createdAt: "asc" } },
+      },
+      orderBy: { createdAt: "asc" },
+    }),
+    prisma.poll.findMany({
+      where: { createdById: userId },
+      select: {
+        id: true, workspaceId: true, conversationId: true, discussionId: true, question: true, multiple: true, anonymous: true, closesAt: true, closedAt: true, createdAt: true,
+        options: { select: { label: true }, orderBy: { position: "asc" } },
+      },
+      orderBy: { createdAt: "asc" },
+    }),
+    prisma.pollVote.findMany({
+      where: { userId },
+      select: { pollId: true, createdAt: true, option: { select: { label: true } }, poll: { select: { workspaceId: true, conversationId: true, question: true, conversation: { select: { kind: true } } } } },
+      orderBy: { createdAt: "asc" },
+    }),
+    prisma.scheduledMessage.findMany({
+      where: { authorId: userId },
+      select: { id: true, workspaceId: true, conversationId: true, discussionId: true, parentCommentId: true, body: true, sendAt: true, timeZone: true, status: true, failureReason: true, createdAt: true },
+      orderBy: { sendAt: "asc" },
+    }),
+    prisma.reminder.findMany({
+      where: { userId },
+      select: { workspaceId: true, note: true, remindAt: true, status: true, messageId: true, commentId: true, discussionId: true, decisionId: true, firedAt: true, doneAt: true, createdAt: true },
+      orderBy: { remindAt: "asc" },
+    }),
+    // Labels only: endpoints and keys are capability secrets.
+    prisma.pushSubscription.findMany({ where: { userId }, select: { deviceLabel: true, createdAt: true, lastSuccessAt: true }, orderBy: { createdAt: "asc" } }),
+  ]);
+  const memberOf = new Set(workspaces.map((row) => row.workspaceId));
+  const inConversation = new Set(joined.map((row) => row.conversationId));
+  const canSee = (conversationId: string, workspaceId: string, kind: string) =>
+    inConversation.has(conversationId) || (kind === "PUBLIC_CHANNEL" && memberOf.has(workspaceId));
+  const channelName = (conversationId: string, workspaceId: string, conversation: { kind: string; name: string | null }) =>
+    conversation.name && canSee(conversationId, workspaceId, conversation.kind) ? conversation.name : null;
+
+  return {
+    conversations: joined.map((row) => ({
+      conversationId: row.conversationId,
+      workspaceId: row.workspaceId,
+      kind: row.conversation.kind,
+      name: row.conversation.name,
+      archived: Boolean(row.conversation.archivedAt),
+      joinedAt: row.joinedAt,
+      lastReadAt: row.lastReadAt,
+      notifyLevel: row.notifyLevel,
+    })),
+    messages: messages.map(({ conversation, revisions, ...row }) => ({
+      ...row,
+      conversationKind: conversation.kind,
+      conversation: channelName(row.conversationId, row.workspaceId, conversation),
+      earlierWordings: revisions,
+    })),
+    polls: polls.map(({ options, ...row }) => ({ ...row, options: options.map((option) => option.label) })),
+    pollVotes: votes.map((vote) => {
+      const { poll } = vote;
+      // A discussion poll is visible to the workspace; a conversation poll to
+      // whoever can see the conversation.
+      const visible = poll.conversationId && poll.conversation ? canSee(poll.conversationId, poll.workspaceId, poll.conversation.kind) : !poll.conversationId && memberOf.has(poll.workspaceId);
+      return visible
+        ? { pollId: vote.pollId, workspaceId: poll.workspaceId, question: poll.question, option: vote.option.label, votedAt: vote.createdAt }
+        : { pollId: vote.pollId, workspaceId: poll.workspaceId, question: null, option: null, votedAt: vote.createdAt };
+    }),
+    scheduledMessages: scheduled,
+    reminders,
+    pushDevices: devices.map((row) => ({ device: row.deviceLabel, addedAt: row.createdAt, lastDeliveredAt: row.lastSuccessAt })),
+  };
+}
 
 async function eraseAccount(userId: string, storage: FileStorage | null): Promise<"erased" | "skipped"> {
   const owns = await prisma.workspaceMember.count({ where: { userId, role: "OWNER" } });
@@ -219,6 +323,20 @@ async function eraseAccount(userId: string, storage: FileStorage | null): Promis
     await tx.decisionLink.updateMany({ where: { createdById: userId }, data: { createdById: null, createdByLabel: FORMER_MEMBER } });
     await tx.commentQuestion.updateMany({ where: { askerId: userId }, data: { askerId: null } });
     await tx.decisionRevision.updateMany({ where: { ownerId: userId }, data: { ownerLabel: FORMER_MEMBER } });
+    // Real time (H3 FRD, FR-68): messages, polls and channels stay with the
+    // author shown as "Former member"; votes keep their counts without the
+    // voter; scheduled messages, reminders, mentions and push subscriptions
+    // go (status went with the preferences above; conversation memberships
+    // went with the workspace memberships).
+    await tx.message.updateMany({ where: { authorId: userId }, data: { authorLabel: FORMER_MEMBER } });
+    await tx.poll.updateMany({ where: { createdById: userId }, data: { createdByLabel: FORMER_MEMBER } });
+    await tx.poll.updateMany({ where: { closedById: userId }, data: { closedByLabel: FORMER_MEMBER } });
+    await tx.conversation.updateMany({ where: { createdById: userId }, data: { createdByLabel: FORMER_MEMBER } });
+    await tx.pollVote.updateMany({ where: { userId }, data: { userId: null } });
+    await tx.scheduledMessage.deleteMany({ where: { authorId: userId } });
+    await tx.reminder.deleteMany({ where: { userId } });
+    await tx.messageMention.deleteMany({ where: { userId } });
+    await tx.pushSubscription.deleteMany({ where: { userId } });
     await tx.$executeRaw(Prisma.sql`
       UPDATE "ActivityEvent" SET "summary" = jsonb_set("summary"::jsonb, '{member}', to_jsonb(${FORMER_MEMBER}::text))
       WHERE "subjectType" = 'MEMBER' AND "subjectId" = ${userId} AND "summary" ? 'member'`);
@@ -233,9 +351,13 @@ async function eraseAccount(userId: string, storage: FileStorage | null): Promis
   if (before.avatarKey && storage) await storage.delete(before.avatarKey).catch(() => undefined);
   await invalidateUserSessions(userId, null);
   await invalidateUserWorkspaceLists(userId);
+  // The presence mirror goes at once rather than when it expires, and
+  // teammates' open pages redraw the name as "Former member" (H3 FR-68).
+  await redis.del(presenceKey(userId)).catch((error: unknown) => captureError(error, { area: "account", step: "erase-presence" }));
   for (const membership of memberships) {
     await invalidateMembershipCaches(membership.workspaceId, userId);
     await invalidateWorkspaceCache(membership.workspaceId);
+    emitLive({ k: "profile.changed", w: membership.workspaceId, by: userId });
   }
   return "erased";
 }
