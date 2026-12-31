@@ -5,9 +5,11 @@ import * as Y from "yjs";
 
 import {
   BLOCK_TYPES,
+  docFromStored,
   fragmentToJson,
   getPageSchema,
   jsonToYXml,
+  pageFragment,
   PageContentError,
   parsePageJson,
   schemaExtensions,
@@ -148,5 +150,40 @@ describe("block ids", () => {
       expect(ids[1]).not.toBe("one");
       expect(ids[1]).toBeTruthy();
     });
+  });
+});
+
+// The server's copy of a page is exactly its log: replaying stored updates
+// must not run Yjs's formatting cleanup, whose deletes the server would keep
+// to itself and compact into docState (FR-52, NFR-6).
+describe("docFromStored", () => {
+  const deletes = (doc: Y.Doc) => [...Y.createDeleteSetFromStructStore(doc.store).clients.entries()]
+    .map(([client, items]) => [client, items.map((item) => [item.clock, item.len])]);
+
+  it("replays a log without adding deletes of its own", () => {
+    const ada = new Y.Doc();
+    const sam = new Y.Doc();
+    ada.clientID = 1;
+    sam.clientID = 2;
+    pageFragment(ada).insert(0, [jsonToYXml(paragraph("p", text("one two three")))]);
+    const base = Y.encodeStateAsUpdate(ada);
+    Y.applyUpdate(sam, base);
+    const before = Y.encodeStateVector(ada);
+    const run = (doc: Y.Doc) => (pageFragment(doc).get(0) as Y.XmlElement).get(0) as Y.XmlText;
+    // Ada bolds "two" while Sam deletes " two ".
+    run(ada).format(4, 3, { bold: {} });
+    run(sam).delete(3, 5);
+    const log = [base, Y.encodeStateAsUpdate(ada, before), Y.encodeStateAsUpdate(sam, before)];
+    const merged = new Y.Doc();
+    Y.applyUpdate(merged, Y.mergeUpdates(log));
+
+    // Row by row, Yjs cleans up Ada's orphaned marker as a change of its own.
+    const plain = new Y.Doc();
+    for (const update of log) Y.applyUpdate(plain, update);
+    expect(deletes(plain)).not.toEqual(deletes(merged));
+
+    const stored = docFromStored(log[0], log.slice(1));
+    expect(deletes(stored)).toEqual(deletes(merged));
+    expect(docToJson(stored)).toEqual(docToJson(merged));
   });
 });

@@ -71,6 +71,29 @@ export function docToJson(doc: Y.Doc): PageJson {
   return fragmentToJson(pageFragment(doc));
 }
 
+// Stored updates applied as one local transaction. Yjs runs a formatting
+// cleanup after every remote transaction that touches formatted text: it
+// deletes format markers it judges redundant, as a new change of this copy.
+// A browser sends that change on like any other edit, but a copy the server
+// rebuilds from the log keeps it to itself, and a marker that looked
+// redundant on replay can matter once a concurrent update lands, so the
+// server's document (and what it compacts into docState, derives into
+// contentJson, or keeps as a version) drifted from every browser's: text
+// bold on the server and plain in each tab. In one local transaction no
+// cleanup runs, and the server's copy is exactly the log (FR-52, NFR-6).
+export function applyStoredUpdates(doc: Y.Doc, updates: Iterable<Uint8Array>): void {
+  doc.transact(() => {
+    for (const update of updates) Y.applyUpdate(doc, update);
+  });
+}
+
+// A document rebuilt from a stored state and the updates after it.
+export function docFromStored(state: Uint8Array | null | undefined, updates: Iterable<Uint8Array> = []): Y.Doc {
+  const doc = new Y.Doc();
+  applyStoredUpdates(doc, [...(state?.length ? [state] : []), ...updates]);
+  return doc;
+}
+
 // A Yjs state (update encoding) for a new page with this content (FR-24).
 export function stateFromJson(json: PageJson): Uint8Array {
   const doc = new Y.Doc();

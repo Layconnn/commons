@@ -1,6 +1,5 @@
-import * as Y from "yjs";
-
 import { SESSION_IDLE_MS, SWEEP_DERIVE_AFTER_MS } from "../../lib/pages/limits";
+import { docFromStored } from "../../lib/pages/schema";
 import { prisma } from "../db/prisma";
 import { captureError } from "../observability/sentry";
 import { derivePage } from "./derive";
@@ -33,9 +32,7 @@ export async function keepSessionVersion(pageId: string, now = new Date(), optio
     if (page.lastVersionAt && page.lastEditedAt <= page.lastVersionAt) return null;
     if (options.idle && now.getTime() - page.lastEditedAt.getTime() < SESSION_IDLE_MS) return null;
     const updates = await tx.pageUpdate.findMany({ where: { pageId, seq: { gt: page.docSeq } }, orderBy: { seq: "asc" }, select: { seq: true, update: true } });
-    const doc = new Y.Doc();
-    if (page.docState?.length) Y.applyUpdate(doc, page.docState);
-    for (const row of updates) Y.applyUpdate(doc, row.update);
+    const doc = docFromStored(page.docState, updates.map((row) => row.update));
     const version = await keepVersion(tx, {
       pageId, workspaceId: page.workspaceId, kind: "AUTO", title: page.title, seq: updates.at(-1)?.seq ?? page.docSeq,
       doc, editorIds: page.pendingEditorIds, createdBy: null,

@@ -112,9 +112,12 @@ const text = (value, marks) => ({ type: "text", text: value, ...(marks ? { marks
 const paragraph = (blockId, ...content) => ({ type: "paragraph", attrs: { blockId }, content });
 
 // A browser's copy of a page: the session's state, and the updates it makes.
-async function openCopy(userId, pageId) {
+// clientId fixes the copy's Yjs client id (random otherwise), which decides
+// the order of concurrent inserts, so a seeded run replays exactly.
+async function openCopy(userId, pageId, clientId) {
   const session = await api(userId).pageDoc.session({ pageId });
   const doc = new Y.Doc();
+  if (clientId !== undefined) doc.clientID = clientId;
   Y.applyUpdate(doc, fromBase64(session.state), "remote");
   const pending = [];
   doc.on("update", (update, origin) => { if (origin !== "remote") pending.push(update); });
@@ -546,7 +549,10 @@ test("the sweep derives what pushes left underived and keeps session-end version
 // Convergence (FR-52, NFR-6)
 // ---------------------------------------------------------------------------
 
-// A small seeded random generator, so a failure can be replayed.
+// A small seeded random generator, so a failure can be replayed: the seed
+// drives every choice and the Yjs client ids, and a failure prints it.
+// CONVERGENCE_SEED replays one seed; CONVERGENCE_RUNS runs that many seeds
+// from it in a row (a local soak).
 function random(seed) {
   let state = seed >>> 0;
   return () => {
@@ -556,15 +562,31 @@ function random(seed) {
 }
 
 test("three editors with concurrent random edits, delays, reordering and drops converge with the server", async () => {
+  const first = Number(process.env.CONVERGENCE_SEED ?? 20270101);
+  const runs = Number(process.env.CONVERGENCE_RUNS ?? 1);
+  for (let seed = first; seed < first + runs; seed += 1) {
+    try {
+      await convergence(seed);
+    } catch (error) {
+      error.message = `${error.message}
+Replay with CONVERGENCE_SEED=${seed}`;
+      console.error(`Convergence failed with seed ${seed}; replay with CONVERGENCE_SEED=${seed}`);
+      throw error;
+    }
+  }
+});
+
+async function convergence(seed) {
   const t = await team();
   const doc = await page(t, t.ada, { title: "Together" });
-  const rand = random(Number(process.env.CONVERGENCE_SEED ?? 20270101));
+  const rand = random(seed);
   const pick = (items) => items[Math.floor(rand() * items.length)];
   const key = await pageKey(doc.id);
   const people = [t.ada, t.sam, t.admin];
   const editors = [];
-  for (const person of people) {
-    const copy = await openCopy(person.id, doc.id);
+  for (const [index, person] of people.entries()) {
+    // Distinct, seeded client ids (Yjs ids are 32-bit unsigned).
+    const copy = await openCopy(person.id, doc.id, ((Math.floor(rand() * 2 ** 30) * 4) + index) >>> 0);
     editors.push({ person, copy, queue: [], inbox: [] });
   }
   appendBlocks(editors[0].copy, paragraph("seed", text("Start")));
@@ -663,4 +685,4 @@ test("three editors with concurrent random edits, delays, reordering and drops c
   for (const person of people) assert.match(derived.plainText, new RegExp(`MARK ${person.name}`));
   assert.deepEqual(derived.contentJson, server);
   assert.equal(await prisma.pageUpdate.count({ where: { pageId: doc.id, seq: { gt: derived.docSeq } } }), derived.lastSeq - derived.docSeq);
-});
+}
