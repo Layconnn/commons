@@ -436,7 +436,7 @@ export const databaseService = {
           if (current!.type === "title") throw new AppError("BAD_REQUEST", "A database keeps its title property.");
           properties.splice(index, 1);
           await saveSchema(tx, database.id, { properties });
-          await tx.$executeRaw`UPDATE "Page" SET "properties" = "properties" - ${current!.id}::text WHERE "databaseId" = ${database.id} AND "properties" ? ${current!.id}::text`;
+          await tx.$executeRaw`UPDATE "Page" SET "properties" = "properties" - ${current!.id}::text WHERE "databaseId" = ${database.id} AND "properties" IS NOT NULL`;
           await cleanViews(tx, database.id, { properties });
           return;
         }
