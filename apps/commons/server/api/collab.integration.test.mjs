@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import test, { after, beforeEach } from "node:test";
+import test, { after, afterEach, beforeEach } from "node:test";
 
 import createJiti from "jiti";
 
@@ -59,6 +59,9 @@ beforeEach(() => { docMessages.length = 0; revoked.length = 0; setLiveDriverForT
 
 const suffix = () => randomUUID().replaceAll("-", "");
 const createdUserIds = [];
+// Every tab's transport is stopped after each test, passed or failed, so no timer outlives the suite.
+const openTabs = new Set();
+afterEach(() => { for (const tab of openTabs) tab.stop(); openTabs.clear(); });
 
 function api(userId) {
   return appRouter.createCaller({
@@ -169,6 +172,7 @@ async function browser(person, pageId) {
     stop: () => transport.stop(),
   };
   transport.start((change) => tab.onRemote(change));
+  openTabs.add(tab);
   return tab;
 }
 
@@ -198,10 +202,11 @@ test("two editors typing in the same block converge through push and the sealed 
   await sam.receive();
   assert.deepEqual(sam.json(), ada.json());
 
-  // Both type into the same paragraph before either hears from the other.
+  // Both type into the same paragraph before either hears from the other:
+  // Ada at its start, Sam at its end, so neither splits the other's words.
   for (let round = 0; round < 5; round += 1) {
-    ada.type(0, 4, `a${round}`);
-    sam.type(0, 9, `s${round}`);
+    ada.type(0, 0, `[a${round}]`);
+    sam.type(0, Number.MAX_SAFE_INTEGER, `[s${round}]`);
     await Promise.all([ada.push(), sam.push()]);
     await Promise.all([ada.receive(), sam.receive()]);
   }
@@ -212,8 +217,8 @@ test("two editors typing in the same block converge through push and the sealed 
   assert.deepEqual(docToJson(fresh), ada.json());
   const words = JSON.stringify(ada.json());
   for (let round = 0; round < 5; round += 1) {
-    assert.ok(words.includes(`a${round}`), `Ada's a${round} is kept`);
-    assert.ok(words.includes(`s${round}`), `Sam's s${round} is kept`);
+    assert.ok(words.includes(`[a${round}]`), `Ada's a${round} is kept`);
+    assert.ok(words.includes(`[s${round}]`), `Sam's s${round} is kept`);
   }
 
   // The relay carries ciphertext from the server only: no clientId, sealed with the page key.
