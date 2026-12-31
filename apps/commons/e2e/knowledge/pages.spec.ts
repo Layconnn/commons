@@ -111,7 +111,8 @@ test("pages: create, rename, trash and restore follow live in a teammate's tree;
   }).toPass({ timeout: 20_000 });
   const combobox = palette.getByRole("combobox", { name: "Type a command or search" });
   await combobox.fill("new page");
-  await expect(palette.getByRole("option", { name: /^New page/ })).toBeVisible();
+  // "New page", named with the workspace it applies to (not "New page from template").
+  await expect(palette.getByRole("option", { name: `New page ${workspace.name}`, exact: true })).toBeVisible();
   await combobox.fill("launch plan");
   await palette.getByRole("option", { name: /Launch plan 2027/ }).click();
   await expect(sam.page).toHaveURL(`${base}/pages/${pageId}`);
