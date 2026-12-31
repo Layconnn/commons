@@ -58,6 +58,8 @@ test("the service worker registers, serves the offline page with the network off
   } finally {
     await context.setOffline(false);
   }
+  // Back online, the offline page reloads by itself into the page that was opening.
+  await expect(page.getByRole("heading", { level: 1, name: "Devices and push" })).toBeVisible({ timeout: 15_000 });
 
   // Only the offline page and static files: no API response, no signed-in page.
   const cached = await page.evaluate(async () => {
