@@ -11,6 +11,7 @@ import { useCommandDirectory } from "@/hooks/useCommandDirectory";
 import { useSearch } from "@/hooks/useSearch";
 import { useWorkspaceDetail, useWorkspaceSwitcherList } from "@/hooks/useWorkspace";
 import { useUiStore } from "@/stores/ui.store";
+import { whyLinkCommandItem } from "@/components/work/why/WhyCommandItem";
 import { dialogPanelClasses, dialogTitleClasses, palettePanelClasses, scrimClasses } from "@/components/ui/overlay";
 import {
   buildCommands, isMacPlatform, matchCommands, readRecent, recentItems, rememberRecent,
@@ -106,7 +107,9 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
     // Channels and people show once you type, so the list starts short.
     if (!query.trim()) return [...recentItems(recent), ...commands.filter((item) => item.group !== "Channels" && item.group !== "People")];
     const results = searchResultItems(hits, (hit) => resultHref({ ...hit, snippet: "", status: null, author: "", updatedAt: new Date() }));
-    return [...matchCommands(commands, query), ...results, ...(query.trim().replace(/\s+/g, "").length >= 2 ? [seeAllResultsItem(query)] : [])];
+    // A pasted GitHub link offers "Why is this here?" for it first (work FRD, F14.1).
+    const pasted = whyLinkCommandItem(query);
+    return [...(pasted ? [pasted] : []), ...matchCommands(commands, query), ...results, ...(query.trim().replace(/\s+/g, "").length >= 2 ? [seeAllResultsItem(query)] : [])];
   }, [commands, query, recent, hits]);
 
   useEffect(() => {

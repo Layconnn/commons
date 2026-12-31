@@ -19,6 +19,9 @@ export const whyLookupInputSchema = z.object({
 
 export const whyForTaskInputSchema = z.object({ workspaceId: id, taskId: id });
 
+export type WhyLookupInput = z.infer<typeof whyLookupInputSchema>;
+export type WhyForTaskInput = z.infer<typeof whyForTaskInputSchema>;
+
 // ---------------------------------------------------------------------------
 // Output types
 // ---------------------------------------------------------------------------
@@ -33,9 +36,10 @@ export type WhySource = {
 };
 
 // F3.2: the task, the decision it serves, where that came from, and the
-// task's own source.
+// task's own source. A decision linked straight to a pull request (no task)
+// has a chain without a task.
 export type WhyChain = {
-  task: { id: string; workspaceId: string; key: string; title: string; status: TaskStatusValue; assignee: MemberRef | null };
+  task: { id: string; workspaceId: string; key: string; title: string; status: TaskStatusValue; assignee: MemberRef | null } | null;
   decision: {
     id: string;
     number: number | null;
@@ -63,4 +67,7 @@ export type WhyResult = {
   matches: WhyMatch[];
   // A commit resolved through the pull requests that contain it (FR-58).
   resolvedThrough: { repoFullName: string; numbers: number[] } | null;
+  // Whether this server has the GitHub App (FR-47); without it a commit is
+  // matched only against stored links.
+  githubConfigured: boolean;
 };

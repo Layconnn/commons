@@ -5,6 +5,7 @@ import { prisma } from "../db/prisma";
 import { withLiveChanges } from "../live/publish";
 import { captureError } from "../observability/sentry";
 import { actorDepth, actorRuleId, actorUserId, type WorkActor } from "./actor";
+import { WorkEventDeferred } from "./deferred";
 import { automationHandler } from "../automation/engine";
 import { deliveredNotificationHandler } from "./handlers/delivered";
 import { whyCommentHandler } from "./handlers/why-comments";
@@ -166,6 +167,12 @@ export async function processWorkEvents(
           await tx.workEvent.update({ where: { id: row.id }, data: { processedAt: new Date(), attempts: { increment: 1 } } });
           report.processed += 1;
         } catch (error) {
+          // A handler that asked to wait leaves the event as it is for a later run.
+          if (error instanceof WorkEventDeferred) {
+            failedNow.push(row.id);
+            if (Date.now() >= deadline) break;
+            continue;
+          }
           const attempts = row.attempts + 1;
           // Given up after the last attempt: kept as processed for the record.
           const givenUp = attempts >= WORK_EVENT_MAX_ATTEMPTS;

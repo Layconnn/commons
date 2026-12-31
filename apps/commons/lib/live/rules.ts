@@ -80,6 +80,7 @@ const decision: LiveTarget[] = [
   { path: "delivery.forDecision", match: dec },
   { path: "delivery.chips" },
   { path: "why.forTask" },
+  { path: "why.lookup" },
   { path: "task.get" },
   ...pulse,
 ];
@@ -181,6 +182,7 @@ const taskChanged: LiveTarget[] = [
   { path: "cycle.get", match: ws },
   { path: "cycle.report", match: ws },
   { path: "why.forTask", match: tk },
+  { path: "why.lookup" },
   { path: "search.query" },
   { path: "home.needsYou" },
   // Created, completed and deleted tasks show in the activity feed (FR-76).
