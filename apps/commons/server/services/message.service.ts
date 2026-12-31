@@ -23,7 +23,7 @@ import { decodeMessageCursor, encodeMessageCursor } from "../../lib/realtime/cod
 import { conversationSourceTitle, ERROR_COPY, systemLineText } from "../../lib/realtime/labels";
 import { BROADCAST_MAX } from "../../lib/realtime/limits";
 import { redis } from "../cache/redis";
-import { prisma } from "../db/prisma";
+import { prisma, prismaTx } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { emitConversation } from "../realtime/audience";
 import { extractMentions } from "../utils/mentions";
@@ -337,7 +337,7 @@ export const messageService = {
   // (FR-16, FR-21 to FR-23, NFR-12). With options.tx it writes in the
   // caller's transaction; inside a request its notice goes out afterwards.
   async send(userId: string, input: SendMessageInput, options: SendOptions = {}): Promise<SentMessage> {
-    const db: Db = options.tx ?? prisma;
+    const db: Db = options.tx ?? prismaTx;
     const empty: MentionNotices = { notInConversation: [], cannotSee: [] };
     // A retry of a send that already landed returns it (NFR-12).
     const replay = async () => {
