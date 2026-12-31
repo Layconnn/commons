@@ -75,8 +75,8 @@ test("saving is idempotent, private, and lists newest first across workspaces", 
   await caller(maya).set({ workspaceId: platform.id, discussionId: d.id, saved: true });
   await caller(maya).set({ workspaceId: platform.id, commentId: r.id, saved: true });
   const ids = await caller(maya).set({ workspaceId: marketing.id, decisionId: dec.id, saved: true });
-  assert.deepEqual(ids, { discussionIds: [], commentIds: [], decisionIds: [dec.id] }, "ids are per workspace");
-  assert.deepEqual(await caller(maya).idsInWorkspace({ workspaceId: platform.id }), { discussionIds: [d.id], commentIds: [r.id], decisionIds: [] });
+  assert.deepEqual(ids, { discussionIds: [], commentIds: [], decisionIds: [dec.id], pageIds: [] }, "ids are per workspace");
+  assert.deepEqual(await caller(maya).idsInWorkspace({ workspaceId: platform.id }), { discussionIds: [d.id], commentIds: [r.id], decisionIds: [], pageIds: [] });
 
   const list = await caller(maya).list({ take: 20 });
   assert.deepEqual(list.items.map((item) => [item.type, item.workspace.name]), [["DECISION", "Marketing"], ["REPLY", "Platform"], ["DISCUSSION", "Platform"]]);

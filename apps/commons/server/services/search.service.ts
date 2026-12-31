@@ -1,10 +1,12 @@
 import type { SearchInput, SearchResultType } from "@repo/validators/search";
 import { Prisma } from "../../app/generated/prisma/client";
 
+import { pageTitleOrUntitled } from "../../lib/pages/labels";
 import { conversationLabel } from "../../lib/realtime/labels";
 import { prisma } from "../db/prisma";
+import { readablePageFilter } from "../pages/page.access";
 
-// Full-text search over discussions, comments, decisions and messages with PostgreSQL.
+// Full-text search over discussions, comments, decisions, messages and pages with PostgreSQL.
 // Callers see only types and plain results, so a dedicated search engine can
 // replace this module later without touching the router or the UI (NFR-5).
 
@@ -15,10 +17,15 @@ const DISCUSSION_VECTOR = Prisma.sql`d."searchVector"`;
 const COMMENT_VECTOR = Prisma.sql`c."searchVector"`;
 const DECISION_VECTOR = Prisma.sql`x."searchVector"`;
 const MESSAGE_VECTOR = Prisma.sql`msg."searchVector"`;
+const PAGE_VECTOR = Prisma.sql`pg."searchVector"`;
+// Verified pages (not expired) rank higher (knowledge FR-12).
+const VERIFIED_BOOST = 1.2;
+// ts_headline reads at most this much of a page's text.
+const PAGE_SNIPPET_SOURCE = 20_000;
 
 // Decisions first, then discussions, then comments (FR-11).
 // Messages (real time FR-28) rank below replies.
-// PAGE (knowledge FR-12): the branch arrives with H4 row 2; verified pages rank ×1.2 on top.
+// PAGE (knowledge FR-12): pages and database rows; verified pages rank ×1.2 on top.
 const BOOST: Record<SearchResultType, number> = { DECISION: 2, DISCUSSION: 1.4, COMMENT: 1, MESSAGE: 0.9, PAGE: 1.2 };
 
 // Snippet highlight markers: control characters never typed in content.
@@ -43,6 +50,8 @@ export type SearchResult = {
   // How many files the result has (file uploads PRD, FR-10).
   files: number;
   updatedAt: Date;
+  // A page's icon, location and verified badge (knowledge FR-12); null for other types.
+  page: { icon: string | null; location: string | null; verified: boolean } | null;
 };
 
 const termsOf = (text: string) => (text.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}_]+/gu) ?? []);
@@ -120,6 +129,23 @@ async function directTitles(userId: string, conversationIds: string[]): Promise<
   }));
 }
 
+// Icons, locations and verified badges for the pages on a page of results.
+// The searcher can read each of them (the PAGE branch checked), and a
+// readable page's parent is never someone else's private page.
+async function pageDetails(ids: string[]): Promise<Map<string, NonNullable<SearchResult["page"]>>> {
+  if (!ids.length) return new Map();
+  const today = new Date(new Date().toISOString().slice(0, 10));
+  const rows = await prisma.page.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, icon: true, access: true, verifiedUntil: true, parent: { select: { title: true } }, database: { select: { title: true } } },
+  });
+  return new Map(rows.map((row) => [row.id, {
+    icon: row.icon,
+    location: row.database ? pageTitleOrUntitled(row.database.title) : row.parent ? pageTitleOrUntitled(row.parent.title) : row.access === "PRIVATE" ? "Private" : null,
+    verified: Boolean(row.verifiedUntil && row.verifiedUntil > today),
+  }] as const));
+}
+
 // Keeps a snippet short without cutting a highlight in half.
 export function trimSnippet(snippet: string, limit = SNIPPET_LIMIT): string {
   const plainLength = snippet.replaceAll(HIGHLIGHT_START, "").replaceAll(HIGHLIGHT_END, "").length;
@@ -154,12 +180,13 @@ export const searchService = {
     if (!tsquery) return { items: [], nextCursor: null };
 
     const offset = decodeCursor(input.cursor);
-    const wanted = new Set<SearchResultType>(input.types ?? ["DECISION", "DISCUSSION", "COMMENT", "MESSAGE"]);
+    const wanted = new Set<SearchResultType>(input.types ?? ["DECISION", "DISCUSSION", "COMMENT", "MESSAGE", "PAGE"]);
     // A decision status filter only applies to decisions.
     if (input.status) {
       wanted.delete("DISCUSSION");
       wanted.delete("COMMENT");
       wanted.delete("MESSAGE");
+      wanted.delete("PAGE");
     }
     if (!wanted.size) return { items: [], nextCursor: null };
 
@@ -225,7 +252,25 @@ export const searchService = {
           AND ${commonFilters("msg", "authorId")}`);
     }
 
-    // Only types without a branch yet (PAGE before H4 row 2): nothing to search.
+    // Pages and database rows the searcher can read (knowledge FR-12, NFR-2):
+    // readablePageFilter leaves out someone else's private pages, pages in
+    // workspaces they are not in, templates and the trash. The author filter
+    // means the page's creator; "updated" means the last edit.
+    if (wanted.has("PAGE")) {
+      parts.push(Prisma.sql`
+        SELECT 'PAGE'::text AS type, pg."id", w."id" AS workspace_id, w."name" AS workspace_name, pg."title" AS title,
+          coalesce(nullif(left(pg."plainText", ${PAGE_SNIPPET_SOURCE}::int), ''), pg."title") AS snippet_source,
+          NULL::text AS status, pg."createdByLabel" AS author, NULL::text AS discussion_id,
+          NULL::text AS conversation_id, NULL::text AS conversation_kind, coalesce(pg."lastEditedAt", pg."createdAt") AS updated_at,
+          ts_rank_cd(${PAGE_VECTOR}, q.query, 32) * ${BOOST.PAGE}
+            * CASE WHEN pg."verifiedUntil" > date_trunc('day', now() AT TIME ZONE 'UTC') THEN ${VERIFIED_BOOST}::float8 ELSE 1.0::float8 END AS rank
+        FROM "Page" pg CROSS JOIN q JOIN "Workspace" w ON w."id" = pg."workspaceId"
+        WHERE ${PAGE_VECTOR} @@ q.query AND ${readablePageFilter(userId, {}, "pg")}
+          ${input.workspaceId ? Prisma.sql`AND pg."workspaceId" = ${input.workspaceId}` : Prisma.empty}
+          ${input.authorId ? Prisma.sql`AND pg."createdById" = ${input.authorId}` : Prisma.empty}
+          ${input.updatedAfter ? Prisma.sql`AND coalesce(pg."lastEditedAt", pg."createdAt") >= ${input.updatedAfter}` : Prisma.empty}`);
+    }
+
     if (!parts.length) return { items: [], nextCursor: null };
 
     // Rank and paginate first, then build snippets only for the returned page:
@@ -248,13 +293,16 @@ export const searchService = {
     const page = rows.slice(0, input.take);
     const next = offset + input.take;
     const direct = page.filter((row) => row.conversation_kind === "DIRECT" || row.conversation_kind === "GROUP").map((row) => row.conversation_id!);
-    const [files, titles] = await Promise.all([fileCounts(page), directTitles(userId, [...new Set(direct)])]);
+    const [files, titles, pages] = await Promise.all([
+      fileCounts(page), directTitles(userId, [...new Set(direct)]),
+      pageDetails(page.filter((row) => row.type === "PAGE").map((row) => row.id)),
+    ]);
     return {
       items: page.map((row) => ({
         type: row.type,
         id: row.id,
         workspace: { id: row.workspace_id, name: row.workspace_name },
-        title: (row.conversation_id && titles.get(row.conversation_id)) || row.title,
+        title: row.type === "PAGE" ? pageTitleOrUntitled(row.title) : (row.conversation_id && titles.get(row.conversation_id)) || row.title,
         snippet: trimSnippet(row.snippet ?? ""),
         status: row.status,
         author: row.author,
@@ -262,6 +310,7 @@ export const searchService = {
         conversationId: row.conversation_id,
         files: files.get(row.id) ?? 0,
         updatedAt: row.updated_at,
+        page: row.type === "PAGE" ? pages.get(row.id) ?? null : null,
       })),
       nextCursor: rows.length > input.take && next <= MAX_OFFSET ? encodeCursor(next) : null,
     };

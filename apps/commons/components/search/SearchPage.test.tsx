@@ -51,7 +51,7 @@ describe("SearchPage", () => {
 
   it("starts with a focused search box and tips", () => {
     render(<SearchPage />);
-    const input = screen.getByRole("searchbox", { name: "Search decisions, discussions, replies and messages" });
+    const input = screen.getByRole("searchbox", { name: "Search decisions, discussions, replies, messages and pages" });
     expect(document.activeElement).toBe(input);
     expect(screen.getByText("Find anything your team has discussed or decided.")).toBeTruthy();
   });

@@ -516,17 +516,12 @@ test("stub routers check their input, then answer SERVICE_UNAVAILABLE until thei
   const doc = await page(t, t.ada);
   const caller = api(t.ada.id);
   const calls = [
-    () => caller.page.get({ pageId: doc.id }),
-    () => caller.page.tree({ workspaceId: t.ws.id }),
-    () => caller.page.create({ workspaceId: t.ws.id }),
     () => caller.pageComment.list({ pageId: doc.id }),
     () => caller.database.get({ databaseId: doc.id }),
   ];
   for (const call of calls) await expectCode(call(), "SERVICE_UNAVAILABLE");
   await expectCode(caller.page.update({ pageId: doc.id }), "BAD_REQUEST");
   await expectCode(caller.pageVerify.verify({ pageId: doc.id, days: 30, until: "2027-03-01" }), "BAD_REQUEST");
-  // Search takes the PAGE type; its branch arrives with row 2.
-  assert.deepEqual((await caller.search.query({ query: "runbook", types: ["PAGE"] })).items, []);
 });
 
 test("the sweep derives what pushes left underived and keeps session-end versions", async () => {

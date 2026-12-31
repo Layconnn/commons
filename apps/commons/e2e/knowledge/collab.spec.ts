@@ -25,11 +25,14 @@ const editorOf = (page: Page) => page.getByRole("textbox", { name: "Page content
 const whoIsHere = (page: Page, name: string) => page.getByRole("button", { name: new RegExp(`^${name}.* is here\\. Show who is here$`) });
 
 // The page view opens pages once row 2's page.get and row 3's editor are on dev.
+// Row 2's page view (its header's h1) can arrive before row 3's editor.
 async function openPage(member: Member, href: string) {
   await member.page.goto(href);
-  const ready = editorOf(member.page).or(member.page.getByText("Pages are on their way"));
+  const waiting = member.page.getByText("Pages are on their way");
+  const ready = editorOf(member.page).or(waiting).or(member.page.getByRole("heading", { level: 1 }));
   await expect(ready.first()).toBeVisible({ timeout: 30_000 });
-  return !(await member.page.getByText("Pages are on their way").isVisible());
+  if (await waiting.isVisible()) return false;
+  return editorOf(member.page).waitFor({ timeout: 10_000 }).then(() => true, () => false);
 }
 
 // A tRPC mutation from the member's browser, as the app sends it.
