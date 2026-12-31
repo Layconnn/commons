@@ -58,7 +58,7 @@ export function AssigneeMenu({ workspaceId, assigneeId, onChange, disabled, labe
     filterPlaceholder="Assign to…"
     emptyText="No member matches"
     trigger={<>
-      {assigneeId ? <UserAvatar name={name} photo={current?.avatarKey} className="size-5 text-[9px]" /> : <UserRound size={14} aria-hidden="true" className="shrink-0 text-text-muted" />}
+      {assigneeId ? <UserAvatar name={name} photo={current?.avatarKey} className="size-5 text-[9px]" textless /> : <UserRound size={14} aria-hidden="true" className="shrink-0 text-text-muted" />}
       {iconOnly ? null : <span className="truncate">{name}</span>}
     </>}
   />;

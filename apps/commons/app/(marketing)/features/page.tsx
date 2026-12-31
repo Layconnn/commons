@@ -183,7 +183,7 @@ export default function Features() {
         <h1 className={`${display} mt-5 max-w-[15ch] text-[clamp(3rem,7vw,5.5rem)]`}>Everything a team needs to keep its <span className="text-[var(--mk-coral)]">reasoning.</span></h1>
         <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)] sm:text-[19px]">From the first discussion to the finalized decision, and back to it when it is time to check. Here is what each part of Commons does today, and what comes next.</p>
         <nav aria-label="On this page" className="mt-8 flex flex-wrap gap-2.5">
-          {SECTIONS.map((pillar) => <a key={pillar.id} href={`#${pillar.id}`} className="glass rounded-full px-3.5 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">{pillar.name}</a>)}
+          {SECTIONS.map((pillar) => <a key={pillar.id} href={`#${pillar.id}`} className="rounded-full border border-[var(--mk-line)] bg-[color-mix(in_srgb,var(--mk-ink)_4%,transparent)] px-3.5 py-2 text-sm font-medium text-[var(--mk-ink)] hover:bg-[color-mix(in_srgb,var(--mk-ink)_9%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">{pillar.name}</a>)}
         </nav>
       </section>
     </Band>

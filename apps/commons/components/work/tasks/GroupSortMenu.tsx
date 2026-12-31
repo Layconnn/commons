@@ -23,7 +23,7 @@ export function GroupSortMenu({ group, sort, onGroup, onSort }: {
       options={TASK_GROUPS.map((value) => ({ value, label: GROUP_LABELS[value] }))}
       onChange={onGroup}
       align="end"
-      trigger={<><Rows3 size={14} aria-hidden="true" className="text-text-muted" /><span><span className="text-text-muted">Group:</span> {GROUP_LABELS[group]}</span></>}
+      trigger={<><Rows3 size={14} aria-hidden="true" className="text-text-muted" /><span><span className="text-text-muted">Group by:</span> {GROUP_LABELS[group]}</span></>}
     />
     <ListboxMenu<TaskSort>
       label={`Sort by: ${SORT_LABELS[sort]}`}
@@ -31,7 +31,7 @@ export function GroupSortMenu({ group, sort, onGroup, onSort }: {
       options={TASK_SORTS.map((value) => ({ value, label: SORT_LABELS[value] }))}
       onChange={onSort}
       align="end"
-      trigger={<><ArrowUpDown size={14} aria-hidden="true" className="text-text-muted" /><span><span className="text-text-muted">Sort:</span> {SORT_LABELS[sort]}</span></>}
+      trigger={<><ArrowUpDown size={14} aria-hidden="true" className="text-text-muted" /><span><span className="text-text-muted">Sort by:</span> {SORT_LABELS[sort]}</span></>}
     />
   </div>;
 }
