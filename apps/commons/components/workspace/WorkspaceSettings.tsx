@@ -11,6 +11,7 @@ import { StatusPill } from "@/components/ui/Canopy";
 import { useUpdateWorkspace, useWorkspaceDetail } from "@/hooks/useWorkspace";
 import { CycleSettings } from "@/components/work/cycles/CycleSettings";
 import { GitHubSettingsLink } from "@/components/work/github/GitHubSettingsLink";
+import { PrefixSetting } from "@/components/work/tasks/PrefixSetting";
 
 // Workspace settings (workspace settings PRD, FR-1 and FR-2): every member
 // can read them; admins and the owner change the name and address.
@@ -118,7 +119,7 @@ export function WorkspaceSettings({ workspaceId, children }: { workspaceId: stri
       <ChannelCreationSetting workspaceId={workspaceId} canManage={data.viewerRole !== "MEMBER"} />
       {/* /H3 slots */}
       {/* H5 slots (workspace settings): work rows replace their own placeholder with one line. */}
-      {/* H5 row 2: <PrefixSetting workspaceId={workspaceId} canManage={data.viewerRole !== "MEMBER"} /> */}
+      <PrefixSetting workspaceId={workspaceId} canManage={data.viewerRole !== "MEMBER"} />
       <CycleSettings workspaceId={workspaceId} canManage={data.viewerRole !== "MEMBER"} />
       <GitHubSettingsLink workspaceId={workspaceId} />
       {/* /H5 slots */}

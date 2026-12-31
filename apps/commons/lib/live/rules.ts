@@ -82,6 +82,8 @@ const decision: LiveTarget[] = [
   { path: "why.forTask" },
   { path: "why.lookup" },
   { path: "task.get" },
+  // The task form's decision picker (row 2, FR-17).
+  { path: "task.decisionOptions", match: ws },
   ...pulse,
 ];
 
@@ -174,6 +176,8 @@ const taskChanged: LiveTarget[] = [
   { path: "task.board", match: ws },
   { path: "task.history", match: tk },
   { path: "task.mine" },
+  // A prefix change (no i) re-keys every task (row 2, FR-2).
+  { path: "task.prefix", match: ws },
   { path: "delivery.forDecision", match: dec },
   { path: "delivery.chips", match: ws },
   { path: "project.list", match: ws },
@@ -293,7 +297,7 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   // A named version is also an activity event (FR-40, FR-70).
   "page.versions": [{ path: "pageHistory.list", match: pg }, { path: "activity.listByWorkspace", match: ws }],
   // Personal: the member's own action items.
-  "page.tasks": [{ path: "pageTask.mine" }, { path: "home.needsYou" }],
+  "page.tasks": [{ path: "pageTask.mine" }, { path: "home.needsYou" }, { path: "task.mine" }],
   "database.changed": [{ path: "database.get", match: db }, { path: "database.rows", match: db }, { path: "database.row", match: db }],
   "templates.changed": [{ path: "pageTemplate.list", match: ws }],
   // Work (H5 TDD, Live updates).
