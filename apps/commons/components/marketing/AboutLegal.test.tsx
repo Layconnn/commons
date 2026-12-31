@@ -45,7 +45,10 @@ describe("Privacy", () => {
 
   it("names every place data is stored and how to export or delete it", () => {
     render(<Privacy />);
-    for (const provider of ["Vercel", "Neon", "Upstash", "Cloudflare R2", "Resend", "Ably", "Sentry"]) expect(screen.getByText(provider)).toBeTruthy();
+    for (const provider of ["Vercel", "Neon", "Upstash", "Cloudflare R2", "Resend", "Ably", "Browser push services", "Sentry"]) expect(screen.getByText(provider)).toBeTruthy();
+    // Real time (H3 FR-68): messages and push devices are named, and what erasure does to them.
+    expect(screen.getByText(/channel and direct messages, polls and your votes/)).toBeTruthy();
+    expect(screen.getByText(/your poll votes still count without naming you/)).toBeTruthy();
     expect(screen.getByText(/download everything about your account as a JSON file/)).toBeTruthy();
     expect(screen.getByText(/change your email address, or close your account/)).toBeTruthy();
   });

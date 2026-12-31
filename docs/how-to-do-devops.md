@@ -100,6 +100,45 @@ Pages update without a refresh through Ably ([live updates TDD](../apps/commons/
 - **Per-user (MAU) pricing:** the Ably account is billed by monthly active users. Browsers must use `@ably/pubsub-device` (3.0+); the classic `ably` package is refused with error 40168. Each token carries the member's `clientId`, so one member is one MAU however many tabs or devices they use. Server REST calls send `clientType=server`, which keeps them out of the count.
 - **Free-tier headroom:** 500 MAUs, 6M messages, 500 concurrent connections and 500 channels a month. A team of five is 5 MAUs and about 54K messages. Check *Reports* in the Ably dashboard if usage climbs. Publishing failures are logged to Sentry (`area: live`) and never fail the change.
 
+## Real time: scheduled work, QStash and the sweep
+
+Scheduled messages, reminders and poll closing times ([real time TDD](../apps/commons/documentation/projects/2026-12-30-real-time/TDD.md), "Why QStash plus a 5-minute sweep") are stored in Postgres, which is the source of truth. One due runner posts them; two things call it:
+
+- **QStash (exact time, optional).** When an item is created or edited and is due within 7 days, `server/realtime/qstash.ts` asks QStash to call `POST /api/realtime/due` at that second (deduplication id `<kind>:<id>:<dueEpoch>`, 3 retries). The route checks the `Upstash-Signature` header against both signing keys and answers 401 to anything unsigned. The body is only a kind and an id; the runner re-reads the item and ignores it if it is no longer pending or its time moved, so stale or repeated calls are harmless.
+- **The sweep (backstop, always on once the secret is set).** `.github/workflows/realtime-sweep.yml` runs every 5 minutes and calls `POST /api/realtime/sweep` with `DIGEST_RUN_SECRET` until it answers `done: true` (at most 8 calls of about 45 seconds each). Each call runs everything overdue and arms items that have come within QStash's 7-day window. Claims use row locks, so every item runs once however often either path calls.
+
+| Setting | Where | Purpose |
+| --- | --- | --- |
+| `QSTASH_TOKEN` | Vercel (Production), optional | Lets the app arm items in QStash; without it every item waits for the sweep |
+| `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY` | Vercel (Production), optional | Verifies QStash's calls to `/api/realtime/due`; without them every call is refused with 401 and the sweep delivers instead |
+| `QSTASH_URL` | Vercel (Production), optional | Only if the Upstash console shows a regional QStash URL other than the default |
+| `NEXT_PUBLIC_APP_URL` | Vercel (Production), already set | The origin QStash calls (`<origin>/api/realtime/due`); arming is skipped without it |
+| `DIGEST_RUN_SECRET` | GitHub Actions secret **and** Vercel, already set | The sweep reuses the digest secret; no new GitHub secret |
+
+Setup: Upstash console → **QStash** (same account as Redis) → copy the token and both signing keys into Vercel (Production), then redeploy. Never print them.
+
+- **Without QStash** (development, CI, previews, or the author has not added the keys): nothing breaks. Items are posted by the sweep, normally within 5 to 15 minutes of their time, since GitHub can start scheduled runs late. The composer still says when an item is due.
+- **Free limits:** QStash's free plan allows 1,000 messages a day and delays up to 7 days. At the daily limit `arm()` logs to Sentry (`area: qstash`) and returns false; the sweep picks those items up. GitHub Actions minutes are free because the repository is public.
+- **When the sweep fails:** a red `Real-time sweep` run is the alert (GitHub emails the owner). The log shows each call's HTTP code and body. A 503 means the app has no `DIGEST_RUN_SECRET`; a 401 means the two secrets differ; a 500 needs the function logs on Vercel for `/api/realtime/sweep`. Run it by hand from the Actions tab once fixed; it catches up on everything overdue. A scheduled message that can no longer be posted (author left, channel archived, discussion deleted) is marked failed with a reason and its author is notified; that is not an error.
+- **Backing out:** disable the workflow in the Actions tab and remove the QStash keys; items then stay pending until it is enabled again.
+
+## Real time: web push (VAPID)
+
+Push notifications ([real time FRD](../apps/commons/documentation/projects/2026-12-30-real-time/FRD.md), FR-56 to FR-63) are sent by the server with `web-push`, signed with a VAPID key pair; browsers subscribe per device in Settings → Notifications → Devices and push.
+
+| Setting | Where | Purpose |
+| --- | --- | --- |
+| `VAPID_PUBLIC_KEY` | Vercel (Production and Preview) | Given to browsers when they subscribe |
+| `VAPID_PRIVATE_KEY` | Vercel (Production and Preview) | Signs each push; server only, never printed |
+| `VAPID_SUBJECT` | Vercel (Production and Preview) | A `mailto:` or `https://` contact for push services, for example the author's contact address |
+
+Setup: run `npx web-push generate-vapid-keys` once on your own machine, add the three values in Vercel, and redeploy. Keep the same pair afterwards: changing it invalidates every stored subscription, and people would have to turn push on again on each device.
+
+- **Without them:** push is off. Devices and push says "Push isn't set up on this server yet", no subscription can be added, and in-app notifications, unread counts and the app badge work as before. The app stays installable (manifest and service worker need no keys).
+- **What is stored:** one `PushSubscription` row per device (endpoint, keys and a label such as "Chrome on Windows"). Endpoints are capability URLs: they are never logged or exported (the account export lists device labels only) and are deleted when the device is removed, on sign-out on that device and on account erasure. A push service answering 404 or 410 deletes the row; other errors are logged to Sentry and never block the notification.
+- **Content:** payloads are encrypted (RFC 8291) and carry only what the person would see in the app; with previews off they say "New message from Ada". Do not disturb and quiet hours hold pushes, and nobody is pushed while they are active in Commons.
+- **Cost:** browser push services are free; nothing here has a paid tier.
+
 ## Changing an email address
 
 Settings → Your account → Email sends a 6-digit code to the new address through the same Resend sender as the digest (`RESEND_API_KEY`, `DIGEST_FROM`). Codes are kept in Redis as a hash for 15 minutes (`auth:email-change:<userId>`, 5 attempts). While `DIGEST_DELIVERY=allowlist`, codes and the notice to the old address only go to addresses in `DIGEST_ALLOWLIST`, and the page says so; without `RESEND_API_KEY` changing email is switched off. Switching `DIGEST_DELIVERY` to `all` once the sending domain is verified opens it to everyone.
@@ -108,7 +147,7 @@ Settings → Your account → Email sends a 6-digit code to the new address thro
 
 Closing an account (Settings → Your account → Your data) sets `User.closedAt`, ends every session and starts a 30-day grace period; signing in during it clears `closedAt`. Closed accounts get no digest email.
 
-`.github/workflows/account-erasure.yml` runs at 04:15 UTC with `DIGEST_RUN_SECRET` and calls `POST /api/accounts/erase` until `done: true`. For each account closed more than 30 days ago it keeps the `User` row (discussions, replies and decisions reference it) but replaces the email, username and name ("Former member"), clears the password, photo and authenticator secret, sets `erasedAt`, removes memberships (recorded as leaving), and deletes sessions, the security log, preferences, saved items, follows, recovery codes, notifications and digest rows. Names copied next to content (decision, review, revision and activity labels) are rewritten to "Former member", and the photo is deleted from R2. An account that owns a workspace again is skipped and listed in the run's warning; transfer that workspace by hand. Erasing is idempotent.
+`.github/workflows/account-erasure.yml` runs at 04:15 UTC with `DIGEST_RUN_SECRET` and calls `POST /api/accounts/erase` until `done: true`. For each account closed more than 30 days ago it keeps the `User` row (discussions, replies and decisions reference it) but replaces the email, username and name ("Former member"), clears the password, photo and authenticator secret, sets `erasedAt`, removes memberships (recorded as leaving), and deletes sessions, the security log, preferences, saved items, follows, recovery codes, notifications and digest rows. Names copied next to content (decision, review, revision, message, poll, channel and activity labels) are rewritten to "Former member", and the photo is deleted from R2. Real-time data (H3 FR-68): messages and polls stay as "Former member", poll votes stay in the counts without the voter, and scheduled messages, reminders, mentions, push subscriptions, status and the Redis presence mirror (`presence:<userId>`) are deleted. An account that owns a workspace again is skipped and listed in the run's warning; transfer that workspace by hand. Erasing is idempotent.
 
 ## Production database migrations
 

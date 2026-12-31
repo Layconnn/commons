@@ -15,9 +15,9 @@ const SECTIONS: LegalSection[] = [
     id: "collect", title: "What we collect",
     body: <>
       <p><strong>Your account:</strong> your email address, username, name, an optional profile photo, and a hash of your password (never the password itself). If you turn on two-step sign-in, an encrypted authenticator secret and hashed recovery codes.</p>
-      <p><strong>What you write:</strong> discussions, replies, decisions, reviews, reactions, files you attach, items you save, and the edit history of each.</p>
+      <p><strong>What you write:</strong> discussions, replies, decisions, reviews, channel and direct messages, polls and your votes, scheduled messages and reminders, reactions, files you attach, items you save, and the edit history of each.</p>
       <p><strong>Sign-in records:</strong> for each session, the device and browser name and your approximate country (from your connection), with sign-in and last-seen times. A security log of sign-ins and account changes.</p>
-      <p><strong>Settings:</strong> your notification choices, digest hour and time zone, and appearance preferences.</p>
+      <p><strong>Settings:</strong> your notification choices, digest hour and time zone, appearance preferences, your status, do not disturb and quiet hours. For each device where you turn on push notifications, its push address and a label such as &ldquo;Chrome on Windows&rdquo;.</p>
       <p>We do not use advertising, analytics trackers or third-party cookies, and we do not sell or share your data for marketing.</p>
     </>,
   },
@@ -28,10 +28,11 @@ const SECTIONS: LegalSection[] = [
       <ul>
         <li><strong>Vercel</strong> hosts the application.</li>
         <li><strong>Neon</strong> (PostgreSQL) holds your account, content and records.</li>
-        <li><strong>Upstash</strong> (Redis) holds short-lived data such as rate-limit counters and caches.</li>
+        <li><strong>Upstash</strong> (Redis) holds short-lived data such as rate-limit counters, caches and who is online. When its QStash service is switched on, it calls Commons when a scheduled message or reminder is due, carrying only an id.</li>
         <li><strong>Cloudflare R2</strong> holds files and profile photos in a private bucket.</li>
         <li><strong>Resend</strong> sends email: email-change codes and notices, and the daily digest.</li>
-        <li><strong>Ably</strong> carries live-update signals to open pages. They name what changed by id only (for example &ldquo;a reply in discussion 123&rdquo;), never the content, which your browser then loads from Commons.</li>
+        <li><strong>Ably</strong> carries live-update signals to open pages. They name what changed by id only (for example &ldquo;a reply in discussion 123&rdquo;), never the content, which your browser then loads from Commons. It also shows teammates whether you are online.</li>
+        <li><strong>Browser push services</strong> (from Google, Apple, Mozilla or Microsoft, depending on your browser) deliver push notifications to the devices where you turn them on. Each one is encrypted so the push service cannot read it, and with previews off it carries no message text.</li>
         <li><strong>Sentry</strong>, when error reporting is on, receives technical details of errors so we can fix them.</li>
       </ul>
     </>,
@@ -40,7 +41,7 @@ const SECTIONS: LegalSection[] = [
     id: "browser", title: "Cookies and your browser",
     body: <>
       <p>Two cookies keep you signed in. They are HTTP-only, so scripts cannot read them, and they are only sent to Commons.</p>
-      <p>Your browser also remembers your theme, motion and density choices in local storage, so pages look right before they load. Nothing else is stored in your browser.</p>
+      <p>Your browser also remembers your theme, motion and density choices in local storage, so pages look right before they load. If you install Commons, a service worker also keeps the app&rsquo;s static files and an offline page. Nothing else is stored in your browser.</p>
     </>,
   },
   {
@@ -49,7 +50,7 @@ const SECTIONS: LegalSection[] = [
       <ul>
         <li>The security log keeps 90 days of events.</li>
         <li>Files that were uploaded but never attached are removed by a daily clean-up.</li>
-        <li>When you close your account, you have 30 days to change your mind. After that, your personal data is erased; what you wrote stays for your teammates, credited to &ldquo;Former member&rdquo;.</li>
+        <li>When you close your account, you have 30 days to change your mind. After that, your personal data is erased; what you wrote stays for your teammates, credited to &ldquo;Former member&rdquo;. Your scheduled messages, reminders and push devices are deleted, and your poll votes still count without naming you.</li>
       </ul>
     </>,
   },

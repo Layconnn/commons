@@ -20,7 +20,7 @@ const VALUES = [
 
 const NOT = [
   "A general-purpose Notion or GitHub clone: features are added when they help a team remember why.",
-  "A real-time chat tool, for now. Quick talk comes later, in Horizon 3.",
+  "A chat tool for its own sake: channels and direct messages exist so quick talk can become a decision, next to the record.",
   "Something to pay for, yet. Commons is free while it is in early access.",
 ];
 

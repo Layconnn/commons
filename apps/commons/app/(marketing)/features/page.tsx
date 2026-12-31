@@ -2,20 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ArrowRight, AtSign, Bookmark, CalendarClock, ClipboardCheck, Download, FileLock2, Handshake, Hash, History, Inbox, KeyRound, LayoutTemplate, ListChecks, Mail, MessageSquare, MessageSquareQuote, MessagesSquare, Network, Pin, Radio, Replace, Scale, Search, ShieldCheck, Table2, TrendingUp, Users } from "lucide-react";
+import { AlarmClock, ArrowRight, AtSign, Bookmark, BookOpen, CalendarClock, ClipboardCheck, Download, FileLock2, FileText, Handshake, Hash, History, Inbox, KeyRound, LayoutTemplate, ListChecks, LockKeyhole, Mail, MessageSquare, MessageSquareQuote, MessagesSquare, Milestone, Network, Pin, Radio, Replace, Scale, Search, ShieldCheck, Smartphone, SquareSlash, Table2, TrendingUp, Users, UsersRound, Vote } from "lucide-react";
 
 import { Band, Card, display, eyebrow, h2, label, primary, secondary, wrap } from "@/components/marketing/landing";
 import { ProductShot } from "@/components/marketing/ProductShot";
 
 export const metadata: Metadata = {
   title: "Product | Commons",
-  description: "What each part of Commons does today: Home and search, decision records and reviews, decisions with depth (templates, options matrix, dissent, revisits, outcome reviews and the decision graph), threaded discussions, and security and your data.",
+  description: "What each part of Commons does today: Home and search, decision records and reviews, decisions with depth (templates, options matrix, dissent, revisits, outcome reviews and the decision graph), threaded discussions, real time (channels, direct messages, presence, polls, reminders, slash commands and an installable app), and security and your data.",
 };
 
 // Features (landing pages PRD, FR-5): every live feature by pillar beside a
 // real screen, and what comes next. Every claim matches shipped code; the
-// "Decisions with depth" band is Horizon 2 (signature depth FRD, FR-45) and
-// "Next" items are Horizon 3 in the roadmap.
+// "Decisions with depth" band is Horizon 2 (signature depth FRD, FR-45), the
+// "Real time" band is Horizon 3 (real time FRD, FR-69) and "Next" items are
+// Horizon 4 in the roadmap.
 type Item = { icon: LucideIcon; title: string; body: string };
 type Pillar = { id: string; name: string; title: string; shot: "search" | "decision" | "history" | "sessions"; alt: string; items: Item[]; more?: { href: string; text: string } };
 
@@ -78,13 +79,28 @@ const DEPTH: Item[] = [
   { icon: Bookmark, title: "Saved views", body: "Keep any filtered list, timeline or graph one click away in your sidebar." },
 ];
 
-const NEXT: Item[] = [
-  { icon: Hash, title: "Channels", body: "Quick talk in the same place as the decisions it leads to." },
-  { icon: MessagesSquare, title: "Direct messages", body: "One to one or a small group, without another chat tool." },
-  { icon: Radio, title: "Presence", body: "See who is around before you ask." },
+// Real time (Horizon 3): quick talk in the same place as the decisions it
+// leads to, live in every open tab.
+const REAL_TIME: Item[] = [
+  { icon: Hash, title: "Channels", body: "Public and private channels with a topic; browse and join the public ones, archive what is done." },
+  { icon: MessagesSquare, title: "Direct messages", body: "One to one, a small group, or notes to yourself, with unread counts and mentions." },
+  { icon: Radio, title: "Presence and status", body: "Active or away, do not disturb, and a status that clears itself; see who is typing." },
+  { icon: Vote, title: "Polls", body: "Single or multiple choice, anonymous if you like, in a channel or a discussion; turn the result into a proposal." },
+  { icon: Milestone, title: "Messages become decisions", body: "Promote a message, or the words you selected, into a decision; move a thread into a discussion." },
+  { icon: AlarmClock, title: "Send later and reminders", body: "Schedule a message in your time zone; get reminded about any message, reply, discussion or decision." },
+  { icon: SquareSlash, title: "Slash commands", body: "/decide, /poll, /remind, /status, /dnd and more, straight from the composer." },
+  { icon: Smartphone, title: "Installable app and push", body: "Install Commons on your phone or computer; push per device, with quiet hours and previews you control." },
+  { icon: LockKeyhole, title: "Private stays private", body: "Private channels and messages never show in search, activity or anyone else's export." },
 ];
 
-const SECTIONS = [...PILLARS.slice(0, 2).map((pillar) => ({ id: pillar.id, name: pillar.name })), { id: "depth", name: "Decisions with depth" }, ...PILLARS.slice(2).map((pillar) => ({ id: pillar.id, name: pillar.name }))];
+const NEXT: Item[] = [
+  { icon: FileText, title: "Pages", body: "Write specs and proposals in Commons, with templates and page history." },
+  { icon: BookOpen, title: "Decision embeds", body: "Put a live decision inside the page that argues for it." },
+  { icon: UsersRound, title: "Collaborative editing", body: "Write together in real time, with comments on any block." },
+];
+
+const pillarLinks = (pillars: Pillar[]) => pillars.map((pillar) => ({ id: pillar.id, name: pillar.name }));
+const SECTIONS = [...pillarLinks(PILLARS.slice(0, 2)), { id: "depth", name: "Decisions with depth" }, ...pillarLinks(PILLARS.slice(2, 3)), { id: "realtime", name: "Real time" }, ...pillarLinks(PILLARS.slice(3))];
 
 function DepthBand() {
   return <section id="depth" aria-labelledby="depth-title" className={`${wrap} mt-24 scroll-mt-24 sm:mt-28`}>
@@ -93,6 +109,17 @@ function DepthBand() {
     <p className="mt-4 max-w-[62ch] text-[17px] leading-relaxed text-[var(--mk-muted)]">A decision is more than its outcome. Commons keeps the options you weighed, who disagreed and why, what had to stay true, and what happened next.</p>
     <div className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
       {DEPTH.map((item) => <Card key={item.title} compact icon={item.icon} title={item.title}>{item.body}</Card>)}
+    </div>
+  </section>;
+}
+
+function RealTimeBand() {
+  return <section id="realtime" aria-labelledby="realtime-title" className={`${wrap} mt-24 scroll-mt-24 sm:mt-28`}>
+    <span className={eyebrow}>Real time</span>
+    <h2 id="realtime-title" className={`${h2} mt-4 max-w-[22ch]`}>Quick talk, next to the record.</h2>
+    <p className="mt-4 max-w-[62ch] text-[17px] leading-relaxed text-[var(--mk-muted)]">Channels and direct messages without another chat tool. New messages, votes and typing appear in seconds in every open tab, and anything worth keeping becomes a decision in one step.</p>
+    <div className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+      {REAL_TIME.map((item) => <Card key={item.title} compact icon={item.icon} title={item.title}>{item.body}</Card>)}
     </div>
   </section>;
 }
@@ -110,7 +137,7 @@ export default function Features() {
       </section>
     </Band>
 
-    {PILLARS.map((pillar, index) => <Fragment key={pillar.id}>{index === 2 ? <DepthBand /> : null}<section id={pillar.id} aria-labelledby={`${pillar.id}-title`} className={`${wrap} mt-24 grid scroll-mt-24 items-center gap-8 sm:mt-28 lg:gap-14 ${index % 2 ? "lg:grid-cols-[1.2fr_1fr]" : "lg:grid-cols-[1fr_1.2fr]"}`}>
+    {PILLARS.map((pillar, index) => <Fragment key={pillar.id}>{index === 2 ? <DepthBand /> : null}{index === 3 ? <RealTimeBand /> : null}<section id={pillar.id} aria-labelledby={`${pillar.id}-title`} className={`${wrap} mt-24 grid scroll-mt-24 items-center gap-8 sm:mt-28 lg:gap-14 ${index % 2 ? "lg:grid-cols-[1.2fr_1fr]" : "lg:grid-cols-[1fr_1.2fr]"}`}>
       <div className={index % 2 ? "lg:order-2" : ""}>
         <span className={eyebrow}>{pillar.name}</span>
         <h2 id={`${pillar.id}-title`} className={`${h2} mt-4`}>{pillar.title}</h2>
@@ -124,9 +151,9 @@ export default function Features() {
 
     <section aria-labelledby="next-title" className={`${wrap} mt-24 sm:mt-28`}>
       <span className={label}>Coming next</span>
-      <h2 id="next-title" className={`${h2} mt-3.5`}>Real time, in progress.</h2>
+      <h2 id="next-title" className={`${h2} mt-3.5`}>Knowledge, up next.</h2>
       <div className="mt-8 grid gap-4 md:grid-cols-3">
-        {NEXT.map((item) => <Card key={item.title} compact kicker="Next · Horizon 3" icon={item.icon} title={item.title}>{item.body}</Card>)}
+        {NEXT.map((item) => <Card key={item.title} compact kicker="Next · Horizon 4" icon={item.icon} title={item.title}>{item.body}</Card>)}
       </div>
       <div className="mt-10 flex flex-wrap gap-3">
         <Link href="/register" className={primary}>Get started free<ArrowRight size={17} aria-hidden="true" /></Link>
