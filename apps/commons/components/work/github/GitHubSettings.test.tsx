@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("next/link", () => ({ default: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => <a href={href} {...props}>{children}</a> }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => mocks.params }));
+// The automations row's pull request templates offer has its own tests (components/work/automations).
+vi.mock("@/components/work/automations/GitHubTemplatesOffer", () => ({ GitHubTemplatesOffer: () => null }));
 vi.mock("@/hooks/useGitHub", async () => {
   const actual = await vi.importActual<typeof import("@/hooks/useGitHub")>("@/hooks/useGitHub");
   return {

@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   params: "",
   rules: [] as unknown[],
   runs: [] as unknown[],
+  templates: [] as unknown[],
   role: "OWNER",
   create: vi.fn(),
   update: vi.fn(),
@@ -41,7 +42,7 @@ vi.mock("@/lib/trpc/api-client", () => {
       automation: {
         list: query(() => mocks.rules),
         runs: query(() => mocks.runs),
-        templates: query(() => []),
+        templates: query(() => mocks.templates),
         create: { useMutation: () => ({ mutateAsync: mocks.create, isPending: false }) },
         update: { useMutation: () => ({ mutateAsync: mocks.update, isPending: false }) },
         setEnabled: { useMutation: () => ({ mutate: mocks.setEnabled, isPending: false }) },
@@ -59,7 +60,10 @@ vi.mock("@/lib/trpc/api-client", () => {
   };
 });
 
+import { automationTemplates } from "@/lib/work/automation-templates";
+
 import { AutomationsPage } from "./AutomationsPage";
+import { GitHubTemplatesOffer } from "./GitHubTemplatesOffer";
 import { RuleBuilder } from "./RuleBuilder";
 import { RuleLog } from "./RuleLog";
 import { GROUPED_TRIGGERS, validateDraft, withTrigger, type BuilderOptions } from "./ruleDraft";
@@ -81,6 +85,7 @@ beforeEach(() => {
   mocks.params = "";
   mocks.rules = [];
   mocks.runs = [];
+  mocks.templates = [];
   mocks.role = "OWNER";
   mocks.create.mockReset().mockResolvedValue({ id: RULE });
   mocks.update.mockReset().mockResolvedValue({ id: RULE });
@@ -232,5 +237,28 @@ describe("RuleLog (F15.3, FR-68)", () => {
   it("says when a rule hasn't run", () => {
     wrap(<RuleLog workspaceId={W} automationId={RULE} ruleName="Done on merge" />);
     expect(screen.getByText("This rule hasn't run yet.")).toBeTruthy();
+  });
+});
+
+describe("GitHubTemplatesOffer (FR-69)", () => {
+  it("offers managers of a connected workspace both pull request rules in one step", async () => {
+    mocks.github = { configured: true, connections: [{ id: "g1", accountLogin: "acme", accountType: "Organization", suspended: false, repositoryCount: 2 }], canManage: true };
+    mocks.templates = automationTemplates({ channelId: CHANNEL, userId: ADA });
+    wrap(<GitHubTemplatesOffer workspaceId={W} />);
+    fireEvent.click(screen.getByRole("button", { name: "Turn on both" }));
+    await vi.waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(2));
+    expect(mocks.create.mock.calls.map(([input]) => [input.rule.trigger, input.enabled])).toEqual([["PR_OPENED", true], ["PR_MERGED", true]]);
+    expect(await screen.findByText("Pull request rules are on")).toBeTruthy();
+  });
+
+  it("stays away without a connection, for members, and once a pull request rule exists", () => {
+    mocks.templates = automationTemplates({ channelId: CHANNEL, userId: ADA });
+    const { container } = wrap(<GitHubTemplatesOffer workspaceId={W} />);
+    expect(container.textContent).toBe("");
+    cleanup();
+    mocks.github = { configured: true, connections: [{ id: "g1" }], canManage: true };
+    mocks.rules = [rule()];
+    const again = wrap(<GitHubTemplatesOffer workspaceId={W} />);
+    expect(again.container.textContent).toBe("");
   });
 });
