@@ -21,6 +21,7 @@ describe("WorkspaceNavigation", () => {
     render(<WorkspaceNavigation workspaceId="w1" workspaceName="Platform" workspaces={workspaces} />);
     const primary = screen.getByRole("navigation", { name: "Primary navigation" });
     expect(within(primary).getAllByRole("link").map((link) => link.textContent).slice(0, 4)).toEqual(["Home", "Saved", "Scheduled", "My action items"]);
+    expect(within(primary).getByRole("link", { name: "My tasks" }).getAttribute("href")).toBe("/my-tasks");
     // Scheduled messages and reminders (real time FRD, F11, F12).
     expect(within(primary).getByRole("link", { name: "Scheduled" }).getAttribute("href")).toBe("/scheduled");
     // My action items (knowledge FRD, F14 step 5; FR-69).
@@ -33,6 +34,7 @@ describe("WorkspaceNavigation", () => {
     expect(within(workspace).getAllByRole("link").map((link) => link.textContent).slice(0, 5)).toEqual(["Overview", "Discussions", "Decisions", "Members", "Settings"]);
     expect(within(workspace).getByRole("link", { name: "Projects" }).getAttribute("href")).toMatch(/\/projects$/);
     expect(within(workspace).getByRole("link", { name: "Cycles" }).getAttribute("href")).toMatch(/\/cycles$/);
+    expect(within(workspace).getByRole("link", { name: "Tasks" }).getAttribute("href")).toMatch(/\/tasks$/);
     expect(within(workspace).getByRole("link", { name: "Decisions" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getAllByText("Platform").length).toBeGreaterThanOrEqual(2);
     const mine = screen.getByRole("navigation", { name: "Your workspaces" });

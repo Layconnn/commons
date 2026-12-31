@@ -70,7 +70,8 @@ const day = (value: Date | null) => (value ? value.toISOString().slice(0, 10) : 
 const sameDay = (a: Date | null, b: Date | null) => day(a) === day(b);
 const QUESTION_SNAPSHOT = 200;
 
-async function checkValues(tx: Tx, task: WritableTask, changes: TaskChanges) {
+// Also used by taskService.create for a new task's fields.
+export async function checkValues(tx: Tx, task: Pick<WritableTask, "workspaceId">, changes: TaskChanges) {
   const workspaceId = task.workspaceId;
   if (changes.estimate !== undefined && changes.estimate !== null && !ESTIMATES.has(changes.estimate)) {
     throw new AppError("BAD_REQUEST", "Estimate in points: 1, 2, 3, 5 or 8.");

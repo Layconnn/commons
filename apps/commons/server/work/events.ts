@@ -7,6 +7,7 @@ import { captureError } from "../observability/sentry";
 import { actorDepth, actorRuleId, actorUserId, type WorkActor } from "./actor";
 import { WorkEventDeferred } from "./deferred";
 import { automationHandler } from "../automation/engine";
+import { assignedNotificationHandler } from "./handlers/assigned";
 import { deliveredNotificationHandler } from "./handlers/delivered";
 import { whyCommentHandler } from "./handlers/why-comments";
 
@@ -55,6 +56,7 @@ export type WorkEventHandler = (event: WorkEventRecord) => Promise<void>;
 // H5 slots (work event handlers): work rows fill their own handler's body; the list is complete.
 export const WORK_EVENT_HANDLERS: { name: string; handle: WorkEventHandler }[] = [
   { name: "deliveredNotification", handle: deliveredNotificationHandler },
+  { name: "assignedNotification", handle: assignedNotificationHandler },
   { name: "whyComments", handle: whyCommentHandler },
   { name: "automations", handle: automationHandler },
 ];

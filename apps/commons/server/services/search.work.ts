@@ -1,5 +1,9 @@
 import type { SearchInput } from "@repo/validators/search";
+import { TASK_KEY_PATTERN, type TaskStatusValue } from "@repo/validators/task";
 import { Prisma } from "../../app/generated/prisma/client";
+
+import { formatKey } from "../../lib/work/keys";
+import { prisma } from "../db/prisma";
 
 // Work branches of search (work FRD, FR-13, FR-30; TDD, APIs). search.service
 // asks each builder for its UNION ALL branch when the type is wanted; a null
@@ -21,12 +25,33 @@ export type WorkSearchContext = {
 };
 
 // Tasks by key (exact, including aliases), title (A) and description (B), as
-// type "Task" with the key, status and a snippet.
-//
-// Cross-row stub (row 1): row 2 replaces the body. Until then tasks are not searched.
+// type "Task" with the key, status and a snippet. A key ("com-42", any case)
+// matches its task in any of the searcher's workspaces whose prefix or old
+// prefix it uses, ranked above every word match.
+const KEY_RANK = 10;
+const SNIPPET_SOURCE = 4_000;
+
 export function taskSearchBranch(context: WorkSearchContext): Prisma.Sql | null {
-  void context;
-  return null;
+  const query = context.input.query.trim();
+  const key = TASK_KEY_PATTERN.test(query) ? { prefix: query.split("-")[0]!.toUpperCase(), number: Number(query.split("-")[1]) } : null;
+  const keyMatch = key
+    ? Prisma.sql`(t."number" = ${key.number} AND (w."taskPrefix" = ${key.prefix} OR ${key.prefix} = ANY(w."taskPrefixAliases")))`
+    : Prisma.sql`FALSE`;
+  return Prisma.sql`
+    SELECT 'TASK'::text AS type, t."id", w."id" AS workspace_id, w."name" AS workspace_name, t."title" AS title,
+      coalesce(nullif(left(t."description", ${SNIPPET_SOURCE}::int), ''), t."title") AS snippet_source,
+      NULL::text AS status, t."createdByLabel" AS author, NULL::text AS discussion_id,
+      NULL::text AS conversation_id, NULL::text AS conversation_kind, t."updatedAt" AS updated_at,
+      (CASE WHEN ${keyMatch} THEN ${KEY_RANK}::float8 ELSE ts_rank_cd(t."searchVector", q.query, 32) END) * ${context.boost} AS rank
+    FROM "Task" t CROSS JOIN q ${context.scope("t")}
+    WHERE (t."searchVector" @@ q.query OR ${keyMatch}) AND ${context.commonFilters("t", "createdById")}`;
+}
+
+// The key and status a task result shows (FR-13), for one page of results.
+export async function taskResultDetails(ids: string[]): Promise<Map<string, { key: string; status: TaskStatusValue }>> {
+  if (!ids.length) return new Map();
+  const rows = await prisma.task.findMany({ where: { id: { in: ids } }, select: { id: true, number: true, status: true, workspace: { select: { taskPrefix: true } } } });
+  return new Map(rows.map((row) => [row.id, { key: formatKey(row.workspace.taskPrefix ?? "TASK", row.number), status: row.status }]));
 }
 
 // Projects by name (A) and description (B), from the generated search

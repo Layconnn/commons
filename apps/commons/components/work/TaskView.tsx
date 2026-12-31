@@ -10,6 +10,7 @@ import { CycleField } from "@/components/work/cycles/CycleField";
 import { CopyBranchName } from "@/components/work/github/CopyBranchName";
 import { GitHubLinks } from "@/components/work/github/GitHubLinks";
 import { ProjectField } from "@/components/work/projects/ProjectField";
+import { TaskRail } from "@/components/work/tasks/TaskRail";
 import { WhyPanel } from "@/components/work/why/WhyPanel";
 import { ERROR_COPY } from "@/lib/work/labels";
 import { trpc } from "@/lib/trpc/api-client";
@@ -44,7 +45,7 @@ function TaskLayout({ workspaceId, task }: { workspaceId: string; task: TaskDeta
       <aside aria-label="Task details" className="w-full min-w-0 lg:order-last lg:w-72 lg:shrink-0">
         <div className="flex min-w-0 flex-col gap-3">
           {/* H5 slots (task rail): work rows replace their own placeholder with one line. */}
-          {/* H5 row 2: <TaskRail workspaceId={workspaceId} task={task} /> (status, priority, assignee, due, estimate, decision, created by, source) */}
+          <TaskRail workspaceId={workspaceId} task={task} />
           <ProjectField workspaceId={workspaceId} taskId={task.id} projectId={task.project?.id ?? null} />
           <CycleField workspaceId={workspaceId} taskId={task.id} cycleId={task.cycle?.id ?? null} />
           {/* /H5 slots */}

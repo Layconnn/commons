@@ -1,11 +1,12 @@
 import type { SearchInput, SearchResultType } from "@repo/validators/search";
+import type { TaskStatusValue } from "@repo/validators/task";
 import { Prisma } from "../../app/generated/prisma/client";
 
 import { pageTitleOrUntitled } from "../../lib/pages/labels";
 import { conversationLabel } from "../../lib/realtime/labels";
 import { prisma } from "../db/prisma";
 import { readablePageFilter } from "../pages/page.access";
-import { projectSearchBranch, taskSearchBranch } from "./search.work";
+import { projectSearchBranch, taskResultDetails, taskSearchBranch } from "./search.work";
 
 // Full-text search over discussions, comments, decisions, messages and pages with PostgreSQL.
 // Callers see only types and plain results, so a dedicated search engine can
@@ -27,7 +28,7 @@ const PAGE_SNIPPET_SOURCE = 20_000;
 // Decisions first, then discussions, then comments (FR-11).
 // Messages (real time FR-28) rank below replies.
 // PAGE (knowledge FR-12): pages and database rows; verified pages rank ×1.2 on top.
-// TASK and PROJECT (work FR-13, FR-30): their branches arrive with H5 rows 2 and 5.
+// TASK and PROJECT (work FR-13, FR-30): tasks (row 2; a key ranks first) and projects (row 5).
 const BOOST: Record<SearchResultType, number> = { DECISION: 2, DISCUSSION: 1.4, COMMENT: 1, MESSAGE: 0.9, PAGE: 1.2, TASK: 1.3, PROJECT: 1.1 };
 
 // Snippet highlight markers: control characters never typed in content.
@@ -54,6 +55,8 @@ export type SearchResult = {
   updatedAt: Date;
   // A page's icon, location and verified badge (knowledge FR-12); null for other types.
   page: { icon: string | null; location: string | null; verified: boolean } | null;
+  // A task's key and status (work FR-13); null for other types.
+  task?: { key: string; status: TaskStatusValue } | null;
 };
 
 const termsOf = (text: string) => (text.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}_]+/gu) ?? []);
@@ -305,9 +308,10 @@ export const searchService = {
     const page = rows.slice(0, input.take);
     const next = offset + input.take;
     const direct = page.filter((row) => row.conversation_kind === "DIRECT" || row.conversation_kind === "GROUP").map((row) => row.conversation_id!);
-    const [files, titles, pages] = await Promise.all([
+    const [files, titles, pages, tasks] = await Promise.all([
       fileCounts(page), directTitles(userId, [...new Set(direct)]),
       pageDetails(page.filter((row) => row.type === "PAGE").map((row) => row.id)),
+      taskResultDetails(page.filter((row) => row.type === "TASK").map((row) => row.id)),
     ]);
     return {
       items: page.map((row) => ({
@@ -323,6 +327,7 @@ export const searchService = {
         files: files.get(row.id) ?? 0,
         updatedAt: row.updated_at,
         page: row.type === "PAGE" ? pages.get(row.id) ?? null : null,
+        task: row.type === "TASK" ? tasks.get(row.id) ?? null : null,
       })),
       nextCursor: rows.length > input.take && next <= MAX_OFFSET ? encodeCursor(next) : null,
     };
