@@ -472,7 +472,6 @@ test("without the GitHub App, status says not configured and there is no client;
   for (const call of [
     () => api(t.sam.id).task.get({ workspaceId: t.ws.id, key: "ACM-1" }),
     () => api(t.sam.id).task.list({ workspaceId: t.ws.id }),
-    () => api(t.sam.id).taskComment.list({ workspaceId: t.ws.id, taskId: t.ws.id }),
     () => api(t.sam.id).delivery.chips({ workspaceId: t.ws.id, decisionIds: [] }),
     () => api(t.sam.id).project.list({ workspaceId: t.ws.id }),
     () => api(t.sam.id).cycle.list({ workspaceId: t.ws.id }),

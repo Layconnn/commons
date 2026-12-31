@@ -7,8 +7,9 @@ import {
 } from "@repo/validators/task";
 
 import { RATES } from "../../../lib/work/limits";
-import { AppError, execute } from "../../errors/app-error";
+import { execute } from "../../errors/app-error";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
+import { taskCommentService } from "../../services/task-comment.service";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 function limited(routeKey: string, limit: number) {
@@ -20,18 +21,10 @@ function limited(routeKey: string, limit: number) {
 }
 
 // Task comments (work TDD, APIs; FRD FR-14 to FR-16). Budget from NFR-9:
-// comment 60 per member per minute.
-// Registered by row 1 with final inputs, budgets and output types; row 3
-// replaces each notBuiltYet() with its service call and removes the helper.
-async function notBuiltYet<T = never>(): Promise<T> {
-  throw new AppError("SERVICE_UNAVAILABLE", "This isn't available yet.");
-}
-
-type Ok = { ok: true };
-
+// comment 60 per member per minute. Reading shares the task read budget.
 export const taskCommentRouter = createTRPCRouter({
-  list: limited("taskComment.list", RATES.taskRead).input(listTaskCommentsInputSchema).query(() => execute<TaskCommentView[]>(notBuiltYet)),
-  create: limited("taskComment.create", RATES.comment).input(createTaskCommentInputSchema).mutation(() => execute<TaskCommentView>(notBuiltYet)),
-  edit: limited("taskComment.edit", RATES.comment).input(editTaskCommentInputSchema).mutation(() => execute<TaskCommentView>(notBuiltYet)),
-  delete: limited("taskComment.delete", RATES.comment).input(deleteTaskCommentInputSchema).mutation(() => execute<Ok>(notBuiltYet)),
+  list: limited("taskComment.list", RATES.taskRead).input(listTaskCommentsInputSchema).query(({ ctx, input }) => execute<TaskCommentView[]>(() => taskCommentService.list(ctx.user.id, input))),
+  create: limited("taskComment.create", RATES.comment).input(createTaskCommentInputSchema).mutation(({ ctx, input }) => execute<TaskCommentView>(() => taskCommentService.create(ctx.user.id, input, { requestId: ctx.requestId }))),
+  edit: limited("taskComment.edit", RATES.comment).input(editTaskCommentInputSchema).mutation(({ ctx, input }) => execute<TaskCommentView>(() => taskCommentService.edit(ctx.user.id, input, { requestId: ctx.requestId }))),
+  delete: limited("taskComment.delete", RATES.comment).input(deleteTaskCommentInputSchema).mutation(({ ctx, input }) => execute<{ ok: true }>(() => taskCommentService.delete(ctx.user.id, input))),
 });
