@@ -207,6 +207,7 @@ test("the suggestion shows to the finalizer and the owner until Not now or a tas
   assert.equal((await view(t.ada)).viewer.showFollowUpBanner, true);
   assert.equal((await view(t.sam)).viewer.showFollowUpBanner, false);
 
+  sent.length = 0;
   await withLiveChanges(() => api(t.ada.id).delivery.dismissSuggestion({ workspaceId: t.ws.id, decisionId: decision.id }));
   assert.equal((await view(t.ada)).viewer.showFollowUpBanner, false);
   assert.equal((await view(t.owner)).viewer.showFollowUpBanner, true, "per person");

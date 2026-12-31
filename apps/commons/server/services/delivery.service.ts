@@ -51,7 +51,8 @@ import { emitOwnerTasks } from "./page-task.service";
 // writes.
 
 type Tx = Prisma.TransactionClient;
-type Db = Tx | typeof prisma;
+// The client or a transaction (the client satisfies the transaction type).
+type Db = Tx;
 
 const DECISION_NOT_FOUND = "Decision not found.";
 const TASK_LIST_MAX = 200;
