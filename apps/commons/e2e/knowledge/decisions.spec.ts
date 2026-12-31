@@ -107,6 +107,8 @@ test("a decision's Pages follow pages that mention it, live, and a private page 
   await appendBlocks(maya.page, salary.id, [{ type: "decisionEmbed", attrs: { blockId: "s1", decisionId: hire.data!.id } }]);
   await appendBlocks(maya.page, sync.id, [{ type: "paragraph", attrs: { blockId: "w1" }, content: [{ type: "text", text: "Waiting on " }, { type: "decisionChip", attrs: { decisionId: hire.data!.id } }] }]);
 
+  // Derive runs after each push (within 5 seconds, FR-33); a direct fetch leaves the page's own data alone.
+  await expect.poll(async () => (await call<{ mentionedIn: unknown[] }>(sam.page, "pageLink.forDecision", { workspaceId: workspace.id, decisionId: hire.data!.id }, "query")).data?.mentionedIn.length, { timeout: LIVE_WITHIN }).toBe(1);
   await expectLive(sam.page, async () => {
     const panel = pagesPanel(sam.page);
     await expect(panel).toBeVisible({ timeout: LIVE_WITHIN });
