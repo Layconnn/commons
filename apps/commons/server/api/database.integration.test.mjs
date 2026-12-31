@@ -201,9 +201,10 @@ test("properties: add up to 30, rename, reorder, format, options and delete (FR-
 
   // Deleting a property removes its values and cleans the views using it.
   const row = await caller.database.addRow({ databaseId: id, title: "Acme", values: { [ids.notes]: { type: "text", value: "Call back" }, [ids.status]: { type: "select", value: "o_new" } } });
+  // After the reorder, a new board groups by the first groupable property in the new order.
   const view = await caller.database.createView({ databaseId: id, name: "Board", type: "BOARD" });
-  assert.equal(view.groupBy, ids.status);
-  await caller.database.updateView({ viewId: view.id, filters: [{ propertyId: ids.notes, op: "contains", value: "call" }], sorts: [{ propertyId: ids.notes, direction: "asc" }], cardProps: [ids.notes] });
+  assert.equal(view.groupBy, reversed.find((propertyId) => [ids.status, ids.owner, ids.signed].includes(propertyId)));
+  await caller.database.updateView({ viewId: view.id, groupBy: ids.status, filters: [{ propertyId: ids.notes, op: "contains", value: "call" }], sorts: [{ propertyId: ids.notes, direction: "asc" }], cardProps: [ids.notes] });
   await caller.database.updateSchema({ databaseId: id, change: { op: "delete", propertyId: ids.notes } });
   const stored = await prisma.page.findUniqueOrThrow({ where: { id: row.id } });
   assert.equal(ids.notes in stored.properties, false);

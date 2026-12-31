@@ -63,7 +63,8 @@ export function TableView(props: TableViewProps) {
   const spot = { row: Math.min(active.row, maxRow), col: Math.min(active.col, actionsCol) };
 
   const cellAt = (at: Spot) => grid.current?.querySelector<HTMLElement>(`[data-cell="${at.row}:${at.col}"]`);
-  const focusSpot = (at: Spot) => { setActive(at); requestAnimationFrame(() => cellAt(at)?.focus()); };
+  // Every cell is rendered, so focus moves at once (keys typed quickly follow it).
+  const focusSpot = (at: Spot) => { setActive(at); cellAt(at)?.focus(); };
 
   // Back to the cell once an edit ends, so the keyboard carries on from it.
   useEffect(() => {
