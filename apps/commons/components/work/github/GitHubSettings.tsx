@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { GitHubTemplatesOffer } from "@/components/work/automations/GitHubTemplatesOffer";
 import { Button } from "@/components/ui/Button";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { githubError, useGitHubConnection, useGitHubConnectionActions } from "@/hooks/useGitHub";
@@ -127,6 +128,8 @@ export function GitHubSettings({ workspaceId }: GitHubSettingsProps) {
         <h2 className="m-0 text-base font-semibold text-text-primary">GitHub isn&rsquo;t set up yet</h2>
         <p className="m-0 mt-1.5 max-w-[60ch] text-sm leading-6 text-text-secondary">{EMPTY_COPY.githubNotSetUp}</p>
       </div> : null}
+      {/* H5 row 9: once connected, managers can turn on the pull request rule templates in one step (FR-69). */}
+      <div className="mb-6 empty:hidden"><GitHubTemplatesOffer workspaceId={workspaceId} /></div>
       {data ? <section aria-labelledby="github-connections-title" className={data.configured ? "" : "mt-8"}>
         <h2 id="github-connections-title" className="type-canopy-label m-0">{data.connections.length ? `Connections · ${data.connections.length}` : "Connections"}</h2>
         {data.connections.length ? <div className="mt-3 space-y-4">

@@ -93,7 +93,7 @@ export function WorkspaceNavigation({
             <NavLink item={{ label: "Tasks", href: `/workspace/${workspaceId}/tasks`, icon: "tasks", active: pathname.startsWith(`/workspace/${workspaceId}/tasks`) }} collapsed={collapsed} onNavigate={onNavigate} />
             {workspaceId ? <NavLink item={{ label: "Projects", href: `/workspace/${workspaceId}/projects`, icon: "projects", active: pathname.startsWith(`/workspace/${workspaceId}/projects`) }} collapsed={collapsed} onNavigate={onNavigate} /> : null}
             <NavLink item={{ label: "Cycles", href: `/workspace/${workspaceId}/cycles`, icon: "cycles", active: pathname.startsWith(`/workspace/${workspaceId}/cycles`) }} collapsed={collapsed} onNavigate={onNavigate} />
-            {/* H5 row 9: <NavLink item={{ label: "Automations", href: `/workspace/${workspaceId}/automations`, icon: ..., active: ... }} collapsed={collapsed} onNavigate={onNavigate} /> */}
+            {workspaceId ? <NavLink item={{ label: "Automations", href: `/workspace/${workspaceId}/automations`, icon: "automations", active: pathname.startsWith(`/workspace/${workspaceId}/automations`) }} collapsed={collapsed} onNavigate={onNavigate} /> : null}
             {/* /H5 slots */}
           </nav>
         </div>
