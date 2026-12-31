@@ -65,8 +65,8 @@ test("databases: rows, cells and properties live for the other member, a board, 
   await waitUntilLive(sam.page);
   await ada.page.goto(path);
   await waitUntilLive(ada.page);
-  await expect(grid(ada.page).getByRole("gridcell", { name: "Globex" })).toBeVisible();
-  await expect(grid(sam.page).getByRole("gridcell", { name: "Globex" })).toBeVisible();
+  await expect(grid(ada.page).getByRole("gridcell", { name: "Globex", exact: true })).toBeVisible();
+  await expect(grid(sam.page).getByRole("gridcell", { name: "Globex", exact: true })).toBeVisible();
   // The table scrolls inside its own region on a phone (NFR-5).
   expect(await noPageScroll(sam.page)).toBe(true);
 
@@ -76,26 +76,26 @@ test("databases: rows, cells and properties live for the other member, a board, 
   await expect(title).toBeFocused();
   await title.fill("Acme");
   await title.press("Enter");
-  await expect(grid(ada.page).getByRole("gridcell", { name: "Acme" })).toBeVisible();
+  await expect(grid(ada.page).getByRole("gridcell", { name: "Acme", exact: true })).toBeVisible();
   await expectLive(sam.page, async () => {
-    await expect(grid(sam.page).getByRole("gridcell", { name: "Acme" })).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(grid(sam.page).getByRole("gridcell", { name: "Acme", exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
   });
 
   // With the keyboard (ARIA grid, FR-48): right to Status, Enter, choose Won.
-  const acmeRow = grid(ada.page).getByRole("row").filter({ has: ada.page.getByRole("gridcell", { name: "Acme" }) });
-  await acmeRow.getByRole("gridcell", { name: "Acme" }).focus();
+  const acmeRow = grid(ada.page).getByRole("row").filter({ has: ada.page.getByRole("gridcell", { name: "Acme", exact: true }) });
+  await acmeRow.getByRole("gridcell", { name: "Acme", exact: true }).focus();
   await ada.page.keyboard.press("ArrowRight");
   await ada.page.keyboard.press("Enter");
   await acmeRow.getByRole("combobox", { name: "Status", exact: true }).selectOption({ label: "Won" });
-  await expect(acmeRow.getByRole("gridcell", { name: "Won" })).toBeVisible();
+  await expect(acmeRow.getByRole("gridcell", { name: "Won", exact: true })).toBeVisible();
   // Space ticks a checkbox.
   await ada.page.keyboard.press("ArrowRight");
   await ada.page.keyboard.press(" ");
-  await expect(acmeRow.getByRole("gridcell", { name: "Yes" })).toBeVisible();
-  const samAcme = grid(sam.page).getByRole("row").filter({ has: sam.page.getByRole("gridcell", { name: "Acme" }) });
+  await expect(acmeRow.getByRole("gridcell", { name: "Yes", exact: true })).toBeVisible();
+  const samAcme = grid(sam.page).getByRole("row").filter({ has: sam.page.getByRole("gridcell", { name: "Acme", exact: true }) });
   await expectLive(sam.page, async () => {
-    await expect(samAcme.getByRole("gridcell", { name: "Won" })).toBeVisible({ timeout: LIVE_WITHIN });
-    await expect(samAcme.getByRole("gridcell", { name: "Yes" })).toBeVisible();
+    await expect(samAcme.getByRole("gridcell", { name: "Won", exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(samAcme.getByRole("gridcell", { name: "Yes", exact: true })).toBeVisible();
   });
 
   // Ada adds a property (FR-45); Sam's table gains the column.
@@ -112,17 +112,17 @@ test("databases: rows, cells and properties live for the other member, a board, 
   // Sam switches to the board (FR-49): Acme sits under Won; the view is remembered.
   await sam.page.getByRole("tab", { name: "Pipeline" }).click();
   const won = sam.page.getByRole("region", { name: /board, grouped by Status/ }).getByRole("region", { name: /^Won/ });
-  await expect(won.getByRole("article", { name: "Acme" })).toBeVisible();
+  await expect(won.getByRole("article", { name: "Acme", exact: true })).toBeVisible();
   expect(await noPageScroll(sam.page)).toBe(true);
   await sam.page.reload();
   await expect(sam.page.getByRole("tab", { name: "Pipeline" })).toHaveAttribute("aria-selected", "true");
 
   // Ada moves Globex to Won from its row; Sam's board follows.
-  const globexRow = grid(ada.page).getByRole("row").filter({ has: ada.page.getByRole("gridcell", { name: "Globex" }) });
-  await globexRow.getByRole("gridcell", { name: "New" }).click();
+  const globexRow = grid(ada.page).getByRole("row").filter({ has: ada.page.getByRole("gridcell", { name: "Globex", exact: true }) });
+  await globexRow.getByRole("gridcell", { name: "New", exact: true }).click();
   await globexRow.getByRole("combobox", { name: "Status", exact: true }).selectOption({ label: "Won" });
   await expectLive(sam.page, async () => {
-    await expect(sam.page.getByRole("region", { name: /^Won/ }).getByRole("article", { name: "Globex" })).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(sam.page.getByRole("region", { name: /^Won/ }).getByRole("article", { name: "Globex", exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
   });
 
   // Ada's private database: Sam cannot open it.
