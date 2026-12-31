@@ -1,5 +1,5 @@
 import type { SearchInput } from "@repo/validators/search";
-import type { Prisma } from "../../app/generated/prisma/client";
+import { Prisma } from "../../app/generated/prisma/client";
 
 // Work branches of search (work FRD, FR-13, FR-30; TDD, APIs). search.service
 // asks each builder for its UNION ALL branch when the type is wanted; a null
@@ -29,10 +29,16 @@ export function taskSearchBranch(context: WorkSearchContext): Prisma.Sql | null 
   return null;
 }
 
-// Projects by name (A) and description (B).
-//
-// Cross-row stub (row 1): row 5 replaces the body. Until then projects are not searched.
+// Projects by name (A) and description (B), from the generated search
+// vector (migration 20270102_work), in the searcher's workspaces only. The
+// author filter means the project's creator.
 export function projectSearchBranch(context: WorkSearchContext): Prisma.Sql | null {
-  void context;
-  return null;
+  return Prisma.sql`
+    SELECT 'PROJECT'::text AS type, pr."id", w."id" AS workspace_id, w."name" AS workspace_name, pr."name" AS title,
+      coalesce(nullif(left(pr."description", 2000), ''), pr."name") AS snippet_source,
+      NULL::text AS status, pr."createdByLabel" AS author, NULL::text AS discussion_id,
+      NULL::text AS conversation_id, NULL::text AS conversation_kind, pr."updatedAt" AS updated_at,
+      ts_rank_cd(pr."searchVector", q.query, 32) * ${context.boost}::float8 AS rank
+    FROM "Project" pr CROSS JOIN q ${context.scope("pr")}
+    WHERE pr."searchVector" @@ q.query AND ${context.commonFilters("pr", "createdById")}`;
 }

@@ -1,4 +1,5 @@
 import { templateItems } from "@/components/pages/templates/commands";
+import { projectItems } from "@/components/work/projects/commands";
 import { whyCommandItems } from "@/components/work/why/WhyCommandItem";
 
 // Pure helpers for the command palette: building, matching and remembering items.
@@ -115,7 +116,7 @@ export function buildCommands(context: CommandContext): CommandItem[] {
   // /H4 slots
   // H5 slots (command items): work rows replace their own placeholder with one line.
   // H5 row 2: items.push(...taskItems(context)); (tasks by key, "New task")
-  // H5 row 5: items.push(...projectItems(context));
+  items.push(...projectItems(context));
   items.push(...whyCommandItems(context));
   // H5 row 10: items.push(...decisionNumberItems(context)); ("decision 7", "D7")
   // /H5 slots
