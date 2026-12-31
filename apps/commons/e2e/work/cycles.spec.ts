@@ -68,10 +68,12 @@ test("cycles: turned on in settings, live on the overview, completed by the swee
   // Two tasks in cycle 1: one done, one still open (seeded; row 2 builds the form).
   const [c1, c2] = await prisma.cycle.findMany({ where: { workspaceId: workspace.id }, orderBy: { number: "asc" } });
   const now = new Date();
+  // Done inside the cycle's dates (it began on Monday).
+  const doneAt = new Date(c1!.startsAt.getTime() + 60_000);
   await prisma.workspace.update({ where: { id: workspace.id }, data: { taskPrefix: "CYC" } });
   await prisma.task.createMany({
     data: [
-      { workspaceId: workspace.id, number: 1, title: "Write the migration guide", position: "a0", createdById: olu.id, createdByLabel: "Olu", cycleId: c1!.id, addedToCycleAt: now, status: "DONE", completedAt: now, assigneeId: sam.id },
+      { workspaceId: workspace.id, number: 1, title: "Write the migration guide", position: "a0", createdById: olu.id, createdByLabel: "Olu", cycleId: c1!.id, addedToCycleAt: now, status: "DONE", completedAt: doneAt, assigneeId: sam.id },
       { workspaceId: workspace.id, number: 2, title: "Benchmark the search index", position: "a1", createdById: olu.id, createdByLabel: "Olu", cycleId: c1!.id, addedToCycleAt: now, status: "IN_PROGRESS", startedAt: now, assigneeId: sam.id },
     ],
   });
@@ -87,7 +89,7 @@ test("cycles: turned on in settings, live on the overview, completed by the swee
   if (!(await runSweep(olu.page))) return;
 
   // Cycle 1's end passes: the sweep completes it, carries the open task over and starts cycle 2.
-  const past = new Date(Date.now() - 60_000);
+  const past = new Date(Date.now() - 1_000);
   await prisma.cycle.update({ where: { id: c1!.id }, data: { endsAt: past } });
   await prisma.cycle.update({ where: { id: c2!.id }, data: { startsAt: past } });
   await runSweep(olu.page);
