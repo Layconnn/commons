@@ -25,7 +25,7 @@ import { isManager, requireManager, requireWorkMember } from "../work/work.acces
 import { activityActorLabel, memberLabel, recordActivity } from "./activity.service";
 
 type Tx = Prisma.TransactionClient;
-type Db = Tx | typeof prisma;
+type Db = Tx;
 
 // Automations (work FRD, F15, FR-61 to FR-69, Permissions; TDD, APIs). Every
 // member reads the rules and their logs; managers create, edit, reorder,
