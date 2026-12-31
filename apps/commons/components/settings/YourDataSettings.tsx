@@ -38,7 +38,7 @@ function DownloadData() {
     : null;
   return <section aria-labelledby="download-title" className={`mt-7 ${card}`}>
     <h2 id="download-title" className="m-0 text-base font-semibold text-text-primary">Download your data</h2>
-    <p className="m-0 mt-1.5 max-w-[60ch] text-sm text-text-secondary">One JSON file with your profile, the workspaces you’re in, your discussions, replies and decisions, your messages, polls, votes, scheduled messages and reminders, reactions, saved items, settings and push devices. Once an hour.</p>
+    <p className="m-0 mt-1.5 max-w-[60ch] text-sm text-text-secondary">One JSON file with your profile, the workspaces you’re in, your discussions, replies and decisions, your messages, polls, votes, scheduled messages and reminders, your pages (as Markdown), page comments, databases (as CSV) and action items, reactions, saved items, settings and push devices. Once an hour.</p>
     <div className="mt-4"><Button variant="secondary" icon={<Download size={15} aria-hidden="true" />} disabled={exportData.isPending} onClick={download}>{exportData.isPending ? "Preparing..." : "Download your data"}</Button></div>
     {problem ? <p role="alert" className={`mt-4 ${notice} border-danger bg-surface-subtle text-danger`}>{problem}</p> : null}
     {done ? <p role="status" className={`mt-4 ${notice} border-success bg-callout text-text-primary`}>Your data was downloaded.</p> : null}

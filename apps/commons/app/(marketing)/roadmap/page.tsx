@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 };
 
 // Roadmap (landing pages PRD, FR-9). Mirrors documentation/ROADMAP-commons.md;
-// update both together. Horizons 1 to 3 have shipped (real time FRD, FR-69);
-// Horizon 4 is next.
+// update both together. Horizons 1 to 4 have shipped (knowledge FRD, FR-75);
+// Horizon 5 is next.
 type Status = "Shipped" | "Now" | "Next" | "Later";
 type Horizon = { id: string; name: string; status: Status; goal: string; items: string[]; live?: string[]; gate: string };
 
@@ -35,12 +35,13 @@ const HORIZONS: Horizon[] = [
     gate: "Quick talk happens in Commons instead of a separate chat tool.",
   },
   {
-    id: "H4", name: "Knowledge", status: "Next", goal: "Write the specs that produce decisions.",
-    items: ["Pages", "Block editor", "Templates", "Backlinks", "Decision embeds", "Block comments", "Page history", "Databases", "Collaborative editing", "Verified pages", "Meeting notes to decisions"],
+    id: "H4", name: "Knowledge", status: "Shipped", goal: "Write the specs that produce decisions.",
+    items: [],
+    live: ["Pages", "Block editor", "Templates", "Backlinks", "Decision embeds", "Block comments", "Page history", "Databases", "Collaborative editing", "Verified pages", "Meeting notes to decisions"],
     gate: "Proposals are written in Commons instead of an external editor.",
   },
   {
-    id: "H5", name: "Work", status: "Later", goal: "Turn decisions into tracked work.",
+    id: "H5", name: "Work", status: "Next", goal: "Turn decisions into tracked work.",
     items: ["Tasks from follow-ups", "Projects and boards", "Cycles", "GitHub integration", "\"Why is this here?\"", "Automations", "ADR export"],
     gate: "Follow-up work is tracked in Commons and links back to its decision.",
   },

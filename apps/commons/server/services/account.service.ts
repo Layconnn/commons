@@ -6,11 +6,14 @@ import { AppError } from "../errors/app-error";
 import { emitLive } from "../live/publish";
 import { invalidateUserSessions } from "../middleware/auth";
 import { captureError } from "../observability/sentry";
+import { erasePagesForMember, pagesNamingMember, rewriteMentionsOfMember } from "../pages/erase-member";
+import { pagesAfterMemberLeft } from "../pages/page-membership";
 import { recordActivity } from "./activity.service";
 import { confirmIdentity } from "./confirm.service";
 import { withdrawReviewsForMember } from "./decision-review.service";
 import { clearOwnerForMember } from "./decision-record";
 import { afterMemberLeft } from "./conversation-membership";
+import { exportKnowledge } from "./page-export.service";
 import { presenceKey } from "./presence.service";
 import type { FileStorage } from "./files/storage";
 import { recordSecurityEvent, sessionService, type Client } from "./session.service";
@@ -79,6 +82,9 @@ export const accountService = {
       prisma.decisionLink.findMany({ where: { createdById: userId }, select: { workspaceId: true, fromId: true, toId: true, type: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
     ]);
     const realTime = await exportRealTime(userId);
+    // Knowledge (H4 FRD, FR-74): pages as Markdown, databases as CSV, page
+    // comments, named versions and action items; links point at the app.
+    const knowledge = await exportKnowledge(userId, process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") ?? "");
     await recordSecurityEvent(userId, "DATA_EXPORTED", options);
     const { statusEmoji, statusText, statusExpiresAt, dndUntil, setAway, ...preferences } = preference ?? {};
     return {
@@ -99,6 +105,7 @@ export const accountService = {
       outcomeReviews: outcomes,
       decisionLinks: links,
       ...realTime,
+      ...knowledge,
       connectedAccounts: connections.map((row) => ({ provider: row.provider === "GOOGLE" ? "google" : "github", email: row.email, connectedAt: row.createdAt })),
       settings: {
         preferences: preference ? preferences : null,
@@ -257,6 +264,8 @@ async function eraseAccount(userId: string, storage: FileStorage | null): Promis
   if (owns) return "skipped";
   const before = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { avatarKey: true } });
   const memberships = await prisma.workspaceMember.findMany({ where: { userId }, select: { workspaceId: true, role: true } });
+  // Pages whose content may mention them, rewritten after the transaction (H4 FR-74).
+  const namingPages = await pagesNamingMember(userId, memberships.map((row) => row.workspaceId));
 
   await prisma.$transaction(async (tx) => {
     // Strip the row first, so every label written below reads "Former member".
@@ -280,6 +289,7 @@ async function eraseAccount(userId: string, storage: FileStorage | null): Promis
       await withdrawReviewsForMember(tx, membership.workspaceId, userId, { userId, label: FORMER_MEMBER });
       await clearOwnerForMember(tx, membership.workspaceId, userId);
       await afterMemberLeft(tx, membership.workspaceId, userId);
+      await pagesAfterMemberLeft(tx, membership.workspaceId, userId);
       await recordActivity(tx, {
         workspaceId: membership.workspaceId,
         actorUserId: userId,
@@ -337,6 +347,10 @@ async function eraseAccount(userId: string, storage: FileStorage | null): Promis
     await tx.reminder.deleteMany({ where: { userId } });
     await tx.messageMention.deleteMany({ where: { userId } });
     await tx.pushSubscription.deleteMany({ where: { userId } });
+    // Knowledge (H4 FRD, FR-74): pages they created stay as "Former member",
+    // their private pages are purged, comments stay as "Former member", and
+    // they leave version authors, page editors and action-item owners.
+    await erasePagesForMember(tx, userId, FORMER_MEMBER);
     await tx.$executeRaw(Prisma.sql`
       UPDATE "ActivityEvent" SET "summary" = jsonb_set("summary"::jsonb, '{member}', to_jsonb(${FORMER_MEMBER}::text))
       WHERE "subjectType" = 'MEMBER' AND "subjectId" = ${userId} AND "summary" ? 'member'`);
@@ -346,9 +360,11 @@ async function eraseAccount(userId: string, storage: FileStorage | null): Promis
     await tx.$executeRaw(Prisma.sql`
       UPDATE "ActivityEvent" SET "summary" = jsonb_set("summary"::jsonb, '{owner}', to_jsonb(${FORMER_MEMBER}::text))
       WHERE "kind" = 'DECISION_DETAILS_CHANGED' AND "summary"->>'ownerId' = ${userId} AND "summary" ? 'owner'`);
-  });
+  }, { timeout: 30_000 });
 
   if (before.avatarKey && storage) await storage.delete(before.avatarKey).catch(() => undefined);
+  // Mentions of them in page content now read "Former member" (page.content).
+  await rewriteMentionsOfMember(userId, FORMER_MEMBER, namingPages);
   await invalidateUserSessions(userId, null);
   await invalidateUserWorkspaceLists(userId);
   // The presence mirror goes at once rather than when it expires, and

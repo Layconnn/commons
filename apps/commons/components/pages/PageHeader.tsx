@@ -1,7 +1,7 @@
 "use client";
 
 import { Menu, Portal } from "@chakra-ui/react";
-import { FolderInput, LayoutTemplate, Link2, MoreHorizontal, RotateCcw, Share2, Trash2 } from "lucide-react";
+import { Download, FolderInput, LayoutTemplate, Link2, MoreHorizontal, RotateCcw, Share2, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from "react";
 
@@ -40,6 +40,9 @@ export type PageHeaderProps = {
 };
 
 const TITLE_SAVE_MS = 600;
+// "Export as Markdown" for a page, "Export as CSV" for a database, for any
+// reader (FR-74): the route answers with a file to save.
+const exportHref = (page: Pick<PageMeta, "id" | "kind">) => `/api/pages/${page.id}/export?format=${page.kind === "DATABASE" ? "csv" : "md"}`;
 const cleanTitle = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, MAX_TITLE);
 
 // The title, edited in place: one line, plain text, at most 200 characters.
@@ -188,7 +191,7 @@ export function PageHeader({ page, badges, actions, workspaceName = "the workspa
                 {canEdit && !page.databaseId && !page.isTemplate ? <Menu.Item value="move" onSelect={() => setMoving(true)} unstyled className={`${menuItemClasses} cursor-pointer`}><FolderInput size={15} aria-hidden="true" /> Move to…</Menu.Item> : null}
                 {/* H4 slots (page menu): knowledge rows replace their own placeholder with one line. */}
                 {!page.isTemplate && !page.databaseId ? <Menu.Item value="template" onSelect={() => setSavingTemplate(true)} unstyled className={`${menuItemClasses} cursor-pointer`}><LayoutTemplate size={15} aria-hidden="true" /> Save as template</Menu.Item> : null}
-                {/* H4 row 12: <MenuItem href={`/api/pages/${page.id}/export?format=md`}>Export as Markdown</MenuItem> */}
+                <Menu.Item value="export" asChild unstyled className={`${menuItemClasses} cursor-pointer`}><a href={exportHref(page)} download><Download size={15} aria-hidden="true" /> {page.kind === "DATABASE" ? "Export as CSV" : "Export as Markdown"}</a></Menu.Item>{/* H4 row 12 */}
                 {/* /H4 slots */}
                 {page.viewer.canTrash && !trashed ? <Menu.Item value="trash" onSelect={trash} unstyled className={`${menuItemClasses} cursor-pointer text-danger`}><Trash2 size={15} aria-hidden="true" /> Move to trash</Menu.Item> : null}
               </Menu.Content>
