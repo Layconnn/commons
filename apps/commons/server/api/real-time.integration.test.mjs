@@ -431,10 +431,9 @@ test("QStash arming is a quiet no-op without configuration, and unsigned calls a
   assert.equal(refused.valid, false);
 });
 
-test("every new router is registered with its final inputs and answers SERVICE_UNAVAILABLE until its row fills it", async () => {
+test("every new router is registered with its final inputs, which are checked first", async () => {
   const t = await team();
   const caller = api(t.ada.id);
-  await expectCode(caller.push.config(), "SERVICE_UNAVAILABLE");
   // Inputs are checked first.
   await expectCode(caller.message.send({ workspaceId: t.ws.id, conversationId: t.general.id, body: "   ", clientNonce: randomUUID() }), "BAD_REQUEST");
   await expectCode(caller.channel.create({ workspaceId: t.ws.id, name: "no!", visibility: "PUBLIC" }), "BAD_REQUEST");

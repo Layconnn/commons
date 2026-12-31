@@ -53,7 +53,7 @@ test("the service worker registers, serves the offline page with the network off
   await context.setOffline(true);
   try {
     await page.goto("/settings/notifications/devices").catch(() => undefined);
-    await expect(page.getByText("You're offline. Commons will reconnect when you're back.")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("You’re offline. Commons will reconnect when you’re back.", { exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   } finally {
     await context.setOffline(false);
