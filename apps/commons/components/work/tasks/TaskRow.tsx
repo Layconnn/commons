@@ -69,7 +69,7 @@ export function TaskRow({ task, onChange, disabled = false, focusable }: {
     aria-label={`${task.key}: ${task.title}`}
     aria-keyshortcuts="Enter S P A D"
     onKeyDown={onKeyDown}
-    className="canopy-row group flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-border-subtle px-3 py-2 first:border-t-0 hover:bg-surface-subtle focus-visible:bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring sm:flex-nowrap sm:px-4"
+    className="canopy-row group flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-border-subtle px-3 py-2 first:rounded-t-2xl first:border-t-0 last:rounded-b-2xl hover:bg-surface-subtle focus-visible:bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring sm:flex-nowrap sm:px-4"
   >
     <div className="flex min-w-0 flex-[1_1_100%] items-center gap-1.5 sm:flex-1">
       <PriorityMenu priority={task.priority} onChange={(priority) => onChange(task, { priority })} disabled={disabled} label={`Priority of ${name}`} variant="ghost" iconOnly menuRef={priorityMenu} />

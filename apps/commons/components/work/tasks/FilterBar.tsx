@@ -84,16 +84,16 @@ export function FilterBar({ workspaceId, filters, onChange }: { workspaceId: str
   const count = activeFilterCount(filters);
 
   return <div role="group" aria-label="Filters" className="flex min-w-0 flex-wrap items-center gap-2">
-    <label className="relative inline-flex min-w-0 flex-[1_1_12rem] sm:max-w-[16rem]">
+    <label className="inline-flex min-h-8 min-w-0 flex-[1_1_12rem] items-center gap-2 rounded-lg border border-border-subtle bg-surface pl-2.5 focus-within:border-focus-ring sm:max-w-[16rem]">
       <span className="sr-only">Filter by title</span>
-      <Search size={14} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-text-muted" />
+      <Search size={14} aria-hidden="true" className="shrink-0 text-text-muted" />
       <input
         type="search"
         value={text}
         onChange={(event) => setText(event.target.value)}
         placeholder="Filter by title"
         maxLength={200}
-        className="min-h-8 w-full rounded-lg border border-border-subtle bg-surface pr-2.5 pl-8 text-[0.8125rem] text-text-primary placeholder:text-text-muted !outline-none focus-visible:border-focus-ring"
+        className="min-h-8 w-full min-w-0 rounded-lg bg-transparent pr-2.5 text-[0.8125rem] text-text-primary placeholder:text-text-muted !outline-none"
       />
     </label>
     <ListboxMenu<TaskStatusValue>

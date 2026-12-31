@@ -111,7 +111,7 @@ export function TaskList({ query, onCreate }: { query: TaskListQuery; onCreate: 
         <ul
           aria-labelledby={id}
           onFocus={(event) => { const row = (event.target as HTMLElement).closest<HTMLElement>("[data-task-id]"); if (row?.dataset.taskId) setFocusId(row.dataset.taskId); }}
-          className="canopy-rise m-0 list-none overflow-hidden rounded-2xl border border-border-subtle bg-surface p-0 shadow-card">
+          className="m-0 list-none rounded-2xl border border-border-subtle bg-surface p-0 shadow-card">
           {section.items.map((task) => <TaskRow
             key={task.id}
             task={task}

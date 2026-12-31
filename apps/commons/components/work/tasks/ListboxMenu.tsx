@@ -126,7 +126,10 @@ export function ListboxMenu<T extends string>({
     else if (event.key === "Tab") setOpen(false);
   };
 
-  return <div ref={rootRef} className={`relative inline-flex min-w-0 ${variant === "field" ? "w-full" : ""} ${className}`}>
+  // Positioned only while open: a closed menu must not paint over menus and
+  // dialogs opened from earlier parts of the page (headers animate in, which
+  // gives them their own stacking context).
+  return <div ref={rootRef} className={`${open ? "relative" : ""} inline-flex min-w-0 ${variant === "field" ? "w-full" : ""} ${className}`}>
     <button
       id={`${id}-button`}
       type="button"
