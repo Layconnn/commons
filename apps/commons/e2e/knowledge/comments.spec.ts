@@ -8,8 +8,8 @@ import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, wait
 // her comment and resolves the thread, and Sam answers a new thread, each
 // step arriving in the other's panel and header count without a reload. Sam
 // cannot open Ada's private page or its comments. The threads are seeded on
-// blocks of seeded content, the way the editor's block menu makes them; the
-// highlights over their text are drawn once the editor (row 3) is on the page.
+// blocks of seeded content, the way the editor's block menu makes them, and
+// the editor highlights their text.
 test.setTimeout(120_000);
 test.afterEach(clearNotificationBacklog);
 
@@ -92,9 +92,7 @@ test("comments: a reply, an edit, a resolve and a new thread, each live for the 
   await ada.page.getByRole("button", { name: "Comments, 1 open", exact: true }).click();
   await expect(thread(ada.page, first)).toBeVisible();
   // With the editor on the page, the commented block is highlighted for every reader.
-  if (await ada.page.locator(".ProseMirror").count()) {
-    await expect(ada.page.locator(".ProseMirror [data-thread-id]").first()).toContainText("We ship on Friday");
-  }
+  await expect(ada.page.locator(".ProseMirror [data-thread-id]").first()).toContainText("We ship on Friday", { timeout: 15_000 });
 
   // Sam replies (FR-35); Ada's panel follows.
   const samThread = thread(sam.page, first);
