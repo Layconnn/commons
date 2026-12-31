@@ -204,12 +204,17 @@ export type PageListItem = {
   access: PageAccessLevel;
   // The parent's title, "Private" or the database's title.
   location: string | null;
+  // Where it sits (the move picker leaves out rows and databases).
+  parentId: string | null;
+  databaseId: string | null;
   owner: { id: string; label: string } | null;
   lastEditedAt: Date | null;
   lastEditedLabel: string | null;
   createdAt: Date;
   isTemplate: boolean;
   archivedAt: Date | null;
+  // Who moved it to the trash (the Trash filter, F4).
+  archivedByLabel: string | null;
   verification: PageVerification | null;
 };
 

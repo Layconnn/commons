@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { PageMeta } from "@repo/validators/page";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
@@ -18,7 +18,9 @@ import { PagePanelContext, type PagePanel } from "@/components/pages/SidePanel";
 import { TemplateChips } from "@/components/pages/templates/TemplateChips";
 import { VerifiedBadge } from "@/components/pages/verify/VerifiedBadge";
 import { VerifyMenu } from "@/components/pages/verify/VerifyMenu";
-import { usePage } from "@/hooks/usePage";
+import { rememberRecent } from "@/components/command/commandItems";
+import { useMarkPageSeen, usePage } from "@/hooks/usePage";
+import { useWorkspaceDetail } from "@/hooks/useWorkspace";
 import { ERROR_COPY, pageTitleOrUntitled } from "@/lib/pages/labels";
 
 // A page (knowledge FRD, F1 to F14; TDD, Client): the header, the body, what
@@ -30,8 +32,11 @@ import { ERROR_COPY, pageTitleOrUntitled } from "@/lib/pages/labels";
 // content itself arrives on the page channel inside the editor.
 //
 // Row 1 ships this shell; row 2 owns it after row 1 and keeps the slot lists.
+// Opening a page marks its notifications and action items seen, and adds it
+// to Cmd-K's recently opened places (FR-12).
 
 function PageLayout({ workspaceId, page }: { workspaceId: string; page: PageMeta }) {
+  const workspace = useWorkspaceDetail(workspaceId);
   const [panel, setPanel] = useState<PagePanel | null>(null);
   const panels = useMemo(() => ({ panel, open: setPanel, close: () => setPanel(null) }), [panel]);
   const isDatabase = page.kind === "DATABASE";
@@ -45,9 +50,10 @@ function PageLayout({ workspaceId, page }: { workspaceId: string; page: PageMeta
     <div className="flex w-full min-w-0 max-w-none items-start gap-8 pb-10">
       <article aria-label={pageTitleOrUntitled(page.title)} className="min-w-0 flex-1">
         <div className={isDatabase ? "w-full min-w-0" : "mx-auto w-full min-w-0 max-w-[47.5rem]"}>
-          <Breadcrumbs workspaceId={workspaceId} items={page.breadcrumbs} current={pageTitleOrUntitled(page.title)} />
+          <Breadcrumbs workspaceId={workspaceId} items={page.breadcrumbs} current={pageTitleOrUntitled(page.title)} private={page.access === "PRIVATE"} />
           <PageHeader
             page={page}
+            workspaceName={workspace.data?.name}
             badges={<>
               {/* H4 slots (header badges): knowledge rows replace their own placeholder with one line. */}
               <VerifiedBadge page={page} />
@@ -88,12 +94,31 @@ function PageLayout({ workspaceId, page }: { workspaceId: string; page: PageMeta
   </PagePanelContext.Provider>;
 }
 
+// The page in Cmd-K's recent places, kept only in this browser.
+function useRememberOpened(workspaceId: string, page: PageMeta | undefined) {
+  const id = page && !page.archivedAt ? page.id : null;
+  const label = page ? `${page.icon ? `${page.icon} ` : ""}${pageTitleOrUntitled(page.title)}` : "";
+  useEffect(() => {
+    if (!id) return;
+    try {
+      rememberRecent(window.localStorage, { label, href: `/workspace/${workspaceId}/pages/${id}`, hint: "Page" });
+    } catch {
+      // Storage can be unavailable; recents are a convenience.
+    }
+  }, [workspaceId, id, label]);
+}
+
 export function PageView({ workspaceId, pageId }: { workspaceId: string; pageId: string }) {
   const page = usePage(pageId);
+  const markSeen = useMarkPageSeen();
+  const seen = page.data?.id;
+  const { mutate: markSeenMutate } = markSeen;
+  useEffect(() => { if (seen) markSeenMutate({ pageId: seen }); }, [seen, markSeenMutate]);
   const code = page.error?.data?.code;
   // Access went while the page was open (FR-57, row 9): close it, which also
   // releases its page channel.
   const lostAccess = Boolean(page.data) && (code === "NOT_FOUND" || code === "FORBIDDEN");
+  useRememberOpened(workspaceId, lostAccess ? undefined : page.data);
   if (page.data && !lostAccess) return <PageLayout key={page.data.id} workspaceId={workspaceId} page={page.data} />;
   return <div className="w-full min-w-0 max-w-none py-6">
     {lostAccess ? <EmptyState title="Page closed" description={ERROR_COPY.lostAccess} />

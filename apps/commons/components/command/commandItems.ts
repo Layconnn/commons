@@ -61,6 +61,19 @@ export function channelAndPeopleItems(context: CommandContext): CommandItem[] {
   ];
 }
 
+// Pages (knowledge FRD, F1, FR-12): "New page" (created and opened by the
+// pages browser) and the browser itself. Pages match by title through the
+// live search results, and recently opened pages through Recent.
+export function pageItems(context: CommandContext): CommandItem[] {
+  const ws = context.workspace;
+  if (!ws) return [];
+  const base = `/workspace/${ws.id}/pages`;
+  return [
+    { id: "new-page", group: "Actions", label: "New page", hint: ws.name, keywords: "create write doc document note wiki", href: `${base}?new=1` },
+    { id: "open-pages", group: "Actions", label: "Open pages", hint: ws.name, keywords: "docs documents wiki knowledge all browse", href: base },
+  ];
+}
+
 // Actions follow the permission matrix: every member can read and start
 // discussions; only owners and admins can list members (LIST_MEMBERS).
 export function buildCommands(context: CommandContext): CommandItem[] {
@@ -95,7 +108,7 @@ export function buildCommands(context: CommandContext): CommandItem[] {
   items.push(...channelAndPeopleItems(context));
   // /H3 slots
   // H4 slots (command items): knowledge rows replace their own placeholder with one line.
-  // H4 row 2: items.push(...pageItems(context)); // recently opened pages and "New page"
+  items.push(...pageItems(context));
   items.push(...templateItems(context));
   // /H4 slots
   for (const workspace of context.workspaces) {

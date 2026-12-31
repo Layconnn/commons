@@ -7,6 +7,7 @@ import { ChannelsNav } from "@/components/channel/ChannelsNav";
 import { AppIcon, type AppIconName } from "@/components/common/AppIcon";
 import { DirectMessagesNav } from "@/components/direct/DirectMessagesNav";
 import { NotificationDropdown } from "@/components/notification/NotificationDropdown";
+import { PagesNav } from "@/components/pages/PagesNav";
 import { SavedViewsNav } from "@/components/saved-views/SavedViewsNav";
 import { workspaceInitials } from "@/lib/workspace-identity";
 import { useUiStore } from "@/stores/ui.store";
@@ -88,7 +89,7 @@ export function WorkspaceNavigation({
         </div>
       ) : null}
       {/* H4 slots (workspace sections): knowledge rows replace their own placeholder with one line. */}
-      {/* H4 row 2: <PagesNav workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} /> */}
+      <PagesNav key={workspaceId ?? "none"} workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} />
       {/* /H4 slots */}
       {/* H3 slots (workspace sections): real-time rows replace their own placeholder with one line. */}
       <ChannelsNav workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} />

@@ -13,7 +13,7 @@ import { useSearch, type SearchFilters } from "@/hooks/useSearch";
 import { useStableOrder } from "@/lib/live/useLiveThread";
 import { useWorkspaceSwitcherList } from "@/hooks/useWorkspace";
 import { FileCount } from "@/components/files/FileCount";
-import { Search } from "lucide-react";
+import { BadgeCheck, Search } from "lucide-react";
 import { ContextPanel } from "@/components/ui/Canopy";
 
 // Server snippets wrap matched words in these control characters.
@@ -25,6 +25,7 @@ const TYPES: Array<{ param: string; value: SearchResultType; label: string }> = 
   { param: "discussion", value: "DISCUSSION", label: "Discussions" },
   { param: "comment", value: "COMMENT", label: "Replies" },
   { param: "message", value: "MESSAGE", label: "Messages" },
+  { param: "page", value: "PAGE", label: "Pages" },
 ];
 const STATUSES = [
   { param: "proposed", value: "PROPOSED", label: "Proposals" },
@@ -51,6 +52,8 @@ export type SearchResultItem = {
   conversationId?: string | null;
   files?: number;
   updatedAt: Date | string;
+  // Pages (knowledge FR-12): icon, location and the verified badge.
+  page?: { icon: string | null; location: string | null; verified: boolean } | null;
 };
 
 export function Snippet({ text }: { text: string }) {
@@ -160,7 +163,7 @@ export function SearchPage() {
       <p className="type-canopy-label m-0 text-xs tracking-[0.06em]">Across your workspaces</p>
       <h1 className="type-canopy-title mt-2 text-[2.35rem] sm:text-[2.875rem]">Search</h1>
       <form role="search" onSubmit={onSubmit} className="mt-5">
-        <label htmlFor={inputId} className="sr-only">Search decisions, discussions, replies and messages</label>
+        <label htmlFor={inputId} className="sr-only">Search decisions, discussions, replies, messages and pages</label>
         <div className="flex min-h-12 items-center gap-2.5 rounded-xl border border-control-border bg-surface px-4 shadow-card canopy-field-frame">
           <Search size={17} aria-hidden="true" className="shrink-0 text-text-muted" />
           <input
@@ -170,7 +173,7 @@ export function SearchPage() {
             value={text}
             maxLength={200}
             onChange={(event) => setText(event.target.value)}
-            placeholder="Search decisions, discussions, replies and messages: worker queue, &quot;vercel queues&quot;, -redis"
+            placeholder="Search decisions, discussions, replies, messages and pages: worker queue, &quot;vercel queues&quot;, -redis"
             autoComplete="off"
             className="canopy-inset h-12 w-full min-w-0 bg-transparent text-base text-text-primary outline-none placeholder:text-text-muted"
           />
@@ -216,9 +219,11 @@ export function SearchPage() {
               <span className="font-mono text-[11px] uppercase tracking-[0.08em]">{TYPE_LABEL[item.type]}</span>
               <span>{item.workspace.name}</span>
               {item.status ? <DecisionStatus status={item.status} /> : null}
+              {item.page?.location ? <span>in {item.page.location}</span> : null}
+              {item.page?.verified ? <span className="inline-flex items-center gap-1 rounded-full bg-status-decided px-2 py-px text-[11px] font-medium text-on-status-decided"><BadgeCheck size={12} aria-hidden="true" />Verified</span> : null}
             </div>
             <h2 className="mt-1.5 wrap-anywhere text-[0.9375rem] font-medium text-text-primary">
-              <Link href={resultHref(item)} className="underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{resultTitle(item)}</Link>
+              <Link href={resultHref(item)} className="underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{item.page?.icon ? <span aria-hidden="true" className="mr-1.5">{item.page.icon}</span> : null}{resultTitle(item)}</Link>
             </h2>
             {item.snippet ? <p className="mt-1.5 wrap-anywhere text-sm leading-6 text-text-secondary"><Snippet text={item.snippet} /></p> : null}
             <p className="mt-1.5 text-xs text-text-muted">{item.author} · updated <time dateTime={new Date(item.updatedAt).toISOString()}>{timeAgo(item.updatedAt)}</time>{item.files ? <> · <FileCount count={item.files} /></> : null}</p>
