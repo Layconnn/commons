@@ -16,9 +16,9 @@ import { decisionFilterWhere } from "./decision.service";
 // Health (FR-35, FR-36)
 // ---------------------------------------------------------------------------
 
-// The six counts, in the order the health board shows them. Each decision
+// The counts, in the order the health board shows them. Each decision
 // count is a filter of the shared codec, so a count opens its own list.
-export const HEALTH_KEYS = ["overdueRevisits", "waitingReviews", "failedAssumptions", "openQuestions", "outcomeReviewsDue", "noOwner"] as const;
+export const HEALTH_KEYS = ["overdueRevisits", "waitingReviews", "failedAssumptions", "openQuestions", "outcomeReviewsDue", "noOwner", "decidedNoPlan"] as const;
 export type HealthKey = (typeof HEALTH_KEYS)[number];
 export type HealthCounts = Record<HealthKey, number>;
 
@@ -30,6 +30,8 @@ const DECISION_HEALTH: ReadonlyArray<readonly [Exclude<HealthKey, "openQuestions
   ["failedAssumptions", "failed-assumption"],
   ["outcomeReviewsDue", "outcome-due"],
   ["noOwner", "no-owner"],
+  // Work (H5 FR-24): decided over a week ago, not a Policy, and no task serves it.
+  ["decidedNoPlan", "decided-no-plan"],
 ];
 
 export function healthTotal(counts: HealthCounts) {
@@ -37,7 +39,7 @@ export function healthTotal(counts: HealthCounts) {
 }
 
 function emptyCounts(): HealthCounts {
-  return { overdueRevisits: 0, waitingReviews: 0, failedAssumptions: 0, openQuestions: 0, outcomeReviewsDue: 0, noOwner: 0 };
+  return { overdueRevisits: 0, waitingReviews: 0, failedAssumptions: 0, openQuestions: 0, outcomeReviewsDue: 0, noOwner: 0, decidedNoPlan: 0 };
 }
 
 // Open questions: unanswered, in this workspace. A deleted comment or

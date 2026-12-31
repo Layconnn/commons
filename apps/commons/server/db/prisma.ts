@@ -3,7 +3,13 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { env } from "../env";
 
-type DBPrismaClient = InstanceType<typeof GeneratedPrismaClient>;
+// The client with its default type arguments, the same instantiation
+// Prisma.TransactionClient omits from. InstanceType<typeof PrismaClient>
+// would give the constructor's constraints (InternalArgs) instead, and
+// passing the client to a helper typed Prisma.TransactionClient would then
+// compare every model delegate structurally, past TypeScript's depth limit
+// (TS2321) depending on the order the build checks files in.
+type DBPrismaClient = GeneratedPrismaClient;
 
 declare global {
   // eslint-disable-next-line no-var

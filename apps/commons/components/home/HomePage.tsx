@@ -21,6 +21,7 @@ import { ReminderNeedActions } from "@/components/scheduling/ReminderNeedActions
 import { VerifyNeedActions } from "@/components/pages/verify/VerifyNeedActions";
 import { TaskNeedActions as WorkTaskNeedActions } from "@/components/work/tasks/TaskNeedActions";
 import { PageIntro } from "@/components/ui/PageIntro";
+import { DeliveryChip } from "@/components/work/delivery/DeliveryChip";
 import { useAuth } from "@/hooks/useAuth";
 import { useDismissNeeds, useNeedsYou, useRecentDecisions, useWorkspacePulse } from "@/hooks/useHome";
 import { useUiStore } from "@/stores/ui.store";
@@ -304,7 +305,8 @@ function ThisWeek({ now }: { now: number }) {
           {!replaced && decision.outcome ? <p className="mt-1 wrap-anywhere italic text-text-muted">&ldquo;{decision.outcome}&rdquo;</p> : null}
           <p className="mt-1 text-xs text-text-muted">{replaced ? "Replaced" : "Finalized"} by {decision.actor}{decision.files ? <> · <FileCount count={decision.files} /></> : null}</p>
           {/* H5 slots (decided this week): work rows replace their own placeholder with one line. */}
-          {/* H5 row 4: {replaced ? null : <DeliveryChip workspaceId={decision.workspace.id} decisionId={decision.decisionId} chip={chips.get(decision.decisionId)} />} */}
+          {/* From several workspaces: each chip asks for its own decision, and the batched link sends them as one request. */}
+          {replaced ? null : <DeliveryChip workspaceId={decision.workspace.id} decisionId={decision.decisionId} className="mt-1.5" />}
           {/* /H5 slots */}
         </li>;
       })}

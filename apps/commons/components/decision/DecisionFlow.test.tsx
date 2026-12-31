@@ -74,6 +74,12 @@ vi.mock("@/components/decision/DecisionLinks", () => ({ DecisionLinks: () => <p>
 vi.mock("@/components/pages/decisions/DecisionPagesPanel", () => ({ DecisionPagesPanel: () => null }));
 // Follow-ups from meeting notes (H4 row 11) have their own tests.
 vi.mock("@/components/pages/meeting/DecisionFollowUps", () => ({ DecisionFollowUps: () => null }));
+// Decision delivery (H5 row 4) has its own tests (components/work/delivery).
+vi.mock("@/components/work/delivery/DeliveryPanel", () => ({ DeliveryPanel: () => null }));
+vi.mock("@/components/work/delivery/FollowUpBanner", () => ({ FollowUpBanner: () => null }));
+vi.mock("@/components/work/delivery/FollowUpsDialog", () => ({ FollowUpsAction: () => null }));
+vi.mock("@/components/work/delivery/DeliveryChip", () => ({ DeliveryChip: () => null }));
+vi.mock("@/components/work/delivery/useDelivery", () => ({ useDeliveryChips: () => new Map() }));
 vi.mock("@/hooks/useDecisionReviews", () => ({
   useDecisionReviews: () => ({ data: mocks.reviews, error: null, isLoading: false }),
 }));

@@ -24,6 +24,8 @@ vi.mock("@/hooks/useHome", () => ({
 vi.mock("@/components/home/WorkspaceActivity", () => ({ WorkspaceActivity: () => <p>Workspace list</p> }));
 // Decision health has its own tests (components/decision-insights).
 vi.mock("@/components/decision-insights/HomeHealthCard", () => ({ HomeHealthCard: () => null }));
+// Delivery chips (H5 row 4) have their own tests (components/work/delivery).
+vi.mock("@/components/work/delivery/DeliveryChip", () => ({ DeliveryChip: () => null }));
 vi.mock("@/components/home/HomeActions", () => ({
   ReviewActions: ({ title, version }: { title: string; version: number }) => <p>Review actions for {title} at version {version}</p>,
   QuickReply: ({ parentCommentId, onReplied }: { parentCommentId: string | null; onReplied: () => void }) => <p data-reply-to={parentCommentId ?? "discussion"} onClick={onReplied}>Quick reply</p>,

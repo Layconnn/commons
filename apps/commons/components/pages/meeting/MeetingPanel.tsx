@@ -139,14 +139,14 @@ function ActionItems({ page, data }: { page: PageMeta; data: MeetingItems }) {
   return <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
     <SectionLabel as="h3" id={headingId}>Action items · {open} open</SectionLabel>
     {/* H5 slots (action items header): work rows fill their own component's body. */}
-    {open ? <ConvertToTask workspaceId={page.workspaceId} pageId={page.id} all /> : null}
+    {data.actionItems.some((item) => !item.checked && !item.task) ? <ConvertToTask workspaceId={page.workspaceId} pageId={page.id} all privatePage={page.access === "PRIVATE"} /> : null}
     {/* /H5 slots */}
     <ul aria-label="Action items" className="m-0 flex list-none flex-col gap-3 p-0">
       {data.actionItems.map((item) => <li key={item.id} className="border-t border-border-subtle pt-3 first:border-t-0 first:pt-0">
         <ActionItemRow item={item}>
           <FollowUpFor page={page} item={item} decisions={data.decisions} />
           {/* H5 slots (action item): work rows fill their own component's body. */}
-          <ConvertToTask workspaceId={page.workspaceId} pageId={page.id} blockId={item.blockId} />
+          {item.checked && !item.task ? null : <ConvertToTask workspaceId={page.workspaceId} pageId={page.id} blockId={item.blockId} task={item.task} privatePage={page.access === "PRIVATE"} />}
           {/* /H5 slots */}
         </ActionItemRow>
       </li>)}
