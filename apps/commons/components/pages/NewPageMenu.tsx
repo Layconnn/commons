@@ -5,6 +5,7 @@ import { FilePlus2, LayoutTemplate, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
+import { NewDatabaseMenuItem } from "@/components/database/NewDatabaseMenuItem";
 import { Button } from "@/components/ui/Button";
 import { floatPanelClasses, menuItemClasses } from "@/components/ui/overlay";
 import { TemplateGallery } from "@/components/pages/templates/TemplateGallery";
@@ -53,7 +54,7 @@ export function NewPageMenu({ workspaceId, parentId, private: isPrivate, trigger
             </Menu.Item>
             {/* H4 slots (new page menu): knowledge rows replace their own placeholder with one line. */}
             <Menu.Item value="template" onSelect={() => setGallery(true)} unstyled className={`${menuItemClasses} cursor-pointer`}><LayoutTemplate size={15} aria-hidden="true" /> From template…</Menu.Item>
-            {/* H4 row 8: <MenuItem onSelect={createDatabase}>Database</MenuItem> */}
+            <NewDatabaseMenuItem workspaceId={workspaceId} parentId={parentId} private={isPrivate} onCreated={onCreated} />
             {/* /H4 slots */}
           </Menu.Content>
         </Menu.Positioner>

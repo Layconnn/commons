@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 
 import type { PageMeta } from "@repo/validators/page";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { DatabaseView } from "@/components/database/DatabaseView";
+import { RowProperties } from "@/components/database/RowProperties";
 import { Breadcrumbs } from "@/components/pages/Breadcrumbs";
 import { CollabNotices } from "@/components/pages/collab/CollabNotices";
 import { Collaborators } from "@/components/pages/collab/Collaborators";
@@ -71,10 +73,10 @@ function PageLayout({ workspaceId, page }: { workspaceId: string; page: PageMeta
           <div className="mt-8 min-w-0">
             {/* H4 slots (body): knowledge rows replace their own placeholder with one line. */}
             <CollabNotices page={page} />{/* H4 row 9: limited live editing and read-only now */}
-            {/* H4 row 8: {isRow ? <RowProperties page={page} /> : null} */}
+            {isRow ? <RowProperties page={page} /> : null}
             <TemplateChips page={page} />
             {/* H4 row 3: {isDatabase ? null : <PageEditor page={page} />} */}
-            {/* H4 row 8: {isDatabase ? <DatabaseView page={page} /> : null} */}
+            {isDatabase ? <DatabaseView page={page} /> : null}
             {/* /H4 slots */}
           </div>
           <div className="mt-12 flex min-w-0 flex-col gap-10">

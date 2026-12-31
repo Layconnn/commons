@@ -517,7 +517,6 @@ test("stub routers check their input, then answer SERVICE_UNAVAILABLE until thei
   const caller = api(t.ada.id);
   const calls = [
     () => caller.pageComment.list({ pageId: doc.id }),
-    () => caller.database.get({ databaseId: doc.id }),
   ];
   for (const call of calls) await expectCode(call(), "SERVICE_UNAVAILABLE");
   await expectCode(caller.page.update({ pageId: doc.id }), "BAD_REQUEST");
