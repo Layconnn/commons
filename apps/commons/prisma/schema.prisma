@@ -317,6 +317,11 @@ model Notification {
   @@index([discussionId, recipientUserId, id(sort: Desc)])
   @@index([recipientUserId, conversationId, readAt])
   @@index([recipientUserId, pageId, readAt])
+  // Foreign keys cleared from the other side (a comment, conversation, message or page) look rows up by these.
+  @@index([commentId])
+  @@index([conversationId])
+  @@index([messageId])
+  @@index([pageId])
 }
 
 model WorkspaceMember {
@@ -1358,6 +1363,8 @@ model Message {
   @@unique([workspaceId, id])
   @@unique([authorId, clientNonce])
   @@index([conversationId, createdAt(sort: Desc), id(sort: Desc)])
+  // Deleting a message clears replyToId on its replies; without this every delete scans Message.
+  @@index([replyToId])
   @@index([searchVector], type: Gin)
 }
 

@@ -10,10 +10,12 @@ declare global {
   var __prisma: DBPrismaClient | undefined;
 }
 
+// allowExitOnIdle: idle pooled connections do not keep a script or test process alive
+// for the pool's idle timeout (10 s) after its work is done. Servers stay up anyway.
 export const prisma: DBPrismaClient =
   globalThis.__prisma ??
   new GeneratedPrismaClient({
-    adapter: new PrismaPg(new Pool({ connectionString: env.DATABASE_URL })),
+    adapter: new PrismaPg(new Pool({ connectionString: env.DATABASE_URL, allowExitOnIdle: true })),
     log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
   });
 
