@@ -8,7 +8,7 @@ import { createLiveTransport } from "./live-transport";
 // interface"; FR-52, FR-58). The provider (row 3) pushes local changes through
 // pageDoc.push itself; a transport only brings others' changes and carries
 // cursors. Polling is complete here; the Ably and local relay is row 9's
-// createLiveTransport (until then it also polls).
+// createLiveTransport.
 
 export type RemoteChange =
   | { type: "update"; seq: number; update: Uint8Array }
@@ -98,11 +98,10 @@ export class PollingTransport implements DocTransport {
 }
 
 // The transport for a session: polling when live updates are off, the live
-// relay otherwise.
-export function createTransport(session: Pick<DocSession, "transport" | "key" | "user">, deps: DocTransportDeps): DocTransport {
+// relay otherwise. The page and edit access let the relay publish who is here.
+export function createTransport(session: Pick<DocSession, "transport" | "key" | "user"> & Partial<Pick<DocSession, "pageId" | "canEdit">>, deps: DocTransportDeps): DocTransport {
   if (session.transport === "poll" || !deps.channel) return new PollingTransport(deps);
   // H4 slots (transport): knowledge rows replace their own placeholder with one line.
-  // H4 row 9: the Ably and local relay with cursors replaces the stub's polling.
-  return createLiveTransport(session, deps);
+  return createLiveTransport(session, deps); // H4 row 9: the Ably and local relay with cursors (lib/pages/sync/live-transport.ts)
   // /H4 slots
 }

@@ -523,7 +523,6 @@ test("stub routers check their input, then answer SERVICE_UNAVAILABLE until thei
     () => caller.database.get({ databaseId: doc.id }),
     () => caller.meeting.items({ pageId: doc.id }),
     () => caller.pageTask.mine({}),
-    () => caller.pageDoc.awareness({ pageId: doc.id, data: "AAAA" }),
   ];
   for (const call of calls) await expectCode(call(), "SERVICE_UNAVAILABLE");
   await expectCode(caller.page.update({ pageId: doc.id }), "BAD_REQUEST");

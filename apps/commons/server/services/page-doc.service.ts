@@ -1,4 +1,4 @@
-import { docChannel, type DocPullInput, type DocPullResult, type DocPushInput, type DocPushResult, type DocSession, type DocSessionInput, type DocTransportKind } from "@repo/validators/page-doc";
+import { docChannel, type DocAwarenessInput, type DocPullInput, type DocPullResult, type DocPushInput, type DocPushResult, type DocSession, type DocSessionInput, type DocTransportKind } from "@repo/validators/page-doc";
 
 import { fromBase64, toBase64 } from "../../lib/pages/base64";
 import { presenceColor } from "../../lib/pages/labels";
@@ -8,7 +8,7 @@ import { AppError } from "../errors/app-error";
 import { scheduleDerive } from "../pages/derive";
 import { appendUpdate, pullUpdates, readState } from "../pages/doc-store";
 import { requirePage } from "../pages/page.access";
-import { pageKey } from "../pages/relay";
+import { pageKey, relayAwareness } from "../pages/relay";
 import { activityActorLabel } from "./activity.service";
 
 // Opening, saving and catching up on a page's document (knowledge TDD,
@@ -66,5 +66,18 @@ export const pageDocService = {
     const result = await pullUpdates(page.id, input.after);
     if (result.kind === "reset") return { kind: "reset", seq: result.seq, state: toBase64(result.state) };
     return { kind: "updates", seq: result.seq, updates: result.updates.map((row) => ({ seq: row.seq, update: toBase64(row.update) })) };
+  },
+
+  // Cursors for the local driver (row 9; FR-53, FR-54): a reader's sealed
+  // awareness update, published on the page channel with the reader's id as
+  // its clientId, as Ably would. The server can't read it and never trusts
+  // it; browsers accept it only when the update names that same member.
+  // Viewers publish too ("viewing" in who is here). Without a live driver it
+  // is dropped: open pages poll and show no cursors (FR-58).
+  async awareness(userId: string, input: DocAwarenessInput): Promise<{ ok: true }> {
+    const page = await requirePage(prisma, userId, input.pageId, "read");
+    if (decode(input.data).length <= 12) throw new AppError("BAD_REQUEST", "This change could not be read.");
+    await relayAwareness(page.id, input.data, userId);
+    return { ok: true };
   },
 };
