@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateN
 import { Breadcrumbs } from "@/components/pages/Breadcrumbs";
 import { PageHeader } from "@/components/pages/PageHeader";
 import { PagePanelContext, type PagePanel } from "@/components/pages/SidePanel";
+import { TemplateChips } from "@/components/pages/templates/TemplateChips";
 import { usePage } from "@/hooks/usePage";
 import { ERROR_COPY, pageTitleOrUntitled } from "@/lib/pages/labels";
 
@@ -54,7 +55,7 @@ function PageLayout({ workspaceId, page }: { workspaceId: string; page: PageMeta
           <div className="mt-8 min-w-0">
             {/* H4 slots (body): knowledge rows replace their own placeholder with one line. */}
             {/* H4 row 8: {isRow ? <RowProperties page={page} /> : null} */}
-            {/* H4 row 4: <TemplateChips page={page} /> */}
+            <TemplateChips page={page} />
             {/* H4 row 3: {isDatabase ? null : <PageEditor page={page} />} */}
             {/* H4 row 8: {isDatabase ? <DatabaseView page={page} /> : null} */}
             {/* /H4 slots */}
