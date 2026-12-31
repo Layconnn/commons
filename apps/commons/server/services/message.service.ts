@@ -62,7 +62,7 @@ export type SystemLineConversation = { id: string; workspaceId: string; kind: Co
 export type MentionNotices = { notInConversation: ConversationPerson[]; cannotSee: ConversationPerson[] };
 export type SentMessage = MessageItem & { mentionNotices: MentionNotices };
 
-type Db = Tx | typeof prisma;
+type Db = Tx;
 
 const MESSAGE_NOT_FOUND = "Message not found.";
 const PEOPLE_SHOWN = 10;

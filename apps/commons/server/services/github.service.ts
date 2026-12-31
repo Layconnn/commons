@@ -53,7 +53,7 @@ async function connectUrl(userId: string, workspaceId: string): Promise<GitHubCo
 
 // Another workspace on the same installation already uses this prefix
 // (FR-2): its keys would link into both.
-export async function prefixTakenOnInstallations(db: Prisma.TransactionClient | typeof prisma, workspaceId: string, prefix: string, installationRefs?: string[]): Promise<boolean> {
+export async function prefixTakenOnInstallations(db: Prisma.TransactionClient, workspaceId: string, prefix: string, installationRefs?: string[]): Promise<boolean> {
   const refs = installationRefs ?? (await db.gitHubConnection.findMany({ where: { workspaceId }, select: { installationRef: true } })).map((row) => row.installationRef);
   if (!refs.length) return false;
   const clash = await db.gitHubConnection.findFirst({

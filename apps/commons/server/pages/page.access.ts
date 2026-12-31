@@ -2,7 +2,6 @@ import type { PageViewer } from "@repo/validators/page";
 
 import { Prisma, type PageAccess, type PageKind, type WorkspaceRole } from "../../app/generated/prisma/client";
 import { pagePermissions } from "../../lib/pages/permissions";
-import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 
 // Who may read, comment on, edit, manage and verify a page (knowledge TDD,
@@ -15,7 +14,7 @@ import { AppError } from "../errors/app-error";
 // A database row takes its access from its database: the database's access,
 // creator, owner and page editors decide, and trashing either hides the row.
 
-type Db = Prisma.TransactionClient | typeof prisma;
+type Db = Prisma.TransactionClient;
 
 export type PageAccessMode = "read" | "comment" | "edit" | "manage" | "verify";
 

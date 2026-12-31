@@ -1,7 +1,7 @@
-import type { Prisma, PrismaClient } from "../../app/generated/prisma/client";
+import type { Prisma } from "../../app/generated/prisma/client";
 import type { GitHubRepo } from "./client";
 
-type Db = PrismaClient | Prisma.TransactionClient;
+type Db = Prisma.TransactionClient;
 
 // The repositories an installation covers (work TDD, Connect; FRD FR-48,
 // FR-49): stored when connecting and when GitHub reports new permissions;

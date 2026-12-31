@@ -67,7 +67,7 @@ async function otherPeople(workspaceId: string, userId: string, userIds: string[
   return others.map((id) => byId.get(id)!);
 }
 
-async function findByKey(db: Tx | typeof prisma, workspaceId: string, key: string) {
+async function findByKey(db: Tx, workspaceId: string, key: string) {
   return db.conversation.findUnique({
     where: { workspaceId_dmKey: { workspaceId, dmKey: key } },
     select: { id: true, workspaceId: true, kind: true },

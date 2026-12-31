@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient, WorkspaceRole } from "../../app/generated/prisma/client";
+import type { Prisma, WorkspaceRole } from "../../app/generated/prisma/client";
 
 import { ERROR_COPY } from "../../lib/work/labels";
 import { parseKey } from "../../lib/work/keys";
@@ -6,7 +6,7 @@ import { AppError } from "../errors/app-error";
 import { canManageDecisions } from "../services/workspace.permissions";
 import { TASK_WRITE_SELECT, type WritableTask } from "./task-write";
 
-type Db = PrismaClient | Prisma.TransactionClient;
+type Db = Prisma.TransactionClient;
 
 // Who may read and change work (work FRD, Permissions; NFR-7). Every work
 // query and mutation starts here. Members read and edit tasks, projects and

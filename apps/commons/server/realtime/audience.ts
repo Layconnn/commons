@@ -11,7 +11,7 @@ import { participantIds } from "../services/conversation.access";
 // workspace never learns the conversation exists. Every message, typing,
 // read and poll notice goes through here.
 
-type Db = Prisma.TransactionClient | typeof prisma;
+type Db = Prisma.TransactionClient;
 
 export type ConversationAudience = {
   id: string;

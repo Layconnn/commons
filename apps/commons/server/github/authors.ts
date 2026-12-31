@@ -1,8 +1,8 @@
 import type { MemberRef } from "@repo/validators/task";
 
-import type { Prisma, PrismaClient } from "../../app/generated/prisma/client";
+import type { Prisma } from "../../app/generated/prisma/client";
 
-type Db = PrismaClient | Prisma.TransactionClient;
+type Db = Prisma.TransactionClient;
 
 // GitHub authors (work TDD, Author matching; FRD FR-54, FR-80): a link
 // stores the author's GitHub user id; views resolve it at read time to the
