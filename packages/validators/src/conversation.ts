@@ -145,6 +145,9 @@ export const directCandidatesInputSchema = z.object({
   query: z.string().trim().max(80).optional(),
 });
 
+// Anyone can leave a group message; nobody is added to or removed from one (FR-12).
+export const leaveGroupInputSchema = z.object(conversationRef);
+
 // ---------------------------------------------------------------------------
 // Output types (TDD, APIs): UI rows build against these before the services.
 // ---------------------------------------------------------------------------
@@ -239,3 +242,4 @@ export type SetConversationNotifyLevelInput = z.infer<typeof setConversationNoti
 export type HideConversationInput = z.infer<typeof hideConversationInputSchema>;
 export type OpenDirectInput = z.infer<typeof openDirectInputSchema>;
 export type DirectCandidatesInput = z.infer<typeof directCandidatesInputSchema>;
+export type LeaveGroupInput = z.infer<typeof leaveGroupInputSchema>;

@@ -23,6 +23,7 @@ vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mocks.user }) }));
 // Presence has its own tests (components/presence).
 vi.mock("@/components/presence/PresenceDot", () => ({ PresenceDot: () => null }));
 vi.mock("@/components/presence/StatusText", () => ({ StatusText: () => null }));
+vi.mock("@/components/direct/MessageButton", () => ({ MessageButton: ({ label }: { label: string }) => <button type="button">Message {label}</button> }));
 vi.mock("@/hooks/useWorkspace", () => ({
   useWorkspaceDetail: () => mocks.workspace,
 }));
@@ -105,6 +106,8 @@ describe("WorkspaceMembersPanel", () => {
     expect(
       screen.getByRole("button", { name: "Actions for Maya Chen" }),
     ).toBeTruthy();
+    // Message beside everyone but yourself (H3 FR-15).
+    expect(screen.getAllByRole("button", { name: /^Message / }).map((button) => button.textContent)).toEqual(["Message Maya Chen"]);
   });
 
   it("allows an admin to manage ordinary members but not their roles or other admins", () => {

@@ -6,6 +6,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
 vi.mock("@/stores/ui.store", () => ({ useUiStore: (select: (state: { setCreateWorkspaceOpen: (open: boolean) => void }) => unknown) => select({ setCreateWorkspaceOpen: mocks.setCreate }) }));
 vi.mock("@/components/saved-views/SavedViewsNav", () => ({ SavedViewsNav: ({ workspaceId, collapsed }: { workspaceId?: string; collapsed?: boolean }) => (collapsed ? null : <p>Views for {workspaceId}</p>) }));
 vi.mock("@/components/channel/ChannelsNav", () => ({ ChannelsNav: ({ workspaceId, collapsed }: { workspaceId?: string; collapsed?: boolean }) => (collapsed || !workspaceId ? null : <p>Channels for {workspaceId}</p>) }));
+vi.mock("@/components/direct/DirectMessagesNav", () => ({ DirectMessagesNav: ({ workspaceId, collapsed }: { workspaceId?: string; collapsed?: boolean }) => (collapsed || !workspaceId ? null : <p>Direct messages for {workspaceId}</p>) }));
 vi.mock("@/components/notification/NotificationDropdown", () => ({ NotificationDropdown: ({ variant }: { variant?: string }) => <button type="button">Inbox ({variant})</button> }));
 
 import { WorkspaceNavigation } from "./WorkspaceNavigation";
@@ -30,6 +31,7 @@ describe("WorkspaceNavigation", () => {
     expect(within(mine).getByRole("link", { name: /Marketing/ }).getAttribute("href")).toBe("/workspace/w2");
     // The member's saved views sit between the workspace's pages and the workspace list (H2 row 8).
     expect(screen.getByText("Views for w1")).toBeTruthy();
+    expect(screen.getByText("Direct messages for w1")).toBeTruthy();
     fireEvent.click(within(mine).getByRole("button", { name: "Create workspace" }));
     expect(mocks.setCreate).toHaveBeenCalledWith(true);
   });

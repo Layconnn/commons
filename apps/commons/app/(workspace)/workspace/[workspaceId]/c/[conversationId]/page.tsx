@@ -12,6 +12,7 @@ import { ConversationView, JumpToLatest } from "@/components/conversation/Conver
 import { PromoteSelectionBar } from "@/components/conversation/MessagePromotion";
 import { PromoteMessageDialog } from "@/components/conversation/PromoteMessageDialog";
 import { TypingIndicator } from "@/components/presence/TypingIndicator";
+import { DirectHeader } from "@/components/direct/DirectHeader";
 import { useAuth } from "@/hooks/useAuth";
 import { ConversationContext, useConversation } from "@/hooks/useConversation";
 import { trpc } from "@/lib/trpc/api-client";
@@ -57,7 +58,7 @@ function Conversation({ workspaceId, data, focusMessageId }: { workspaceId: stri
       <header className="min-w-0 border-b border-border-subtle pb-3">
         {/* H3 slots (conversation header): real-time rows replace their own placeholder with one line. */}
         {data.kind === "PUBLIC_CHANNEL" || data.kind === "PRIVATE_CHANNEL" ? <ChannelHeader workspaceId={workspaceId} conversation={data} /> : null}
-        {/* H3 row 4: {data.kind === "DIRECT" || data.kind === "GROUP" ? <DirectHeader workspaceId={workspaceId} conversation={data} /> : null} */}
+        {data.kind === "DIRECT" || data.kind === "GROUP" ? <DirectHeader workspaceId={workspaceId} conversation={data} /> : null}
         {/* /H3 slots */}
         <h1 className="sr-only">{data.label}</h1>
       </header>
