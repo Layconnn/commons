@@ -7,7 +7,9 @@ import { Bold, Code, Highlighter, Italic, Link2, Strikethrough } from "lucide-re
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { CommentAction } from "@/components/pages/comments/CommentAction";
 import { ProposeDecisionAction } from "@/components/pages/decisions/ProposeDecisionAction";
+import { selectionAnchor } from "@/lib/pages/anchors";
 import { isAllowedLink } from "@/lib/pages/schema";
 
 // The formatting bar over a selection (knowledge FRD, FR-13, F5): marks, link,
@@ -177,13 +179,19 @@ export function FormatBar({ workspaceId, pageId, blockId, quote, isPrivate }: Fo
       return current.isFocused && !selection.empty && !(selection instanceof NodeSelection) && !current.isActive("codeBlock");
     },
   });
+  // The selection's anchor for Comment (relative positions when collaborating).
+  const selected = useEditorState({
+    editor,
+    selector: ({ editor: current }) => (current && !current.state.selection.empty ? selectionAnchor(current.state) : null),
+  });
+  const anchor = { start: selected?.anchorStart ?? null, end: selected?.anchorEnd ?? null };
   if (!editor) return null;
 
   // Actions other rows add, for the selected text.
   const actions = <>
     {/* H4 slots (format bar actions): knowledge rows replace their own placeholder with one line. */}
     <ProposeDecisionAction workspaceId={workspaceId} pageId={pageId} blockId={blockId} quote={quote} isPrivate={isPrivate} />
-    {/* H4 row 6: <CommentAction pageId={pageId} blockId={blockId} quote={quote} anchorStart={anchor.start} anchorEnd={anchor.end} /> */}
+    <CommentAction pageId={pageId} blockId={blockId} quote={quote} anchorStart={anchor.start} anchorEnd={anchor.end} />
     {/* /H4 slots */}
   </>;
   const hasActions = [(actions.props as { children?: ReactNode }).children].flat().some(Boolean);

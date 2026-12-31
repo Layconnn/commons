@@ -16,6 +16,8 @@ import { HistoryPanel } from "@/components/pages/history/HistoryPanel";
 import { FromTheseNotesButton } from "@/components/pages/meeting/FromTheseNotesButton";
 import { MeetingPanel } from "@/components/pages/meeting/MeetingPanel";
 import { PageHeader } from "@/components/pages/PageHeader";
+import { CommentsButton } from "@/components/pages/comments/CommentsButton";
+import { CommentsPanel } from "@/components/pages/comments/CommentsPanel";
 import { PageEditor } from "@/components/pages/editor/PageEditor";
 import { PagePanelContext, type PagePanel } from "@/components/pages/SidePanel";
 import { TemplateChips } from "@/components/pages/templates/TemplateChips";
@@ -68,6 +70,7 @@ function PageLayout({ workspaceId, page }: { workspaceId: string; page: PageMeta
               <HistoryButton page={page} onOpen={() => setPanel("history")} />
               <VerifyMenu page={page} />
               <FromTheseNotesButton page={page} onOpen={() => setPanel("meeting")} />
+              <CommentsButton page={page} />
               {/* /H4 slots */}
             </>}
           />
@@ -89,7 +92,7 @@ function PageLayout({ workspaceId, page }: { workspaceId: string; page: PageMeta
         </div>
       </article>
       {/* H4 slots (side panel): knowledge rows replace their own placeholder with one line. */}
-      {/* H4 row 6: <CommentsPanel page={page} open={panel === "comments"} onClose={close} /> */}
+      <CommentsPanel page={page} open={panel === "comments"} onClose={close} />
       <HistoryPanel page={page} open={panel === "history"} onClose={close} />
       <MeetingPanel page={page} open={panel === "meeting"} onClose={close} />
       {/* /H4 slots */}
