@@ -221,7 +221,9 @@ async function resolveMentions(db: Db, conversation: AccessibleConversation, aut
 }
 
 async function authorLabelOf(db: Db, userId: string): Promise<string> {
-  const user = await db.user.findUnique({ where: { id: userId }, select: { name: true, username: true } });
+  // One client type for the call: resolving findUnique across the union can
+  // exceed TypeScript's comparison depth in the production build's type check.
+  const user = await (db as Tx).user.findUnique({ where: { id: userId }, select: { name: true, username: true } });
   if (!user) throw new AppError("UNAUTHORIZED", "Sign in again.");
   return activityActorLabel(user);
 }
