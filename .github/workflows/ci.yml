@@ -89,7 +89,7 @@ jobs:
     name: Backend tests (${{ matrix.shard }})
     needs: [backend-plan]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40  # TEMP soak, remove before merge
     strategy:
       fail-fast: false
       matrix:
@@ -128,6 +128,8 @@ jobs:
     env:
       # The decision suites refuse any database whose name does not end in _decision_test.
       DECISION_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/my_platform_decision_test
+      # TEMP soak: 200 seeds of the convergence test in one run; remove before merge.
+      CONVERGENCE_RUNS: "200"
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
