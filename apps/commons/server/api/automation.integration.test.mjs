@@ -34,6 +34,7 @@ const { redis } = jiti("../cache/redis.ts");
 const { setRateLimitStore } = jiti("../middleware/rateLimit.ts");
 const { setLiveDriverForTests } = jiti("../live/drivers.ts");
 const { nextTaskNumber } = jiti("../work/numbering.ts");
+const { positionBetween } = jiti("../../lib/pages/order.ts");
 const { applyTaskChanges, TASK_WRITE_SELECT } = jiti("../work/task-write.ts");
 const { processWorkEvents, recordWorkEvent, setWorkSchedulerForTests } = jiti("../work/events.ts");
 const { automationHandler, HOURLY_LIMIT_DETAIL } = jiti("../automation/engine.ts");
@@ -92,8 +93,9 @@ const member = (who) => ({ kind: "member", userId: who.id, label: who.name });
 async function makeTask(t, extra = {}) {
   return prisma.$transaction(async (tx) => {
     const { number } = await nextTaskNumber(tx, t.ws.id);
+    const last = await tx.task.findFirst({ where: { workspaceId: t.ws.id, status: "TODO" }, orderBy: { position: "desc" }, select: { position: true } });
     return tx.task.create({
-      data: { workspaceId: t.ws.id, number, title: `Task ${number}`, position: String(1000 + number), createdById: t.ada.id, createdByLabel: "Ada Lovelace", ...extra },
+      data: { workspaceId: t.ws.id, number, title: `Task ${number}`, position: positionBetween(last?.position ?? null, null), createdById: t.ada.id, createdByLabel: "Ada Lovelace", ...extra },
       select: { ...TASK_WRITE_SELECT, createdById: true },
     });
   });
