@@ -122,7 +122,9 @@ test("collaborative editing: who is here, the same paragraph, cursors, offline, 
   // FR-55: Sam offline keeps typing; Maya too; both sync when he is back.
   await sam.context.setOffline(true);
   await sam.page.keyboard.type(" Written offline.");
-  await expect(sam.page.getByText("Offline. Changes are kept in this tab.", { exact: true })).toBeVisible({ timeout: 20_000 });
+  // The save state shows it, and the editor also announces it politely (FR-21).
+  await expect(sam.page.locator('[data-save-state="offline"]').getByText("Offline. Changes are kept in this tab.", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(sam.page.getByRole("status").filter({ hasText: /^Offline\. Changes are kept in this tab\.$/ })).toHaveCount(1);
   await maya.page.keyboard.type(" Meanwhile online.");
   await sam.context.setOffline(false);
   await expect(async () => {
