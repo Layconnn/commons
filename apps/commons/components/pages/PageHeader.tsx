@@ -42,7 +42,7 @@ export function PageHeader({ page, badges, actions }: PageHeaderProps) {
     </div>
     {/* The page menu's items (row 2 builds the menu):
         H4 slots (page menu): knowledge rows replace their own placeholder with one line.
-        H4 row 4: <MenuItem onSelect={() => setSaveTemplate(true)}>Save as template</MenuItem>
+        H4 row 4: <SaveAsTemplateMenuItem page={page} /> (components/pages/templates/SaveTemplateDialog.tsx)
         H4 row 12: <MenuItem href={`/api/pages/${page.id}/export?format=md`}>Export as Markdown</MenuItem>
         /H4 slots */}
   </header>;

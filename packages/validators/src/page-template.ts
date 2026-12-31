@@ -34,12 +34,15 @@ export const updateTemplateInputSchema = z.object({
 
 export const templateRefInputSchema = z.object({ templateId: id });
 
-// FR-24: {{date}} and {{me}} are filled in the member's time zone.
+// FR-24: {{date}} and {{me}} are filled in the member's time zone. With
+// pageId, the template fills that empty page (its chips, FR-26) instead of
+// creating a new one.
 export const createPageFromTemplateInputSchema = z.object({
   workspaceId: id,
   key: templateKeySchema,
   parentId: id.nullable().optional(),
   private: z.boolean().default(false),
+  pageId: id.optional(),
 });
 
 // ---------------------------------------------------------------------------

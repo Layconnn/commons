@@ -1,6 +1,4 @@
 import {
-  type TemplateItem,
-  type TemplatePreview,
   createPageFromTemplateInputSchema,
   listTemplatesInputSchema,
   previewTemplateInputSchema,
@@ -9,8 +7,9 @@ import {
   updateTemplateInputSchema,
 } from "@repo/validators/page-template";
 
-import { AppError, execute } from "../../errors/app-error";
+import { execute } from "../../errors/app-error";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
+import { pageTemplateService } from "../../services/page-template.service";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 function limited(routeKey: string, limit: number) {
@@ -23,17 +22,11 @@ function limited(routeKey: string, limit: number) {
 
 // Templates (knowledge TDD, APIs; FRD FR-23 to FR-26). Budgets from NFR-9:
 // template changes 20, page create 30 per member per minute.
-// Registered by row 1 with final inputs, budgets and output types; row 4
-// replaces each notBuiltYet() with its service call and removes the helper.
-async function notBuiltYet<T = never>(): Promise<T> {
-  throw new AppError("SERVICE_UNAVAILABLE", "This isn't available yet.");
-}
-
 export const pageTemplateRouter = createTRPCRouter({
-  list: limited("pageTemplate.list", 120).input(listTemplatesInputSchema).query(() => execute<TemplateItem[]>(notBuiltYet)),
-  preview: limited("pageTemplate.preview", 120).input(previewTemplateInputSchema).query(() => execute<TemplatePreview>(notBuiltYet)),
-  saveFromPage: limited("pageTemplate.change", 20).input(saveTemplateInputSchema).mutation(() => execute<{ id: string }>(notBuiltYet)),
-  update: limited("pageTemplate.change", 20).input(updateTemplateInputSchema).mutation(() => execute<{ ok: true }>(notBuiltYet)),
-  delete: limited("pageTemplate.change", 20).input(templateRefInputSchema).mutation(() => execute<{ ok: true }>(notBuiltYet)),
-  createPage: limited("page.create", 30).input(createPageFromTemplateInputSchema).mutation(() => execute<{ id: string }>(notBuiltYet)),
+  list: limited("pageTemplate.list", 120).input(listTemplatesInputSchema).query(({ ctx, input }) => execute(() => pageTemplateService.list(ctx.user.id, input))),
+  preview: limited("pageTemplate.preview", 120).input(previewTemplateInputSchema).query(({ ctx, input }) => execute(() => pageTemplateService.preview(ctx.user.id, input))),
+  saveFromPage: limited("pageTemplate.change", 20).input(saveTemplateInputSchema).mutation(({ ctx, input }) => execute(() => pageTemplateService.saveFromPage(ctx.user.id, input))),
+  update: limited("pageTemplate.change", 20).input(updateTemplateInputSchema).mutation(({ ctx, input }) => execute(() => pageTemplateService.update(ctx.user.id, input))),
+  delete: limited("pageTemplate.change", 20).input(templateRefInputSchema).mutation(({ ctx, input }) => execute(() => pageTemplateService.delete(ctx.user.id, input))),
+  createPage: limited("page.create", 30).input(createPageFromTemplateInputSchema).mutation(({ ctx, input }) => execute(() => pageTemplateService.createPage(ctx.user.id, input))),
 });

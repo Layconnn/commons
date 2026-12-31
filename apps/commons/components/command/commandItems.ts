@@ -1,3 +1,5 @@
+import { templateItems } from "@/components/pages/templates/commands";
+
 // Pure helpers for the command palette: building, matching and remembering items.
 
 // Channels, People and Messages: real time (H3 FR-28, FR-29).
@@ -94,7 +96,7 @@ export function buildCommands(context: CommandContext): CommandItem[] {
   // /H3 slots
   // H4 slots (command items): knowledge rows replace their own placeholder with one line.
   // H4 row 2: items.push(...pageItems(context)); // recently opened pages and "New page"
-  // H4 row 4: items.push(...templateItems(context)); // "New page from template"
+  items.push(...templateItems(context));
   // /H4 slots
   for (const workspace of context.workspaces) {
     if (workspace.id === ws?.id) continue;

@@ -25,7 +25,7 @@ export function NewPageMenu({ workspaceId, parentId, private: isPrivate, trigger
   return null;
   // The menu's items, after "Blank page":
   // H4 slots (new page menu): knowledge rows replace their own placeholder with one line.
-  // H4 row 4: <MenuItem onSelect={() => setGallery(true)}>From template…</MenuItem>
+  // H4 row 4: <FromTemplateMenuItem workspaceId={workspaceId} parentId={parentId} private={isPrivate} /> (components/pages/templates/SaveTemplateDialog.tsx)
   // H4 row 8: <MenuItem onSelect={createDatabase}>Database</MenuItem>
   // /H4 slots
 }
