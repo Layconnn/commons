@@ -511,14 +511,10 @@ test("tokens and the local stream grant page channels only for readable pages", 
 // Stub routers and the sweep
 // ---------------------------------------------------------------------------
 
-test("stub routers check their input, then answer SERVICE_UNAVAILABLE until their row", async () => {
+test("routers check their input before anything else", async () => {
   const t = await team();
   const doc = await page(t, t.ada);
   const caller = api(t.ada.id);
-  const calls = [
-    () => caller.pageComment.list({ pageId: doc.id }),
-  ];
-  for (const call of calls) await expectCode(call(), "SERVICE_UNAVAILABLE");
   await expectCode(caller.page.update({ pageId: doc.id }), "BAD_REQUEST");
   await expectCode(caller.pageVerify.verify({ pageId: doc.id, days: 30, until: "2027-03-01" }), "BAD_REQUEST");
 });

@@ -4,6 +4,7 @@ import { useCurrentEditor } from "@tiptap/react";
 import { ArrowDown, ArrowUp, ChevronRight, Copy, Link2, Repeat2, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
+import { CommentAction } from "@/components/pages/comments/CommentAction";
 import { ProposeDecisionAction } from "@/components/pages/decisions/ProposeDecisionAction";
 import { menuItemClasses } from "@/components/ui/overlay";
 import { blockLink, deleteBlockTr, duplicateBlockTr, findBlock, moveBlockTr, TURN_INTO, turnInto, type BlockRef } from "@/lib/pages/editor/blocks";
@@ -105,7 +106,7 @@ export function BlockMenu({ workspaceId, pageId, blockId, text, isPrivate, onClo
     }}>Copy link to block</Item>
     {/* H4 slots (block menu actions): knowledge rows replace their own placeholder with one line. */}
     <ProposeDecisionAction workspaceId={workspaceId} pageId={pageId} blockId={blockId} quote={text} isPrivate={isPrivate} onDone={onClose} role="menuitem" />
-    {/* H4 row 6: <CommentAction pageId={pageId} blockId={blockId} quote={text} anchorStart={null} anchorEnd={null} onDone={onClose} /> */}
+    <CommentAction pageId={pageId} blockId={blockId} quote={text} anchorStart={null} anchorEnd={null} onDone={onClose} role="menuitem" />
     {/* /H4 slots */}
     {editable ? <>
       <span aria-hidden="true" className="my-1 h-px bg-border-subtle" />

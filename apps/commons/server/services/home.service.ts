@@ -340,7 +340,8 @@ export const homeService = {
 
   async dismiss(userId: string, input: DismissNeedsInput): Promise<{ dismissed: number }> {
     const result = await prisma.notification.updateMany({
-      where: { id: { in: input.notificationIds }, recipientUserId: userId, readAt: null, type: { in: ["MENTION", "COMMENT_CREATED"] } },
+      // Knowledge (H4 FR-38): mentions and comments in pages are items too.
+      where: { id: { in: input.notificationIds }, recipientUserId: userId, readAt: null, type: { in: ["MENTION", "COMMENT_CREATED", "PAGE_MENTION", "PAGE_COMMENT"] } },
       data: { readAt: new Date() },
     });
     emitLive({ k: "home.dismissed", u: userId, by: userId });
@@ -353,7 +354,7 @@ export const homeService = {
     const now = new Date();
     const [mentioned, replied] = await prisma.$transaction([
       prisma.notification.updateMany({
-        where: { recipientUserId: userId, readAt: null, type: "MENTION" },
+        where: { recipientUserId: userId, readAt: null, type: { in: ["MENTION", "PAGE_MENTION", "PAGE_COMMENT"] } },
         data: { readAt: now },
       }),
       prisma.notification.updateMany({

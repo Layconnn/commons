@@ -17,6 +17,7 @@ import { EMPTY_COPY } from "../labels";
 import { Callout, DateChip, DiscussionChip, FileBlock, PAGE_FRAGMENT, PageImage, PageLink, schemaExtensions } from "../schema";
 import { blockFlashPlugin } from "./blocks";
 import { carets } from "./carets";
+import { commentHighlights } from "./comment-highlights";
 import { BlockKeymap } from "./keymap";
 import { looksLikeMarkdown, markdownToPageJson } from "./markdown";
 import type { SuggestionHub } from "./suggestions";
@@ -184,7 +185,7 @@ export function editorExtensions(options: EditorExtensionOptions): AnyExtension[
     }),
     // H4 slots (editor extensions): knowledge rows replace their own placeholder with one line.
     decisionNodeViews(options),
-    // H4 row 6: commentHighlights,
+    commentHighlights.configure({ pageId: options.pageId }),
     carets.configure({ pageId: options.pageId, doc: options.doc }), // H4 row 9
     decisionLineLabels, TaskChips,
     // /H4 slots
