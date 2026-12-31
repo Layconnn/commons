@@ -48,6 +48,10 @@ import { notifyQuestionAnswered } from "./question.service";
 import { conversationSourceFor, isPublicPollSource, pageSourceFor, resolveDecisionSource } from "./decision.sources";
 import { emitConversation } from "../realtime/audience";
 import { afterDecisionFromPage } from "../pages/after-decision";
+import { DECIDED_NO_PLAN_DAYS } from "../../lib/work/limits";
+import { nextDecisionNumber } from "../work/numbering";
+import { recomputeDelivery } from "../work/delivery";
+import { recordWorkEvent } from "../work/events";
 import { emitPage } from "../pages/page-live";
 import { captureError } from "../observability/sentry";
 import { assertCanDeleteDecision, assertCanSteward, canManageDecisions } from "./workspace.permissions";
@@ -180,6 +184,8 @@ export function decisionFilterWhere(filters: DecisionFilters, now = new Date()):
     case "failed-assumption": where.push({ assumptions: { some: { state: "FAILED" } }, ...notReplaced }); break;
     case "outcome-due": where.push({ status: "DECIDED", outcomeReviewAt: { lte: today } }); break;
     case "no-owner": where.push({ ownerId: null, ...notReplaced }); break;
+    // Work (H5 FR-24): decided over a week ago, not a Policy, and no task serves it.
+    case "decided-no-plan": where.push({ status: "DECIDED", decidedAt: { lt: addUtcDays(now, -DECIDED_NO_PLAN_DAYS) }, type: { not: "POLICY" }, tasks: { none: {} } }); break;
     case undefined: break;
   }
   return where;
@@ -279,9 +285,12 @@ export const decisionService = {
         const { comment } = source;
         if (!user) throw new AppError("UNAUTHORIZED", "Authentication required.");
         if (input.ownerId && input.ownerId !== userId) await requireOwnerCandidate(tx, input.workspaceId, input.ownerId);
+        // The next number in the workspace, in this transaction (work FR-71).
+        const number = await nextDecisionNumber(tx, input.workspaceId);
         const created = await tx.decision.create({
           data: {
             workspaceId: input.workspaceId,
+            number,
             sourceWorkspaceId: source.sourceWorkspaceId,
             sourceDiscussionId: source.sourceDiscussionId,
             sourceDiscussionTitle: source.sourceDiscussionTitle,
@@ -745,6 +754,11 @@ export const decisionService = {
         subjectId: updated.id,
         summary: { question: updated.question, status: updated.status, ...(overrideReason ? { overrideReason, waitingFor: gate.waitingFor } : {}) },
       });
+      // Work (H5 FR-23, FR-63): rules react to the decision; tasks done before
+      // it was decided may make it delivered now.
+      const actor = { kind: "member" as const, userId, label: actorLabel(user) };
+      await recordWorkEvent(tx, { workspaceId: input.workspaceId, kind: "DECISION_FINALIZED", decisionId: updated.id, actor });
+      await recomputeDelivery(tx, updated.id, actor);
       return updated;
     });
   },
@@ -806,6 +820,11 @@ export const decisionService = {
           subjectType: "DECISION",
           subjectId: old.id,
           summary: { question: old.question, replacementDecisionId: replacement.id, replacementQuestion: replacement.question },
+        });
+        // Work (H5 FR-63): rules react; the old decision keeps its delivery state.
+        await recordWorkEvent(tx, {
+          workspaceId: input.workspaceId, kind: "DECISION_SUPERSEDED", decisionId: old.id,
+          actor: { kind: "member", userId, label }, payload: { replacementDecisionId: replacement.id },
         });
         return { oldDecisionId: old.id, replacementDecisionId: replacement.id, supersessionId: link.id };
       });

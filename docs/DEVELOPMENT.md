@@ -355,7 +355,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on pu
 | --- | --- |
 | Lint, types and schema | ESLint and TypeScript for `apps/commons` and `packages/validators`; `prisma validate`; migrations applied to a clean database must match `schema.prisma` exactly |
 | Backend shards | Every `test:*` suite in `apps/commons/package.json` belongs to exactly one shard; lists the shards for the next job |
-| Backend tests (core-1 … horizons-3) | One job per shard in `apps/commons/scripts/ci-backend.mjs`: auth and security suites with fakes, and every real-database suite. A shard runs its suites one after another and reports every failing suite, not just the first |
+| Backend tests (core-1 … horizons-4) | One job per shard in `apps/commons/scripts/ci-backend.mjs`: auth and security suites with fakes, and every real-database suite. A shard runs its suites one after another and reports every failing suite, not just the first |
 | Frontend tests | All Vitest component tests |
 | Production build | `next build`, with the Next.js build cache restored between runs |
 | Notification worker image | The worker Docker image, with its layers cached between runs |

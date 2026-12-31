@@ -10,6 +10,7 @@ import { captureError } from "../observability/sentry";
 import { notificationService } from "../services/notification.service";
 import { emitPage, type PageAudience } from "./page-live";
 import { keepVersion } from "./versions";
+import { afterActionItemsDerived } from "../work/hooks/action-items";
 
 // Deriving a page (knowledge TDD, "Derive"; FR-27, FR-33, FR-67, NFR-12):
 // from the document to contentJson, plainText, wordCount and the PageReference
@@ -90,8 +91,11 @@ export async function derivePage(pageId: string, options: { force?: boolean; now
     // Owners whose own lists change (H4 row 11, FR-69): a to-do of theirs was
     // ticked, edited, removed, or moved to or from them.
     const touchedOwners = new Set<string>(goneTasks.flatMap((task) => (task.assigneeId ? [task.assigneeId] : [])));
+    // Ticks that changed on existing to-dos, for converted tasks (H5 FR-27).
+    const ticks: { pageTaskId: string; pageId: string; blockId: string; checked: boolean }[] = [];
     for (const task of tasks) {
       const old = taskByBlock.get(task.blockId);
+      if (old && old.checked !== task.checked) ticks.push({ pageTaskId: old.id, pageId, blockId: task.blockId, checked: task.checked });
       const changed = !old || old.assigneeId !== task.assigneeId || old.checked !== task.checked || old.text !== task.text
         || old.decisionId !== task.decisionId || (old.dueOn?.toISOString().slice(0, 10) ?? null) !== task.dueOn;
       if (changed) {
@@ -116,6 +120,9 @@ export async function derivePage(pageId: string, options: { force?: boolean; now
         await tx.pageTask.update({ where: { id: saved.id }, data: { notifiedAssigneeId: task.assigneeId } });
       }
     }
+    // H5 slots (derive hooks): the work row fills its hook's body.
+    if (ticks.length) await afterActionItemsDerived(tx, ticks);
+    // /H5 slots
 
     // Compaction (NFR-12): fold the log into the snapshot. The row lock keeps
     // pushes out while the snapshot and the log change together.

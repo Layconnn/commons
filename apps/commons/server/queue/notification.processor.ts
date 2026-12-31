@@ -60,6 +60,7 @@ export async function deliverNotification(payload: NotificationJobData): Promise
       conversationId: payload.conversationId ?? null,
       messageId: payload.messageId ?? null,
       pageId: payload.pageId ?? null,
+      taskId: payload.taskId ?? null,
       type: payload.type,
       message: payload.message,
       metadata: payload.metadata ?? undefined,
@@ -114,6 +115,7 @@ export async function deliverFanout(event: NotificationEvent): Promise<number> {
       conversationId: delivery.conversationId ?? null,
       messageId: delivery.messageId ?? null,
       pageId: delivery.pageId ?? null,
+      taskId: delivery.taskId ?? null,
       type: delivery.type,
       message: delivery.message,
       metadata: delivery.metadata ?? undefined,
@@ -126,7 +128,7 @@ export async function deliverFanout(event: NotificationEvent): Promise<number> {
   });
   // Each recipient's Inbox and unread count update live (live updates FR-8).
   for (const recipient of new Set(deliveries.map((delivery) => delivery.recipientUserId))) {
-    emitLive({ k: "notification.created", u: recipient, by: event.actorUserId });
+    emitLive({ k: "notification.created", u: recipient, ...(event.actorUserId ? { by: event.actorUserId } : {}) });
   }
 
   const timestamp = new Date().toISOString();

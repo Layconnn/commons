@@ -11,11 +11,14 @@ import { prisma } from "../db/prisma";
 // Real time (H3 FRD, FR-65): direct messages, being added to a channel, your
 // reminders and your failed scheduled sends. Knowledge (H4 FRD, FR-71):
 // mentions and comments in pages, your action items and your pages' reviews.
+// Work (H5 FRD, FR-77): your tasks, mentions and comments on them, their due
+// dates, and your decisions delivered.
 export const ABOUT_YOU = new Set([
   "MENTION", "REVIEW_REQUESTED", "REVIEW_RESPONDED", "INVITE_ACCEPTED",
   "REVISIT_DUE", "OUTCOME_REVIEW_DUE", "QUESTION_ANSWERED", "DISSENT_ADDED",
   "DIRECT_MESSAGE", "CHANNEL_ADDED", "REMINDER_DUE", "SCHEDULED_SEND_FAILED",
   "PAGE_MENTION", "PAGE_COMMENT", "PAGE_TASK_ASSIGNED", "PAGE_VERIFICATION_DUE",
+  "TASK_ASSIGNED", "TASK_MENTION", "TASK_COMMENT", "TASK_DUE", "DECISION_DELIVERED",
 ]);
 
 export async function applyNotificationPreferences(deliveries: NotificationJobData[]): Promise<NotificationJobData[]> {

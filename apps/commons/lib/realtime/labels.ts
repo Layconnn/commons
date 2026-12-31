@@ -78,6 +78,9 @@ export function systemLineText(metadata: SystemMetadata, actor: string, nameOf: 
     case "unarchived": return `${actor} unarchived the channel.`;
     case "discussion_started": return `${actor} started a discussion: ${metadata.title ?? ""}`;
     case "decision_proposed": return `${actor} proposed a decision: ${metadata.title ?? ""}`;
+    // H5 slots (system lines): the work row replaces its own placeholder with one line.
+    // H5 row 9: case "automation_post": return `Commons automation · ${metadata.ruleName ?? ""}: ${metadata.text ?? ""}`;
+    // /H5 slots
     default: return `${actor} made a change.`;
   }
 }

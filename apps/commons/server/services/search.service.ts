@@ -5,6 +5,7 @@ import { pageTitleOrUntitled } from "../../lib/pages/labels";
 import { conversationLabel } from "../../lib/realtime/labels";
 import { prisma } from "../db/prisma";
 import { readablePageFilter } from "../pages/page.access";
+import { projectSearchBranch, taskSearchBranch } from "./search.work";
 
 // Full-text search over discussions, comments, decisions, messages and pages with PostgreSQL.
 // Callers see only types and plain results, so a dedicated search engine can
@@ -26,7 +27,8 @@ const PAGE_SNIPPET_SOURCE = 20_000;
 // Decisions first, then discussions, then comments (FR-11).
 // Messages (real time FR-28) rank below replies.
 // PAGE (knowledge FR-12): pages and database rows; verified pages rank ×1.2 on top.
-const BOOST: Record<SearchResultType, number> = { DECISION: 2, DISCUSSION: 1.4, COMMENT: 1, MESSAGE: 0.9, PAGE: 1.2 };
+// TASK and PROJECT (work FR-13, FR-30): their branches arrive with H5 rows 2 and 5.
+const BOOST: Record<SearchResultType, number> = { DECISION: 2, DISCUSSION: 1.4, COMMENT: 1, MESSAGE: 0.9, PAGE: 1.2, TASK: 1.3, PROJECT: 1.1 };
 
 // Snippet highlight markers: control characters never typed in content.
 export const HIGHLIGHT_START = "\u0002";
@@ -180,13 +182,15 @@ export const searchService = {
     if (!tsquery) return { items: [], nextCursor: null };
 
     const offset = decodeCursor(input.cursor);
-    const wanted = new Set<SearchResultType>(input.types ?? ["DECISION", "DISCUSSION", "COMMENT", "MESSAGE", "PAGE"]);
+    const wanted = new Set<SearchResultType>(input.types ?? ["DECISION", "DISCUSSION", "COMMENT", "MESSAGE", "PAGE", "TASK", "PROJECT"]);
     // A decision status filter only applies to decisions.
     if (input.status) {
       wanted.delete("DISCUSSION");
       wanted.delete("COMMENT");
       wanted.delete("MESSAGE");
       wanted.delete("PAGE");
+      wanted.delete("TASK");
+      wanted.delete("PROJECT");
     }
     if (!wanted.size) return { items: [], nextCursor: null };
 
@@ -270,6 +274,14 @@ export const searchService = {
           ${input.authorId ? Prisma.sql`AND pg."createdById" = ${input.authorId}` : Prisma.empty}
           ${input.updatedAfter ? Prisma.sql`AND coalesce(pg."lastEditedAt", pg."createdAt") >= ${input.updatedAfter}` : Prisma.empty}`);
     }
+
+    // H5 slots (search branches): work rows fill their own builder in search.work.ts; the list is complete.
+    const workContext = { userId, input, scope, commonFilters };
+    const taskBranch = wanted.has("TASK") ? taskSearchBranch({ ...workContext, boost: BOOST.TASK }) : null;
+    if (taskBranch) parts.push(taskBranch);
+    const projectBranch = wanted.has("PROJECT") ? projectSearchBranch({ ...workContext, boost: BOOST.PROJECT }) : null;
+    if (projectBranch) parts.push(projectBranch);
+    // /H5 slots
 
     if (!parts.length) return { items: [], nextCursor: null };
 

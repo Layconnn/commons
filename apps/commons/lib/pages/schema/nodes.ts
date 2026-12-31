@@ -120,12 +120,14 @@ export const PageImage = Image.extend({
   },
 }).configure({ inline: false, allowBase64: false });
 
-// A to-do can be a follow-up for a decision (FR-68): stored on the item.
+// A to-do can be a follow-up for a decision (FR-68): stored on the item. A
+// converted to-do carries its task's id (H5 FR-26), shown as a key chip.
 export const PageTaskItem = TaskItem.extend({
   addAttributes() {
     return {
       ...this.parent?.(),
       decisionId: dataAttribute("decisionId", "data-decision-id"),
+      taskId: dataAttribute("taskId", "data-task-id"),
     };
   },
 }).configure({ nested: true });

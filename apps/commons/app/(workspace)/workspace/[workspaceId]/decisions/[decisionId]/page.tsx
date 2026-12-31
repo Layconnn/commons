@@ -41,6 +41,9 @@ import { RemindMeItem } from "@/components/scheduling/RemindMeItem";
 import { PollSource } from "@/components/poll/PollSource";
 import { DecisionFollowUps } from "@/components/pages/meeting/DecisionFollowUps";
 import { TopBarActions } from "@/components/shell/TopBarActions";
+import { DeliveryChip } from "@/components/work/delivery/DeliveryChip";
+import { DeliveryPanel } from "@/components/work/delivery/DeliveryPanel";
+import { FollowUpBanner } from "@/components/work/delivery/FollowUpBanner";
 import { Button } from "@/components/ui/Button";
 import { SectionLabel, StatusPill } from "@/components/ui/Canopy";
 import { dialogPanelClasses, dialogTitleClasses, overlayLabelClasses, scrimClasses } from "@/components/ui/overlay";
@@ -184,6 +187,10 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
       {/* H3 slots (record actions): real-time rows replace their own placeholder with one line. */}
       <RemindMeItem workspaceId={workspaceId} target={{ decisionId }} variant="button" />
       {/* /H3 slots */}
+      {/* H5 slots (record actions): work rows replace their own placeholder with one line. */}
+      {/* H5 row 4: <FollowUpsAction workspaceId={workspaceId} decisionId={decisionId} /> ("Create tasks from follow-ups") */}
+      {/* H5 row 10: <DownloadAdrItem workspaceId={workspaceId} decisionId={decisionId} number={record.number} variant="button" /> */}
+      {/* /H5 slots */}
       {!editing && canEdit ? <Button ref={editButton} variant="secondary" onClick={startEdit}>Edit proposal</Button> : null}
       {!editing && canFinalize ? <Button ref={finalizeButton} variant="primary" onClick={() => { finalize.reset(); setOverrideReason(""); setConfirming(true); }} disabled={Boolean(blocker)} title={blocker ?? undefined}>Finalize decision</Button> : null}
       {canSupersede ? <Button ref={supersedeButton} variant="secondary" onClick={() => setSuperseding(true)}>Supersede decision</Button> : null}
@@ -197,6 +204,10 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
         <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
         {record.status === "DECIDED" ? <span className="text-xs font-medium text-success">Current decision</span> : null}
         <DecisionBadges type={record.type} confidence={record.confidence} reversibility={record.reversibility} showGeneral />
+        {/* H5 slots (record header): work rows replace their own placeholder with one line. */}
+        <DeliveryChip workspaceId={workspaceId} decisionId={decisionId} />
+        {/* H5 row 10: <DecisionNumber number={record.number} /> */}
+        {/* /H5 slots */}
         <span className="type-canopy-label min-w-0 text-xs tracking-[0.06em]">
           Version {record.version} · from {record.pageSource
             // Proposed from a page (H4 FR-30): linked for its readers only.
@@ -257,6 +268,10 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
         <DecisionPagesPanel workspaceId={workspaceId} decisionId={decisionId} />
         <DecisionFollowUps workspaceId={workspaceId} decisionId={decisionId} />
         {/* /H4 slots */}
+        {/* H5 slots (record body): work rows fill their own component's body. DeliveryPanel holds row 7's GitHubLinks for the decision. */}
+        <FollowUpBanner workspaceId={workspaceId} decisionId={decisionId} />
+        <DeliveryPanel workspaceId={workspaceId} decisionId={decisionId} />
+        {/* /H5 slots */}
       </>}
     </article>
     {superseding && canSupersede ? <SupersedeDecisionDialog workspaceId={workspaceId} oldDecision={{ id: record.id, question: record.question, version: record.version }} onClose={() => { setSuperseding(false); requestAnimationFrame(() => supersedeButton.current?.focus()); }} /> : null}

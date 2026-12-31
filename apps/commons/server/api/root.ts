@@ -50,6 +50,16 @@ import { databaseRouter } from "./routers/database.router";
 import { pageVerifyRouter } from "./routers/page-verify.router";
 import { meetingRouter } from "./routers/meeting.router";
 import { pageTaskRouter } from "./routers/page-task.router";
+// Work (H5 TDD, APIs). github.status is complete; rows 2 to 10 fill the other stub routers.
+import { taskRouter } from "./routers/task.router";
+import { taskCommentRouter } from "./routers/task-comment.router";
+import { deliveryRouter } from "./routers/delivery.router";
+import { projectRouter } from "./routers/project.router";
+import { cycleRouter } from "./routers/cycle.router";
+import { githubRouter } from "./routers/github.router";
+import { whyRouter } from "./routers/why.router";
+import { automationRouter } from "./routers/automation.router";
+import { adrRouter } from "./routers/adr.router";
 
 export const appRouter = createTRPCRouter({
   auth: authRouter,
@@ -100,6 +110,15 @@ export const appRouter = createTRPCRouter({
   pageVerify: pageVerifyRouter,
   meeting: meetingRouter,
   pageTask: pageTaskRouter,
+  task: taskRouter,
+  taskComment: taskCommentRouter,
+  delivery: deliveryRouter,
+  project: projectRouter,
+  cycle: cycleRouter,
+  github: githubRouter,
+  why: whyRouter,
+  automation: automationRouter,
+  adr: adrRouter,
 });
 
 export type AppRouter = typeof appRouter;

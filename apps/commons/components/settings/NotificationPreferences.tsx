@@ -33,6 +33,13 @@ export const KINDS: { kind: Kind; label: string; description: string; important?
   { kind: "PAGE_COMMENT", label: "Page comments", description: "Comments on pages you own and threads you're in." },
   { kind: "PAGE_TASK_ASSIGNED", label: "Action items", description: "When a to-do in a page is assigned to you.", important: true },
   { kind: "PAGE_VERIFICATION_DUE", label: "Pages to review", description: "When a page you own needs to be verified again." },
+  // Work (H5 FRD, FR-77).
+  { kind: "TASK_ASSIGNED", label: "Tasks assigned to you", description: "When someone or a rule assigns you a task.", important: true },
+  { kind: "TASK_MENTION", label: "Mentions in tasks", description: "When someone @mentions you in a task or a task comment.", important: true },
+  { kind: "TASK_COMMENT", label: "Task comments", description: "Comments on tasks you're assigned, created or commented on." },
+  { kind: "TASK_DUE", label: "Tasks due", description: "On the morning a task assigned to you is due." },
+  { kind: "DECISION_DELIVERED", label: "Decisions delivered", description: "When all the work for a decision you own is done." },
+  { kind: "AUTOMATION_NOTIFY", label: "Automations", description: "Messages your workspace's rules send you." },
 ];
 
 export const LEVELS: { level: Level; label: string }[] = [

@@ -131,6 +131,40 @@ describe("live rules", () => {
     expect(decided(key("database.rows", { databaseId: "db1" }))).toBe(true);
   });
 
+  // Work (H5 TDD, Live updates; FR-78).
+  it("refreshes the task that changed, its decision's Delivery and its project, not others", () => {
+    const changed = affects(notice("task.changed", { i: "t1", x: "x1", j: "j1" }));
+    expect(changed(key("task.get", { workspaceId: "w1", taskId: "t1" }))).toBe(true);
+    expect(changed(key("task.get", { workspaceId: "w1", taskId: "t2" }))).toBe(false);
+    // A page opened by key has no taskId to narrow on: it refreshes.
+    expect(changed(key("task.get", { workspaceId: "w1", key: "COM-1" }))).toBe(true);
+    expect(changed(key("task.list", { workspaceId: "w1" }))).toBe(true);
+    expect(changed(key("task.board", { workspaceId: "w2" }))).toBe(false);
+    expect(changed(key("delivery.forDecision", { workspaceId: "w1", decisionId: "x1" }))).toBe(true);
+    expect(changed(key("delivery.forDecision", { workspaceId: "w1", decisionId: "x2" }))).toBe(false);
+    expect(changed(key("project.get", { workspaceId: "w1", projectId: "j1" }))).toBe(true);
+    expect(changed(key("project.get", { workspaceId: "w1", projectId: "j2" }))).toBe(false);
+    expect(changed(key("why.forTask", { workspaceId: "w1", taskId: "t1" }))).toBe(true);
+    expect(changed(key("cycle.report", { workspaceId: "w1", number: 3 }))).toBe(true);
+    expect(changed(key("activity.listByWorkspace", { workspaceId: "w1" }))).toBe(true);
+    expect(affects(notice("task.comments", { i: "t1" }))(key("taskComment.list", { workspaceId: "w1", taskId: "t2" }))).toBe(false);
+    expect(affects(notice("tasks.mine", { u: "u1" }))(key("task.mine", {}))).toBe(true);
+    expect(affects(notice("project.changed", { j: "j1" }))(key("project.list", { workspaceId: "w1" }))).toBe(true);
+    expect(affects(notice("cycle.changed"))(key("cycle.trend", { workspaceId: "w1" }))).toBe(true);
+    const github = affects(notice("github.changed", { i: "t1", x: "x1" }));
+    expect(github(key("github.linksForTask", { workspaceId: "w1", taskId: "t1" }))).toBe(true);
+    expect(github(key("github.linksForDecision", { workspaceId: "w1", decisionId: "x2" }))).toBe(false);
+    expect(affects(notice("automation.changed"))(key("automation.runs", { workspaceId: "w1", automationId: "a1" }))).toBe(true);
+  });
+
+  it("every decision change refreshes Delivery, chips, Why panels and tasks", () => {
+    const edited = affects(notice("decision.edited", { x: "x1" }));
+    expect(edited(key("delivery.forDecision", { workspaceId: "w1", decisionId: "x1" }))).toBe(true);
+    expect(edited(key("delivery.chips", { workspaceId: "w1", decisionIds: ["x1"] }))).toBe(true);
+    expect(edited(key("why.forTask", { workspaceId: "w1", taskId: "t1" }))).toBe(true);
+    expect(edited(key("task.get", { workspaceId: "w1", taskId: "t1" }))).toBe(true);
+  });
+
   it("a teammate's new name refreshes everything on screen", () => {
     expect(affects(notice("profile.changed", { by: "u2" }))(key("comment.listByDiscussion", { discussionId: "d9" }))).toBe(true);
   });

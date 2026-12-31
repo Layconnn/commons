@@ -8,6 +8,7 @@ import { pageMentionNeeds } from "./home.page-mentions";
 import { pageTaskNeeds } from "./home.page-tasks";
 import { verificationNeeds } from "./home.page-verification";
 import { reminderNeeds } from "./home.reminder-needs";
+import { taskNeeds } from "./home.task-needs";
 
 // "Needs you": what is waiting on a member across all their workspaces.
 // Each provider returns items of one kind; the Home combines and orders them.
@@ -23,7 +24,9 @@ export type NeedKind =
   | "DIRECT_MESSAGE" | "MESSAGE_MENTION" | "REMINDER"
   // Knowledge (H4 FRD, FR-38, FR-60, FR-69): mentions and comments in pages,
   // pages to review, and action items.
-  | "PAGE_MENTION" | "PAGE_REVIEW" | "PAGE_TASK";
+  | "PAGE_MENTION" | "PAGE_REVIEW" | "PAGE_TASK"
+  // Work (H5 FRD, FR-11): my open tasks due today or overdue.
+  | "TASK";
 
 export type NeedItem = {
   id: string;
@@ -58,7 +61,10 @@ export type NeedItem = {
   // null), and the block or action item it is about.
   pageId?: string | null;
   blockId?: string | null;
+  // The action item (PAGE_TASK), or the task (H5 TASK, with pageId null).
   taskId?: string | null;
+  // Work (H5): the task's key, for its address.
+  taskKey?: string | null;
 };
 
 // Replies nest at most this deep (comment service); a reply to a comment at
@@ -292,6 +298,9 @@ const PROVIDERS: Provider[] = [
   verificationNeeds,
   pageTaskNeeds,
   // /H4 slots
+  // H5 slots (needsYou sources): work rows fill their own provider's body; the list is complete.
+  taskNeeds,
+  // /H5 slots
 ];
 
 // Review requests, then revisits and outcome reviews due, then mentions,
@@ -302,7 +311,7 @@ const PROVIDERS: Provider[] = [
 export function rankNeeds(items: NeedItem[], now: Date): NeedItem[] {
   const rank = (item: NeedItem) => {
     if (item.kind === "REVIEW_REQUESTED") return -2;
-    if (item.kind === "REVISIT" || item.kind === "OUTCOME_REVIEW" || item.kind === "REMINDER" || item.kind === "PAGE_TASK" || item.kind === "PAGE_REVIEW") return -1;
+    if (item.kind === "REVISIT" || item.kind === "OUTCOME_REVIEW" || item.kind === "REMINDER" || item.kind === "PAGE_TASK" || item.kind === "PAGE_REVIEW" || item.kind === "TASK") return -1;
     if (item.kind === "MENTION" || item.kind === "MESSAGE_MENTION" || item.kind === "DIRECT_MESSAGE" || item.kind === "PAGE_MENTION") return 0;
     if (item.kind === "PROPOSAL_WAITING") return now.getTime() - item.at.getTime() > WAITING_URGENT_MS ? 1 : 3;
     if (item.kind === "REPLY" || item.kind === "QUESTION") return 2;
@@ -312,7 +321,7 @@ export function rankNeeds(items: NeedItem[], now: Date): NeedItem[] {
     const byRank = rank(a) - rank(b);
     if (byRank) return byRank;
     // Due dates (revisits, outcome reviews, action items) longest-waiting first too.
-    const proposal = a.kind === "PROPOSAL_WAITING" || a.kind === "OWN_PROPOSAL" || a.kind === "REVIEW_REQUESTED" || a.kind === "REVISIT" || a.kind === "OUTCOME_REVIEW" || a.kind === "PAGE_TASK";
+    const proposal = a.kind === "PROPOSAL_WAITING" || a.kind === "OWN_PROPOSAL" || a.kind === "REVIEW_REQUESTED" || a.kind === "REVISIT" || a.kind === "OUTCOME_REVIEW" || a.kind === "PAGE_TASK" || a.kind === "TASK";
     return proposal ? a.at.getTime() - b.at.getTime() : b.at.getTime() - a.at.getTime();
   });
 }

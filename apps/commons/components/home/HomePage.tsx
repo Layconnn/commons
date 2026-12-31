@@ -19,6 +19,7 @@ import { ContextPanel, SectionLabel, StatusPill } from "@/components/ui/Canopy";
 import { TaskNeedActions } from "@/components/pages/meeting/TaskNeedActions";
 import { ReminderNeedActions } from "@/components/scheduling/ReminderNeedActions";
 import { VerifyNeedActions } from "@/components/pages/verify/VerifyNeedActions";
+import { TaskNeedActions as WorkTaskNeedActions } from "@/components/work/tasks/TaskNeedActions";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { useAuth } from "@/hooks/useAuth";
 import { useDismissNeeds, useNeedsYou, useRecentDecisions, useWorkspacePulse } from "@/hooks/useHome";
@@ -33,7 +34,9 @@ type NeedItem = {
     // Real time (H3 FR-24, FR-46).
     | "DIRECT_MESSAGE" | "MESSAGE_MENTION" | "REMINDER"
     // Knowledge (H4 FR-38, FR-60, FR-69).
-    | "PAGE_MENTION" | "PAGE_REVIEW" | "PAGE_TASK";
+    | "PAGE_MENTION" | "PAGE_REVIEW" | "PAGE_TASK"
+    // Work (H5 FR-11).
+    | "TASK";
   workspace: { id: string; name: string };
   title: string;
   actor: string | null;
@@ -53,6 +56,7 @@ type NeedItem = {
   pageId?: string | null;
   blockId?: string | null;
   taskId?: string | null;
+  taskKey?: string | null;
 };
 
 type RecentDecision = {
@@ -97,12 +101,14 @@ export function needReason(item: NeedItem, now = Date.now()) {
     case "PAGE_MENTION": return `${who} mentioned you in a page`;
     case "PAGE_REVIEW": return "A page you own needs review";
     case "PAGE_TASK": return "An action item for you";
+    case "TASK": return "A task of yours is due";
   }
 }
 
 export function needHref(item: NeedItem) {
   if (isFollowThroughNeed(item)) return followThroughHref(item);
   const base = `/workspace/${item.workspace.id}`;
+  if (item.kind === "TASK" && item.taskId) return `${base}/tasks/${encodeURIComponent(item.taskKey ?? item.taskId)}`;
   if (item.conversationId) return `${base}/c/${item.conversationId}${item.messageId ? `?m=${item.messageId}` : ""}`;
   if (item.pageId) return `${base}/pages/${item.pageId}${item.blockId ? `#b-${item.blockId}` : ""}`;
   if (item.kind === "REMINDER" && !item.decisionId && !item.discussionId) return "/scheduled/reminders";
@@ -165,7 +171,7 @@ function ConversationCard({ item, onOpen, onDone, doneDisabled }: { item: NeedIt
   return <article className={cardClasses}>
     <Lead actor={item.actor} aside={<time dateTime={new Date(item.at).toISOString()} className="text-xs">{timeAgo(item.at)}</time>}>
       <strong className="font-medium text-text-primary">{item.actor ?? "Someone"}</strong>
-      {item.kind === "MENTION" || item.kind === "MESSAGE_MENTION" || item.kind === "PAGE_MENTION" ? " mentioned you in " : item.kind === "DIRECT_MESSAGE" ? " messaged you in " : item.kind === "REMINDER" ? " reminded you about " : item.kind === "PAGE_REVIEW" ? " asks you to review " : item.kind === "PAGE_TASK" ? " assigned you an action item in " : " replied in "}
+      {item.kind === "MENTION" || item.kind === "MESSAGE_MENTION" || item.kind === "PAGE_MENTION" ? " mentioned you in " : item.kind === "DIRECT_MESSAGE" ? " messaged you in " : item.kind === "REMINDER" ? " reminded you about " : item.kind === "PAGE_REVIEW" ? " asks you to review " : item.kind === "PAGE_TASK" ? " assigned you an action item in " : item.kind === "TASK" ? " assigned you a task in " : " replied in "}
       <ItemLink item={item} onOpen={onOpen} className="font-medium text-brand-link">{item.title}</ItemLink>
       {" · "}{item.workspace.name}
     </Lead>
@@ -179,8 +185,11 @@ function ConversationCard({ item, onOpen, onDone, doneDisabled }: { item: NeedIt
       {item.kind === "PAGE_REVIEW" && item.pageId ? <VerifyNeedActions pageId={item.pageId} title={item.title} /> : null}
       {item.kind === "PAGE_TASK" && item.taskId ? <TaskNeedActions taskId={item.taskId} title={item.title} /> : null}
       {/* /H4 slots */}
+      {/* H5 slots (needs actions): work rows fill their own component's body. */}
+      {item.kind === "TASK" && item.taskId ? <WorkTaskNeedActions workspaceId={item.workspace.id} taskId={item.taskId} title={item.title} /> : null}
+      {/* /H5 slots */}
       {item.notificationId ? <Button variant="ghost" aria-label={`Mark done: ${item.title}`} disabled={doneDisabled} onClick={onDone} icon={<Check size={15} aria-hidden="true" />}>Done</Button> : null}
-      <ButtonLink href={needHref(item)} onClick={onOpen} variant="secondary">{item.conversationId ? "Open conversation" : item.pageId ? "Open page" : item.decisionId ? "Open decision" : "Open discussion"}</ButtonLink>
+      <ButtonLink href={needHref(item)} onClick={onOpen} variant="secondary">{item.conversationId ? "Open conversation" : item.pageId ? "Open page" : item.kind === "TASK" ? "Open task" : item.decisionId ? "Open decision" : "Open discussion"}</ButtonLink>
     </div>
   </article>;
 }
@@ -294,6 +303,9 @@ function ThisWeek({ now }: { now: number }) {
             : <Link href={href} className="mt-1 block wrap-anywhere font-medium text-text-primary hover:underline">{decision.question}</Link>}
           {!replaced && decision.outcome ? <p className="mt-1 wrap-anywhere italic text-text-muted">&ldquo;{decision.outcome}&rdquo;</p> : null}
           <p className="mt-1 text-xs text-text-muted">{replaced ? "Replaced" : "Finalized"} by {decision.actor}{decision.files ? <> · <FileCount count={decision.files} /></> : null}</p>
+          {/* H5 slots (decided this week): work rows replace their own placeholder with one line. */}
+          {/* H5 row 4: {replaced ? null : <DeliveryChip workspaceId={decision.workspace.id} decisionId={decision.decisionId} chip={chips.get(decision.decisionId)} />} */}
+          {/* /H5 slots */}
         </li>;
       })}
     </ol> : null}

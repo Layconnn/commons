@@ -7,6 +7,7 @@ import type { ActivityFilter } from "@repo/validators/activity";
 import { EmptyState, ErrorState } from "@/components/common/StateNotice";
 import { useWorkspaceActivity } from "@/hooks/useActivity";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { PROJECT_STATUS_LABELS } from "@/lib/work/labels";
 
 type Summary = Record<string, string | number | boolean | null> | null;
 export type ActivityEntry = {
@@ -28,6 +29,7 @@ const FILTERS: Array<{ value: ActivityFilter; label: string }> = [
   { value: "decisions", label: "Decisions" },
   { value: "channels", label: "Channels" },
   { value: "pages", label: "Pages" },
+  { value: "work", label: "Work" },
   { value: "members", label: "Members" },
 ];
 
@@ -184,6 +186,43 @@ export function describeActivity(item: ActivityEntry, workspaceId: string): { le
       ...(typeof item.summary?.pageTitle === "string" && item.summary.pageTitle ? { tail: `from the page “${item.summary.pageTitle}”` } : {}),
       gone,
     };
+    // Work (H5 FRD, FR-76): summaries carry keys, titles, names and numbers,
+    // never descriptions. Rules and the sweep act as "Commons automation ·
+    // <rule>" and "Commons".
+    case "TASK_CREATED":
+    case "TASK_COMPLETED":
+    case "TASK_DELETED": {
+      const key = summaryText(item.summary, "key", "");
+      const title = summaryText(item.summary, "title", "a task");
+      const label = key ? `${key} ${title}` : title;
+      if (item.kind === "TASK_DELETED") return { lead: "deleted the task", subject: plain(label) };
+      const task = key ? subjectLink(`${base}/tasks/${encodeURIComponent(key)}`, label) : plain(label);
+      return { lead: item.kind === "TASK_CREATED" ? "created the task" : "completed", subject: task, gone };
+    }
+    case "PROJECT_CREATED":
+    case "PROJECT_UPDATED": {
+      const project = subjectLink(`${base}/projects/${item.subjectId}`, summaryText(item.summary, "name", "a project"));
+      if (item.kind === "PROJECT_CREATED") return { lead: "created the project", subject: project, gone };
+      const from = PROJECT_STATUS_LABELS[summaryText(item.summary, "from", "") as keyof typeof PROJECT_STATUS_LABELS];
+      const to = PROJECT_STATUS_LABELS[summaryText(item.summary, "to", "") as keyof typeof PROJECT_STATUS_LABELS];
+      return { lead: "changed the status of", subject: project, ...(from && to ? { tail: `from ${from} to ${to}` } : {}), gone };
+    }
+    case "CYCLE_STARTED":
+    case "CYCLE_COMPLETED": {
+      const number = typeof item.summary?.number === "number" ? item.summary.number : null;
+      const cycle = number ? subjectLink(`${base}/cycles/${number}`, `Cycle ${number}`) : plain("a cycle");
+      return { lead: item.kind === "CYCLE_STARTED" ? "started" : "completed", subject: cycle, gone };
+    }
+    case "DECISION_DELIVERED": return { lead: "finished the work on", subject: subjectLink(`${base}/decisions/${item.subjectId}`, question), tail: "· Delivered", gone };
+    case "GITHUB_CONNECTED": return { lead: "connected GitHub", subject: plain(summaryText(item.summary, "account", "")) };
+    case "GITHUB_DISCONNECTED": return { lead: "disconnected GitHub", subject: plain(summaryText(item.summary, "account", "")) };
+    case "AUTOMATION_CREATED":
+    case "AUTOMATION_DISABLED": {
+      const rule = subjectLink(`${base}/automations?rule=${item.subjectId}`, summaryText(item.summary, "name", "a rule"));
+      return item.kind === "AUTOMATION_CREATED"
+        ? { lead: "created the rule", subject: rule, gone }
+        : { lead: "turned off the rule", subject: rule, tail: "after 5 failed runs", gone };
+    }
     case "QUESTION_ASKED":
     case "QUESTION_ANSWERED":
     case "QUESTION_REOPENED": {

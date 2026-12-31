@@ -2,7 +2,9 @@ import { z } from "zod";
 
 // MESSAGE: messages the searcher can see (real time FRD, FR-28). PAGE: pages
 // and database rows the searcher can read, not trashed or templates (knowledge FRD, FR-12).
-export const SEARCH_RESULT_TYPES = ["DECISION", "DISCUSSION", "COMMENT", "MESSAGE", "PAGE"] as const;
+// TASK and PROJECT: tasks by key, title and description, and projects, in the
+// searcher's workspaces (work FRD, FR-13, FR-30).
+export const SEARCH_RESULT_TYPES = ["DECISION", "DISCUSSION", "COMMENT", "MESSAGE", "PAGE", "TASK", "PROJECT"] as const;
 export type SearchResultType = (typeof SEARCH_RESULT_TYPES)[number];
 
 export const searchInputSchema = z.object({

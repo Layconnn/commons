@@ -56,6 +56,16 @@ const envSchema = z.object({
   VAPID_PUBLIC_KEY: z.string().min(1).optional(),
   VAPID_PRIVATE_KEY: z.string().min(1).optional(),
   VAPID_SUBJECT: z.string().regex(/^(mailto:|https:\/\/)/, "VAPID_SUBJECT must be a mailto: or https:// address").optional(),
+  // Work (H5 TDD, Rollout): the GitHub App, separate from the sign-in app
+  // above. All six or none: without them GitHub settings say it isn't set up,
+  // the webhook answers 503, and manual links still work (FR-47, NFR-12).
+  GITHUB_APP_ID: z.string().regex(/^\d+$/, "GITHUB_APP_ID is the App's numeric id").optional(),
+  GITHUB_APP_SLUG: z.string().regex(/^[a-z0-9-]+$/, "GITHUB_APP_SLUG is the last part of https://github.com/apps/<slug>").optional(),
+  GITHUB_APP_CLIENT_ID: z.string().min(1).optional(),
+  GITHUB_APP_CLIENT_SECRET: z.string().min(1).optional(),
+  // The .pem contents; real line breaks or \n escapes.
+  GITHUB_APP_PRIVATE_KEY: z.string().min(1).optional(),
+  GITHUB_WEBHOOK_SECRET: z.string().min(16).optional(),
 });
 
 export const env = envSchema.parse(process.env);

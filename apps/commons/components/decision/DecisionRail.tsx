@@ -53,6 +53,9 @@ function Item({ item, workspaceId, current }: { item: DecisionItem; workspaceId:
         <span className="min-w-0 truncate">{detail}</span>
       </span>
       <DecisionBadges type={item.type} confidence={item.confidence} reversibility={item.reversibility} className="mt-1.5" />
+      {/* H5 slots (decision list row): work rows replace their own placeholder with one line. */}
+      {/* H5 row 4: <DeliveryChip workspaceId={workspaceId} decisionId={item.id} chip={chips.get(item.id)} /> (one delivery.chips query for the loaded page) */}
+      {/* /H5 slots */}
     </Link>
   </li>;
 }
@@ -86,6 +89,9 @@ export function DecisionRail({ workspaceId, workspaceName, selectedId }: { works
         {counts.waiting ? <> · <span className="font-medium text-attention-text">{counts.waiting} waiting on you</span></> : null}
       </p> : null}
       <SaveViewButton workspaceId={workspaceId} page="DECISIONS" className="mt-3" />
+      {/* H5 slots (decisions toolbar): work rows replace their own placeholder with one line. */}
+      {/* H5 row 10: <ExportAdrsButton workspaceId={workspaceId} className="mt-3" /> ("Export ADRs") */}
+      {/* /H5 slots */}
     </div>
     <SavedViewNotice workspaceId={workspaceId} className="mt-3" />
 

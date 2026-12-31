@@ -66,21 +66,37 @@ const KIND: Record<ActivityKind, LiveKind> = {
   PAGE_VERSION_NAMED: "page.versions",
   DATABASE_CREATED: "page.changed",
   DECISION_PROPOSED_FROM_PAGE: "decision.proposed",
+  // Work (H5 TDD, Live updates). DECISION_DELIVERED refreshes every view of
+  // the decision, its chips and its Delivery section.
+  TASK_CREATED: "task.changed",
+  TASK_COMPLETED: "task.changed",
+  TASK_DELETED: "task.changed",
+  PROJECT_CREATED: "project.changed",
+  PROJECT_UPDATED: "project.changed",
+  CYCLE_STARTED: "cycle.changed",
+  CYCLE_COMPLETED: "cycle.changed",
+  DECISION_DELIVERED: "decision.edited",
+  GITHUB_CONNECTED: "github.changed",
+  GITHUB_DISCONNECTED: "github.changed",
+  AUTOMATION_CREATED: "automation.changed",
+  AUTOMATION_DISABLED: "automation.changed",
 };
 
 export function noticeFromActivity(input: {
   workspaceId: string;
-  actorUserId: string;
+  // Null for a rule, GitHub or Commons: no `by`, so every tab announces it (H5 FR-70).
+  actorUserId: string | null;
   kind: ActivityKind;
   subjectType: string;
   subjectId: string;
   summary?: Record<string, unknown>;
 }): LiveNoticeInput {
-  const notice: LiveNoticeInput = { k: KIND[input.kind], w: input.workspaceId, by: input.actorUserId };
+  const notice: LiveNoticeInput = { k: KIND[input.kind], w: input.workspaceId, ...(input.actorUserId ? { by: input.actorUserId } : {}) };
   const discussionId = typeof input.summary?.discussionId === "string" ? input.summary.discussionId : undefined;
+  const decisionId = typeof input.summary?.decisionId === "string" ? input.summary.decisionId : undefined;
   switch (input.subjectType) {
     case "MEMBER": return { ...notice, u: input.subjectId };
-    case "WORKSPACE": return input.kind === "WORKSPACE_CREATED" ? { ...notice, u: input.actorUserId } : notice;
+    case "WORKSPACE": return input.kind === "WORKSPACE_CREATED" && input.actorUserId ? { ...notice, u: input.actorUserId } : notice;
     case "DISCUSSION": return { ...notice, d: input.subjectId };
     case "COMMENT": return { ...notice, c: input.subjectId, ...(discussionId ? { d: discussionId } : {}) };
     // A promotion names its discussion, so the promoted reply's badge refreshes.
@@ -93,6 +109,9 @@ export function noticeFromActivity(input: {
     case "POLL": return { ...notice, p: input.subjectId, ...(discussionId ? { d: discussionId } : {}) };
     // A page (databases and rows are pages too).
     case "PAGE": return { ...notice, g: input.subjectId };
+    // A task names its decision, so the decision's Delivery and chips refresh.
+    case "TASK": return { ...notice, i: input.subjectId, ...(decisionId ? { x: decisionId } : {}) };
+    case "PROJECT": return { ...notice, j: input.subjectId };
     default: return notice;
   }
 }
