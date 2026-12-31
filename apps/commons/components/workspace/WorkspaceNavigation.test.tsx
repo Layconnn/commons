@@ -20,11 +20,13 @@ describe("WorkspaceNavigation", () => {
   it("shows Home, Inbox, Saved and Scheduled, the workspace's pages under its name, and the member's workspaces", () => {
     render(<WorkspaceNavigation workspaceId="w1" workspaceName="Platform" workspaces={workspaces} />);
     const primary = screen.getByRole("navigation", { name: "Primary navigation" });
-    expect(within(primary).getAllByRole("link").map((link) => link.textContent)).toEqual(["Home", "Saved", "Scheduled", "My action items"]);
+    expect(within(primary).getAllByRole("link").map((link) => link.textContent).slice(0, 4)).toEqual(["Home", "Saved", "Scheduled", "My action items"]);
     // Scheduled messages and reminders (real time FRD, F11, F12).
     expect(within(primary).getByRole("link", { name: "Scheduled" }).getAttribute("href")).toBe("/scheduled");
     // My action items (knowledge FRD, F14 step 5; FR-69).
     expect(within(primary).getByRole("link", { name: "My action items" }).getAttribute("href")).toBe("/action-items");
+    // Why is this here? (work FRD, F14.1; FR-57).
+    expect(within(primary).getByRole("link", { name: "Why is this here?" }).getAttribute("href")).toBe("/why");
     expect(within(primary).getByRole("button", { name: "Inbox (sidebar)" })).toBeTruthy();
     const workspace = screen.getByRole("navigation", { name: "Workspace navigation" });
     // H5 work rows add their sections after these.

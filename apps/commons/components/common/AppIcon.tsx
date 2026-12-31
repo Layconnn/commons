@@ -25,6 +25,7 @@ import {
   ListChecks,
   FolderKanban,
   RefreshCcw,
+  CircleHelp,
 } from "lucide-react";
 
 export type AppIconName =
@@ -55,7 +56,9 @@ export type AppIconName =
   // Work (H5 row 5): Projects.
   | "projects"
   // Work (H5 FR-45): Cycles.
-  | "cycles";
+  | "cycles"
+  // Work (H5 FR-57): Why is this here?
+  | "why";
 
 const icons: Record<AppIconName, LucideIcon> = {
   home: House,
@@ -83,6 +86,7 @@ const icons: Record<AppIconName, LucideIcon> = {
   check: ListChecks,
   projects: FolderKanban,
   cycles: RefreshCcw,
+  why: CircleHelp,
 };
 
 export function AppIcon({ name, className = "size-4" }: { name: AppIconName; className?: string }) {

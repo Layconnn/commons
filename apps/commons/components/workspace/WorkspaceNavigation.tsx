@@ -81,7 +81,7 @@ export function WorkspaceNavigation({
         {/* /H4 slots */}
         {/* H5 slots (global items): work rows replace their own placeholder with one line. */}
         {/* H5 row 2: <NavLink item={{ label: "My tasks", href: "/my-tasks", icon: ..., active: pathname.startsWith("/my-tasks") }} collapsed={collapsed} onNavigate={onNavigate} /> */}
-        {/* H5 row 8: <NavLink item={{ label: "Why is this here?", href: "/why", icon: ..., active: pathname.startsWith("/why") }} collapsed={collapsed} onNavigate={onNavigate} /> */}
+        <NavLink item={{ label: "Why is this here?", href: "/why", icon: "why", active: pathname.startsWith("/why") }} collapsed={collapsed} onNavigate={onNavigate} />
         {/* /H5 slots */}
       </nav>
       {workspaceItems.length ? (
