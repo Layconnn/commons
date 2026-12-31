@@ -504,6 +504,8 @@ test("retrieval ranks decided decisions first, keeps decisions first and respect
 
 test("collectChanges lists readable changes by section, without the viewer's own, and marks what may be sent (FR-19, FR-21, FR-43)", async () => {
   const t = await team();
+  // The team's own discussion started an hour ago: only its new replies are news.
+  await prisma.discussion.update({ where: { id: t.discussion.id }, data: { createdAt: new Date(Date.now() - 60 * 60_000) } });
   const from = new Date(Date.now() - 1000);
   await prisma.discussion.create({ data: { workspaceId: t.ws.id, authorId: t.sam.id, title: "Pricing", body: "Should we raise prices?" } });
   await prisma.discussion.create({ data: { workspaceId: t.ws.id, authorId: t.ada.id, title: "Ada's own", body: "Mine" } });
@@ -550,11 +552,15 @@ test("visits move the window after a 2-hour gap, write at most every 5 minutes, 
   const member = () => prisma.workspaceMember.findUniqueOrThrow({ where: { workspaceId_userId: { workspaceId: t.ws.id, userId: t.ada.id } } });
   const joined = (await member()).createdAt;
   const start = new Date(joined.getTime() + 60_000);
+  // Only what the visits publish.
+  sent.length = 0;
   // First visit: since joining (less than 7 days ago); the member's tabs hear about it, privately.
   let visit = await withLiveChanges(() => touchVisit(prismaTx, t.ada.id, t.ws.id, start));
   assert.deepEqual([visit.written, visit.moved], [true, true]);
   assert.equal((await member()).catchUpFrom.getTime(), joined.getTime());
-  assert.deepEqual(published().map((notice) => [notice.channel, notice.k]), [[`user:${t.ada.id}`, "catchup.changed"]]);
+  // (Team setup publishes outside a request, so it may still be arriving: only visit notices count.)
+  const visits = () => published().filter((notice) => notice.k === "catchup.changed");
+  assert.deepEqual(visits().map((notice) => [notice.channel, notice.k, notice.s]), [[`user:${t.ada.id}`, "catchup.changed", "p"]]);
   sent.length = 0;
   // Within 5 minutes: nothing written.
   visit = await touchVisit(prismaTx, t.ada.id, t.ws.id, new Date(start.getTime() + 2 * 60_000));
@@ -564,7 +570,7 @@ test("visits move the window after a 2-hour gap, write at most every 5 minutes, 
   const later = new Date(start.getTime() + 30 * 60_000);
   visit = await withLiveChanges(() => touchVisit(prismaTx, t.ada.id, t.ws.id, later));
   assert.deepEqual([visit.written, visit.moved], [true, false]);
-  assert.equal(published().length, 0);
+  assert.equal(visits().length, 0);
   // Back after more than 2 hours: the window starts where the last visit ended.
   const back = new Date(later.getTime() + 3 * 60 * 60_000);
   visit = await touchVisit(prismaTx, t.ada.id, t.ws.id, back);
