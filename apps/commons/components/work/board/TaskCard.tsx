@@ -6,6 +6,7 @@ import type { KeyboardEvent, ReactNode } from "react";
 
 import type { TaskListItem, TaskPriorityValue } from "@repo/validators/task";
 import { UserAvatar } from "@/components/common/UserAvatar";
+import { PullRequestBadge } from "@/components/work/github/LinkStateBadge";
 import { CHIP_COPY, PRIORITY_LABELS } from "@/lib/work/labels";
 
 // A task on a board (work FRD, F9.2): key, title, priority, assignee, due
@@ -99,7 +100,7 @@ export function TaskCard({ workspaceId, task, draggable = false, pickedUp = fals
         </span>
         : <span className="rounded-md border border-dashed border-border px-1.5 py-0.5 text-text-muted">{CHIP_COPY.noDecision}</span>}
       {/* H5 slots (task card badges): work rows replace their own placeholder with one line. */}
-      {/* H5 row 7: <PullRequestBadge pullRequest={task.pullRequest} /> */}
+      <PullRequestBadge pullRequest={task.pullRequest} />
       {/* /H5 slots */}
       <span className="ml-auto flex items-center gap-1.5">
         {due ? <span className={`inline-flex items-center gap-1 ${due === "overdue" ? "font-medium text-danger" : due === "today" ? "font-medium text-text-primary" : ""}`}>

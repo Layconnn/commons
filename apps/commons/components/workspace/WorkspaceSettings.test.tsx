@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("@/components/channel/ChannelCreationSetting", () => ({ ChannelCreationSetting: ({ canManage }: { canManage: boolean }) => <p>Channel creation setting ({canManage ? "manager" : "member"})</p> }));
 vi.mock("@/components/work/cycles/CycleSettings", () => ({ CycleSettings: ({ canManage }: { canManage: boolean }) => <p>Cycle settings ({canManage ? "manager" : "member"})</p> }));
+vi.mock("@/components/work/github/GitHubSettingsLink", () => ({ GitHubSettingsLink: () => <p>GitHub settings</p> }));
 vi.mock("@/hooks/useWorkspace", () => ({
   useWorkspaceDetail: () => ({ data: mocks.workspace, error: null }),
   useUpdateWorkspace: () => ({ mutate: mocks.update, isPending: false, error: mocks.error }),
