@@ -1,6 +1,6 @@
 import type { ConversationKind, Prisma } from "../../app/generated/prisma/client";
 
-import { prisma } from "../db/prisma";
+import { prismaTx } from "../db/prisma";
 import { emitLive, type LiveNoticeInput } from "../live/publish";
 import { participantIds } from "../services/conversation.access";
 
@@ -26,7 +26,7 @@ export type ConversationNotice = Omit<LiveNoticeInput, "w" | "u" | "t" | "s">;
 
 // Pass the transaction client when the conversation or its members were
 // written in it, so new participants are found before the commit.
-export async function emitConversation(conversation: ConversationAudience, notice: ConversationNotice, db: Db = prisma): Promise<void> {
+export async function emitConversation(conversation: ConversationAudience, notice: ConversationNotice, db: Db = prismaTx): Promise<void> {
   const base = { ...notice, w: conversation.workspaceId, t: conversation.id };
   if (conversation.kind === "PUBLIC_CHANNEL") {
     emitLive(base);
