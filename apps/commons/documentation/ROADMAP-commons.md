@@ -12,7 +12,7 @@ The product vision (2026-11-23) organizes Commons into seven pillars (Home and n
 | H4. Knowledge | Write the specs that produce decisions | [Knowledge](./projects/2026-12-31-knowledge/PRD.md): pages, block editor (Tiptap), templates, backlinks, decision embeds, block comments, history, databases, collaborative editing, verified pages, meeting notes to decisions | Proposals are written in Commons instead of an external editor |
 | H5. Work | Turn decisions into tracked work | [Work](./projects/2027-01-01-work/PRD.md): tasks from follow-ups, projects and boards, cycles, GitHub integration and "why is this here?", automations, ADR export | Follow-up work is tracked in Commons and links back to its decision |
 | H6. Intelligence | Read the record so people do not have to | [Intelligence](./projects/2027-01-02-intelligence/PRD.md): catch me up, ask the workspace, draft a decision, contradiction and duplicate checks, smart digest, all with cited sources | People use the brief instead of scrolling back |
-| H7. Enterprise | Meet a larger team's admin needs | Organizations and teams, granular permissions, guests, audit log, API and webhooks, imports, SSO and SCIM, export and retention | A team larger than 20 could adopt Commons |
+| H7. Enterprise | Meet a larger team's admin needs | [Enterprise](./projects/2027-01-03-enterprise/PRD.md): organizations and teams, granular permissions, guests, audit log, API and webhooks, imports, SSO and SCIM, export and retention | A team larger than 20 could adopt Commons |
 
 ## December 2026 plan
 
