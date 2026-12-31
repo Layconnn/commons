@@ -15,7 +15,7 @@ const SECTIONS: LegalSection[] = [
     id: "collect", title: "What we collect",
     body: <>
       <p><strong>Your account:</strong> your email address, username, name, an optional profile photo, and a hash of your password (never the password itself). If you turn on two-step sign-in, an encrypted authenticator secret and hashed recovery codes.</p>
-      <p><strong>What you write:</strong> discussions, replies, decisions, reviews, channel and direct messages, polls and your votes, scheduled messages and reminders, pages, page comments and databases, reactions, files you attach, items you save, and the edit history of each.</p>
+      <p><strong>What you write:</strong> discussions, replies, decisions, reviews, channel and direct messages, polls and your votes, scheduled messages and reminders, pages, page comments and databases, tasks, task comments, projects and automation rules, reactions, files you attach, items you save, and the edit history of each.</p>
       <p><strong>Sign-in records:</strong> for each session, the device and browser name and your approximate country (from your connection), with sign-in and last-seen times. A security log of sign-ins and account changes.</p>
       <p><strong>Settings:</strong> your notification choices, digest hour and time zone, appearance preferences, your status, do not disturb and quiet hours. For each device where you turn on push notifications, its push address and a label such as &ldquo;Chrome on Windows&rdquo;.</p>
       <p>We do not use advertising, analytics trackers or third-party cookies, and we do not sell or share your data for marketing.</p>
@@ -33,6 +33,7 @@ const SECTIONS: LegalSection[] = [
         <li><strong>Resend</strong> sends email: email-change codes and notices, and the daily digest.</li>
         <li><strong>Ably</strong> carries live-update signals to open pages. They name what changed by id only (for example &ldquo;a reply in discussion 123&rdquo;), never the content, which your browser then loads from Commons. While you have a page open, its edits and cursors also travel through Ably, encrypted with a key for that page that only Commons and the page&rsquo;s readers hold. It also shows teammates whether you are online.</li>
         <li><strong>Browser push services</strong> (from Google, Apple, Mozilla or Microsoft, depending on your browser) deliver push notifications to the devices where you turn them on. Each one is encrypted so the push service cannot read it, and with previews off it carries no message text.</li>
+        <li><strong>GitHub</strong>, when a workspace connects the Commons GitHub App, sends Commons events about pull requests, issues and commits in the repositories it chose. Commons keeps their number, title, state, branch and the author&rsquo;s GitHub login, never their description or code. It writes to GitHub only when the workspace asks: a &ldquo;Why is this here?&rdquo; comment on a pull request (the task and decision, never the rationale) or a pull request that publishes its ADRs.</li>
         <li><strong>Sentry</strong>, when error reporting is on, receives technical details of errors so we can fix them.</li>
       </ul>
     </>,
@@ -50,7 +51,7 @@ const SECTIONS: LegalSection[] = [
       <ul>
         <li>The security log keeps 90 days of events.</li>
         <li>Files that were uploaded but never attached are removed by a daily clean-up.</li>
-        <li>When you close your account, you have 30 days to change your mind. After that, your personal data is erased; what you wrote stays for your teammates, credited to &ldquo;Former member&rdquo;. Your scheduled messages, reminders and push devices are deleted, and your poll votes still count without naming you. Pages you created and your page comments stay, credited to &ldquo;Former member&rdquo;; your private pages are deleted, and mentions of you in pages read &ldquo;Former member&rdquo;.</li>
+        <li>When you close your account, you have 30 days to change your mind. After that, your personal data is erased; what you wrote stays for your teammates, credited to &ldquo;Former member&rdquo;. Your scheduled messages, reminders and push devices are deleted, and your poll votes still count without naming you. Pages you created and your page comments stay, credited to &ldquo;Former member&rdquo;; your private pages are deleted, and mentions of you in pages read &ldquo;Former member&rdquo;. Your tasks, task comments, projects and automation rules stay, credited to &ldquo;Former member&rdquo;; you stop being anyone&rsquo;s assignee or a project&rsquo;s lead, mentions of you in tasks read &ldquo;@Former member&rdquo;, and GitHub links keep the GitHub login without naming you.</li>
       </ul>
     </>,
   },
@@ -59,7 +60,7 @@ const SECTIONS: LegalSection[] = [
     body: <>
       <p>From Settings you can:</p>
       <ul>
-        <li>download everything about your account as a JSON file, with your pages in Markdown and your databases as CSV;</li>
+        <li>download everything about your account as a JSON file, with your pages in Markdown, your databases as CSV, and your tasks, projects and rules;</li>
         <li>see and sign out your sessions, and read your security log;</li>
         <li>choose which notifications and emails you get, or stop the digest entirely;</li>
         <li>change your email address, or close your account.</li>

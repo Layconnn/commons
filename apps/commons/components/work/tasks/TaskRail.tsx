@@ -23,8 +23,9 @@ import { StatusMenu } from "./StatusMenu";
 // and the other people looking at it follow (task.changed). On phones the
 // rail sits above the description folded to one line of facts.
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="grid min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2 py-0.5 lg:grid-cols-[5.5rem_minmax(0,1fr)]">
+// Each group is a div holding only its dt and dd, as a dl allows (WCAG 1.3.1).
+function Field({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
+  return <div className={`grid min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2 py-0.5 lg:grid-cols-[5.5rem_minmax(0,1fr)] ${className}`}>
     <dt className="text-xs text-text-muted">{label}</dt>
     <dd className="m-0 min-w-0">{children}</dd>
   </div>;
@@ -79,21 +80,21 @@ export function TaskRail({ workspaceId, task }: { workspaceId: string; task: Tas
       <Field label="Due date"><DueDateMenu dueOn={task.dueOn} onChange={(dueOn) => change({ dueOn })} label={`Due date of ${task.key}`} variant="field" open={isOpen(task.status)} /></Field>
       <Field label="Estimate"><EstimateMenu estimate={task.estimate} onChange={(estimate) => change({ estimate })} label={`Estimate of ${task.key}`} variant="field" /></Field>
       <div className="border-t border-border-subtle pt-2">
-        <p className="m-0 mb-1 text-xs text-text-muted">Which decision does this serve?</p>
-        <DecisionPicker workspaceId={workspaceId} value={decision?.id ?? null} onChange={(decisionId) => change({ decisionId })} label={`Decision ${task.key} serves:`} />
-        {decision ? <div className="mt-1.5 flex flex-wrap items-center gap-1.5 px-1">
-          <Link href={`/workspace/${workspaceId}/decisions/${decision.id}`} className="inline-flex items-center gap-1 text-xs font-medium text-brand-link underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">
-            <Scale size={12} aria-hidden="true" />Open the decision
-          </Link>
-          {decision.status === "SUPERSEDED" ? <StatusPill tone="replaced" className="!py-px text-[11px]">{CHIP_COPY.replaced}</StatusPill> : null}
-          {decision.deliveredAt ? <StatusPill tone="decided" className="!py-px text-[11px]">Delivered</StatusPill> : null}
-        </div> : null}
+        <dt className="m-0 mb-1 text-xs text-text-muted">Which decision does this serve?</dt>
+        <dd className="m-0 min-w-0">
+          <DecisionPicker workspaceId={workspaceId} value={decision?.id ?? null} onChange={(decisionId) => change({ decisionId })} label={`Decision ${task.key} serves:`} />
+          {decision ? <div className="mt-1.5 flex flex-wrap items-center gap-1.5 px-1">
+            <Link href={`/workspace/${workspaceId}/decisions/${decision.id}`} className="inline-flex items-center gap-1 text-xs font-medium text-brand-link underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">
+              <Scale size={12} aria-hidden="true" />Open the decision
+            </Link>
+            {decision.status === "SUPERSEDED" ? <StatusPill tone="replaced" className="!py-px text-[11px]">{CHIP_COPY.replaced}</StatusPill> : null}
+            {decision.deliveredAt ? <StatusPill tone="decided" className="!py-px text-[11px]">Delivered</StatusPill> : null}
+          </div> : null}
+        </dd>
       </div>
-      <div className="border-t border-border-subtle pt-2">
-        <Field label="Created by"><span className="text-[0.8125rem] text-text-primary">{task.createdBy.label}</span></Field>
-        {task.source ? <div className="mt-1"><p className="m-0 mb-1 text-xs text-text-muted">Source</p><SourceLine workspaceId={workspaceId} source={task.source} /></div> : null}
-      </div>
-      {error ? <p role="alert" className="m-0 text-xs text-danger">{error}</p> : null}
+      <Field label="Created by" className="border-t border-border-subtle !pt-2"><span className="text-[0.8125rem] text-text-primary">{task.createdBy.label}</span></Field>
+      {task.source ? <div className="mt-1"><dt className="m-0 mb-1 text-xs text-text-muted">Source</dt><dd className="m-0 min-w-0"><SourceLine workspaceId={workspaceId} source={task.source} /></dd></div> : null}
     </dl>
+    {error ? <p role="alert" className="m-0 mt-2 text-xs text-danger">{error}</p> : null}
   </section>;
 }

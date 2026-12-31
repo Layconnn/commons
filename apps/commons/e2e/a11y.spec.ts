@@ -356,3 +356,132 @@ test("knowledge screens meet WCAG 2.2 AA in light and dark", async ({ browser })
   }
   expect(problems, problems.join("\n")).toEqual([]);
 });
+
+test("work screens meet WCAG 2.2 AA in light and dark", async ({ browser }) => {
+  // Work FRD, NFR-5: the Tasks list and board, the task form, a task page,
+  // My tasks, a decision's Delivery, projects with a project board, the cycles
+  // overview and a cycle report, GitHub settings, a "Why is this here?"
+  // lookup, automations and the Export ADRs dialog, light and dark.
+  test.setTimeout(360_000);
+  const maya = await signUp(browser, "Maya");
+  const sam = await signUp(browser, "Sam");
+  const workspace = await sharedWorkspace(maya, sam);
+  const prisma = await db();
+  const day = 86_400_000;
+  const repo = `acme-${randomUUID().slice(0, 8)}/api`;
+  const pullUrl = `https://github.com/${repo}/pull/42`;
+  await prisma.workspace.update({ where: { id: workspace.id }, data: { taskPrefix: "AXE", taskCounter: 2, cyclesEnabled: true, cycleWeeks: 2, cycleTimeZone: "UTC" } });
+  const discussion = await prisma.discussion.create({ data: { workspaceId: workspace.id, authorId: maya.id, title: "Search", body: "How do we search tasks?" } });
+  const decision = await prisma.decision.create({
+    data: {
+      workspaceId: workspace.id, sourceWorkspaceId: workspace.id, sourceDiscussionId: discussion.id, sourceDiscussionTitle: discussion.title,
+      createdById: maya.id, createdByLabel: maya.name, ownerId: maya.id, question: "Use Postgres for search", outcome: "Postgres full-text search.", rationale: "One database to run.",
+      followUp: "- Add the search index\n- Write the migration", status: "DECIDED", decidedAt: new Date(), idempotencyKey: `a11y-${randomUUID()}`,
+    },
+  });
+  const project = await prisma.project.create({
+    data: { workspaceId: workspace.id, name: "Search launch", icon: "🔎", description: "Ship search **this cycle**.", status: "ACTIVE", leadId: maya.id, targetDate: new Date(Date.now() + 30 * day), createdById: maya.id, createdByLabel: maya.name },
+  });
+  await prisma.projectDecision.create({ data: { projectId: project.id, decisionId: decision.id, workspaceId: workspace.id } });
+  const cycle = await prisma.cycle.create({ data: { workspaceId: workspace.id, number: 1, startsAt: new Date(Date.now() - 3 * day), endsAt: new Date(Date.now() + 11 * day), startedAt: new Date(Date.now() - 3 * day), scopeAtStart: 2 } });
+  const shared = { workspaceId: workspace.id, decisionId: decision.id, projectId: project.id, cycleId: cycle.id, addedToCycleAt: new Date(Date.now() - 3 * day), createdById: maya.id, createdByLabel: maya.name };
+  const task = await prisma.task.create({
+    data: { ...shared, number: 1, position: "a0", title: "Add the search index", description: "Use a **GIN** index.", status: "IN_PROGRESS", priority: "HIGH", estimate: 3, assigneeId: maya.id, dueOn: new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`), startedAt: new Date(Date.now() - day) },
+  });
+  await prisma.task.create({ data: { ...shared, number: 2, position: "a1", title: "Write the migration", status: "DONE", assigneeId: sam.id, startedAt: new Date(Date.now() - 2 * day), completedAt: new Date(Date.now() - day) } });
+  await prisma.taskComment.create({ data: { workspaceId: workspace.id, taskId: task.id, authorId: sam.id, authorLabel: sam.name, body: "The index builds in a minute." } });
+  await prisma.taskEvent.create({ data: { workspaceId: workspace.id, taskId: task.id, actorId: maya.id, actorLabel: maya.name, field: "status", fromValue: "TODO", toValue: "IN_PROGRESS" } });
+  await prisma.gitHubLink.create({
+    data: { workspaceId: workspace.id, taskId: task.id, kind: "PULL_REQUEST", origin: "MANUAL", repoFullName: repo, number: 42, url: pullUrl, title: "Index the tasks table", state: "OPEN", authorLogin: "maya-gh" },
+  });
+
+  const page = maya.page;
+  const base = `/workspace/${workspace.id}`;
+  const heading = (name: string) => () => expect(page.getByRole("heading", { level: 1, name })).toBeVisible({ timeout: 15_000 });
+  const problems: string[] = [];
+  const report = (colorScheme: string, screen: string, violations: Awaited<ReturnType<typeof auditHere>>) => {
+    for (const violation of violations) problems.push(`${colorScheme} ${screen}: ${violation.id} (${violation.impact}) ${violation.help} at ${violation.targets.join(", ")}`);
+  };
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    report(colorScheme, "tasks list", await audit(page, `${base}/tasks`, () => expect(page.getByRole("listitem", { name: "AXE-1: Add the search index" })).toBeVisible({ timeout: 15_000 })));
+    // The task form, opened with C.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press("c");
+    await expect(page.getByRole("dialog", { name: "New task" })).toBeVisible();
+    report(colorScheme, "task form", await auditHere(page));
+    await page.keyboard.press("Escape");
+    report(colorScheme, "tasks board", await audit(page, `${base}/tasks?layout=board`, () => expect(page.getByRole("region", { name: /^Tasks board, grouped by status/ }).getByRole("article", { name: "AXE-1", exact: true })).toBeVisible({ timeout: 15_000 })));
+    report(colorScheme, "task page", await audit(page, `${base}/tasks/AXE-1`, heading("Add the search index")));
+    report(colorScheme, "my tasks", await audit(page, "/my-tasks", heading("My tasks")));
+    report(colorScheme, "decision delivery", await audit(page, `${base}/decisions/${decision.id}`, () => expect(page.getByRole("region", { name: "Delivery" })).toBeVisible({ timeout: 15_000 })));
+    report(colorScheme, "projects", await audit(page, `${base}/projects`, heading("Projects")));
+    report(colorScheme, "project", await audit(page, `${base}/projects/${project.id}`, heading("Search launch")));
+    await page.getByRole("button", { name: /^Tasks/ }).click();
+    await expect(page.getByRole("region", { name: /board, grouped by status/ })).toBeVisible();
+    report(colorScheme, "project board", await auditHere(page));
+    report(colorScheme, "cycles", await audit(page, `${base}/cycles`, heading("Cycles")));
+    report(colorScheme, "cycle report", await audit(page, `${base}/cycles/1`, heading("Cycle 1")));
+    report(colorScheme, "github settings", await audit(page, `${base}/settings/github`, heading("GitHub")));
+    report(colorScheme, "why lookup", await audit(page, `/why?q=${encodeURIComponent(pullUrl)}`, () => expect(page.getByRole("article", { name: /Index the tasks table/ })).toBeVisible({ timeout: 15_000 })));
+    report(colorScheme, "automations", await audit(page, `${base}/automations`, heading("Automations")));
+    // Export ADRs, from the Decisions toolbar.
+    report(colorScheme, "decisions", await audit(page, `${base}/decisions`, heading("Decisions")));
+    await page.getByRole("button", { name: "Export ADRs" }).click();
+    await expect(page.getByRole("dialog", { name: "Export ADRs" })).toBeVisible();
+    report(colorScheme, "export adrs", await auditHere(page));
+    await page.keyboard.press("Escape");
+  }
+  expect(problems, problems.join("\n")).toEqual([]);
+});
+
+test("a keyboard-only flow creates a task, moves it on the board and changes its status", async ({ browser }) => {
+  // Work FRD, NFR-5 (WCAG 2.1.1 and 2.5.7): C opens the form and Ctrl+Enter
+  // creates the task; Space picks a card up on the board, the arrow keys move
+  // it and Space drops it; S on a focused row opens its status menu.
+  test.setTimeout(120_000);
+  const maya = await signUp(browser, "Maya");
+  const workspace = await sharedWorkspace(maya);
+  const prisma = await db();
+  await prisma.workspace.update({ where: { id: workspace.id }, data: { taskPrefix: "KEY" } });
+  const page = maya.page;
+  const tasks = `/workspace/${workspace.id}/tasks`;
+
+  await page.goto(tasks);
+  await expect(page.getByRole("heading", { level: 1, name: "Tasks" })).toBeVisible({ timeout: 15_000 });
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press("c");
+  const dialog = page.getByRole("dialog", { name: "New task" });
+  await expect(dialog.getByRole("textbox", { name: "Title", exact: true })).toBeFocused();
+  await page.keyboard.type("Keyboard only");
+  await page.keyboard.press("Control+Enter");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "KEY-1 created" })).toBeVisible();
+
+  // The board: Todo to In progress with the keyboard.
+  await page.goto(`${tasks}?layout=board`);
+  const board = page.getByRole("region", { name: /^Tasks board, grouped by status/ });
+  const card = board.getByRole("article", { name: "KEY-1", exact: true });
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  const announcer = page.locator("[aria-live=polite]").filter({ hasText: /KEY-1/ });
+  await card.getByRole("link").focus();
+  await page.keyboard.press(" ");
+  await expect(announcer).toContainText("KEY-1 picked up.");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press(" ");
+  await expect(announcer).toContainText("KEY-1 dropped. KEY-1, In progress");
+  await expect(board.getByRole("region", { name: "In progress", exact: true }).getByRole("article", { name: "KEY-1", exact: true })).toBeVisible();
+
+  // The list: S on the focused row, down twice to Done, Enter.
+  await page.goto(tasks);
+  const row = page.getByRole("listitem", { name: "KEY-1: Keyboard only" });
+  await expect(row).toBeVisible({ timeout: 15_000 });
+  await row.focus();
+  await page.keyboard.press("s");
+  await expect(page.getByRole("listbox", { name: "Status of KEY-1: In progress" })).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(row.getByRole("button", { name: "Status of KEY-1: Done" })).toBeVisible();
+  expect((await prisma.task.findFirstOrThrow({ where: { workspaceId: workspace.id, number: 1 }, select: { status: true } })).status).toBe("DONE");
+});

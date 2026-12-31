@@ -567,3 +567,123 @@ test("erasure keeps pages and comments as Former member, purges private pages an
   const keptThread = await prisma.pageCommentThread.findUniqueOrThrow({ where: { id: thread.id } });
   assert.deepEqual([keptThread.createdByLabel, keptThread.resolvedByLabel], ["Former member", "Former member"]);
 });
+
+// Work (H5 FRD, FR-80): the export carries tasks they created or are
+// assigned, their task comments, projects they lead or created and rules
+// they created; erasure keeps all of it as "Former member", unassigns them,
+// rewrites mentions and history labels, and GitHub links stop matching them.
+const { membersForGitHubIds } = jiti("../github/authors.ts");
+
+async function workFor(sam, owner, ws) {
+  await prisma.workspace.update({ where: { id: ws.id }, data: { taskPrefix: "COM" } });
+  const discussion = await prisma.discussion.create({ data: { workspaceId: ws.id, authorId: owner.user.id, title: "Queues", body: "Hosted?" } });
+  const decision = await prisma.decision.create({
+    data: {
+      workspaceId: ws.id, sourceWorkspaceId: ws.id, sourceDiscussionId: discussion.id, sourceDiscussionTitle: discussion.title,
+      createdById: owner.user.id, createdByLabel: "Maya", question: "Use a hosted queue", idempotencyKey: randomUUID(), status: "DECIDED", decidedAt: new Date(), number: 7,
+    },
+  });
+  const project = await prisma.project.create({ data: { workspaceId: ws.id, name: "Queue move", createdById: sam.user.id, createdByLabel: "Sam Okoro", leadId: sam.user.id } });
+  const led = await prisma.project.create({ data: { workspaceId: ws.id, name: "Billing", createdById: owner.user.id, createdByLabel: "Maya", leadId: sam.user.id } });
+  const task = (number, data) => prisma.task.create({ data: { workspaceId: ws.id, number, position: `a${number}`, createdById: owner.user.id, createdByLabel: "Maya", ...data } });
+  const name = sam.user.username;
+  const own = await task(1, { title: "Pick a provider", description: "Ask @Maya first", createdById: sam.user.id, createdByLabel: "Sam Okoro", decisionId: decision.id, projectId: project.id, dueOn: new Date("2027-01-15T00:00:00Z") });
+  const open = await task(2, { title: "Write the runbook", description: `@${name} owns this, cc @${name}_x and (@${name.toUpperCase()})`, assigneeId: sam.user.id, status: "IN_PROGRESS" });
+  const done = await task(3, { title: "Load test", assigneeId: sam.user.id, status: "DONE", completedAt: new Date() });
+  const other = await task(4, { title: "Not theirs", description: "Nothing here" });
+  const comment = await prisma.taskComment.create({ data: { workspaceId: ws.id, taskId: own.id, authorId: sam.user.id, authorLabel: "Sam Okoro", body: "Started." } });
+  const mention = await prisma.taskComment.create({ data: { workspaceId: ws.id, taskId: open.id, authorId: owner.user.id, authorLabel: "Maya", body: `Thanks @${name}!` } });
+  const history = await prisma.taskEvent.create({
+    data: { workspaceId: ws.id, taskId: done.id, actorId: sam.user.id, actorLabel: "Sam Okoro", field: "assignee", toValue: { id: sam.user.id, label: "Sam Okoro" } },
+  });
+  const rule = await prisma.automation.create({
+    data: { workspaceId: ws.id, name: "Done when merged", trigger: "TASK_STATUS_CHANGED", actions: [{ type: "set_status", status: "DONE" }], position: "a0", createdById: sam.user.id, createdByLabel: "Sam Okoro" },
+  });
+  return { decision, project, led, own, open, done, other, comment, mention, history, rule };
+}
+
+test("downloading your data includes your tasks, task comments, projects and rules (H5 FR-80)", async () => {
+  const sam = await signUp("Sam Okoro");
+  const { owner, ws } = await teamWith(sam);
+  await workFor(sam, owner, ws);
+  // A task assigned to them in a workspace they do not belong to is not theirs to download.
+  const elsewhere = await owner.workspaces.create({ name: "Elsewhere", slug: `acc-${suffix()}` });
+  await prisma.task.create({ data: { workspaceId: elsewhere.id, number: 1, position: "a1", title: "Secret plan", assigneeId: sam.user.id, status: "DONE", createdById: owner.user.id, createdByLabel: "Maya" } });
+
+  const data = await sam.security.exportData();
+  assert.deepEqual(data.tasks.map((t) => [t.key, t.title, t.created, t.assigned]), [
+    ["COM-1", "Pick a provider", true, false],
+    ["COM-2", "Write the runbook", false, true],
+    ["COM-3", "Load test", false, true],
+  ]);
+  const own = data.tasks[0];
+  assert.deepEqual([own.description, own.status, own.decisionNumber, own.project, own.dueOn], ["Ask @Maya first", "TODO", 7, "Queue move", "2027-01-15"]);
+  assert.ok(own.createdAt && "completedAt" in own);
+  assert.ok(!JSON.stringify(data).includes("Secret plan"));
+  assert.deepEqual(data.taskComments.map((c) => [c.task, c.body]), [["COM-1", "Started."]]);
+  assert.deepEqual(data.projects.map((p) => [p.name, p.created, p.lead]), [["Queue move", true, true], ["Billing", false, true]]);
+  assert.deepEqual(data.automations.map((r) => [r.name, r.trigger]), [["Done when merged", "TASK_STATUS_CHANGED"]]);
+  assert.doesNotThrow(() => JSON.stringify(data));
+});
+
+test("erasure keeps work as Former member, unassigns, rewrites mentions and history, and GitHub links stop matching (H5 FR-80)", async () => {
+  const sam = await signUp("Sam Okoro");
+  const { owner, ws } = await teamWith(sam);
+  const work = await workFor(sam, owner, ws);
+  const githubId = BigInt(Date.now()) * 1000n + BigInt(Math.floor(Math.random() * 1000));
+  await prisma.oAuthAccount.create({ data: { userId: sam.user.id, provider: "GITHUB", providerUserId: String(githubId), email: sam.credentials.email } });
+  const link = await prisma.gitHubLink.create({
+    data: { workspaceId: ws.id, taskId: work.open.id, kind: "PULL_REQUEST", origin: "WEBHOOK", repoFullName: "acme/api", number: 12, url: "https://github.com/acme/api/pull/12", authorLogin: "sam-gh", authorGitHubId: githubId },
+  });
+  assert.equal((await membersForGitHubIds(prisma, ws.id, [githubId])).size, 1, "matched before erasure");
+
+  await sam.security.closeAccount({ password: sam.credentials.password });
+  const sent = [];
+  setLiveDriverForTests({ name: "local", publish: async (batches) => { sent.push(...batches); }, revokeUser: async () => undefined, publishDoc: async () => undefined });
+  try {
+    const done = await accountService.eraseClosedAccounts({ storage: null, deadline: Date.now() + 60_000, now: new Date(Date.now() + 31 * DAY) });
+    assert.ok(done.erased >= 1);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  } finally {
+    setLiveDriverForTests(undefined);
+  }
+  const notices = sent.flatMap((batch) => batch.notices.map((notice) => ({ channel: batch.channel, ...notice })));
+
+  // Their tasks, comments, projects and rules stay as "Former member".
+  const own = await prisma.task.findUniqueOrThrow({ where: { id: work.own.id } });
+  assert.deepEqual([own.createdById, own.createdByLabel, own.description], [sam.user.id, "Former member", "Ask @Maya first"]);
+  const comment = await prisma.taskComment.findUniqueOrThrow({ where: { id: work.comment.id } });
+  assert.deepEqual([comment.body, comment.authorLabel], ["Started.", "Former member"]);
+  const project = await prisma.project.findUniqueOrThrow({ where: { id: work.project.id } });
+  assert.deepEqual([project.createdByLabel, project.leadId], ["Former member", null]);
+  assert.equal((await prisma.project.findUniqueOrThrow({ where: { id: work.led.id } })).leadId, null);
+  assert.equal((await prisma.automation.findUniqueOrThrow({ where: { id: work.rule.id } })).createdByLabel, "Former member");
+
+  // Unassigned from open and closed tasks; the open one says why, by Commons.
+  assert.equal(await prisma.task.count({ where: { assigneeId: sam.user.id } }), 0);
+  const unassigned = await prisma.taskEvent.findFirstOrThrow({ where: { taskId: work.open.id, field: "unassigned_left" } });
+  assert.deepEqual([unassigned.actorId, unassigned.fromValue.label], [null, "Former member"]);
+
+  // History reads "Former member" for what they did and for them as an assignee.
+  const history = await prisma.taskEvent.findUniqueOrThrow({ where: { id: work.history.id } });
+  assert.deepEqual([history.actorLabel, history.toValue], ["Former member", { id: sam.user.id, label: "Former member" }]);
+  assert.ok(!JSON.stringify(await prisma.taskEvent.findMany({ where: { workspaceId: ws.id } })).includes("Sam Okoro"));
+
+  // Mentions read "@Former member"; a longer username is left alone.
+  const open = await prisma.task.findUniqueOrThrow({ where: { id: work.open.id } });
+  assert.equal(open.description, `@Former member owns this, cc @${sam.user.username}_x and (@Former member)`);
+  assert.ok(open.updatedAt > work.open.updatedAt);
+  assert.equal((await prisma.taskComment.findUniqueOrThrow({ where: { id: work.mention.id } })).body, "Thanks @Former member!");
+  assert.equal((await prisma.task.findUniqueOrThrow({ where: { id: work.other.id } })).description, "Nothing here");
+
+  // GitHub links keep the login but no longer match a member.
+  assert.equal((await prisma.gitHubLink.findUniqueOrThrow({ where: { id: link.id } })).authorLogin, "sam-gh");
+  assert.equal((await membersForGitHubIds(prisma, ws.id, [githubId])).size, 0);
+  assert.equal(await prisma.oAuthAccount.count({ where: { userId: sam.user.id } }), 0);
+
+  // Open task lists, task pages and projects refetch.
+  assert.ok(notices.some((n) => n.channel === `ws:${ws.id}` && n.k === "task.changed" && n.i === work.open.id), "task.changed for the rewritten task");
+  assert.ok(notices.some((n) => n.channel === `ws:${ws.id}` && n.k === "task.comments" && n.i === work.open.id), "task.comments for the rewritten comment");
+  assert.ok(notices.some((n) => n.channel === `ws:${ws.id}` && n.k === "project.changed"), "project.changed for the lead");
+  assert.ok(notices.some((n) => n.channel === `ws:${ws.id}` && n.k === "profile.changed"), "profile.changed on the workspace");
+});

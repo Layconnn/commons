@@ -54,7 +54,12 @@ describe("Privacy", () => {
     expect(screen.getByText(/pages, page comments and databases/)).toBeTruthy();
     expect(screen.getByText(/encrypted with a key for that page/)).toBeTruthy();
     expect(screen.getByText(/your private pages are deleted, and mentions of you in pages read/)).toBeTruthy();
-    expect(screen.getByText(/with your pages in Markdown and your databases as CSV/)).toBeTruthy();
+    expect(screen.getByText(/with your pages in Markdown, your databases as CSV/)).toBeTruthy();
+    // Work (H5 FR-80): tasks are named, what GitHub sends and keeps, and what erasure does to work.
+    expect(screen.getByText(/tasks, task comments, projects and automation rules, reactions/)).toBeTruthy();
+    expect(screen.getByText("GitHub", { selector: "strong" })).toBeTruthy();
+    expect(screen.getByText(/never their description or code/)).toBeTruthy();
+    expect(screen.getByText(/mentions of you in tasks read/)).toBeTruthy();
     expect(screen.getByText(/change your email address, or close your account/)).toBeTruthy();
   });
 });

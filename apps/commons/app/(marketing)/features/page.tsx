@@ -2,22 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
 import type { LucideIcon } from "lucide-react";
-import { AlarmClock, ArrowRight, AtSign, BadgeCheck, Bookmark, BookOpen, CalendarClock, ClipboardCheck, Database, Download, FileLock2, FileText, GitPullRequest, Handshake, Hash, History, Inbox, KeyRound, LayoutTemplate, ListChecks, LockKeyhole, Mail, MessageSquare, MessageSquareQuote, MessageSquareText, MessagesSquare, Milestone, Network, NotebookPen, PenLine, Pin, Radio, Replace, Scale, Search, ShieldCheck, Smartphone, SquareCheckBig, SquareKanban, SquareSlash, Table2, TrendingUp, Users, UsersRound, Vote } from "lucide-react";
+import { AlarmClock, ArrowRight, AtSign, BadgeCheck, Bookmark, BookOpen, BotMessageSquare, CalendarClock, CircleQuestionMark, ClipboardCheck, Database, Download, FileCode, FileLock2, FileText, GitPullRequest, Handshake, Hash, History, Inbox, IterationCw, KeyRound, LayoutTemplate, ListChecks, ListTodo, LockKeyhole, Mail, MessageSquare, MessageSquareQuote, MessageSquareText, MessagesSquare, Milestone, Network, NotebookPen, PackageCheck, PenLine, Pin, Radio, Replace, Scale, ScanSearch, Search, ShieldCheck, Smartphone, Sparkles, SquareCheckBig, SquareKanban, SquareSlash, Table2, TrendingUp, Users, UsersRound, Vote, Workflow } from "lucide-react";
 
 import { Band, Card, display, eyebrow, h2, label, primary, secondary, wrap } from "@/components/marketing/landing";
 import { ProductShot } from "@/components/marketing/ProductShot";
 
 export const metadata: Metadata = {
   title: "Product | Commons",
-  description: "What each part of Commons does today: Home and search, decision records and reviews, decisions with depth (templates, options matrix, dissent, revisits, outcome reviews and the decision graph), threaded discussions, real time (channels, direct messages, presence, polls, reminders, slash commands and an installable app), knowledge (pages, a block editor, templates, decision embeds, comments, history, databases, editing together, verified pages and meeting notes to decisions), and security and your data.",
+  description: "What each part of Commons does today: Home and search, decision records and reviews, decisions with depth (templates, options matrix, dissent, revisits, outcome reviews and the decision graph), threaded discussions, real time (channels, direct messages, presence, polls, reminders, slash commands and an installable app), knowledge (pages, a block editor, templates, decision embeds, comments, history, databases, editing together, verified pages and meeting notes to decisions), work (tasks from decisions, delivery, projects and boards, cycles, GitHub links, \"Why is this here?\", automations and ADR export), and security and your data.",
 };
 
 // Features (landing pages PRD, FR-5): every live feature by pillar beside a
 // real screen, and what comes next. Every claim matches shipped code; the
 // "Decisions with depth" band is Horizon 2 (signature depth FRD, FR-45), the
 // "Real time" band is Horizon 3 (real time FRD, FR-69), the "Knowledge" band
-// is Horizon 4 (knowledge FRD, FR-75) and "Next" items are Horizon 5 in the
-// roadmap.
+// is Horizon 4 (knowledge FRD, FR-75), the "Work" band is Horizon 5 (work
+// FRD, FR-81) and "Next" items are Horizon 6 in the roadmap.
 type Item = { icon: LucideIcon; title: string; body: string };
 type Pillar = { id: string; name: string; title: string; shot: "search" | "decision" | "history" | "sessions"; alt: string; items: Item[]; more?: { href: string; text: string } };
 
@@ -108,14 +108,28 @@ const KNOWLEDGE: Item[] = [
   { icon: NotebookPen, title: "Meeting notes to decisions", body: "Decision lines become proposals; to-dos become action items that follow their decision." },
 ];
 
+// Work (Horizon 5): the tasks that carry a decision out, and the code that
+// ships them, each linked back to the decision behind it.
+const WORK: Item[] = [
+  { icon: SquareCheckBig, title: "Tasks", body: "Keys like COM-42, status, priority, assignee and due date; a list with saved views, My tasks, search and Ctrl K." },
+  { icon: ListTodo, title: "Tasks from decisions", body: "Turn a decision's follow-ups, a meeting's action items, a message or a reply into tasks that link back to it." },
+  { icon: PackageCheck, title: "Delivery", body: "Every decision shows its tasks and progress, and reads Delivered when the last one is done." },
+  { icon: SquareKanban, title: "Projects and boards", body: "Projects with a lead, a target date and their decisions; drag cards on a board, or move them from the keyboard." },
+  { icon: IterationCw, title: "Cycles", body: "Automatic cycles that roll unfinished work over, with a report of what got done and which decisions were delivered." },
+  { icon: GitPullRequest, title: "GitHub links", body: "Name COM-42 in a pull request, branch or commit and it links itself with its live state; add links by hand too." },
+  { icon: CircleQuestionMark, title: "\"Why is this here?\"", body: "Paste a pull request, issue or commit and see the task and decision behind it; optionally say so on the pull request." },
+  { icon: Workflow, title: "Automations", body: "When this happens, do that: rules for tasks, decisions and pull requests, with templates and a log of every run." },
+  { icon: FileCode, title: "ADR export", body: "Download a decision as an ADR, export them all as a zip, or publish them to a folder in your repository." },
+];
+
 const NEXT: Item[] = [
-  { icon: SquareCheckBig, title: "Tasks from follow-ups", body: "Turn a decision's follow-ups into tracked tasks that link back to it." },
-  { icon: SquareKanban, title: "Projects and boards", body: "Plan work in projects and cycles, on boards your team shares." },
-  { icon: GitPullRequest, title: "GitHub integration", body: "Link pull requests to tasks and decisions, so code shows why it exists." },
+  { icon: Sparkles, title: "Catch me up", body: "A short brief of what changed while you were away, with every claim linked to its source." },
+  { icon: BotMessageSquare, title: "Ask the workspace", body: "Ask a question in plain words and get an answer cited from your decisions, pages and discussions." },
+  { icon: ScanSearch, title: "Contradiction checks", body: "Before you finalize, see decisions that conflict with or duplicate the one you are writing." },
 ];
 
 const pillarLinks = (pillars: Pillar[]) => pillars.map((pillar) => ({ id: pillar.id, name: pillar.name }));
-const SECTIONS = [...pillarLinks(PILLARS.slice(0, 2)), { id: "depth", name: "Decisions with depth" }, ...pillarLinks(PILLARS.slice(2, 3)), { id: "realtime", name: "Real time" }, { id: "knowledge", name: "Knowledge" }, ...pillarLinks(PILLARS.slice(3))];
+const SECTIONS = [...pillarLinks(PILLARS.slice(0, 2)), { id: "depth", name: "Decisions with depth" }, ...pillarLinks(PILLARS.slice(2, 3)), { id: "realtime", name: "Real time" }, { id: "knowledge", name: "Knowledge" }, { id: "work", name: "Work" }, ...pillarLinks(PILLARS.slice(3))];
 
 function DepthBand() {
   return <section id="depth" aria-labelledby="depth-title" className={`${wrap} mt-24 scroll-mt-24 sm:mt-28`}>
@@ -150,6 +164,17 @@ function KnowledgeBand() {
   </section>;
 }
 
+function WorkBand() {
+  return <section id="work" aria-labelledby="work-title" className={`${wrap} mt-24 scroll-mt-24 sm:mt-28`}>
+    <span className={eyebrow}>Work</span>
+    <h2 id="work-title" className={`${h2} mt-4 max-w-[22ch]`}>Turn decisions into work that ships.</h2>
+    <p className="mt-4 max-w-[62ch] text-[17px] leading-relaxed text-[var(--mk-muted)]">Every task knows the decision it carries out, and every decision shows how far its work has come. Plan in projects and cycles, link the code that ships it, and let anyone ask why it is there.</p>
+    <div className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+      {WORK.map((item) => <Card key={item.title} compact icon={item.icon} title={item.title}>{item.body}</Card>)}
+    </div>
+  </section>;
+}
+
 export default function Features() {
   return <>
     <Band top>
@@ -158,12 +183,12 @@ export default function Features() {
         <h1 className={`${display} mt-5 max-w-[15ch] text-[clamp(3rem,7vw,5.5rem)]`}>Everything a team needs to keep its <span className="text-[var(--mk-coral)]">reasoning.</span></h1>
         <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)] sm:text-[19px]">From the first discussion to the finalized decision, and back to it when it is time to check. Here is what each part of Commons does today, and what comes next.</p>
         <nav aria-label="On this page" className="mt-8 flex flex-wrap gap-2.5">
-          {SECTIONS.map((pillar) => <a key={pillar.id} href={`#${pillar.id}`} className="glass rounded-full px-3.5 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">{pillar.name}</a>)}
+          {SECTIONS.map((pillar) => <a key={pillar.id} href={`#${pillar.id}`} className="rounded-full border border-[var(--mk-line)] bg-[color-mix(in_srgb,var(--mk-ink)_4%,transparent)] px-3.5 py-2 text-sm font-medium text-[var(--mk-ink)] hover:bg-[color-mix(in_srgb,var(--mk-ink)_9%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">{pillar.name}</a>)}
         </nav>
       </section>
     </Band>
 
-    {PILLARS.map((pillar, index) => <Fragment key={pillar.id}>{index === 2 ? <DepthBand /> : null}{index === 3 ? <><RealTimeBand /><KnowledgeBand /></> : null}<section id={pillar.id} aria-labelledby={`${pillar.id}-title`} className={`${wrap} mt-24 grid scroll-mt-24 items-center gap-8 sm:mt-28 lg:gap-14 ${index % 2 ? "lg:grid-cols-[1.2fr_1fr]" : "lg:grid-cols-[1fr_1.2fr]"}`}>
+    {PILLARS.map((pillar, index) => <Fragment key={pillar.id}>{index === 2 ? <DepthBand /> : null}{index === 3 ? <><RealTimeBand /><KnowledgeBand /><WorkBand /></> : null}<section id={pillar.id} aria-labelledby={`${pillar.id}-title`} className={`${wrap} mt-24 grid scroll-mt-24 items-center gap-8 sm:mt-28 lg:gap-14 ${index % 2 ? "lg:grid-cols-[1.2fr_1fr]" : "lg:grid-cols-[1fr_1.2fr]"}`}>
       <div className={index % 2 ? "lg:order-2" : ""}>
         <span className={eyebrow}>{pillar.name}</span>
         <h2 id={`${pillar.id}-title`} className={`${h2} mt-4`}>{pillar.title}</h2>
@@ -177,9 +202,9 @@ export default function Features() {
 
     <section aria-labelledby="next-title" className={`${wrap} mt-24 sm:mt-28`}>
       <span className={label}>Coming next</span>
-      <h2 id="next-title" className={`${h2} mt-3.5`}>Work, up next.</h2>
+      <h2 id="next-title" className={`${h2} mt-3.5`}>Intelligence, up next.</h2>
       <div className="mt-8 grid gap-4 md:grid-cols-3">
-        {NEXT.map((item) => <Card key={item.title} compact kicker="Next · Horizon 5" icon={item.icon} title={item.title}>{item.body}</Card>)}
+        {NEXT.map((item) => <Card key={item.title} compact kicker="Next · Horizon 6" icon={item.icon} title={item.title}>{item.body}</Card>)}
       </div>
       <div className="mt-10 flex flex-wrap gap-3">
         <Link href="/register" className={primary}>Get started free<ArrowRight size={17} aria-hidden="true" /></Link>

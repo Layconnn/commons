@@ -6,8 +6,10 @@ import { useState } from "react";
 import { avatarUrl } from "@/lib/avatar";
 
 // A person's photo when they have one (settings PRD, FR-3), otherwise their
-// initials. Decorative: the name always sits beside it.
-export function UserAvatar({ name, photo, className = "size-9" }: { name: string | null | undefined; photo?: string | null; className?: string }) {
+// initials. Decorative: the name always sits beside it. `textless` draws the
+// initials from CSS, so a control named "Assignee: Maya" has no visible text
+// its name leaves out (WCAG 2.5.3, Label in Name).
+export function UserAvatar({ name, photo, className = "size-9", textless = false }: { name: string | null | undefined; photo?: string | null; className?: string; textless?: boolean }) {
   const [failed, setFailed] = useState<string | null>(null);
   const src = avatarUrl(photo);
   const words = name?.trim().split(/\s+/).filter(Boolean) ?? [];
@@ -20,7 +22,7 @@ export function UserAvatar({ name, photo, className = "size-9" }: { name: string
       {src && failed !== src
         // eslint-disable-next-line @next/next/no-img-element -- a signed redirect, not an optimizable static image
         ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(src)} className="size-full object-cover" />
-        : initials ? initials.toUpperCase() : <UserRound size={17} />}
+        : initials ? (textless ? <span data-initials={initials.toUpperCase()} className="before:content-[attr(data-initials)]" /> : initials.toUpperCase()) : <UserRound size={17} />}
     </span>
   );
 }
