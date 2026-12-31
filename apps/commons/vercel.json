@@ -1,5 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "dev": true,
+      "main": true
+    }
+  },
   "functions": {
     "app/api/queues/notifications/route.ts": {
       "experimentalTriggers": [
