@@ -5,6 +5,8 @@ import { useMemo, useState } from "react";
 import type { PageMeta } from "@repo/validators/page";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { Breadcrumbs } from "@/components/pages/Breadcrumbs";
+import { CollabNotices } from "@/components/pages/collab/CollabNotices";
+import { Collaborators } from "@/components/pages/collab/Collaborators";
 import { Backlinks } from "@/components/pages/decisions/Backlinks";
 import { PageDecisions } from "@/components/pages/decisions/PageDecisions";
 import { HistoryButton } from "@/components/pages/history/HistoryButton";
@@ -49,7 +51,7 @@ function PageLayout({ workspaceId, page }: { workspaceId: string; page: PageMeta
             </>}
             actions={<>
               {/* H4 slots (header actions): knowledge rows replace their own placeholder with one line. */}
-              {/* H4 row 9: <Collaborators pageId={page.id} /> */}
+              <Collaborators pageId={page.id} />{/* H4 row 9 */}
               <HistoryButton page={page} onOpen={() => setPanel("history")} />
               {/* H4 row 10: <VerifyMenu page={page} /> */}
               {/* H4 row 11: <FromTheseNotesButton page={page} onOpen={() => setPanel("meeting")} /> */}
@@ -58,6 +60,7 @@ function PageLayout({ workspaceId, page }: { workspaceId: string; page: PageMeta
           />
           <div className="mt-8 min-w-0">
             {/* H4 slots (body): knowledge rows replace their own placeholder with one line. */}
+            <CollabNotices page={page} />{/* H4 row 9: limited live editing and read-only now */}
             {/* H4 row 8: {isRow ? <RowProperties page={page} /> : null} */}
             <TemplateChips page={page} />
             {/* H4 row 3: {isDatabase ? null : <PageEditor page={page} />} */}
@@ -83,10 +86,14 @@ function PageLayout({ workspaceId, page }: { workspaceId: string; page: PageMeta
 
 export function PageView({ workspaceId, pageId }: { workspaceId: string; pageId: string }) {
   const page = usePage(pageId);
-  if (page.data) return <PageLayout key={page.data.id} workspaceId={workspaceId} page={page.data} />;
   const code = page.error?.data?.code;
+  // Access went while the page was open (FR-57, row 9): close it, which also
+  // releases its page channel.
+  const lostAccess = Boolean(page.data) && (code === "NOT_FOUND" || code === "FORBIDDEN");
+  if (page.data && !lostAccess) return <PageLayout key={page.data.id} workspaceId={workspaceId} page={page.data} />;
   return <div className="w-full min-w-0 max-w-none py-6">
-    {!page.error ? <LoadingState label="Loading page…" />
+    {lostAccess ? <EmptyState title="Page closed" description={ERROR_COPY.lostAccess} />
+      : !page.error ? <LoadingState label="Loading page…" />
       : code === "NOT_FOUND" || code === "FORBIDDEN" ? <EmptyState title="Page not found" description={ERROR_COPY.notFound} />
         : code === "SERVICE_UNAVAILABLE" ? <EmptyState title="Pages are on their way" description="Pages, templates and databases arrive in this workspace soon." />
           : <ErrorState title="Could not load this page" description="Please try again in a moment." onRetry={() => void page.refetch()} retrying={page.isFetching} />}

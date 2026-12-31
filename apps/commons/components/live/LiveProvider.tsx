@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { liveNoticeSchema, type LiveNotice } from "@repo/validators/live";
-import { docChannel, pageIdFromDocChannel } from "@repo/validators/page-doc";
+import { docChannel, docMessageSchema, pageIdFromDocChannel } from "@repo/validators/page-doc";
 
 import { affects } from "@/lib/live/rules";
 import { MAX_DOC_CHANNELS } from "@/lib/pages/limits";
@@ -81,7 +81,8 @@ export function announcementFor(arrivals: Arrival[]): string {
 
 // An open page's channel (knowledge TDD, Document sync protocol): adds the
 // page to this tab's token (or local stream) while mounted and delivers its
-// messages. publish sends on it (cursors, Ably only; false otherwise). ready
+// messages. publish sends on it (cursors: from the browser with Ably, through
+// pageDoc.awareness with the local driver; false otherwise). ready
 // is true once the channel is granted. Messages carry the sender's clientId:
 // none means the server sent it.
 export function useDocChannel(pageId: string | null, onMessage?: DocListener) {
@@ -145,6 +146,8 @@ export function LiveProvider({ userId, children }: { userId: string; children: R
   const docListeners = useRef(new Map<string, Set<DocListener>>());
   const ablyClient = useRef<AblyRealtimeClient | null>(null);
   const subscribedDocs = useRef(new Set<string>());
+  // The pages the local stream carries (cursors go through pageDoc.awareness).
+  const localDocs = useRef<ReadonlySet<string>>(new Set());
   const [docKey, setDocKey] = useState("");
   // The open pages the current connection was made with, and a reconnect
   // that keeps cached data (the local stream takes its channels at connect).
@@ -234,6 +237,7 @@ export function LiveProvider({ userId, children }: { userId: string; children: R
         const source = new EventSource(open.length ? `/api/live/stream?docs=${open.join(",")}` : "/api/live/stream");
         source.onopen = () => {
           markOnline();
+          localDocs.current = new Set(open);
           setReadyDocs(new Set(open));
         };
         source.onmessage = (event) => { try { receive(JSON.parse(event.data)); } catch { /* ignore */ } };
@@ -285,6 +289,7 @@ export function LiveProvider({ userId, children }: { userId: string; children: R
       transport = null;
       ablyClient.current = null;
       subscribedDocs.current.clear();
+      localDocs.current = new Set();
       setReadyDocs(new Set());
       setConnection(null);
     };
@@ -372,6 +377,18 @@ export function LiveProvider({ userId, children }: { userId: string; children: R
   }, []);
   const publishDoc = useCallback(async (pageId: string, name: string, data: string) => {
     const client = ablyClient.current;
+    // The local driver: the server publishes a cursor update for this member
+    // (pageDoc.awareness, knowledge TDD, Document sync protocol, step 4).
+    if (!client && name === "a" && localDocs.current.has(pageId)) {
+      try {
+        const message = docMessageSchema.parse(JSON.parse(data));
+        if (message.t !== "a") return false;
+        await utilsRef.current.client.pageDoc.awareness.mutate({ pageId, data: message.data });
+        return true;
+      } catch {
+        return false;
+      }
+    }
     if (!client || !subscribedDocs.current.has(pageId)) return false;
     try {
       await client.channels.get(docChannel(pageId)).publish(name, data);

@@ -3,6 +3,7 @@ import type { AnyExtension } from "@tiptap/core";
 import { decisionNodeViews } from "@/components/pages/decisions/node-views";
 
 import { schemaExtensions } from "../schema";
+import { carets, type CaretsOptions } from "./carets";
 
 // The editor's extensions (knowledge TDD, Client): the shared schema
 // (lib/pages/schema, the same one the server validates against) plus node
@@ -24,7 +25,7 @@ export function editorExtensions(options: EditorExtensionOptions): AnyExtension[
     // H4 slots (editor extensions): knowledge rows replace their own placeholder with one line.
     decisionNodeViews(options),
     // H4 row 6: commentHighlights,
-    // H4 row 9: carets,
+    carets.configure({ pageId: options.pageId, doc: (options as { doc?: CaretsOptions["doc"] }).doc ?? null }), // H4 row 9
     // H4 row 11: decisionLineLabels, TaskChips,
     // /H4 slots
   ];
