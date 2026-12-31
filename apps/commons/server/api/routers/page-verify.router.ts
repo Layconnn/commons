@@ -1,7 +1,8 @@
-import { type PageVerification, pageRefInputSchema, verifyPageInputSchema } from "@repo/validators/page";
+import { pageRefInputSchema, verifyPageInputSchema } from "@repo/validators/page";
 
-import { AppError, execute } from "../../errors/app-error";
+import { execute } from "../../errors/app-error";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
+import { pageVerifyService } from "../../services/page-verify.service";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 function limited(routeKey: string, limit: number) {
@@ -13,14 +14,12 @@ function limited(routeKey: string, limit: number) {
 }
 
 // Verified pages (knowledge TDD, APIs; FRD FR-59 to FR-63). Budget from
-// NFR-9: verify 30 per member per minute.
-// Registered by row 1 with final inputs, budgets and output types; row 10
-// replaces each notBuiltYet() with its service call and removes the helper.
-async function notBuiltYet<T = never>(): Promise<T> {
-  throw new AppError("SERVICE_UNAVAILABLE", "This isn't available yet.");
-}
-
+// NFR-9: verify 30 per member per minute, shared by verify and remove.
 export const pageVerifyRouter = createTRPCRouter({
-  verify: limited("pageVerify.verify", 30).input(verifyPageInputSchema).mutation(() => execute<PageVerification>(notBuiltYet)),
-  remove: limited("pageVerify.verify", 30).input(pageRefInputSchema).mutation(() => execute<{ ok: true }>(notBuiltYet)),
+  verify: limited("pageVerify.verify", 30).input(verifyPageInputSchema).mutation(({ ctx, input }) =>
+    execute(() => pageVerifyService.verify(ctx.user.id, input)),
+  ),
+  remove: limited("pageVerify.verify", 30).input(pageRefInputSchema).mutation(({ ctx, input }) =>
+    execute(() => pageVerifyService.remove(ctx.user.id, input)),
+  ),
 });

@@ -12,6 +12,8 @@ import { HistoryPanel } from "@/components/pages/history/HistoryPanel";
 import { PageHeader } from "@/components/pages/PageHeader";
 import { PagePanelContext, type PagePanel } from "@/components/pages/SidePanel";
 import { TemplateChips } from "@/components/pages/templates/TemplateChips";
+import { VerifiedBadge } from "@/components/pages/verify/VerifiedBadge";
+import { VerifyMenu } from "@/components/pages/verify/VerifyMenu";
 import { usePage } from "@/hooks/usePage";
 import { ERROR_COPY, pageTitleOrUntitled } from "@/lib/pages/labels";
 
@@ -44,14 +46,14 @@ function PageLayout({ workspaceId, page }: { workspaceId: string; page: PageMeta
             page={page}
             badges={<>
               {/* H4 slots (header badges): knowledge rows replace their own placeholder with one line. */}
-              {/* H4 row 10: <VerifiedBadge page={page} /> */}
+              <VerifiedBadge page={page} />
               {/* /H4 slots */}
             </>}
             actions={<>
               {/* H4 slots (header actions): knowledge rows replace their own placeholder with one line. */}
               {/* H4 row 9: <Collaborators pageId={page.id} /> */}
               <HistoryButton page={page} onOpen={() => setPanel("history")} />
-              {/* H4 row 10: <VerifyMenu page={page} /> */}
+              <VerifyMenu page={page} />
               {/* H4 row 11: <FromTheseNotesButton page={page} onOpen={() => setPanel("meeting")} /> */}
               {/* /H4 slots */}
             </>}
