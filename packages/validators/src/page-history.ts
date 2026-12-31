@@ -57,3 +57,5 @@ export type VersionDiff = {
 };
 
 export type ListPageVersionsInput = z.infer<typeof listPageVersionsInputSchema>;
+export type PageVersionRefInput = z.infer<typeof pageVersionRefInputSchema>;
+export type NamePageVersionInput = z.infer<typeof namePageVersionInputSchema>;
