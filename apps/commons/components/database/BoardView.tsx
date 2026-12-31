@@ -111,7 +111,9 @@ export function BoardView({ workspaceId, info, view, rows, canEdit, actions, pic
     if (row) moveTo(row, column);
   };
 
-  return <div role="region" aria-label={`${pageTitleOrUntitled(info.title)} board, grouped by ${group.name}`} tabIndex={0} className="flex gap-3 overflow-x-auto pb-2 focus-visible:outline-2 focus-visible:outline-focus-ring">
+  // relative: visually hidden labels in columns past the edge stay inside the
+  // scrolling region, so a phone never scrolls the page sideways (NFR-5).
+  return <div role="region" aria-label={`${pageTitleOrUntitled(info.title)} board, grouped by ${group.name}`} tabIndex={0} className="relative flex gap-3 overflow-x-auto pb-2 focus-visible:outline-2 focus-visible:outline-focus-ring">
     {columns.map((column) => {
       const cards = rows.filter((row) => columnKeyOf(group, row) === column.key);
       const headingId = `board-${view.id}-${column.key}`;
