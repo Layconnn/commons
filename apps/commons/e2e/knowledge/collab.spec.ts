@@ -133,12 +133,14 @@ test("collaborative editing: who is here, the same paragraph, cursors, offline, 
     expect(mine).toContain("Written offline.");
     expect(mine).toContain("Meanwhile online.");
   }).toPass({ timeout: 30_000 });
-  await expect(sam.page.getByText("Saved", { exact: true })).toBeVisible({ timeout: 20_000 });
+  // The editor's save state (the sidebar has a "Saved" link too).
+  await expect(sam.page.locator('[data-save-state="saved"]')).toHaveText("Saved", { timeout: 20_000 });
 
   // FR-57: Locked, and Sam isn't a page editor: read-only within 5 seconds.
   expect(await mutate(maya.page, "page.setAccess", { pageId: plan.id, access: "LOCKED" })).toBe(200);
   await expectLive(sam.page, async () => {
-    await expect(sam.page.getByText("You can now only read this page.", { exact: true })).toBeVisible({ timeout: PRESENCE_WITHIN });
+    // The notice above the page; a refused send can show and announce it in the save state too.
+    await expect(sam.page.getByText("You can now only read this page.", { exact: true }).first()).toBeVisible({ timeout: PRESENCE_WITHIN });
     await expect(samEditor).toHaveAttribute("contenteditable", "false", { timeout: PRESENCE_WITHIN });
   });
   // The others see him viewing now.
@@ -149,7 +151,7 @@ test("collaborative editing: who is here, the same paragraph, cursors, offline, 
   // Private: Sam's page closes within 5 seconds and he stops receiving it.
   expect(await mutate(maya.page, "page.setAccess", { pageId: plan.id, access: "PRIVATE" })).toBe(200);
   await expectLive(sam.page, async () => {
-    await expect(sam.page.getByText("You no longer have access to this page.", { exact: true })).toBeVisible({ timeout: PRESENCE_WITHIN });
+    await expect(sam.page.getByText("You no longer have access to this page.", { exact: true }).first()).toBeVisible({ timeout: PRESENCE_WITHIN });
   });
   await expect(samEditor).toHaveCount(0);
   await expect(whoIsHere(maya.page, sam.name)).toHaveCount(0, { timeout: 40_000 });
