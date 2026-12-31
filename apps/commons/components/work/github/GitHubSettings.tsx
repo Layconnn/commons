@@ -1,5 +1,6 @@
 "use client";
 
+<<<<<<< HEAD
 import { GitBranch, GitPullRequest, Link2, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -12,6 +13,9 @@ import { githubError, useGitHubConnection, useGitHubConnectionActions } from "@/
 import { EMPTY_COPY, ERROR_COPY } from "@/lib/work/labels";
 
 import { ConnectionCard } from "./ConnectionCard";
+=======
+import { GitHubTemplatesOffer } from "@/components/work/automations/GitHubTemplatesOffer";
+>>>>>>> a8586c8 (Commons: Automations: rules, builder, templates, run log and safety limits (H5 FR-61 to FR-70))
 
 // Workspace settings, GitHub (work FRD, F12, FR-47 to FR-49, FR-59): not set
 // up, Connect GitHub (managers), the connections with their repositories,
@@ -22,6 +26,7 @@ import { ConnectionCard } from "./ConnectionCard";
 // in every open tab.
 export type GitHubSettingsProps = { workspaceId: string };
 
+<<<<<<< HEAD
 const PREFIX = /^[A-Z][A-Z0-9]{1,4}$/;
 type Choice = { i: number; l: string; t: string };
 
@@ -140,4 +145,9 @@ export function GitHubSettings({ workspaceId }: GitHubSettingsProps) {
       <HowLinkingWorks />
     </div>
   </div>;
+=======
+export function GitHubSettings({ workspaceId }: GitHubSettingsProps) {
+  // H5 row 9: the offer to turn on the pull request rule templates once connected (FR-69).
+  return <GitHubTemplatesOffer workspaceId={workspaceId} />;
+>>>>>>> a8586c8 (Commons: Automations: rules, builder, templates, run log and safety limits (H5 FR-61 to FR-70))
 }
