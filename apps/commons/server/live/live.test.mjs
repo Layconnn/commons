@@ -221,6 +221,62 @@ test("page activity maps to page notices; a proposal from a page names only the 
     { k: "decision.proposed", w: "w", by: "a", x: "x" });
 });
 
+// Work (H5 TDD, test plan "Live kinds and rules"; FR-70, FR-78).
+test("work kinds validate with i and j, and tasks and projects are part of the dedupe key", async () => {
+  const { liveNoticeSchema, LIVE_KINDS } = jiti("../../../../packages/validators/src/live.ts");
+  for (const k of ["task.changed", "task.comments", "tasks.mine", "project.changed", "cycle.changed", "github.changed", "automation.changed"]) {
+    assert.ok(LIVE_KINDS.includes(k), k);
+    assert.ok(liveNoticeSchema.safeParse({ k, w: "w1", i: "t1", j: "j1", x: "x1", at: 1 }).success, k);
+  }
+  assert.ok(liveNoticeSchema.safeParse({ k: "tasks.mine", u: "u1", at: 1 }).success);
+  const fake = fakeDriver();
+  setLiveDriverForTests(fake.driver);
+  await withLiveChanges(async () => {
+    emitLive({ k: "task.changed", w: "w1", i: "t1" });
+    emitLive({ k: "task.changed", w: "w1", i: "t2" });
+    emitLive({ k: "task.changed", w: "w1", i: "t2" });
+    emitLive({ k: "project.changed", w: "w1", j: "j1" });
+    emitLive({ k: "project.changed", w: "w1", j: "j2" });
+  });
+  assert.deepEqual(fake.sent[0].notices.map((notice) => notice.i ?? notice.j), ["t1", "t2", "j1", "j2"]);
+});
+
+test("work activity maps to work notices; rule, GitHub and Commons changes carry no by", () => {
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind: "TASK_CREATED", subjectType: "TASK", subjectId: "t", summary: { key: "COM-1", decisionId: "x" } }),
+    { k: "task.changed", w: "w", by: "a", i: "t", x: "x" });
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind: "TASK_DELETED", subjectType: "TASK", subjectId: "t" }), { k: "task.changed", w: "w", by: "a", i: "t" });
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind: "PROJECT_UPDATED", subjectType: "PROJECT", subjectId: "j" }), { k: "project.changed", w: "w", by: "a", j: "j" });
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind: "DECISION_DELIVERED", subjectType: "DECISION", subjectId: "x" }), { k: "decision.edited", w: "w", by: "a", x: "x" });
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind: "GITHUB_CONNECTED", subjectType: "INTEGRATION", subjectId: "c" }), { k: "github.changed", w: "w", by: "a" });
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind: "AUTOMATION_CREATED", subjectType: "AUTOMATION", subjectId: "r" }), { k: "automation.changed", w: "w", by: "a" });
+  // A rule, GitHub or the sweep has no user: every tab announces the change.
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: null, kind: "TASK_COMPLETED", subjectType: "TASK", subjectId: "t" }), { k: "task.changed", w: "w", i: "t" });
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: null, kind: "CYCLE_COMPLETED", subjectType: "CYCLE", subjectId: "c" }), { k: "cycle.changed", w: "w" });
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: null, kind: "AUTOMATION_DISABLED", subjectType: "AUTOMATION", subjectId: "r" }), { k: "automation.changed", w: "w" });
+});
+
+test("task notices from rules and GitHub carry no by; members' do, and assignees hear on their own channel", async () => {
+  const { emitTaskChanged } = jiti("../work/task-write.ts");
+  const fake = fakeDriver();
+  setLiveDriverForTests(fake.driver);
+  const before = { id: "t1", workspaceId: "w1", decisionId: "x1", projectId: null, assigneeId: "u-old" };
+  const after = { id: "t1", workspaceId: "w1", decisionId: "x2", projectId: "j1", assigneeId: "u-new" };
+  await withLiveChanges(async () => {
+    emitTaskChanged(before, after, { kind: "rule", ruleId: "r1", label: "Commons automation · Move", depth: 1 });
+  });
+  const all = fake.sent.flatMap((batch) => batch.notices.map((notice) => ({ channel: batch.channel, ...notice })));
+  assert.ok(all.every((notice) => !notice.by), "no by from a rule");
+  const ws = all.filter((notice) => notice.channel === "ws:w1");
+  assert.deepEqual(ws.map((notice) => [notice.k, notice.x ?? null, notice.j ?? null]), [["task.changed", "x2", "j1"], ["task.changed", "x1", null]]);
+  assert.deepEqual(all.filter((notice) => notice.k === "tasks.mine").map((notice) => notice.channel).sort(), ["user:u-new", "user:u-old"]);
+  fake.sent.length = 0;
+  await withLiveChanges(async () => emitTaskChanged(before, before, { kind: "github" }));
+  assert.ok(fake.sent.flatMap((batch) => batch.notices).every((notice) => !notice.by), "no by from GitHub");
+  fake.sent.length = 0;
+  await withLiveChanges(async () => emitTaskChanged(before, before, { kind: "member", userId: "u-ada", label: "Ada" }));
+  assert.ok(fake.sent.flatMap((batch) => batch.notices).every((notice) => notice.by === "u-ada"), "a member's change names them");
+});
+
 test("page channels: browsers may publish (cursors) only there, and the drivers send doc messages", async () => {
   const request = signAblyTokenRequest("u1", ["user:u1", "ws:w1", "doc:p1"], 1_700_000_000_000);
   assert.deepEqual(JSON.parse(request.capability), { "doc:p1": ["subscribe", "publish"], "user:u1": ["subscribe"], "ws:w1": ["subscribe", "presence"] });

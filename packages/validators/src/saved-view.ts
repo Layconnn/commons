@@ -3,7 +3,8 @@ import { z } from "zod";
 const id = z.string().cuid();
 
 // Saved views (signature depth FRD, FR-37, FR-38): personal, per workspace.
-export const SAVED_VIEW_PAGES = ["DECISIONS", "TIMELINE", "GRAPH", "DISCUSSIONS"] as const;
+// TASKS: the Tasks page (work FRD, FR-7).
+export const SAVED_VIEW_PAGES = ["DECISIONS", "TIMELINE", "GRAPH", "DISCUSSIONS", "TASKS"] as const;
 export type SavedViewPage = (typeof SAVED_VIEW_PAGES)[number];
 export const SAVED_VIEWS_MAX = 50;
 export const SAVED_VIEW_QUERY_MAX = 500;

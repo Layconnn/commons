@@ -49,14 +49,28 @@ const titles: Record<NotificationItem["type"], string> = {
   PAGE_COMMENT: "Comment on a page",
   PAGE_TASK_ASSIGNED: "Action item for you",
   PAGE_VERIFICATION_DUE: "Page needs review",
+  // Work (H5 FRD, FR-77).
+  TASK_ASSIGNED: "Task for you",
+  TASK_MENTION: "Mentioned in a task",
+  TASK_COMMENT: "Comment on a task",
+  TASK_DUE: "Task due today",
+  DECISION_DELIVERED: "Decision delivered",
+  AUTOMATION_NOTIFY: "From an automation",
 };
 
 // Where a notification opens (H3 adds conversations, reminders and scheduled
-// messages; H4 pages, at the block or thread when the notification names one).
-export function notificationHref(item: Pick<NotificationItem, "type" | "workspaceId" | "discussionId" | "conversationId" | "messageId" | "metadata"> & { pageId?: string | null }): string | null {
+// messages; H4 pages, at the block or thread when the notification names one;
+// H5 tasks, at the comment when it names one).
+export function notificationHref(item: Pick<NotificationItem, "type" | "workspaceId" | "discussionId" | "conversationId" | "messageId" | "metadata"> & { pageId?: string | null; taskId?: string | null }): string | null {
   const metadata = item.metadata && typeof item.metadata === "object" && !Array.isArray(item.metadata) ? item.metadata as Record<string, unknown> : {};
   const decisionId = metadata.decisionId;
   if (item.type === "SCHEDULED_SEND_FAILED") return "/scheduled";
+  if (item.taskId) {
+    const ref = typeof metadata.taskKey === "string" ? metadata.taskKey : item.taskId;
+    const comment = typeof metadata.commentId === "string" ? `#c-${encodeURIComponent(metadata.commentId)}` : "";
+    return `/workspace/${item.workspaceId}/tasks/${encodeURIComponent(ref)}${comment}`;
+  }
+
   if (item.pageId) {
     const thread = typeof metadata.threadId === "string" ? `?thread=${encodeURIComponent(metadata.threadId)}` : "";
     const block = typeof metadata.blockId === "string" ? `#b-${encodeURIComponent(metadata.blockId)}` : "";
@@ -70,8 +84,9 @@ export function notificationHref(item: Pick<NotificationItem, "type" | "workspac
   return null;
 }
 
-function notificationTarget(item: Pick<NotificationItem, "type" | "discussionId" | "conversationId"> & { pageId?: string | null }): string {
+function notificationTarget(item: Pick<NotificationItem, "type" | "discussionId" | "conversationId"> & { pageId?: string | null; taskId?: string | null }): string {
   if (item.type === "SCHEDULED_SEND_FAILED") return "scheduled messages";
+  if (item.taskId) return "task";
   if (item.pageId) return "page";
   if (item.conversationId) return "conversation";
   if (item.discussionId) return "discussion";

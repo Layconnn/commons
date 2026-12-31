@@ -1,0 +1,59 @@
+name: Work sweep
+
+# Every 10 minutes, finishes work that did not happen in a request (work TDD,
+# Background work; FRD FR-11, FR-39, FR-63, FR-66, NFR-11): processes work
+# events no request processed (rules and pull request comments), prunes work
+# events and rule runs older than 30 days and webhook deliveries older than 7,
+# sends due-date notifications, runs cycles (completion, roll-over, the next
+# cycle, daily snapshots) and writes the "task overdue" trigger. Each call to
+# /api/work/sweep works for up to about 45 seconds and answers done: false
+# until nothing is left; every step is safe to repeat, so re-running this
+# workflow is safe. Without the DIGEST_RUN_SECRET repository secret it does
+# nothing.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: work-sweep
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: Run work
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Call /api/work/sweep until done
+        env:
+          RUN_URL: https://collab-platform-web.vercel.app/api/work/sweep
+          DIGEST_RUN_SECRET: ${{ secrets.DIGEST_RUN_SECRET }}
+        run: |
+          if [ -z "$DIGEST_RUN_SECRET" ]; then
+            echo "::notice::DIGEST_RUN_SECRET is not set; the work sweep is not switched on yet."
+            exit 0
+          fi
+          for call in $(seq 1 8); do
+            code=$(curl -sS -o body.json -w '%{http_code}' --retry 2 --retry-delay 10 --max-time 90 \
+              -X POST -H "Authorization: Bearer $DIGEST_RUN_SECRET" "$RUN_URL" || echo "000")
+            echo "Call $call: HTTP $code $(cat body.json 2>/dev/null)"
+            if [ "$code" = "503" ]; then
+              echo "::notice::The app has no DIGEST_RUN_SECRET yet; nothing to run."
+              exit 0
+            fi
+            if [ "$code" = "404" ]; then
+              echo "::notice::This deployment has no work sweep yet; nothing to run."
+              exit 0
+            fi
+            if [ "$code" != "200" ]; then
+              echo "::error::The work sweep failed (HTTP $code). See docs/how-to-do-devops.md."
+              exit 1
+            fi
+            if [ "$(jq -r '.done' body.json)" = "true" ]; then exit 0; fi
+          done
+          echo "::warning::The sweep did not finish in 8 calls; the next run continues."

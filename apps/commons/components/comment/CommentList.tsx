@@ -34,6 +34,7 @@ import { StatusPill } from "@/components/ui/Canopy";
 import { PromoteMenuItem } from "@/components/comment/PromoteToDecision";
 import { CommentSignals, QuestionMenuItems } from "@/components/comment/QuestionControls";
 import { RemindMeItem } from "@/components/scheduling/RemindMeItem";
+import { CreateTaskAction } from "@/components/work/delivery/CreateTaskAction";
 import { PollCard } from "@/components/poll/PollCard";
 
 type CommentItem = inferRouterOutputs<AppRouter>["comment"]["listByDiscussion"]["items"][number];
@@ -254,6 +255,9 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
                     {/* H3 slots (comment menu): real-time rows replace their own placeholder with one line. */}
                     <RemindMeItem workspaceId={workspaceId} target={{ commentId: comment.id }} variant="menu" />
                     {/* /H3 slots */}
+                    {/* H5 slots (comment menu): work rows fill their own component's body. */}
+                    <CreateTaskAction workspaceId={workspaceId} source={{ kind: "COMMENT", id: comment.id }} text={comment.body} variant="menu" />
+                    {/* /H5 slots */}
                     {canManage ? <>
                     <Menu.Item value="edit" onSelect={() => { update.reset(); form.reset({ commentId: comment.id, body: comment.body }); uploader.reset(comment.attachments); setEditProblem(null); setEditing(true); requestAnimationFrame(() => setFocus("body")); }} unstyled className={`${menuItemClasses} cursor-pointer`}>
                       <Pencil size={15} aria-hidden="true" /> Edit comment

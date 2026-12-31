@@ -9,6 +9,7 @@ import { DeleteWorkspace } from "@/components/workspace/DeleteWorkspace";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
 import { useUpdateWorkspace, useWorkspaceDetail } from "@/hooks/useWorkspace";
+import { CycleSettings } from "@/components/work/cycles/CycleSettings";
 
 // Workspace settings (workspace settings PRD, FR-1 and FR-2): every member
 // can read them; admins and the owner change the name and address.
@@ -115,6 +116,11 @@ export function WorkspaceSettings({ workspaceId, children }: { workspaceId: stri
       {/* H3 slots (workspace settings): real-time rows replace their own placeholder with one line. */}
       <ChannelCreationSetting workspaceId={workspaceId} canManage={data.viewerRole !== "MEMBER"} />
       {/* /H3 slots */}
+      {/* H5 slots (workspace settings): work rows replace their own placeholder with one line. */}
+      {/* H5 row 2: <PrefixSetting workspaceId={workspaceId} canManage={data.viewerRole !== "MEMBER"} /> */}
+      <CycleSettings workspaceId={workspaceId} canManage={data.viewerRole !== "MEMBER"} />
+      {/* H5 row 7: <GitHubSettingsLink workspaceId={workspaceId} /> (opens settings/github) */}
+      {/* /H5 slots */}
       {data.viewerRole === "OWNER" ? <WorkspaceSection id="delete-title" title="Danger zone">
         <DeleteWorkspace workspaceId={workspaceId} name={data.name} />
       </WorkspaceSection> : null}

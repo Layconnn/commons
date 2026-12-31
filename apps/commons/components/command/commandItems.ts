@@ -1,9 +1,11 @@
 import { templateItems } from "@/components/pages/templates/commands";
+import { whyCommandItems } from "@/components/work/why/WhyCommandItem";
 
 // Pure helpers for the command palette: building, matching and remembering items.
 
 // Channels, People and Messages: real time (H3 FR-28, FR-29).
-export type CommandGroup = "Recent" | "Actions" | "Workspaces" | "Channels" | "People" | "Pages" | "Decisions" | "Discussions" | "Replies" | "Messages" | "Search";
+// Tasks and Projects (H5 rows 2 and 5).
+export type CommandGroup = "Recent" | "Actions" | "Workspaces" | "Channels" | "People" | "Pages" | "Decisions" | "Tasks" | "Projects" | "Discussions" | "Replies" | "Messages" | "Search";
 
 export type CommandItem = {
   id: string;
@@ -111,6 +113,12 @@ export function buildCommands(context: CommandContext): CommandItem[] {
   items.push(...pageItems(context));
   items.push(...templateItems(context));
   // /H4 slots
+  // H5 slots (command items): work rows replace their own placeholder with one line.
+  // H5 row 2: items.push(...taskItems(context)); (tasks by key, "New task")
+  // H5 row 5: items.push(...projectItems(context));
+  items.push(...whyCommandItems(context));
+  // H5 row 10: items.push(...decisionNumberItems(context)); ("decision 7", "D7")
+  // /H5 slots
   for (const workspace of context.workspaces) {
     if (workspace.id === ws?.id) continue;
     items.push({ id: `workspace-${workspace.id}`, group: "Workspaces", label: workspace.name, hint: "Workspace", keywords: "go to switch", href: `/workspace/${workspace.id}` });
@@ -172,7 +180,8 @@ export function isMacPlatform(): boolean {
 
 // Live search results as palette items, grouped by type (FR-18).
 export type SearchHit = {
-  type: "DECISION" | "DISCUSSION" | "COMMENT" | "MESSAGE" | "PAGE";
+  // TASK and PROJECT (H5 rows 2 and 5) are listed by their own command items.
+  type: "DECISION" | "DISCUSSION" | "COMMENT" | "MESSAGE" | "PAGE" | "TASK" | "PROJECT";
   id: string;
   title: string;
   workspace: { id: string; name: string };
@@ -180,8 +189,8 @@ export type SearchHit = {
   conversationId?: string | null;
 };
 
-const RESULT_GROUP = { DECISION: "Decisions", PAGE: "Pages", DISCUSSION: "Discussions", COMMENT: "Replies", MESSAGE: "Messages" } as const;
-const GROUP_ORDER = ["DECISION", "PAGE", "DISCUSSION", "COMMENT", "MESSAGE"] as const;
+const RESULT_GROUP = { DECISION: "Decisions", TASK: "Tasks", PROJECT: "Projects", PAGE: "Pages", DISCUSSION: "Discussions", COMMENT: "Replies", MESSAGE: "Messages" } as const;
+const GROUP_ORDER = ["DECISION", "TASK", "PROJECT", "PAGE", "DISCUSSION", "COMMENT", "MESSAGE"] as const;
 
 export function searchResultItems(hits: SearchHit[], hrefOf: (hit: SearchHit) => string): CommandItem[] {
   return GROUP_ORDER.flatMap((type) =>

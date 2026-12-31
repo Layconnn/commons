@@ -8,7 +8,7 @@ import type { LiveKind, LiveNotice } from "@repo/validators/live";
 export type LiveTarget = {
   path: string;
   // Query input field -> notice field it must equal.
-  match?: Partial<Record<string, "w" | "d" | "c" | "x" | "u" | "t" | "p" | "g">>;
+  match?: Partial<Record<string, "w" | "d" | "c" | "x" | "u" | "t" | "p" | "g" | "i" | "j">>;
 };
 
 // Everything: for rare changes that show in many places (a teammate's name).
@@ -24,6 +24,9 @@ const msg = { messageId: "c" } as const;
 // Knowledge (H4): a page (g), and a database (g on database.changed).
 const pg = { pageId: "g" } as const;
 const db = { databaseId: "g" } as const;
+// Work (H5): a task (i) and a project (j).
+const tk = { taskId: "i" } as const;
+const pj = { projectId: "j" } as const;
 
 const pulse: LiveTarget[] = [
   { path: "home.pulse" },
@@ -72,6 +75,12 @@ const decision: LiveTarget[] = [
   // The meeting panel shows each decision's status (H4 row 11, FR-68).
   { path: "meeting.items" },
   { path: "database.row" },
+  // Work (H5 TDD, Live updates): Delivery, chips, Why panels and a task's
+  // decision follow every decision change.
+  { path: "delivery.forDecision", match: dec },
+  { path: "delivery.chips" },
+  { path: "why.forTask" },
+  { path: "task.get" },
   ...pulse,
 ];
 
@@ -156,6 +165,62 @@ const pageContent: LiveTarget[] = [
   { path: "attachment.forPage", match: pg },
 ];
 
+// Work (H5 TDD, Live updates). Task, project, cycle and GitHub changes made
+// by rules, webhooks and the sweep carry no `by`, so every tab announces them.
+const taskChanged: LiveTarget[] = [
+  { path: "task.get", match: tk },
+  { path: "task.list", match: ws },
+  { path: "task.board", match: ws },
+  { path: "task.history", match: tk },
+  { path: "task.mine" },
+  { path: "delivery.forDecision", match: dec },
+  { path: "delivery.chips", match: ws },
+  { path: "project.list", match: ws },
+  { path: "project.get", match: pj },
+  { path: "cycle.list", match: ws },
+  { path: "cycle.get", match: ws },
+  { path: "cycle.report", match: ws },
+  { path: "why.forTask", match: tk },
+  { path: "search.query" },
+  { path: "home.needsYou" },
+  // Created, completed and deleted tasks show in the activity feed (FR-76).
+  ...pulse,
+];
+
+const projectChanged: LiveTarget[] = [
+  { path: "project.list", match: ws },
+  { path: "project.get", match: pj },
+  { path: "delivery.forDecision" },
+  { path: "task.list", match: ws },
+  { path: "search.query" },
+  ...pulse,
+];
+
+const cycleChanged: LiveTarget[] = [
+  { path: "cycle.list", match: ws },
+  { path: "cycle.get", match: ws },
+  { path: "cycle.report", match: ws },
+  { path: "cycle.trend", match: ws },
+  { path: "cycle.settings", match: ws },
+  { path: "task.list", match: ws },
+  { path: "task.board", match: ws },
+  ...pulse,
+];
+
+const githubChanged: LiveTarget[] = [
+  { path: "github.status", match: ws },
+  { path: "github.connection", match: ws },
+  { path: "github.repositories", match: ws },
+  { path: "github.linksForTask", match: tk },
+  { path: "github.linksForDecision", match: dec },
+  { path: "delivery.forDecision", match: dec },
+  { path: "task.list", match: ws },
+  { path: "task.board", match: ws },
+  { path: "why.forTask", match: tk },
+  { path: "why.lookup" },
+  ...pulse,
+];
+
 const workspace: LiveTarget[] = [
   { path: "workspace.listForUser" },
   { path: "workspace.getById", match: ws },
@@ -222,6 +287,15 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   "page.tasks": [{ path: "pageTask.mine" }, { path: "home.needsYou" }],
   "database.changed": [{ path: "database.get", match: db }, { path: "database.rows", match: db }, { path: "database.row", match: db }],
   "templates.changed": [{ path: "pageTemplate.list", match: ws }],
+  // Work (H5 TDD, Live updates).
+  "task.changed": taskChanged,
+  "task.comments": [{ path: "taskComment.list", match: tk }, { path: "task.history", match: tk }],
+  // Personal: the member's own tasks.
+  "tasks.mine": [{ path: "task.mine" }, { path: "home.needsYou" }],
+  "project.changed": projectChanged,
+  "cycle.changed": cycleChanged,
+  "github.changed": githubChanged,
+  "automation.changed": [{ path: "automation.list", match: ws }, { path: "automation.get", match: ws }, { path: "automation.runs", match: ws }, ...pulse],
   "notification.created": [{ path: "notification.listForUser" }, { path: "home.needsYou" }],
   "notification.read": [{ path: "notification.listForUser" }, { path: "home.needsYou" }],
   "saved.changed": [{ path: "saved.list" }, { path: "saved.idsInWorkspace" }],

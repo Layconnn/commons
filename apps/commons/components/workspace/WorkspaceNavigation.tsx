@@ -79,12 +79,22 @@ export function WorkspaceNavigation({
         {/* H4 slots (global items): knowledge rows replace their own placeholder with one line. */}
         <NavLink item={{ label: "My action items", href: "/action-items", icon: "check", active: pathname.startsWith("/action-items") }} collapsed={collapsed} onNavigate={onNavigate} />
         {/* /H4 slots */}
+        {/* H5 slots (global items): work rows replace their own placeholder with one line. */}
+        {/* H5 row 2: <NavLink item={{ label: "My tasks", href: "/my-tasks", icon: ..., active: pathname.startsWith("/my-tasks") }} collapsed={collapsed} onNavigate={onNavigate} /> */}
+        {/* H5 row 8: <NavLink item={{ label: "Why is this here?", href: "/why", icon: ..., active: pathname.startsWith("/why") }} collapsed={collapsed} onNavigate={onNavigate} /> */}
+        {/* /H5 slots */}
       </nav>
       {workspaceItems.length ? (
         <div>
           {!collapsed ? <SidebarSectionLabel>{workspaceName ?? "Workspace"}</SidebarSectionLabel> : null}
           <nav aria-label="Workspace navigation" className="flex flex-col gap-0.5">
             {workspaceItems.map((item) => <NavLink key={item.href} item={item} collapsed={collapsed} onNavigate={onNavigate} />)}
+            {/* H5 slots (workspace sections): work rows replace their own placeholder with one line. */}
+            {/* H5 row 2: <NavLink item={{ label: "Tasks", href: `/workspace/${workspaceId}/tasks`, icon: ..., active: pathname.startsWith(`/workspace/${workspaceId}/tasks`) }} collapsed={collapsed} onNavigate={onNavigate} /> */}
+            {/* H5 row 5: <NavLink item={{ label: "Projects", href: `/workspace/${workspaceId}/projects`, icon: ..., active: ... }} collapsed={collapsed} onNavigate={onNavigate} /> */}
+            {/* H5 row 6: <NavLink item={{ label: "Cycles", href: `/workspace/${workspaceId}/cycles`, icon: ..., active: ... }} collapsed={collapsed} onNavigate={onNavigate} /> */}
+            {/* H5 row 9: <NavLink item={{ label: "Automations", href: `/workspace/${workspaceId}/automations`, icon: ..., active: ... }} collapsed={collapsed} onNavigate={onNavigate} /> */}
+            {/* /H5 slots */}
           </nav>
         </div>
       ) : null}

@@ -187,7 +187,9 @@ export const decisionByIdInputSchema = z.object({
 });
 
 // Health slices (FR-35), each opening a filtered decision list.
-export const DECISION_HEALTH_FILTERS = ["overdue-revisit", "waiting-review", "failed-assumption", "outcome-due", "no-owner"] as const;
+// "decided-no-plan" (work FRD, FR-24): decided more than 7 days ago, not
+// superseded, not a Policy, and no task serves it.
+export const DECISION_HEALTH_FILTERS = ["overdue-revisit", "waiting-review", "failed-assumption", "outcome-due", "no-owner", "decided-no-plan"] as const;
 export type DecisionHealthFilter = (typeof DECISION_HEALTH_FILTERS)[number];
 
 // The filters the decision list, timeline and graph share (FR-34). Their

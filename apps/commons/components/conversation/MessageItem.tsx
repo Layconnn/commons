@@ -17,6 +17,7 @@ import { trpc } from "@/lib/trpc/api-client";
 import { resolveUserIdentity } from "@/lib/user-identity";
 import { PollCard } from "@/components/poll/PollCard";
 import { RemindMeItem } from "@/components/scheduling/RemindMeItem";
+import { CreateTaskAction } from "@/components/work/delivery/CreateTaskAction";
 import { EditedMessageButton } from "./MessageHistory";
 import { messagePromoteHref } from "./MessagePromotion";
 import { MessageReactions, ReactionPicker, useReactToMessage } from "./MessageReactions";
@@ -199,6 +200,9 @@ export function MessageItem({ workspaceId, conversationKind, message, grouped, v
               {/* H3 slots (message menu): real-time rows replace their own placeholder with one line. */}
               <RemindMeItem workspaceId={workspaceId} target={{ messageId: message.id }} variant="menu" />
               {/* /H3 slots */}
+              {/* H5 slots (message menu): work rows fill their own component's body. */}
+              <CreateTaskAction workspaceId={workspaceId} source={{ kind: "MESSAGE", id: message.id }} text={message.body} variant="menu" />
+              {/* /H5 slots */}
               {participant ? <Menu.Item value="unread" onSelect={() => markUnread.mutate({ workspaceId, conversationId: message.conversationId, messageId: message.id })} unstyled className={`${menuItemClasses} cursor-pointer`}><MailWarning size={15} aria-hidden="true" /> Mark unread</Menu.Item> : null}
               {canEdit && store ? <Menu.Item value="edit" onSelect={() => store.setEditingId(message.id)} unstyled className={`${menuItemClasses} cursor-pointer`}><Pencil size={15} aria-hidden="true" /> Edit message</Menu.Item> : null}
               {canDelete ? <Menu.Item value="delete" onSelect={() => { if (window.confirm("Delete this message? Its text and files are removed for everyone.")) remove.mutate({ workspaceId, messageId: message.id }); }} unstyled className={`${menuItemClasses} cursor-pointer !text-danger`}><Trash2 size={15} aria-hidden="true" /> Delete message</Menu.Item> : null}

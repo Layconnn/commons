@@ -13,7 +13,9 @@ export type ActivitySummary = Record<string, string | number | boolean | null>;
 
 export type RecordActivityInput = {
   workspaceId: string;
-  actorUserId: string;
+  // Null for changes by a rule, GitHub or Commons itself (work FRD, FR-70),
+  // which then pass actorLabel.
+  actorUserId: string | null;
   // Pass when the caller already has it; otherwise it is read in the same transaction.
   actorLabel?: string;
   kind: ActivityKind;
@@ -44,8 +46,8 @@ export function activityActorLabel(user: { name: string | null; username: string
 export async function recordActivity(db: ActivityWriter, input: RecordActivityInput): Promise<void> {
   let actorLabel = input.actorLabel;
   if (!actorLabel) {
-    const actor = await db.user.findUnique({ where: { id: input.actorUserId }, select: { name: true, username: true } });
-    actorLabel = actor ? activityActorLabel(actor) : "Unknown member";
+    const actor = input.actorUserId ? await db.user.findUnique({ where: { id: input.actorUserId }, select: { name: true, username: true } }) : null;
+    actorLabel = actor ? activityActorLabel(actor) : input.actorUserId ? "Unknown member" : "Commons";
   }
   await db.activityEvent.create({
     data: {
@@ -90,11 +92,18 @@ const KINDS_BY_FILTER: Record<Exclude<ActivityFilter, "all">, ActivityKind[]> = 
     "DECISION_PROMOTED_FROM_MESSAGE", "POLL_CONVERTED",
     // Knowledge (H4 FRD, FR-70).
     "DECISION_PROPOSED_FROM_PAGE",
+    // Work (H5 FRD, FR-76).
+    "DECISION_DELIVERED",
   ],
   // Public channels and polls outside private conversations (H3 FR-64).
   channels: ["CHANNEL_CREATED", "CHANNEL_UPDATED", "CHANNEL_ARCHIVED", "CHANNEL_UNARCHIVED", "POLL_CREATED", "POLL_CLOSED", "POLL_CONVERTED"],
   // Pages and databases outside Private (H4 FR-70).
   pages: ["PAGE_CREATED", "PAGE_ARCHIVED", "PAGE_RESTORED", "PAGE_VERIFIED", "PAGE_VERSION_NAMED", "DATABASE_CREATED", "DECISION_PROPOSED_FROM_PAGE"],
+  // Tasks, projects, cycles, GitHub and rules (H5 FR-76).
+  work: [
+    "TASK_CREATED", "TASK_COMPLETED", "TASK_DELETED", "PROJECT_CREATED", "PROJECT_UPDATED", "CYCLE_STARTED", "CYCLE_COMPLETED",
+    "DECISION_DELIVERED", "GITHUB_CONNECTED", "GITHUB_DISCONNECTED", "AUTOMATION_CREATED", "AUTOMATION_DISABLED",
+  ],
   members: ["WORKSPACE_CREATED", "WORKSPACE_UPDATED", "MEMBER_ADDED", "MEMBER_ROLE_CHANGED", "MEMBER_REMOVED", "OWNERSHIP_TRANSFERRED"],
 };
 
@@ -158,7 +167,7 @@ export const activityService = {
 
     // A question's subject is its comment's id.
     const commentIds = [...new Set([...idsOf("COMMENT"), ...idsOf("QUESTION")])];
-    const [discussions, comments, decisions, members, channels, polls, pages] = await Promise.all([
+    const [discussions, comments, decisions, members, channels, polls, pages, tasks, projects, cycles, integrations, automations] = await Promise.all([
       discussionIds.length
         ? prisma.discussion.findMany({ where: { workspaceId: input.workspaceId, id: { in: discussionIds } }, select: { id: true, title: true } })
         : [],
@@ -183,6 +192,22 @@ export const activityService = {
       idsOf("PAGE").length
         ? prisma.page.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("PAGE") } }, select: { id: true, access: true, archivedAt: true } })
         : [],
+      // Work (H5 FR-76): a deleted task, project, connection or rule keeps its event without a link.
+      idsOf("TASK").length
+        ? prisma.task.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("TASK") } }, select: { id: true } })
+        : [],
+      idsOf("PROJECT").length
+        ? prisma.project.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("PROJECT") } }, select: { id: true } })
+        : [],
+      idsOf("CYCLE").length
+        ? prisma.cycle.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("CYCLE") } }, select: { id: true } })
+        : [],
+      idsOf("INTEGRATION").length
+        ? prisma.gitHubConnection.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("INTEGRATION") } }, select: { id: true } })
+        : [],
+      idsOf("AUTOMATION").length
+        ? prisma.automation.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("AUTOMATION") } }, select: { id: true } })
+        : [],
     ]);
     const privatePages = new Set(pages.filter((page) => page.access === "PRIVATE").map((page) => page.id));
     const discussionById = new Map(discussions.map((d) => [d.id, d]));
@@ -195,6 +220,11 @@ export const activityService = {
       CHANNEL: new Set(channels.map((c) => c.id)),
       POLL: new Set(polls.map((p) => p.id)),
       PAGE: new Set(pages.filter((page) => page.access !== "PRIVATE" && !page.archivedAt).map((page) => page.id)),
+      TASK: new Set(tasks.map((task) => task.id)),
+      PROJECT: new Set(projects.map((project) => project.id)),
+      CYCLE: new Set(cycles.map((cycle) => cycle.id)),
+      INTEGRATION: new Set(integrations.map((connection) => connection.id)),
+      AUTOMATION: new Set(automations.map((automation) => automation.id)),
     };
 
     const items = page.map((row): ActivityItem => {

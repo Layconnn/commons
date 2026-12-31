@@ -24,6 +24,8 @@ export type NotificationJobData = {
   messageId?: string | null;
   // Knowledge (H4 FR-71): page notifications open their page.
   pageId?: string | null;
+  // Work (H5 FR-77): task notifications open their task.
+  taskId?: string | null;
 };
 
 type NotificationQueueDriver = "vercel" | "bullmq";
@@ -113,6 +115,19 @@ function fanoutJobId(event: NotificationEvent): string {
             ? [event.kind, event.pageId, ...event.tasks.map((task) => `${task.taskId}/${task.assigneeId}`)]
           : event.kind === "page_verification_due"
             ? [event.kind, event.pageId, event.day]
+          // Work events (H5): one job per planned change.
+          : event.kind === "task_assigned"
+            ? [event.kind, event.taskId, event.assigneeId, event.occurredAt]
+          : event.kind === "task_due"
+            ? [event.kind, event.taskId, event.day]
+          : event.kind === "task_mentions"
+            ? [event.kind, event.taskId, event.source.kind, event.source.id, ...event.userIds]
+          : event.kind === "task_comment"
+            ? [event.kind, event.taskId, event.commentId]
+          : event.kind === "decision_delivered"
+            ? [event.kind, event.decisionId, event.deliveredAt]
+          : event.kind === "automation_notify"
+            ? [event.kind, event.runId, ...event.recipientUserIds]
           : [event.kind, event.workspaceId, event.discussionId];
   return createHash("sha256").update(parts.join(":")).digest("hex");
 }

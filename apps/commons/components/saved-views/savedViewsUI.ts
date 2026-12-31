@@ -13,6 +13,7 @@ export const PAGE_LABELS: Record<SavedViewPage, string> = {
   TIMELINE: "Timeline",
   GRAPH: "Graph",
   DISCUSSIONS: "Discussions",
+  TASKS: "Tasks",
 };
 
 export const FILTER_LABELS: Record<FilterKey, string> = {
@@ -31,6 +32,7 @@ const HEALTH_LABELS: Record<string, string> = {
   "failed-assumption": "Failed assumption",
   "outcome-due": "Outcome review due",
   "no-owner": "No owner",
+  "decided-no-plan": "Decided, no plan",
 };
 
 function valueLabel(key: FilterKey, value: string): string {

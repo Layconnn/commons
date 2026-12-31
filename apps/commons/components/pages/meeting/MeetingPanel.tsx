@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { SectionLabel } from "@/components/ui/Canopy";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
 import { EMPTY_COPY, privateProposeWarning } from "@/lib/pages/labels";
+import { ConvertToTask } from "@/components/work/delivery/ConvertToTask";
 
 import { ActionItemRow } from "./ActionItemRow";
 import { meetingError, useMeetingActions, useMeetingItems } from "./useMeeting";
@@ -137,10 +138,16 @@ function ActionItems({ page, data }: { page: PageMeta; data: MeetingItems }) {
   const open = data.actionItems.filter((item) => !item.checked).length;
   return <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
     <SectionLabel as="h3" id={headingId}>Action items · {open} open</SectionLabel>
+    {/* H5 slots (action items header): work rows fill their own component's body. */}
+    {open ? <ConvertToTask workspaceId={page.workspaceId} pageId={page.id} all /> : null}
+    {/* /H5 slots */}
     <ul aria-label="Action items" className="m-0 flex list-none flex-col gap-3 p-0">
       {data.actionItems.map((item) => <li key={item.id} className="border-t border-border-subtle pt-3 first:border-t-0 first:pt-0">
         <ActionItemRow item={item}>
           <FollowUpFor page={page} item={item} decisions={data.decisions} />
+          {/* H5 slots (action item): work rows fill their own component's body. */}
+          <ConvertToTask workspaceId={page.workspaceId} pageId={page.id} blockId={item.blockId} />
+          {/* /H5 slots */}
         </ActionItemRow>
       </li>)}
     </ul>

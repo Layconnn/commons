@@ -182,6 +182,26 @@ describe("review activity", () => {
     expect(screen.getByText("a private page")).toBeTruthy();
     expect(screen.queryByRole("link")).toBeNull();
   });
+
+  // Work (H5 FRD, FR-76): keys, titles and numbers, never descriptions; rules
+  // and the sweep are named as the actor.
+  it("describes work events", () => {
+    const work = (kind: string, subjectType: string, summary: Record<string, unknown>, available = true) => event({ kind, subjectType, subjectId: "c000000000000000000000010", discussion: null, summary, available }) as never;
+    expect(sentence(work("TASK_CREATED", "TASK", { key: "COM-42", title: "Add search index" }))[0]).toBe("created the task");
+    expect(sentence(work("TASK_COMPLETED", "TASK", { key: "COM-42", title: "Add search index" }))[0]).toBe("completed");
+    expect(sentence(work("TASK_DELETED", "TASK", { key: "COM-42", title: "Add search index" }, false))[0]).toBe("deleted the task");
+    expect(sentence(work("PROJECT_CREATED", "PROJECT", { name: "Search" }))[0]).toBe("created the project");
+    expect(sentence(work("PROJECT_UPDATED", "PROJECT", { name: "Search", from: "PLANNED", to: "ACTIVE" }))).toEqual(["changed the status of", "from Planned to Active"]);
+    expect(sentence(work("CYCLE_COMPLETED", "CYCLE", { number: 6 }))[0]).toBe("completed");
+    expect(sentence(work("DECISION_DELIVERED", "DECISION", { question: "Use Postgres for search" }))).toEqual(["finished the work on", "· Delivered"]);
+    expect(sentence(work("GITHUB_CONNECTED", "INTEGRATION", { account: "acme" }))[0]).toBe("connected GitHub");
+    expect(sentence(work("AUTOMATION_DISABLED", "AUTOMATION", { name: "Move on PR" }))).toEqual(["turned off the rule", "after 5 failed runs"]);
+    render(<>{describeActivity(work("TASK_CREATED", "TASK", { key: "COM-42", title: "Add search index" }), "c000000000000000000000001").subject}</>);
+    expect(screen.getByRole("link", { name: "COM-42 Add search index" }).getAttribute("href")).toBe("/workspace/c000000000000000000000001/tasks/COM-42");
+    cleanup();
+    render(<>{describeActivity(work("CYCLE_STARTED", "CYCLE", { number: 7 }), "c000000000000000000000001").subject}</>);
+    expect(screen.getByRole("link", { name: "Cycle 7" }).getAttribute("href")).toBe("/workspace/c000000000000000000000001/cycles/7");
+  });
 });
 
 

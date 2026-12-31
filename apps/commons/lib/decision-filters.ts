@@ -30,6 +30,9 @@ export const PAGE_FILTERS: Record<SavedViewPage, readonly FilterKey[]> = {
   GRAPH: ["type", "status"],
   // The discussions list has no decision filters yet; its saved views keep the page only.
   DISCUSSIONS: [],
+  // The Tasks page keeps its own filters in the address (work FR-7, row 2);
+  // none of the decision filters apply.
+  TASKS: [],
 };
 
 const CUID = /^c[a-z0-9]{20,32}$/;
@@ -97,6 +100,7 @@ export function pagePath(workspaceId: string, page: SavedViewPage): string {
     case "TIMELINE": return `${base}/decisions/timeline`;
     case "GRAPH": return `${base}/decisions/graph`;
     case "DISCUSSIONS": return `${base}/discussions`;
+    case "TASKS": return `${base}/tasks`;
   }
 }
 

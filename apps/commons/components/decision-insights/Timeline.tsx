@@ -84,6 +84,9 @@ function Entry({ item, workspaceId }: { item: TimelineItem; workspaceId: string 
         <span>{item.owner ? <>Owner: <span className="font-medium text-text-primary">{item.owner.label}</span></> : <span className="text-attention-text">No owner</span>}</span>
         {item.confidence ? <StatusPill tone="neutral" className="!py-px">{CONFIDENCE_LABELS[item.confidence]}</StatusPill> : null}
         {item.reversibility ? <StatusPill tone="neutral" className="!py-px">{REVERSIBILITY_LABELS[item.reversibility]}</StatusPill> : null}
+        {/* H5 slots (timeline row): work rows replace their own placeholder with one line. */}
+        {/* H5 row 4: <DeliveryChip workspaceId={workspaceId} decisionId={item.id} chip={chips.get(item.id)} /> */}
+        {/* /H5 slots */}
       </div>
       {item.events.length ? <ul aria-label="This month" className="mt-3 flex min-w-0 flex-wrap gap-x-4 gap-y-1 border-t border-border-subtle pt-2.5 text-xs text-text-muted">
         {item.events.map((event, index) => <li key={`${event.kind}-${index}`} className="inline-flex items-center gap-1.5">

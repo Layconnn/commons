@@ -25,6 +25,8 @@ export const PROMOTE_SELECTION_MAX = 1000;
 export const SYSTEM_ACTIONS = [
   "joined", "left", "added", "removed", "topic", "renamed", "archived", "unarchived", "description",
   "discussion_started", "decision_proposed",
+  // Work (H5 FR-65): a rule's "post in a channel" action, as "Commons automation".
+  "automation_post",
 ] as const;
 export type SystemAction = (typeof SYSTEM_ACTIONS)[number];
 
@@ -36,6 +38,9 @@ export type SystemMetadata = {
   discussionId?: string;
   decisionId?: string;
   title?: string;
+  // automation_post (H5): the rule's name and the posted text, placeholders filled.
+  ruleName?: string;
+  text?: string;
 };
 
 // A send retried after a network error is stored once (FR-16, NFR-12).

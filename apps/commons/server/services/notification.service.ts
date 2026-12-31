@@ -24,6 +24,13 @@ import { planPageComment } from "./page-notifications/comments";
 import { planPageMentions } from "./page-notifications/mentions";
 import { planPageTasks } from "./page-notifications/tasks";
 import { planVerificationDue } from "./page-notifications/verification";
+import type { WorkNotificationEvent } from "./work-notifications/events";
+import { planTaskAssigned } from "./work-notifications/assigned";
+import { planTaskDue } from "./work-notifications/due";
+import { planTaskMentions } from "./work-notifications/mentions";
+import { planTaskComment } from "./work-notifications/comments";
+import { planDecisionDelivered } from "./work-notifications/delivered";
+import { planAutomationNotify } from "./work-notifications/automation";
 
 type RequestContext = {
   requestId: string;
@@ -208,6 +215,8 @@ export type NotificationEvent =
   | MessageCreatedEvent
   // Knowledge (H4 FR-17, FR-38, FR-60, FR-69): each planned by its row's planner.
   | PageNotificationEvent
+  // Work (H5 FR-10 to FR-12, FR-15, FR-23, FR-65): each planned by its row's planner.
+  | WorkNotificationEvent
   | {
       kind: "mentions_added";
       requestId: string;
@@ -347,6 +356,14 @@ async function planEventDeliveries(event: NotificationEvent): Promise<Notificati
   if (event.kind === "page_verification_due") return planVerificationDue(event);
   if (event.kind === "page_tasks_assigned") return planPageTasks(event);
   // /H4 slots
+  // H5 slots (work planners): work rows fill their own planner in server/services/work-notifications/.
+  if (event.kind === "task_assigned") return planTaskAssigned(event);
+  if (event.kind === "task_due") return planTaskDue(event);
+  if (event.kind === "task_mentions") return planTaskMentions(event);
+  if (event.kind === "task_comment") return planTaskComment(event);
+  if (event.kind === "decision_delivered") return planDecisionDelivered(event);
+  if (event.kind === "automation_notify") return planAutomationNotify(event);
+  // /H5 slots
   if (event.kind === "mentions_added") {
     const [previous, updated] = await Promise.all([
       resolveMentionUserIds(event.resource.workspaceId, event.actorUserId, event.previousText),
@@ -514,6 +531,15 @@ export const notificationService = {
     );
   },
 
+  // Work (H5): assignments, due dates, mentions, comments, delivered
+  // decisions and rule notifications.
+  async enqueueWorkEvent(event: DistributiveOmit<WorkNotificationEvent, "requestId" | "occurredAt"> & { requestId?: string }): Promise<void> {
+    await publishEvent(
+      { ...event, requestId: event.requestId ?? randomUUID(), occurredAt: new Date().toISOString() } as WorkNotificationEvent,
+      { workspaceId: event.workspaceId, discussionId: null, commentId: null },
+    );
+  },
+
   async enqueueNewMentionsFromEdit(params: {
     requestId: string;
     actorUserId: string;
@@ -581,6 +607,7 @@ export const notificationService = {
       conversationId: string | null;
       messageId: string | null;
       pageId: string | null;
+      taskId: string | null;
       metadata: Prisma.JsonValue | null;
       readAt: Date | null;
       createdAt: Date;
@@ -613,6 +640,7 @@ export const notificationService = {
         conversationId: true,
         messageId: true,
         pageId: true,
+        taskId: true,
         metadata: true,
         readAt: true,
         createdAt: true,

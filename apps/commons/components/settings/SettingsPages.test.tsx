@@ -147,7 +147,7 @@ describe("Settings", () => {
     render(<NotificationSettings />);
     const row = screen.getByRole("link", { name: /Daily digest/ });
     expect(row.textContent).toContain("On · 1 of 2 workspaces · 08:00 Africa/Lagos");
-    expect(screen.getByRole("link", { name: /What notifies you/ }).textContent).toContain("15 of 16 on");
+    expect(screen.getByRole("link", { name: /What notifies you/ }).textContent).toContain("21 of 22 on");
     expect(screen.getByRole("link", { name: /Workspaces/ }).textContent).toContain("1 quieter");
     expect(row.getAttribute("href")).toBe("/settings/notifications/digest");
     // Devices and push (real time FR-58).

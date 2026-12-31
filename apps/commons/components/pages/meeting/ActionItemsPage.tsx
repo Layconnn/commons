@@ -9,6 +9,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useWorkspaceList } from "@/hooks/useWorkspace";
 import { EMPTY_COPY } from "@/lib/pages/labels";
 import { dueState, localToday, type DueState } from "@/lib/pages/meeting";
+import { ConvertToTask } from "@/components/work/delivery/ConvertToTask";
 
 import { ActionItemRow } from "./ActionItemRow";
 import { meetingError, useMyActionItems } from "./useMeeting";
@@ -47,6 +48,9 @@ export function ActionItemsPage() {
       {rows.map((item) => <li key={item.id} className="canopy-row border-t border-border-subtle px-4 py-3.5 first:border-t-0 sm:px-5">
         <ActionItemRow item={item} page today={today}>
           {names.size > 1 && names.get(item.workspaceId) ? <p className="m-0 mt-1 text-xs text-text-muted">{names.get(item.workspaceId)}</p> : null}
+          {/* H5 slots (action item): work rows fill their own component's body. */}
+          {item.checked ? null : <ConvertToTask workspaceId={item.workspaceId} pageId={item.pageId} blockId={item.blockId} />}
+          {/* /H5 slots */}
         </ActionItemRow>
       </li>)}
     </ul>

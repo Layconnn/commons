@@ -37,7 +37,14 @@
     "./page-comment": "./src/page-comment.ts",
     "./page-history": "./src/page-history.ts",
     "./database": "./src/database.ts",
-    "./meeting": "./src/meeting.ts"
+    "./meeting": "./src/meeting.ts",
+    "./task": "./src/task.ts",
+    "./project": "./src/project.ts",
+    "./cycle": "./src/cycle.ts",
+    "./github": "./src/github.ts",
+    "./automation": "./src/automation.ts",
+    "./adr": "./src/adr.ts",
+    "./why": "./src/why.ts"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",

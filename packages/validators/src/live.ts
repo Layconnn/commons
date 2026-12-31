@@ -51,6 +51,14 @@ export const LIVE_KINDS = [
   "page.tasks",
   "database.changed",
   "templates.changed",
+  // Work (H5 TDD, Live updates). tasks.mine is personal (u only).
+  "task.changed",
+  "task.comments",
+  "tasks.mine",
+  "project.changed",
+  "cycle.changed",
+  "github.changed",
+  "automation.changed",
   "notification.created",
   "notification.read",
   "saved.changed",
@@ -78,6 +86,9 @@ export const liveNoticeSchema = z.object({
   p: id.optional(),
   // Page (H4): the page, or the database for database.changed.
   g: id.optional(),
+  // Work (H5): a task, and a project.
+  i: id.optional(),
+  j: id.optional(),
   // "p": private. Published only on user:<u>, never on ws:<w>, so a workspace
   // never learns a private conversation (H3 FR-66) or a private page (H4
   // FR-72) exists (NFR-2).

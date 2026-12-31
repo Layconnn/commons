@@ -36,6 +36,8 @@ export const HEALTH_FILTER_LABELS: Record<DecisionHealthFilter, string> = {
   "failed-assumption": "Failed assumptions",
   "outcome-due": "Outcome reviews due",
   "no-owner": "No owner",
+  // Work (H5 FR-24); its health card arrives with H5 row 4.
+  "decided-no-plan": "Decided, no plan",
 };
 
 export function measureSentence(measure: HealthMeasure, count: number) {

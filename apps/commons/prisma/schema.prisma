@@ -44,6 +44,13 @@ enum NotificationType {
   PAGE_COMMENT
   PAGE_TASK_ASSIGNED
   PAGE_VERIFICATION_DUE
+  // Work (H5 FRD, FR-77): all but AUTOMATION_NOTIFY count as "involves me".
+  TASK_ASSIGNED
+  TASK_MENTION
+  TASK_COMMENT
+  TASK_DUE
+  DECISION_DELIVERED
+  AUTOMATION_NOTIFY
 }
 
 enum DecisionStatus {
@@ -157,6 +164,11 @@ model User {
   pagesCreated             Page[]                  @relation("PageCreator")
   pagesOwned               Page[]                  @relation("PageOwner")
   pageComments             PageComment[]           @relation("PageCommentAuthor")
+  // Work (H5).
+  tasksAssigned            Task[]                  @relation("TaskAssignee")
+  tasksCreated             Task[]                  @relation("TaskCreator")
+  taskComments             TaskComment[]           @relation("TaskCommentAuthor")
+  projectsLed              Project[]               @relation("ProjectLead")
 
   // The daily erasure job finds accounts past their grace period.
   @@index([closedAt])
@@ -197,6 +209,24 @@ model Workspace {
   reminders           Reminder[]
   // Knowledge (H4 TDD, Data model).
   pages               Page[]
+  // Work (H5 TDD, Data model). The task prefix is set on the first task
+  // (FR-2); old prefixes stay as aliases. decisionCounter was backfilled with
+  // the decision numbers (FR-71). Cycle settings (FR-38): 1 to 4 weeks,
+  // starting on an ISO weekday (1 = Monday) in cycleTimeZone.
+  taskPrefix          String?
+  taskPrefixAliases   String[]                @default([])
+  taskCounter         Int                     @default(0)
+  decisionCounter     Int                     @default(0)
+  cyclesEnabled       Boolean                 @default(false)
+  cycleWeeks          Int                     @default(2)
+  cycleStartDay       Int                     @default(1)
+  cycleTimeZone       String?
+  cycleRollover       Boolean                 @default(true)
+  tasks               Task[]
+  projects            Project[]
+  cycles              Cycle[]
+  githubConnections   GitHubConnection[]
+  automations         Automation[]
   // Recommended (optional): @@index([createdAt]) for global recent-workspaces feeds.
 
   @@index([ownerId, createdAt])
@@ -309,6 +339,9 @@ model Notification {
   // Knowledge (H4 FR-71): page notifications open their page.
   pageId          String?
   page            Page?            @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  // Work (H5 FR-77): task notifications open their task.
+  taskId          String?
+  task            Task?            @relation(fields: [taskId], references: [id], onDelete: SetNull)
   // Recommended (optional): @@index([recipientUserId, createdAt]) for time-sorted analytics.
 
   @@index([recipientUserId, id(sort: Desc)])
@@ -317,11 +350,13 @@ model Notification {
   @@index([discussionId, recipientUserId, id(sort: Desc)])
   @@index([recipientUserId, conversationId, readAt])
   @@index([recipientUserId, pageId, readAt])
+  @@index([recipientUserId, taskId, readAt])
   // Foreign keys cleared from the other side (a comment, conversation, message or page) look rows up by these.
   @@index([commentId])
   @@index([conversationId])
   @@index([messageId])
   @@index([pageId])
+  @@index([taskId])
 }
 
 model WorkspaceMember {
@@ -420,6 +455,16 @@ model Decision {
   sourcePageId          String?
   sourcePageBlockId     String?
   sourcePage            Page?                  @relation("DecisionSourcePage", fields: [sourcePageId], references: [id], onDelete: SetNull)
+  // Work (H5 FR-23, FR-71). number is unique in the workspace and set on
+  // every row (backfilled in creation order; a trigger numbers inserts that
+  // do not set it); Prisma keeps it optional so earlier code compiles
+  // unchanged. deliveredAt is set while every task is Done or Canceled and
+  // at least one is Done (server/work/delivery.ts).
+  number                Int?
+  deliveredAt           DateTime?
+  tasks                 Task[]
+  projects              ProjectDecision[]
+  githubLinks           GitHubLink[]
   assumptions           DecisionAssumption[]
   dissents              DecisionDissent[]
   linksFrom             DecisionLink[]         @relation("LinkFrom")
@@ -433,6 +478,8 @@ model Decision {
   searchVector Unsupported("tsvector")? @default(dbgenerated())
 
   @@unique([workspaceId, id])
+  @@unique([workspaceId, number])
+  @@index([workspaceId, deliveredAt])
   @@index([searchVector], type: Gin)
   @@index([workspaceId, status, id(sort: Desc)])
   @@index([sourceWorkspaceId, sourceDiscussionId])
@@ -697,6 +744,20 @@ enum ActivityKind {
   PAGE_VERSION_NAMED
   DATABASE_CREATED
   DECISION_PROPOSED_FROM_PAGE
+  // Work (H5 FRD, FR-76): never per field edit; summaries carry titles, keys
+  // and numbers, never descriptions.
+  TASK_CREATED
+  TASK_COMPLETED
+  TASK_DELETED
+  PROJECT_CREATED
+  PROJECT_UPDATED
+  CYCLE_STARTED
+  CYCLE_COMPLETED
+  DECISION_DELIVERED
+  GITHUB_CONNECTED
+  GITHUB_DISCONNECTED
+  AUTOMATION_CREATED
+  AUTOMATION_DISABLED
 }
 
 enum ActivitySubjectType {
@@ -712,6 +773,12 @@ enum ActivitySubjectType {
   POLL
   // Knowledge (H4): a page (databases and rows are pages too).
   PAGE
+  // Work (H5): a task, a project, a cycle, a GitHub connection and a rule.
+  TASK
+  PROJECT
+  CYCLE
+  INTEGRATION
+  AUTOMATION
 }
 
 // Append-only record of what happened in a workspace, written in the same
@@ -895,6 +962,9 @@ model UserPreference {
   pushPreviews       Boolean            @default(true)
   quietStart         Int?
   quietEnd           Int?
+  // Work (H5 FR-20): suggestions dismissed with "Not now", such as
+  // "followups:<decisionId>"; the latest 200 are kept.
+  dismissedKeys      String[]           @default([])
   updatedAt          DateTime           @updatedAt
   user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   defaultWorkspace   Workspace?         @relation("PreferenceDefaultWorkspace", fields: [defaultWorkspaceId], references: [id], onDelete: SetNull)
@@ -1070,6 +1140,8 @@ enum SavedViewPage {
   TIMELINE
   GRAPH
   DISCUSSIONS
+  // Work (H5 FR-7).
+  TASKS
 }
 
 // What a decision rests on (FR-21): up to 10, checked at each revisit.
@@ -1732,6 +1804,10 @@ model PageTask {
   notifiedAssigneeId String?
   // The assignee opened the page or My action items since assignment.
   seenAt             DateTime?
+  // Work (H5 FR-26): the task it was converted to, mirrored as the taskItem's
+  // taskId attribute in the page content.
+  taskId             String?   @unique
+  task               Task?     @relation(fields: [taskId], references: [id], onDelete: SetNull)
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
   page               Page      @relation(fields: [pageId], references: [id], onDelete: Cascade)
@@ -1830,4 +1906,461 @@ model DatabaseView {
   database    Page             @relation(fields: [databaseId], references: [id], onDelete: Cascade)
 
   @@index([databaseId, position])
+}
+
+// ---------------------------------------------------------------------------
+// Work (H5 TDD, Data model): tasks, projects, cycles, GitHub links and rules.
+// CHECKs, partial indexes, the search vectors and the decision number trigger
+// are hand-written in migration 20270102_work.
+// ---------------------------------------------------------------------------
+
+enum TaskStatus {
+  BACKLOG
+  TODO
+  IN_PROGRESS
+  IN_REVIEW
+  DONE
+  CANCELED
+}
+
+enum TaskPriority {
+  NONE
+  URGENT
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum TaskSourceKind {
+  FOLLOW_UP
+  ACTION_ITEM
+  MESSAGE
+  COMMENT
+}
+
+enum ProjectStatus {
+  PLANNED
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELED
+}
+
+enum GitHubLinkKind {
+  PULL_REQUEST
+  ISSUE
+  COMMIT
+}
+
+enum GitHubLinkState {
+  OPEN
+  DRAFT
+  MERGED
+  CLOSED
+  UNKNOWN
+}
+
+enum GitHubLinkOrigin {
+  WEBHOOK
+  MANUAL
+}
+
+enum WorkEventKind {
+  TASK_CREATED
+  TASK_STATUS_CHANGED
+  TASK_ASSIGNED
+  TASK_OVERDUE
+  DECISION_FINALIZED
+  DECISION_DELIVERED
+  DECISION_SUPERSEDED
+  PR_OPENED
+  PR_READY
+  PR_MERGED
+  PR_CLOSED
+  CYCLE_ENDED
+  // Internal: a pull request's links changed (why comments); not a rule trigger.
+  LINKS_CHANGED
+}
+
+enum AutomationRunOutcome {
+  DONE
+  SKIPPED
+  FAILED
+}
+
+// A unit of work in a workspace (FR-1 to FR-4). The key is the workspace's
+// prefix and number; numbers are never reused (FR-2). position is a
+// fractional key across the workspace, so a manual move changes one row
+// (FR-37). History is a TaskEvent per change; a status change also writes a
+// work event (FR-4). Title 1 to 200, description up to 20,000, estimate in
+// 1, 2, 3, 5, 8 and the source columns matching sourceKind are CHECKs; one
+// task per action item is a partial unique index.
+model Task {
+  id                   String          @id @default(cuid())
+  workspaceId          String
+  number               Int
+  title                String
+  // Markdown, up to 20,000.
+  description          String          @default("")
+  status               TaskStatus      @default(TODO)
+  priority             TaskPriority    @default(NONE)
+  estimate             Int?
+  position             String
+  assigneeId           String?
+  createdById          String?
+  createdByLabel       String
+  // Created by an automation (FR-65).
+  createdByRuleId      String?
+  // 00:00 UTC of the day.
+  dueOn                DateTime?
+  // The dueOn a TASK_DUE was sent for (FR-11).
+  dueNotifiedFor       DateTime?
+  // The dueOn a TASK_OVERDUE work event was written for (FR-63).
+  overdueEventFor      DateTime?
+  decisionId           String?
+  projectId            String?
+  cycleId              String?
+  // Where it came from (FR-19, FR-26, FR-28); the quote is up to 300.
+  sourceKind           TaskSourceKind?
+  sourceQuote          String?
+  sourcePageId         String?
+  sourcePageBlockId    String?
+  sourceMessageId      String?
+  sourceConversationId String?
+  sourceCommentId      String?
+  // Follow-up creation and conversions return the existing task (NFR-11).
+  idempotencyKey       String?         @unique
+  startedAt            DateTime?
+  completedAt          DateTime?
+  canceledAt           DateTime?
+  addedToCycleAt       DateTime?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  workspace            Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  assignee             User?           @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdBy            User?           @relation("TaskCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  decision             Decision?       @relation(fields: [decisionId], references: [id], onDelete: SetNull)
+  project              Project?        @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  cycle                Cycle?          @relation(fields: [cycleId], references: [id], onDelete: SetNull)
+  comments             TaskComment[]
+  events               TaskEvent[]
+  githubLinks          GitHubLink[]
+  notifications        Notification[]
+  pageTask             PageTask?
+
+  // Title at weight A, description at weight B ('simple', as elsewhere).
+  searchVector Unsupported("tsvector")? @default(dbgenerated())
+
+  @@unique([workspaceId, number])
+  @@unique([workspaceId, id])
+  @@index([workspaceId, status, position])
+  @@index([assigneeId, status, dueOn])
+  @@index([decisionId, status])
+  @@index([projectId, status])
+  @@index([cycleId, status])
+  @@index([sourcePageId, sourcePageBlockId])
+  @@index([createdById])
+  @@index([searchVector], type: Gin)
+}
+
+// A comment on a task (FR-15): 1 to 4,000 characters of Markdown, "" once
+// deleted (CHECK up to 4,000).
+model TaskComment {
+  id           String    @id @default(cuid())
+  workspaceId  String
+  taskId       String
+  authorId     String?
+  authorLabel  String
+  // Added by a rule (FR-65).
+  authorRuleId String?
+  body         String
+  editedAt     DateTime?
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  task         Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author       User?     @relation("TaskCommentAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([taskId, createdAt])
+  @@index([authorId])
+}
+
+// One line of a task's history (FR-3, FR-16); never edited. field is one of
+// created, title, description, status, priority, assignee, due, estimate,
+// decision, project, cycle, carried_over, link_added, link_removed,
+// link_state, unassigned_left. actorLabel is a member's name, "Commons
+// automation · <rule>", "GitHub" or "Commons".
+model TaskEvent {
+  id          String   @id @default(cuid())
+  workspaceId String
+  taskId      String
+  actorId     String?
+  actorLabel  String
+  ruleId      String?
+  field       String
+  fromValue   Json?
+  toValue     Json?
+  createdAt   DateTime @default(now())
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
+  @@index([actorId])
+}
+
+// A group of tasks toward one or more decisions (FR-29 to FR-33). Name 1 to
+// 80 and description up to 10,000 are CHECKs.
+model Project {
+  id             String            @id @default(cuid())
+  workspaceId    String
+  name           String
+  icon           String?
+  // Markdown, up to 10,000.
+  description    String            @default("")
+  status         ProjectStatus     @default(PLANNED)
+  leadId         String?
+  targetDate     DateTime?
+  startedAt      DateTime?
+  completedAt    DateTime?
+  createdById    String?
+  createdByLabel String
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  workspace      Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  lead           User?             @relation("ProjectLead", fields: [leadId], references: [id], onDelete: SetNull)
+  tasks          Task[]
+  decisions      ProjectDecision[]
+
+  // Name at weight A, description at weight B.
+  searchVector Unsupported("tsvector")? @default(dbgenerated())
+
+  @@index([workspaceId, status])
+  @@index([leadId])
+  @@index([searchVector], type: Gin)
+}
+
+// The decisions a project serves (FR-29): up to 10.
+model ProjectDecision {
+  projectId   String
+  decisionId  String
+  workspaceId String
+  createdAt   DateTime @default(now())
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  decision    Decision @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, decisionId])
+  @@index([decisionId])
+}
+
+// A time box created, started and completed by the work sweep (FR-38 to
+// FR-46). startsAt is 00:00 in the workspace's cycle time zone on the start
+// day; endsAt is exclusive. report is the frozen CycleReport at completion.
+model Cycle {
+  id           String          @id @default(cuid())
+  workspaceId  String
+  number       Int
+  startsAt     DateTime
+  endsAt       DateTime
+  startedAt    DateTime?
+  completedAt  DateTime?
+  scopeAtStart Int?
+  report       Json?
+  createdAt    DateTime        @default(now())
+  workspace    Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  tasks        Task[]
+  snapshots    CycleSnapshot[]
+
+  @@unique([workspaceId, number])
+  @@index([workspaceId, startsAt])
+}
+
+// One day of a cycle (FR-42); day is 00:00 UTC of the zone's calendar day.
+model CycleSnapshot {
+  cycleId            String
+  day                DateTime
+  scope              Int
+  started            Int
+  done               Int
+  decisionsDelivered Int
+  cycle              Cycle    @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+
+  @@id([cycleId, day])
+}
+
+// A GitHub App installation (FR-48, FR-49). Tokens are never stored (NFR-3).
+model GitHubInstallation {
+  id             String             @id @default(cuid())
+  installationId BigInt             @unique
+  accountLogin   String
+  // User | Organization
+  accountType    String
+  suspendedAt    DateTime?
+  createdAt      DateTime           @default(now())
+  connections    GitHubConnection[]
+  repositories   GitHubRepository[]
+}
+
+// An installation connected to a workspace (FR-48), with the pull request
+// comment setting (FR-59) and the last ADR publish target (FR-75).
+model GitHubConnection {
+  id               String             @id @default(cuid())
+  workspaceId      String
+  installationRef  String
+  connectedById    String?
+  connectedByLabel String
+  whyComments      Boolean            @default(false)
+  adrRepoId        BigInt?
+  adrPath          String             @default("docs/adr")
+  adrPullUrl       String?
+  adrPublishedAt   DateTime?
+  createdAt        DateTime           @default(now())
+  workspace        Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  installation     GitHubInstallation @relation(fields: [installationRef], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, installationRef])
+  @@index([installationRef])
+}
+
+// A repository an installation can reach (FR-49); fullName is lower-cased.
+model GitHubRepository {
+  id               String             @id @default(cuid())
+  installationRef  String
+  repoId           BigInt             @unique
+  fullName         String
+  isPrivate        Boolean
+  defaultBranch    String?
+  canWriteContents Boolean            @default(false)
+  removedAt        DateTime?
+  installation     GitHubInstallation @relation(fields: [installationRef], references: [id], onDelete: Cascade)
+
+  @@index([installationRef])
+  @@index([fullName])
+}
+
+// A pull request, issue or commit linked to a task or a decision (FR-51 to
+// FR-53, FR-60). Exactly one of taskId and decisionId, and the number (pull
+// requests and issues) or the SHA (commits), are CHECKs; uniqueness per item
+// is enforced by partial unique indexes as well, since number and sha are
+// null on the other kinds. Bodies are never stored (NFR-3).
+model GitHubLink {
+  id              String           @id @default(cuid())
+  workspaceId     String
+  taskId          String?
+  decisionId      String?
+  kind            GitHubLinkKind
+  origin          GitHubLinkOrigin
+  // Lower-cased owner/name.
+  repoFullName    String
+  number          Int?
+  // 40 hex when known; manual short SHAs are kept as given.
+  sha             String?
+  mergeSha        String?
+  url             String
+  // Up to 256.
+  title           String?
+  state           GitHubLinkState  @default(UNKNOWN)
+  reviewRequested Boolean          @default(false)
+  closing         Boolean          @default(false)
+  branch          String?
+  authorLogin     String?
+  authorGitHubId  BigInt?
+  mergedAt        DateTime?
+  closedAt        DateTime?
+  // The App's comment on this pull request (one per pull request per
+  // workspace, kept on the first link row; FR-59).
+  whyCommentId    BigInt?
+  whyCommentAt    DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  task            Task?            @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  decision        Decision?        @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, kind, repoFullName, number, sha])
+  @@unique([decisionId, kind, repoFullName, number, sha])
+  @@index([workspaceId, repoFullName, number])
+  @@index([sha])
+  @@index([mergeSha])
+}
+
+// Webhook deliveries already processed (FR-50, NFR-11), kept for 7 days.
+model GitHubDelivery {
+  // X-GitHub-Delivery
+  id         String   @id
+  event      String
+  receivedAt DateTime @default(now())
+
+  @@index([receivedAt])
+}
+
+// A rule (FR-61 to FR-70): one trigger, up to 5 conditions and up to 5
+// actions, as validated JSON (packages/validators/src/automation.ts). Off
+// until turned on; turned off after 5 failures in a row. Name 1 to 80 is a
+// CHECK.
+model Automation {
+  id             String          @id @default(cuid())
+  workspaceId    String
+  name           String
+  enabled        Boolean         @default(false)
+  trigger        WorkEventKind
+  // RuleCondition[]
+  conditions     Json            @default("[]")
+  // RuleAction[]
+  actions        Json
+  position       String
+  createdById    String?
+  createdByLabel String
+  failureStreak  Int             @default(0)
+  lastRunAt      DateTime?
+  lastError      String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  workspace      Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  runs           AutomationRun[]
+
+  @@index([workspaceId, trigger, enabled])
+}
+
+// One rule run for one subject of one work event (FR-66, FR-68): unique, so
+// a repeated processing finds it and skips. Kept for 30 days.
+model AutomationRun {
+  id           String               @id @default(cuid())
+  automationId String
+  workspaceId  String
+  eventId      BigInt
+  // "COM-42", "Decision 7", "Cycle 6"
+  subjectLabel String
+  outcome      AutomationRunOutcome
+  // Up to 300.
+  detail       String?
+  actionCount  Int                  @default(0)
+  createdAt    DateTime             @default(now())
+  automation   Automation           @relation(fields: [automationId], references: [id], onDelete: Cascade)
+
+  @@unique([automationId, eventId, subjectLabel])
+  @@index([automationId, createdAt(sort: Desc)])
+  @@index([workspaceId, createdAt])
+}
+
+// The work-event outbox (TDD, Design overview): written in the transaction of
+// the change a rule can react to, processed after commit by
+// processWorkEvents (server/work/events.ts) and by the work sweep. Kept for
+// 30 days after processing.
+model WorkEvent {
+  id          BigInt        @id @default(autoincrement())
+  workspaceId String
+  kind        WorkEventKind
+  // Subjects for task and pull request triggers.
+  taskIds     String[]      @default([])
+  decisionId  String?
+  cycleId     String?
+  linkId      String?
+  actorId     String?
+  // Set when a rule caused it (FR-67).
+  ruleId      String?
+  depth       Int           @default(0)
+  // Small: { from, to, closing, repo, prNumber, authorGitHubId }.
+  payload     Json          @default("{}")
+  attempts    Int           @default(0)
+  processedAt DateTime?
+  createdAt   DateTime      @default(now())
+
+  @@index([workspaceId, id])
 }
