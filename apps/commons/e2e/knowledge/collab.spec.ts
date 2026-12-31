@@ -22,6 +22,15 @@ const PRESENCE_WITHIN = 5_000;
 const POLL_WITHIN = 15_000;
 
 const editorOf = (page: Page) => page.getByRole("textbox", { name: "Page content", exact: true });
+// The document's text, one line per block, without collaborators' carets:
+// each caret is a decoration widget (name label and word joiners) drawn at
+// that person's position, so it sits at a different place in each browser
+// and isn't part of the document (FR-52 compares the documents).
+const documentText = (page: Page) => editorOf(page).evaluate((editor) => {
+  const copy = editor.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll(".page-caret, .ProseMirror-yjs-cursor").forEach((caret) => caret.remove());
+  return Array.from(copy.children, (block) => block.textContent ?? "").join("\n");
+});
 const whoIsHere = (page: Page, name: string) => page.getByRole("button", { name: new RegExp(`^${name}.* is here\\. Show who is here$`) });
 
 // The page view opens pages once row 2's page.get and row 3's editor are on dev.
@@ -87,7 +96,7 @@ test("collaborative editing: who is here, the same paragraph, cursors, offline, 
     sam.page.keyboard.type(" Sam too.", { delay: 20 }),
   ]);
   await expect(async () => {
-    const [mine, his] = await Promise.all([mayaEditor.innerText(), samEditor.innerText()]);
+    const [mine, his] = await Promise.all([documentText(maya.page), documentText(sam.page)]);
     expect(mine).toBe(his);
     expect(mine).toContain("Maya was here.");
     expect(mine).toContain("Sam too.");
@@ -117,7 +126,7 @@ test("collaborative editing: who is here, the same paragraph, cursors, offline, 
   await maya.page.keyboard.type(" Meanwhile online.");
   await sam.context.setOffline(false);
   await expect(async () => {
-    const [mine, his] = await Promise.all([mayaEditor.innerText(), samEditor.innerText()]);
+    const [mine, his] = await Promise.all([documentText(maya.page), documentText(sam.page)]);
     expect(his).toBe(mine);
     expect(mine).toContain("Written offline.");
     expect(mine).toContain("Meanwhile online.");

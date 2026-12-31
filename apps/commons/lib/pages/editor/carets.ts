@@ -43,6 +43,8 @@ export function caretElement(user: CaretUser): HTMLElement {
   caret.style.cssText = `position:relative;margin-inline:-1px;border-left:2px solid ${color};word-break:normal;pointer-events:none;user-select:none;`;
   const label = document.createElement("span");
   label.className = "page-caret-label";
+  // Hidden on its own too, so no screen reader reads a name inside the paragraph.
+  label.setAttribute("aria-hidden", "true");
   label.textContent = user.name;
   label.style.cssText = `position:absolute;bottom:100%;left:-2px;z-index:1;max-width:12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:4px 4px 4px 0;padding:1px 6px;background:${color};color:#ffffff;font:600 11px/1.35 var(--font-sans, ui-sans-serif, system-ui, sans-serif);letter-spacing:0;pointer-events:none;user-select:none;`;
   // Word joiners keep the caret on the same line as the text around it.
