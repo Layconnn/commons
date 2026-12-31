@@ -30,6 +30,7 @@ vi.mock("@/lib/trpc/api-client", () => ({
     useUtils: () => ({ preferences: { get: { setData: vi.fn() } }, auth: { me: { invalidate: vi.fn() } }, security: { connections: { invalidate: vi.fn() } } }),
     security: { addPassword: { useMutation: () => ({ mutate: mocks.addPassword, isPending: false, error: null }) } },
     auth: { changePassword: { useMutation: () => ({ ...mocks.change, mutate: mocks.mutate }) } },
+    push: { devices: { useQuery: () => ({ data: [{ id: "d1", deviceLabel: "Chrome on Windows", createdAt: new Date(), lastSuccessAt: null }, { id: "d2", deviceLabel: "Safari on iPhone", createdAt: new Date(), lastSuccessAt: null }] }) } },
     preferences: {
       get: { useQuery: () => ({ data: mocks.preferences }) },
       notificationLevels: { useQuery: () => ({ data: [{ workspaceId: "w1", name: "Platform", level: "ALL" }, { workspaceId: "w2", name: "Marketing", level: "NONE" }] }) },
@@ -149,6 +150,10 @@ describe("Settings", () => {
     expect(screen.getByRole("link", { name: /What notifies you/ }).textContent).toContain("11 of 12 on");
     expect(screen.getByRole("link", { name: /Workspaces/ }).textContent).toContain("1 quieter");
     expect(row.getAttribute("href")).toBe("/settings/notifications/digest");
+    // Devices and push (real time FR-58).
+    const devices = screen.getByRole("link", { name: /Devices and push/ });
+    expect(devices.textContent).toContain("On · 2 devices");
+    expect(devices.getAttribute("href")).toBe("/settings/notifications/devices");
     cleanup();
     render(<DigestSettings />);
     expect(screen.getByText("Digest controls embedded")).toBeTruthy();

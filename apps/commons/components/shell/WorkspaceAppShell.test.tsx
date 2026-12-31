@@ -60,6 +60,7 @@ vi.mock("@/components/presence/PresenceProvider", () => ({ PresenceProvider: ({ 
 vi.mock("@/components/workspace/WorkspaceNavigation", () => ({ WorkspaceNavigation: ({ workspaceId }: { workspaceId?: string }) => <nav data-workspace-id={workspaceId ?? ""}>Workspace links</nav> }));
 
 vi.mock("@/components/settings/PreferencesSync", () => ({ PreferencesSync: () => null }));
+vi.mock("@/components/pwa/ServiceWorkerRegistrar", () => ({ ServiceWorkerRegistrar: () => null }));
 
 import { WorkspaceAppShell } from "@/components/shell/WorkspaceAppShell";
 

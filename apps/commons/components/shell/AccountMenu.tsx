@@ -9,6 +9,7 @@ import { ThemeModePicker } from "@/components/theme/ThemeModePicker";
 import { StatusMenu } from "@/components/presence/StatusMenu";
 import { useDismissibleDetails } from "@/components/shell/useDismissibleDetails";
 import { menuItemClasses, solidPanelClasses } from "@/components/ui/overlay";
+import { InstallItem } from "@/components/pwa/InstallItem";
 
 export function AccountMenu({
   user,
@@ -53,7 +54,7 @@ export function AccountMenu({
         </div>
         {/* H3 slots (account menu): real-time rows replace their own placeholder with one line. */}
         <StatusMenu />
-        {/* H3 row 9: <InstallItem /> */}
+        <InstallItem />
         {/* /H3 slots */}
         <ThemeModePicker className="border-b border-border-subtle px-2 py-3" />
         <Link href="/settings" className={`${menuItemClasses} mt-1.5`}><AppIcon name="settings" />Settings</Link>

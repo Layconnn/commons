@@ -14,6 +14,7 @@ import type {
   NotificationQueuePayload,
 } from "./notification.queue";
 import { emitLive } from "../live/publish";
+import { pushService } from "../services/push.service";
 
 // Persists one notification job. Shared by the BullMQ worker and the Vercel Queue
 // consumer; both may deliver a job more than once, so the write is an upsert on
@@ -100,7 +101,8 @@ export async function deliverFanout(event: NotificationEvent): Promise<number> {
   const deliveries = await planNotificationDeliveries(event);
   if (deliveries.length === 0) return 0;
 
-  const result = await prisma.notification.createMany({
+  // Only rows this job inserted come back, so a retried job pushes nothing twice.
+  const inserted = await prisma.notification.createManyAndReturn({
     data: deliveries.map((delivery) => ({
       dedupeKey: delivery.dedupeKey,
       recipientUserId: delivery.recipientUserId,
@@ -115,6 +117,10 @@ export async function deliverFanout(event: NotificationEvent): Promise<number> {
       metadata: delivery.metadata ?? undefined,
     })),
     skipDuplicates: true,
+    select: {
+      id: true, recipientUserId: true, workspaceId: true, type: true, message: true,
+      conversationId: true, messageId: true, discussionId: true, metadata: true,
+    },
   });
   // Each recipient's Inbox and unread count update live (live updates FR-8).
   for (const recipient of new Set(deliveries.map((delivery) => delivery.recipientUserId))) {
@@ -135,7 +141,9 @@ export async function deliverFanout(event: NotificationEvent): Promise<number> {
       timestamp,
     });
   }
-  return result.count;
+  // Web push to their devices (real time FR-59). Never throws.
+  await pushService.deliverForNotifications(inserted);
+  return inserted.length;
 }
 
 // Entry point for both queue drivers. "deliver" jobs come from before fan-out

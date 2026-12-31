@@ -173,21 +173,22 @@ test("notifications use Vercel Queues on Vercel and BullMQ everywhere else", () 
 
 test("a fan-out job writes every recipient in one statement and replays without duplicates", async () => {
   const originalMemberFindMany = prisma.workspaceMember.findMany.bind(prisma.workspaceMember);
-  const originalCreateMany = prisma.notification.createMany.bind(prisma.notification);
+  // Fan-out writes with createManyAndReturn, so only inserted rows go on to push (real time FR-59).
+  const originalCreateMany = prisma.notification.createManyAndReturn.bind(prisma.notification);
   const stored = new Map();
   const calls = [];
   prisma.workspaceMember.findMany = async ({ where }) =>
     where.user ? [] : [{ userId: userA }, { userId: userB }].filter((member) => member.userId !== where.userId.not);
-  prisma.notification.createMany = async ({ data, skipDuplicates }) => {
+  prisma.notification.createManyAndReturn = async ({ data, skipDuplicates }) => {
     calls.push({ rows: data.length, skipDuplicates });
-    let count = 0;
+    const inserted = [];
     for (const row of data) {
       if (!stored.has(row.dedupeKey)) {
         stored.set(row.dedupeKey, row);
-        count += 1;
+        inserted.push({ id: `n-${row.dedupeKey}`, ...row });
       }
     }
-    return { count };
+    return inserted;
   };
   // Both members follow the discussion, so both hear about the reply.
   fakeFollows.push(
@@ -211,7 +212,7 @@ test("a fan-out job writes every recipient in one statement and replays without 
     assert.deepEqual([...stored.values()].map((row) => row.recipientUserId).sort(), [userA, userB].sort());
   } finally {
     prisma.workspaceMember.findMany = originalMemberFindMany;
-    prisma.notification.createMany = originalCreateMany;
+    prisma.notification.createManyAndReturn = originalCreateMany;
     fakeFollows.length = 0;
   }
 });

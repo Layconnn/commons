@@ -37,6 +37,9 @@ export const setPushSettingsInputSchema = z.object({
   .refine((value) => (value.quietStart === null) === (value.quietEnd === null), { message: "Set a start and an end.", path: ["quietEnd"] })
   .refine((value) => value.pushPreviews !== undefined || value.quietStart !== undefined, { message: "Choose something to change." });
 
+// The service worker reports a push that was opened (FR-60).
+export const pushOpenedInputSchema = z.object({ notificationId: id });
+
 // ---------------------------------------------------------------------------
 // Output types (TDD, APIs)
 // ---------------------------------------------------------------------------
@@ -68,10 +71,22 @@ export type PushPayload = {
   url: string;
   tag: string;
   notificationId: string;
+  // Unread direct messages and mentions, for the app badge (FR-62).
+  badge?: number;
 };
+
+export type PushTestResult = {
+  // Devices the push service accepted it for, and dead ones removed (FR-63).
+  sent: number;
+  removed: number;
+};
+
+// The app badge: unread direct messages and mentions (FR-62).
+export type PushBadge = { count: number };
 
 export type SubscribePushInput = z.infer<typeof subscribePushInputSchema>;
 export type UnsubscribePushInput = z.infer<typeof unsubscribePushInputSchema>;
 export type PushDeviceRefInput = z.infer<typeof pushDeviceRefInputSchema>;
 export type TestPushInput = z.infer<typeof testPushInputSchema>;
 export type SetPushSettingsInput = z.infer<typeof setPushSettingsInputSchema>;
+export type PushOpenedInput = z.infer<typeof pushOpenedInputSchema>;
