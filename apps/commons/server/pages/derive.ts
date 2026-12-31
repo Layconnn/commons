@@ -5,7 +5,7 @@ import { extractReferences, extractTasks, extractText } from "../../lib/pages/de
 import { AUTO_VERSION_MS, COMPACT_BYTES, COMPACT_UPDATES, DERIVE_MIN_MS } from "../../lib/pages/limits";
 import { docToJson } from "../../lib/pages/schema";
 import { prisma } from "../db/prisma";
-import { emitLive } from "../live/publish";
+import { emitLive, withLiveChanges } from "../live/publish";
 import { captureError } from "../observability/sentry";
 import { notificationService } from "../services/notification.service";
 import { emitPage, type PageAudience } from "./page-live";
@@ -177,7 +177,10 @@ export function setDeriveSchedulerForTests(next: DeriveScheduler | null) {
 
 export async function scheduleDerive(pageId: string, derivedAt: Date | null, now = new Date()): Promise<void> {
   if (derivedAt && now.getTime() - derivedAt.getTime() < DERIVE_MIN_MS) return;
-  const run = () => derivePage(pageId).catch((error) => captureError(error, { area: "page-derive", pageId }));
+  // Its own collector: after() keeps the request's async context, whose
+  // collector was already published when the response went out, so notices
+  // pushed there (page.content) would never be sent.
+  const run = () => withLiveChanges(() => derivePage(pageId)).catch((error) => captureError(error, { area: "page-derive", pageId }));
   if (scheduler) {
     scheduler(pageId, run);
     return;

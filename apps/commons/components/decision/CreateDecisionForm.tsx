@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/Button";
 import { PromotionSourceQuote } from "@/components/comment/PromoteToDecision";
 import { MessageSourceQuote, useMessagePrefill } from "@/components/conversation/MessagePromotion";
 import { PollSourceNote, usePollPrefill } from "@/components/poll/usePollPrefill";
+import { PageSourceQuote, usePagePrefill } from "@/components/pages/decisions/usePagePrefill";
 
 // A promoted comment or selection (signature depth FRD, F1): the comment's id
 // and the quoted text, read from ?fromComment=&quote= on the discussion page.
@@ -42,11 +43,13 @@ export function questionFromQuote(quote: string): string {
 
 const selectClass = "mt-2 min-h-10 w-full rounded-[10px] border border-control-border bg-surface pl-3 text-sm text-text-primary disabled:opacity-60";
 
-export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle, onCancel, onPrefill }: {
+export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle, onCancel, onPrefill, onCreated }: {
   // No discussion when promoting a message (H3 FR-26): the source is the message.
   workspaceId: string; discussionId?: string; discussionTitle: string; onCancel: () => void;
   // Called when the address asks for a promoted comment, so the page can open the form.
   onPrefill?: () => void;
+  // Called instead of opening the new decision (a proposal from a page stays on the page, H4 FR-30).
+  onCreated?: (decisionId: string) => void;
 }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -87,7 +90,7 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
   const pollSource = usePollPrefill(workspaceId, params, form, onPrefill);
   // /H3 slots
   // H4 slots (prefill): knowledge rows replace their own placeholder with one line.
-  // H4 row 5: const pageSource = usePagePrefill(workspaceId, params, form, onPrefill); // ?fromPage=&block=&quote=
+  const pageSource = usePagePrefill(workspaceId, params, form, onPrefill);
   // /H4 slots
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -98,7 +101,7 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
     inFlight.current = true;
     void form.handleSubmit(async (draft) => {
       const content = {
-        workspaceId, ...(pollSource ? { sourcePollId: pollSource.pollId } : messageSource.input ?? { sourceDiscussionId: discussionId }), ...createContent(draft),
+        workspaceId, ...(pollSource ? { sourcePollId: pollSource.pollId } : pageSource?.input ?? messageSource.input ?? { sourceDiscussionId: discussionId }), ...createContent(draft),
         ...(confidence ? { confidence } : {}),
         ...(reversibility ? { reversibility } : {}),
         ...(revisitAt ? { revisitAt } : {}),
@@ -112,7 +115,8 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
       try {
         const decision = await create.mutateAsync(parsed.data);
         setCreatedId(decision.id);
-        router.push(`/workspace/${workspaceId}/decisions/${decision.id}`);
+        if (onCreated) onCreated(decision.id);
+        else router.push(`/workspace/${workspaceId}/decisions/${decision.id}`);
       } catch {
         // The draft and key remain intact so retrying the same payload is safe.
       } finally { inFlight.current = false; }
@@ -131,8 +135,9 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
     <p className="max-w-[72ch] text-sm leading-6 text-text-secondary">Linked to <strong className="wrap-anywhere text-text-primary">{discussionTitle}</strong>. Add an outcome and the type&apos;s fields now or before a workspace manager finalizes it.</p>
     {/* The source with its author and time, quoted from the reply when no text was selected (signature depth F1, step 2). */}
     {pollSource ? <PollSourceNote source={pollSource} disabled={busy} /> : null}
+    {pageSource && !pollSource ? <PageSourceQuote source={pageSource} pageTitle={discussionTitle} /> : null}
     {source && !pollSource ? <PromotionSourceQuote source={{ commentId: source.commentId, quote: source.quote || null }} onQuestion={prefillQuestion} onRemove={() => setSource(null)} disabled={busy} /> : null}
-    {pollSource ? null : <MessageSourceQuote workspaceId={workspaceId} prefill={messageSource} onQuestion={prefillQuestion} disabled={busy} />}
+    {pollSource || pageSource ? null : <MessageSourceQuote workspaceId={workspaceId} prefill={messageSource} onQuestion={prefillQuestion} disabled={busy} />}
     <AttachmentComposer uploader={uploader} disabled={busy}>
       <DecisionFields prefix="propose-decision" form={form} disabled={busy} />
     </AttachmentComposer>

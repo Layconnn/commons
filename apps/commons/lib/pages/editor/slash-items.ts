@@ -15,7 +15,7 @@ export type SlashItem = {
 
 export const SLASH_ITEMS: SlashItem[] = [
   // H4 slots (slash items): knowledge rows replace their own placeholder with one line.
-  // H4 row 5: { id: "decision", label: "Decision", keywords: "embed record proposal", group: "Commons", block: "decisionEmbed" },
+  { id: "decision", label: "Decision", keywords: "embed record proposal", group: "Commons", block: "decisionEmbed" },
   // H4 row 11: { id: "decision-draft", label: "Decision to record", keywords: "decide agreed", group: "Commons", block: "decisionDraft" }, { id: "date", label: "Date", keywords: "due when day", group: "Commons", block: "dateChip" },
   // /H4 slots
 ];

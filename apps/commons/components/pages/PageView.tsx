@@ -5,6 +5,8 @@ import { useMemo, useState } from "react";
 import type { PageMeta } from "@repo/validators/page";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { Breadcrumbs } from "@/components/pages/Breadcrumbs";
+import { Backlinks } from "@/components/pages/decisions/Backlinks";
+import { PageDecisions } from "@/components/pages/decisions/PageDecisions";
 import { HistoryButton } from "@/components/pages/history/HistoryButton";
 import { HistoryPanel } from "@/components/pages/history/HistoryPanel";
 import { PageHeader } from "@/components/pages/PageHeader";
@@ -64,8 +66,8 @@ function PageLayout({ workspaceId, page }: { workspaceId: string; page: PageMeta
           </div>
           <div className="mt-12 flex min-w-0 flex-col gap-10">
             {/* H4 slots (after body): knowledge rows replace their own placeholder with one line. */}
-            {/* H4 row 5: <PageDecisions page={page} /> */}
-            {/* H4 row 5: <Backlinks page={page} /> */}
+            <PageDecisions page={page} />
+            <Backlinks page={page} />
             {/* /H4 slots */}
           </div>
         </div>

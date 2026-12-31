@@ -1,5 +1,7 @@
 import type { AnyExtension } from "@tiptap/core";
 
+import { decisionNodeViews } from "@/components/pages/decisions/node-views";
+
 import { schemaExtensions } from "../schema";
 
 // The editor's extensions (knowledge TDD, Client): the shared schema
@@ -20,7 +22,7 @@ export function editorExtensions(options: EditorExtensionOptions): AnyExtension[
   return [
     ...schemaExtensions,
     // H4 slots (editor extensions): knowledge rows replace their own placeholder with one line.
-    // H4 row 5: decisionNodeViews(options), // DecisionEmbedView and DecisionChipView
+    decisionNodeViews(options),
     // H4 row 6: commentHighlights,
     // H4 row 9: carets,
     // H4 row 11: decisionLineLabels, TaskChips,

@@ -35,6 +35,7 @@ import { timeAgo } from "@/components/activity/RecentActivity";
 import { Markdown } from "@/components/common/Markdown";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { DecisionSource } from "@/components/decision/DecisionSource";
+import { DecisionPagesPanel } from "@/components/pages/decisions/DecisionPagesPanel";
 import { MessageSource } from "@/components/conversation/MessagePromotion";
 import { RemindMeItem } from "@/components/scheduling/RemindMeItem";
 import { PollSource } from "@/components/poll/PollSource";
@@ -252,7 +253,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
         <PollSource workspaceId={workspaceId} source={record.pollSource} conversation={record.conversationSource} />
         {/* /H3 slots */}
         {/* H4 slots (record body): knowledge rows replace their own placeholder with one line. */}
-        {/* H4 row 5: <DecisionPagesPanel workspaceId={workspaceId} decisionId={decisionId} /> */}
+        <DecisionPagesPanel workspaceId={workspaceId} decisionId={decisionId} />
         {/* H4 row 11: <DecisionFollowUps workspaceId={workspaceId} decisionId={decisionId} /> */}
         {/* /H4 slots */}
       </>}
