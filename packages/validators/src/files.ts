@@ -81,3 +81,15 @@ export function storageKind(contentType: string): StorageKind {
 export const STORAGE_WARNING_SHARE = 0.8;
 
 export const attachmentIdsSchema = z.array(z.string().trim().min(1)).max(FILE_LIMITS.maxFilesPerPost);
+
+// Knowledge (H4 FR-19): images and files in a page. The editor uploads with
+// createUploadInputSchema, then claims the upload for the page so it is kept
+// (and purged with the page); the page's files are listed for its file cards.
+export const attachToPageInputSchema = z.object({
+  pageId: z.string().cuid(),
+  attachmentId: z.string().trim().min(1).max(64),
+});
+export type AttachToPageInput = z.infer<typeof attachToPageInputSchema>;
+
+export const pageAttachmentsInputSchema = z.object({ pageId: z.string().cuid() });
+export type PageAttachmentsInput = z.infer<typeof pageAttachmentsInputSchema>;

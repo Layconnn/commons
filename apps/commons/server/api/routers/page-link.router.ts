@@ -13,6 +13,7 @@ import {
 import { AppError, execute } from "../../errors/app-error";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
 import { pageLinkService } from "../../services/page-link.service";
+import { pagePickService } from "../../services/page-pick.service";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 function limited(routeKey: string, limit: number) {
@@ -37,5 +38,5 @@ export const pageLinkRouter = createTRPCRouter({
   decisionsFrom: limited("pageLink.decisionsFrom", 240).input(pageRefInputSchema).query(({ ctx, input }) => execute<PageDecisionItem[]>(() => pageLinkService.decisionsFrom(ctx.user.id, input))),
   forDecision: limited("pageLink.forDecision", 240).input(pageDecisionInputSchema).query(({ ctx, input }) => execute<DecisionPages>(() => pageLinkService.forDecision(ctx.user.id, input))),
   embeds: limited("pageLink.embeds", 240).input(pageEmbedsInputSchema).query(({ ctx, input }) => execute<DecisionCard[]>(() => pageLinkService.embeds(ctx.user.id, input))),
-  pickTargets: limited("pageLink.pickTargets", 240).input(pagePickTargetsInputSchema).query(() => execute<PickTarget[]>(notBuiltYet)),
+  pickTargets: limited("pageLink.pickTargets", 240).input(pagePickTargetsInputSchema).query(({ ctx, input }) => execute<PickTarget[]>(() => pagePickService.pickTargets(ctx.user.id, input))),
 });

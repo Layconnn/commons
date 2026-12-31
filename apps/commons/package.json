@@ -44,7 +44,7 @@
     "test:workspace-settings-api": "node --test server/api/workspace-settings.integration.test.mjs",
     "test:signature-depth-api": "node --test --test-concurrency=1 \"server/api/{signature-depth,question,dissent,follow-through,decision-link,decision-insights,saved-view}.integration.test.mjs\"",
     "test:real-time-api": "node --test --test-concurrency=1 \"server/api/{real-time,channel,message,direct,presence,poll,schedule,slash,push}.integration.test.mjs\"",
-    "test:knowledge-api": "node --test --test-concurrency=1 \"server/api/{knowledge,page,page-template,page-link,page-comment,page-history,database,collab,page-verify,meeting}.integration.test.mjs\"",
+    "test:knowledge-api": "node --test --test-concurrency=1 \"server/api/{knowledge,page,page-editor,page-template,page-link,page-comment,page-history,database,collab,page-verify,meeting}.integration.test.mjs\"",
     "test:live": "node --test server/live/live.test.mjs server/live/rules.paths.test.mjs",
     "test:live-api": "node --test server/api/live.integration.test.mjs",
     "test:integration": "node --test server/api/integration.test.mjs",
