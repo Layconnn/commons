@@ -1,12 +1,14 @@
 import type { TaskFilters, TaskListItem, TaskTab } from "@repo/validators/task";
-import type { Prisma, PrismaClient } from "../../app/generated/prisma/client";
+import type { Prisma } from "../../app/generated/prisma/client";
 
 import { formatKey } from "../../lib/work/keys";
 import { OPEN_STATUSES } from "../../lib/work/statuses";
 import { addDays } from "../../lib/work/task-order";
 import { activityActorLabel } from "./activity.service";
 
-type Db = PrismaClient | Prisma.TransactionClient;
+// One client type (the root client is passed as it): calls on a union of the
+// two can exceed TypeScript's comparison depth in the production type check.
+type Db = Prisma.TransactionClient;
 
 // Task reads shared by the Tasks page, My tasks, the board (row 5) and the
 // Delivery section (row 4) (work TDD, Tasks and delivery; FRD FR-5, FR-8).

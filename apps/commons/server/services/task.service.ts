@@ -166,7 +166,7 @@ function bulkChanges(change: BulkTaskChange): TaskChanges {
   }
 }
 
-async function decisionSummaries(db: Tx | typeof prisma, workspaceId: string, ids: string[]): Promise<Map<string, DecisionSummary & { decidedAt: Date | null }>> {
+async function decisionSummaries(db: Tx, workspaceId: string, ids: string[]): Promise<Map<string, DecisionSummary & { decidedAt: Date | null }>> {
   if (!ids.length) return new Map();
   const [decisions, replaced] = await Promise.all([
     db.decision.findMany({ where: { id: { in: ids }, workspaceId, deletedAt: null }, select: { id: true, number: true, question: true, status: true, deliveredAt: true, decidedAt: true } }),
