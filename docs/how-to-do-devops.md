@@ -1,6 +1,6 @@
 # How to Do DevOps
 
-Commons runs on Vercel (project `collab-platform-web`, root directory `apps/commons`, Node 24). Production deploys from `main`; every pushed branch gets a preview deployment.
+Commons runs on Vercel (project `collab-platform-web`, root directory `apps/commons`, Node 24). Production deploys from `main`, and `dev` gets a preview deployment on every push. Other branches are not deployed (`git.deploymentEnabled` in `apps/commons/vercel.json`): parallel pull requests used up the Hobby plan's daily build limit on 2026-12-31, and CI's "Production build" job already builds every pull request. A branch matching several rules deploys if any of them is `true`, so `"**": false` plus `"dev": true` and `"main": true` deploys exactly those two. To preview one branch, add it there temporarily or run `vercel deploy` from `apps/commons`.
 
 ## Setup
 
