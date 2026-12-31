@@ -192,6 +192,8 @@ const projectChanged: LiveTarget[] = [
   { path: "project.get", match: pj },
   { path: "delivery.forDecision" },
   { path: "task.list", match: ws },
+  // Cards show their project's name and icon (row 5).
+  { path: "task.board", match: ws },
   { path: "search.query" },
   ...pulse,
 ];

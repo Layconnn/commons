@@ -1,6 +1,4 @@
 import {
-  type ProjectDetail,
-  type ProjectListItem,
   completeProjectInputSchema,
   createProjectInputSchema,
   deleteProjectInputSchema,
@@ -11,8 +9,9 @@ import {
 } from "@repo/validators/project";
 
 import { RATES } from "../../../lib/work/limits";
-import { AppError, execute } from "../../errors/app-error";
+import { execute } from "../../errors/app-error";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
+import { projectService } from "../../services/project.service";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 function limited(routeKey: string, limit: number) {
@@ -24,21 +23,14 @@ function limited(routeKey: string, limit: number) {
 }
 
 // Projects (work TDD, APIs; FRD FR-29 to FR-34). Budgets from NFR-9: project
-// create 20, project update 60 per member per minute.
-// Registered by row 1 with final inputs, budgets and output types; row 5
-// replaces each notBuiltYet() with its service call and removes the helper.
-async function notBuiltYet<T = never>(): Promise<T> {
-  throw new AppError("SERVICE_UNAVAILABLE", "This isn't available yet.");
-}
-
-type Ok = { ok: true };
-
+// create 20, project update 60 per member per minute. Every member reads,
+// creates and edits; the creator or a manager deletes (project.service.ts).
 export const projectRouter = createTRPCRouter({
-  list: limited("project.list", RATES.taskRead).input(listProjectsInputSchema).query(() => execute<ProjectListItem[]>(notBuiltYet)),
-  get: limited("project.get", RATES.taskRead).input(projectRefInputSchema).query(() => execute<ProjectDetail>(notBuiltYet)),
-  create: limited("project.create", RATES.projectCreate).input(createProjectInputSchema).mutation(() => execute<{ id: string }>(notBuiltYet)),
-  update: limited("project.update", RATES.projectUpdate).input(updateProjectInputSchema).mutation(() => execute<ProjectDetail>(notBuiltYet)),
-  setDecisions: limited("project.update", RATES.projectUpdate).input(setProjectDecisionsInputSchema).mutation(() => execute<Ok>(notBuiltYet)),
-  complete: limited("project.update", RATES.projectUpdate).input(completeProjectInputSchema).mutation(() => execute<ProjectDetail>(notBuiltYet)),
-  delete: limited("project.delete", RATES.projectUpdate).input(deleteProjectInputSchema).mutation(() => execute<Ok>(notBuiltYet)),
+  list: limited("project.list", RATES.taskRead).input(listProjectsInputSchema).query(({ ctx, input }) => execute(() => projectService.list(ctx.user.id, input))),
+  get: limited("project.get", RATES.taskRead).input(projectRefInputSchema).query(({ ctx, input }) => execute(() => projectService.get(ctx.user.id, input))),
+  create: limited("project.create", RATES.projectCreate).input(createProjectInputSchema).mutation(({ ctx, input }) => execute(() => projectService.create(ctx.user.id, input))),
+  update: limited("project.update", RATES.projectUpdate).input(updateProjectInputSchema).mutation(({ ctx, input }) => execute(() => projectService.update(ctx.user.id, input))),
+  setDecisions: limited("project.update", RATES.projectUpdate).input(setProjectDecisionsInputSchema).mutation(({ ctx, input }) => execute(() => projectService.setDecisions(ctx.user.id, input))),
+  complete: limited("project.update", RATES.projectUpdate).input(completeProjectInputSchema).mutation(({ ctx, input }) => execute(() => projectService.complete(ctx.user.id, input))),
+  delete: limited("project.delete", RATES.projectUpdate).input(deleteProjectInputSchema).mutation(({ ctx, input }) => execute(() => projectService.delete(ctx.user.id, input))),
 });
