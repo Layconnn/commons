@@ -291,7 +291,8 @@ test("a decision is delivered once when its last task is done, and cleared witho
   await change(await reload(b.id), { status: "CANCELED" }, member(t.ada));
   assert.equal((await prisma.decision.findUniqueOrThrow({ where: { id: decision.id } })).deliveredAt, null, "one task is still open");
 
-  const last = await withLiveChanges(() => change(await reload(c.id), { status: "DONE" }, member(t.ada)));
+  const lastTask = await reload(c.id);
+  const last = await withLiveChanges(() => change(lastTask, { status: "DONE" }, member(t.ada)));
   assert.deepEqual(last.delivery, [{ decisionId: decision.id, change: "delivered" }]);
   const delivered = await prisma.decision.findUniqueOrThrow({ where: { id: decision.id } });
   assert.ok(delivered.deliveredAt);
