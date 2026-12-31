@@ -70,6 +70,8 @@ vi.mock("@/components/decision/DecisionDissent", () => ({ DecisionDissent: () =>
 vi.mock("@/components/decision/FollowThroughHistory", () => ({ FailedAssumptionWarning: () => null, FollowThroughHistory: () => null }));
 // Links have their own tests (DecisionLinks.test.tsx).
 vi.mock("@/components/decision/DecisionLinks", () => ({ DecisionLinks: () => <p>Links section</p> }));
+// The record's Pages (H4 row 5) are tested in components/pages/decisions.
+vi.mock("@/components/pages/decisions/DecisionPagesPanel", () => ({ DecisionPagesPanel: () => null }));
 vi.mock("@/hooks/useDecisionReviews", () => ({
   useDecisionReviews: () => ({ data: mocks.reviews, error: null, isLoading: false }),
 }));

@@ -271,4 +271,6 @@ export type SetPageAccessInput = z.infer<typeof setPageAccessInputSchema>;
 export type SetPageEditorsInput = z.infer<typeof setPageEditorsInputSchema>;
 export type SetPageOwnerInput = z.infer<typeof setPageOwnerInputSchema>;
 export type PagePickTargetsInput = z.infer<typeof pagePickTargetsInputSchema>;
+export type PageDecisionInput = z.infer<typeof pageDecisionInputSchema>;
+export type PageEmbedsInput = z.infer<typeof pageEmbedsInputSchema>;
 export type VerifyPageInput = z.infer<typeof verifyPageInputSchema>;
