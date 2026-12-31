@@ -2,7 +2,7 @@
 
 import { CalendarDays, FileText, UserRound } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import type { ActionItem } from "@repo/validators/meeting";
 import { StatusPill } from "@/components/ui/Canopy";
@@ -47,13 +47,19 @@ export function ActionItemRow({ item, page, children, today = localToday() }: { 
   const error = meetingError(done.error, "That didn't work. Please try again.");
   const words = item.text || "Untitled action item";
   const pageHref = `/workspace/${item.workspaceId}/pages/${item.pageId}#b-${item.blockId}`;
-  const checked = done.isPending && done.variables?.taskId === item.id ? done.variables.done : item.checked;
+  // The box follows the click at once; the server's answer settles it.
+  const [optimistic, setOptimistic] = useState<boolean | null>(null);
+  const checked = optimistic ?? item.checked;
   return <div className="flex min-w-0 items-start gap-3">
     <input
       type="checkbox"
       checked={checked}
       disabled={!item.can.tick || done.isPending}
-      onChange={(event) => done.mutate({ taskId: item.id, done: event.target.checked })}
+      onChange={(event) => {
+        const next = event.target.checked;
+        setOptimistic(next);
+        done.mutate({ taskId: item.id, done: next }, { onSettled: () => setOptimistic(null) });
+      }}
       aria-label={`Done: ${words}`}
       title={item.can.tick ? undefined : "Only its owner and the page's editors can tick it."}
       className="mt-1 size-[1.125rem] shrink-0 cursor-pointer accent-[var(--color-brand-link)] disabled:cursor-not-allowed"

@@ -88,7 +88,7 @@ describe("MeetingPanel", () => {
     expect(within(list).getByText("Sam")).toBeTruthy();
     expect(within(list).getByText("No owner")).toBeTruthy();
     fireEvent.click(within(list).getByRole("checkbox", { name: "Done: Write the brief" }));
-    expect(mocks.done).toHaveBeenCalledWith({ taskId: "ctask000000000000000000002", done: true });
+    expect(mocks.done.mock.calls[0]![0]).toEqual({ taskId: "ctask000000000000000000002", done: true });
     const [select] = within(list).getAllByRole("combobox", { name: "Follow-up for" });
     fireEvent.change(select!, { target: { value: "cdec0000000000000000000001" } });
     expect(mocks.setFollowUp).toHaveBeenCalledWith({ pageId: "cpage00000000000000000001", blockId: "t1", decisionId: "cdec0000000000000000000001" });

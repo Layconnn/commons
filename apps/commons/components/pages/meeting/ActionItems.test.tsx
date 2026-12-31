@@ -57,7 +57,7 @@ describe("ActionItemsPage", () => {
     expect(within(overdue).getByRole("link", { name: "Launch sync" }).getAttribute("href")).toBe("/workspace/w1/pages/cpage1#b-t1");
     expect(within(screen.getByRole("list", { name: "Upcoming" })).getByText("Marketing")).toBeTruthy();
     fireEvent.click(within(overdue).getByRole("checkbox", { name: "Done: Overdue thing" }));
-    expect(mocks.done).toHaveBeenCalledWith({ taskId: "a", done: true });
+    expect(mocks.done.mock.calls[0]![0]).toEqual({ taskId: "a", done: true });
   });
 
   it("shows the empty state, and asks for done items with Done too", () => {
