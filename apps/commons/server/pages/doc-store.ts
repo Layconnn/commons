@@ -6,7 +6,7 @@ import { Prisma } from "../../app/generated/prisma/client";
 import { extractText } from "../../lib/pages/derive";
 import { ERROR_COPY } from "../../lib/pages/labels";
 import { MAX_STATE, MAX_TEXT, MAX_UPDATE } from "../../lib/pages/limits";
-import { docToJson, pageFragment, PageContentError, parsePageJson } from "../../lib/pages/schema";
+import { applyStoredUpdates, docFromStored, docToJson, pageFragment, PageContentError, parsePageJson } from "../../lib/pages/schema";
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { activityActorLabel } from "../services/activity.service";
@@ -43,11 +43,9 @@ async function readLog(db: Db, pageId: string) {
   return { page, updates };
 }
 
+// No Yjs formatting cleanup on the server's copy: see applyStoredUpdates.
 function buildDoc(state: Uint8Array | null, updates: { update: Uint8Array }[]): Y.Doc {
-  const doc = new Y.Doc();
-  if (state?.length) Y.applyUpdate(doc, state);
-  for (const row of updates) Y.applyUpdate(doc, row.update);
-  return doc;
+  return docFromStored(state, updates.map((row) => row.update));
 }
 
 // docState plus the updates after it, in order (pass a transaction to read
@@ -179,7 +177,7 @@ export async function appendUpdate(input: { pageId: string; userId: string | nul
   if (input.update.byteLength > MAX_UPDATE) throw new AppError("BAD_REQUEST", ERROR_COPY.tooLarge);
   return appendChange(input, (doc) => {
     try {
-      Y.applyUpdate(doc, input.update);
+      applyStoredUpdates(doc, [input.update]);
     } catch {
       throw new AppError("BAD_REQUEST", "This change could not be read.");
     }

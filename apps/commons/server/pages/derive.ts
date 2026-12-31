@@ -3,7 +3,7 @@ import * as Y from "yjs";
 import type { Prisma } from "../../app/generated/prisma/client";
 import { extractReferences, extractTasks, extractText } from "../../lib/pages/derive";
 import { AUTO_VERSION_MS, COMPACT_BYTES, COMPACT_UPDATES, DERIVE_MIN_MS } from "../../lib/pages/limits";
-import { docToJson } from "../../lib/pages/schema";
+import { docFromStored, docToJson } from "../../lib/pages/schema";
 import { prisma } from "../db/prisma";
 import { emitLive, withLiveChanges } from "../live/publish";
 import { captureError } from "../observability/sentry";
@@ -50,9 +50,7 @@ export async function derivePage(pageId: string, options: { force?: boolean; now
     if (!options.force && page.derivedSeq >= page.lastSeq) return null;
 
     const updates = await tx.pageUpdate.findMany({ where: { pageId, seq: { gt: page.docSeq } }, orderBy: { seq: "asc" }, select: { seq: true, update: true } });
-    const doc = new Y.Doc();
-    if (page.docState?.length) Y.applyUpdate(doc, page.docState);
-    for (const row of updates) Y.applyUpdate(doc, row.update);
+    const doc = docFromStored(page.docState, updates.map((row) => row.update));
     const seq = updates.at(-1)?.seq ?? page.docSeq;
 
     const json = docToJson(doc);
