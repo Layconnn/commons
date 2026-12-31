@@ -470,7 +470,6 @@ test("without the GitHub App, status says not configured and there is no client;
   setGitHubClientForTests(null);
 
   for (const call of [
-    () => api(t.sam.id).delivery.chips({ workspaceId: t.ws.id, decisionIds: [] }),
     () => api(t.sam.id).automation.list({ workspaceId: t.ws.id }),
   ]) await expectCode(call(), "SERVICE_UNAVAILABLE");
 });

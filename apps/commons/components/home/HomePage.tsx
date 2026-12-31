@@ -21,6 +21,8 @@ import { ReminderNeedActions } from "@/components/scheduling/ReminderNeedActions
 import { VerifyNeedActions } from "@/components/pages/verify/VerifyNeedActions";
 import { TaskNeedActions as WorkTaskNeedActions } from "@/components/work/tasks/TaskNeedActions";
 import { PageIntro } from "@/components/ui/PageIntro";
+import { DeliveryChip } from "@/components/work/delivery/DeliveryChip";
+import { useDeliveryChipsAcross } from "@/components/work/delivery/useDelivery";
 import { useAuth } from "@/hooks/useAuth";
 import { useDismissNeeds, useNeedsYou, useRecentDecisions, useWorkspacePulse } from "@/hooks/useHome";
 import { useUiStore } from "@/stores/ui.store";
@@ -283,6 +285,8 @@ function dayName(value: Date | string, now: number) {
 function ThisWeek({ now }: { now: number }) {
   const recent = useRecentDecisions();
   const decisions: RecentDecision[] = recent.data?.decisions ?? [];
+  // H5 row 4: one delivery.chips query per workspace (FR-22).
+  const chips = useDeliveryChipsAcross(decisions.map((decision) => ({ workspaceId: decision.workspace.id, decisionId: decision.decisionId })));
   return <section aria-labelledby="decided-heading" className="min-w-0">
     <SectionLabel id="decided-heading" className="mb-3.5">Decided this week</SectionLabel>
     {recent.isLoading ? <div role="status" aria-label="Loading decisions" className="space-y-3">{[1, 2].map((row) => <span key={row} aria-hidden="true" className="block h-12 animate-pulse rounded-[10px] bg-surface-active" />)}</div> : null}
@@ -304,7 +308,7 @@ function ThisWeek({ now }: { now: number }) {
           {!replaced && decision.outcome ? <p className="mt-1 wrap-anywhere italic text-text-muted">&ldquo;{decision.outcome}&rdquo;</p> : null}
           <p className="mt-1 text-xs text-text-muted">{replaced ? "Replaced" : "Finalized"} by {decision.actor}{decision.files ? <> · <FileCount count={decision.files} /></> : null}</p>
           {/* H5 slots (decided this week): work rows replace their own placeholder with one line. */}
-          {/* H5 row 4: {replaced ? null : <DeliveryChip workspaceId={decision.workspace.id} decisionId={decision.decisionId} chip={chips.get(decision.decisionId)} />} */}
+          {replaced ? null : <DeliveryChip workspaceId={decision.workspace.id} decisionId={decision.decisionId} chip={chips.get(decision.decisionId) ?? null} className="mt-1.5" />}
           {/* /H5 slots */}
         </li>;
       })}

@@ -46,6 +46,7 @@ import { DownloadAdrItem } from "@/components/work/adr/DownloadAdrItem";
 import { DeliveryChip } from "@/components/work/delivery/DeliveryChip";
 import { DeliveryPanel } from "@/components/work/delivery/DeliveryPanel";
 import { FollowUpBanner } from "@/components/work/delivery/FollowUpBanner";
+import { FollowUpsAction } from "@/components/work/delivery/FollowUpsDialog";
 import { Button } from "@/components/ui/Button";
 import { SectionLabel, StatusPill } from "@/components/ui/Canopy";
 import { dialogPanelClasses, dialogTitleClasses, overlayLabelClasses, scrimClasses } from "@/components/ui/overlay";
@@ -190,7 +191,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
       <RemindMeItem workspaceId={workspaceId} target={{ decisionId }} variant="button" />
       {/* /H3 slots */}
       {/* H5 slots (record actions): work rows replace their own placeholder with one line. */}
-      {/* H5 row 4: <FollowUpsAction workspaceId={workspaceId} decisionId={decisionId} /> ("Create tasks from follow-ups") */}
+      <FollowUpsAction workspaceId={workspaceId} decisionId={decisionId} />
       <DownloadAdrItem workspaceId={workspaceId} decisionId={decisionId} number={record.number} variant="button" />
       {/* /H5 slots */}
       {!editing && canEdit ? <Button ref={editButton} variant="secondary" onClick={startEdit}>Edit proposal</Button> : null}

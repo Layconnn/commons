@@ -23,6 +23,8 @@ vi.mock("./useMeeting", () => ({
   meetingError: (error: unknown, fallback: string) => (error ? fallback : null),
 }));
 vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceList: () => ({ data: { items: [{ workspaceId: "w1", name: "Platform" }, { workspaceId: "w2", name: "Marketing" }] } }) }));
+// Converting to tasks (H5 row 4) has its own tests (components/work/delivery).
+vi.mock("@/components/work/delivery/ConvertToTask", () => ({ ConvertToTask: () => null }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
 import { ActionItemsPage } from "./ActionItemsPage";

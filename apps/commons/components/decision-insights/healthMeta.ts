@@ -4,7 +4,7 @@ import { REVIEW_WAIT_DAYS } from "@repo/validators/decision-insights";
 
 import type { AppRouter } from "@/server/api/root";
 
-// The six health measures (FRD F12, FR-35), shared by the health board and
+// The health measures (FRD F12, FR-35), shared by the health board and
 // Home's health cards so both say the same thing and open the same lists.
 export type HealthCounts = inferRouterOutputs<AppRouter>["decisionInsights"]["health"]["counts"];
 export type HealthKey = keyof HealthCounts;
@@ -28,6 +28,8 @@ export const HEALTH_MEASURES: readonly HealthMeasure[] = [
   { key: "openQuestions", label: "Open questions", one: "open question", many: "open questions", description: "Questions asked in discussions that are not answered yet.", filter: null },
   { key: "outcomeReviewsDue", label: "Outcome reviews due", one: "outcome review due", many: "outcome reviews due", description: "Finalized decisions whose outcome review date has come.", filter: "outcome-due" },
   { key: "noOwner", label: "No owner", one: "decision with no owner", many: "decisions with no owner", description: "Decisions that nobody owns, for example after their owner left.", filter: "no-owner" },
+  // Work (H5 FR-24).
+  { key: "decidedNoPlan", label: "Decided, no plan", one: "decision with no plan", many: "decisions with no plan", description: "Decided more than 7 days ago, not a policy, and no task serves it yet.", filter: "decided-no-plan" },
 ];
 
 export const HEALTH_FILTER_LABELS: Record<DecisionHealthFilter, string> = {
@@ -36,7 +38,7 @@ export const HEALTH_FILTER_LABELS: Record<DecisionHealthFilter, string> = {
   "failed-assumption": "Failed assumptions",
   "outcome-due": "Outcome reviews due",
   "no-owner": "No owner",
-  // Work (H5 FR-24); its health card arrives with H5 row 4.
+  // Work (H5 FR-24).
   "decided-no-plan": "Decided, no plan",
 };
 

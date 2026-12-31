@@ -10,6 +10,7 @@ import { derivePage } from "../pages/derive";
 import { findBlock, setBlockAttrs } from "../pages/doc-edit";
 import { editPageDoc } from "../pages/doc-store";
 import { PAGE_IN_TRASH, readablePageWhere, requirePage } from "../pages/page.access";
+import { formatKey } from "../../lib/work/keys";
 import { activityActorLabel } from "./activity.service";
 
 // Action items (knowledge FRD, F14; FR-67 to FR-69). A to-do in a page is an
@@ -32,7 +33,9 @@ const LIST_LIMIT = 200;
 export const taskSelect = {
   id: true, workspaceId: true, pageId: true, blockId: true, text: true, assigneeId: true, dueOn: true,
   checked: true, checkedAt: true, decisionId: true, createdAt: true,
-  page: { select: { title: true } },
+  page: { select: { title: true, access: true } },
+  // Work (H5 FR-26): the task it was converted to.
+  task: { select: { id: true, number: true, workspace: { select: { taskPrefix: true } } } },
 } as const;
 
 export type TaskRow = Prisma.PageTaskGetPayload<{ select: typeof taskSelect }>;
@@ -71,6 +74,8 @@ export async function toActionItems(db: Db, userId: string, rows: TaskRow[], can
       // Only a decision of the same workspace that still exists is shown.
       decision: decision && decision.workspaceId === row.workspaceId ? { id: decision.id, question: decision.question, status: decision.status } : null,
       can: { tick: row.assigneeId === userId || canEdit.has(row.pageId) },
+      task: row.task ? { id: row.task.id, key: formatKey(row.task.workspace.taskPrefix ?? "TASK", row.task.number) } : null,
+      privatePage: row.page.access === "PRIVATE",
     };
   });
 }

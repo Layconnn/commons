@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { useState } from "react";
 import type { inferRouterOutputs } from "@trpc/server";
+import type { DeliveryChip as DeliveryChipData } from "@repo/validators/task";
 
 import type { AppRouter } from "@/server/api/root";
 import { timeAgo } from "@/components/activity/RecentActivity";
@@ -16,6 +17,8 @@ import { StatusPill } from "@/components/ui/Canopy";
 import { SavedViewNotice } from "@/components/saved-views/SavedViewNotice";
 import { SaveViewButton } from "@/components/saved-views/SaveViewButton";
 import { ExportAdrsButton } from "@/components/work/adr/ExportAdrsDialog";
+import { DeliveryChip } from "@/components/work/delivery/DeliveryChip";
+import { useDeliveryChips } from "@/components/work/delivery/useDelivery";
 import { useDecisionList } from "@/hooks/useDecision";
 import { useDecisionFilters } from "@/hooks/useDecisionFilters";
 import { hasFilters } from "@/lib/decision-filters";
@@ -37,7 +40,7 @@ export function groupOf(item: Pick<DecisionItem, "status" | "review">): GroupKey
   return item.status === "DECIDED" ? "decided" : "replaced";
 }
 
-function Item({ item, workspaceId, current }: { item: DecisionItem; workspaceId: string; current: boolean }) {
+function Item({ item, workspaceId, current, chip }: { item: DecisionItem; workspaceId: string; current: boolean; chip?: DeliveryChipData }) {
   const replaced = item.status === "SUPERSEDED";
   const detail = item.status === "PROPOSED"
     ? `${item.createdByLabel} · ${item.review ? reviewProgress(item.review) : `open ${timeAgo(item.createdAt)}`}`
@@ -55,7 +58,7 @@ function Item({ item, workspaceId, current }: { item: DecisionItem; workspaceId:
       </span>
       <DecisionBadges type={item.type} confidence={item.confidence} reversibility={item.reversibility} className="mt-1.5" />
       {/* H5 slots (decision list row): work rows replace their own placeholder with one line. */}
-      {/* H5 row 4: <DeliveryChip workspaceId={workspaceId} decisionId={item.id} chip={chips.get(item.id)} /> (one delivery.chips query for the loaded page) */}
+      {item.status === "PROPOSED" && !chip?.total ? null : <DeliveryChip workspaceId={workspaceId} decisionId={item.id} chip={chip ?? null} className="mt-1.5" />}
       {/* /H5 slots */}
     </Link>
   </li>;
@@ -72,6 +75,8 @@ export function DecisionRail({ workspaceId, workspaceName, selectedId }: { works
   const decisions = useDecisionList(workspaceId, filterState.filters);
   const [filter, setFilter] = useState("");
   const items = decisions.data?.pages.flatMap((page) => page.items) ?? [];
+  // H5 row 4: one delivery.chips query for the loaded decisions (FR-22).
+  const chips = useDeliveryChips(workspaceId, items.map((item) => item.id));
   const query = filter.trim().toLowerCase();
   const shown = query ? items.filter((item) => item.question.toLowerCase().includes(query)) : items;
   const counts = {
@@ -128,7 +133,7 @@ export function DecisionRail({ workspaceId, workspaceName, selectedId }: { works
       return <section key={group.key} aria-labelledby={`rail-${group.key}`} className="mt-5">
         <h2 id={`rail-${group.key}`} className={`mb-1.5 px-1 font-mono text-[10px] uppercase tracking-[0.1em] ${group.attention ? "text-attention-text" : "text-text-muted"}`}>{group.label} · {groupItems.length}</h2>
         <ul className="flex flex-col gap-0.5">
-          {groupItems.map((item) => <Item key={item.id} item={item} workspaceId={workspaceId} current={item.id === selectedId} />)}
+          {groupItems.map((item) => <Item key={item.id} item={item} workspaceId={workspaceId} current={item.id === selectedId} chip={chips.get(item.id)} />)}
         </ul>
       </section>;
     })}

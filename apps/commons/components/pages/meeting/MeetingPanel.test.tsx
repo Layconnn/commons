@@ -23,6 +23,8 @@ vi.mock("./useMeeting", () => ({
   meetingError: (error: unknown, fallback: string) => (error ? fallback : null),
 }));
 vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => ({ data: { name: "Platform" } }) }));
+// Converting to tasks (H5 row 4) has its own tests (components/work/delivery).
+vi.mock("@/components/work/delivery/ConvertToTask", () => ({ ConvertToTask: () => null }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
 import { PagePanelContext, type PagePanel } from "@/components/pages/SidePanel";
