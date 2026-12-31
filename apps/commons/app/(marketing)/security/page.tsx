@@ -53,7 +53,7 @@ const GROUPS: Group[] = [
   {
     id: "data", name: "Your data", title: "Yours to take, or to delete.",
     items: [
-      { icon: Download, title: "Download everything", body: "Your profile, posts, messages, polls, decisions, settings and connected accounts as one JSON file." },
+      { icon: Download, title: "Download everything", body: "Your profile, posts, messages, polls, decisions, pages, settings and connected accounts as one JSON file; any page exports as Markdown." },
       { icon: Trash2, title: "Close your account", body: "30 days to change your mind; then your personal data is erased and your posts read \"Former member\"." },
       { icon: Accessibility, title: "Accessible", body: "Every signed-in page passes WCAG 2.2 AA in light and dark; reduced motion and transparency are respected." },
     ],

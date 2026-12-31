@@ -2,21 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
 import type { LucideIcon } from "lucide-react";
-import { AlarmClock, ArrowRight, AtSign, Bookmark, BookOpen, CalendarClock, ClipboardCheck, Download, FileLock2, FileText, Handshake, Hash, History, Inbox, KeyRound, LayoutTemplate, ListChecks, LockKeyhole, Mail, MessageSquare, MessageSquareQuote, MessagesSquare, Milestone, Network, Pin, Radio, Replace, Scale, Search, ShieldCheck, Smartphone, SquareSlash, Table2, TrendingUp, Users, UsersRound, Vote } from "lucide-react";
+import { AlarmClock, ArrowRight, AtSign, BadgeCheck, Bookmark, BookOpen, CalendarClock, ClipboardCheck, Database, Download, FileLock2, FileText, GitPullRequest, Handshake, Hash, History, Inbox, KeyRound, LayoutTemplate, ListChecks, LockKeyhole, Mail, MessageSquare, MessageSquareQuote, MessageSquareText, MessagesSquare, Milestone, Network, NotebookPen, PenLine, Pin, Radio, Replace, Scale, Search, ShieldCheck, Smartphone, SquareCheckBig, SquareKanban, SquareSlash, Table2, TrendingUp, Users, UsersRound, Vote } from "lucide-react";
 
 import { Band, Card, display, eyebrow, h2, label, primary, secondary, wrap } from "@/components/marketing/landing";
 import { ProductShot } from "@/components/marketing/ProductShot";
 
 export const metadata: Metadata = {
   title: "Product | Commons",
-  description: "What each part of Commons does today: Home and search, decision records and reviews, decisions with depth (templates, options matrix, dissent, revisits, outcome reviews and the decision graph), threaded discussions, real time (channels, direct messages, presence, polls, reminders, slash commands and an installable app), and security and your data.",
+  description: "What each part of Commons does today: Home and search, decision records and reviews, decisions with depth (templates, options matrix, dissent, revisits, outcome reviews and the decision graph), threaded discussions, real time (channels, direct messages, presence, polls, reminders, slash commands and an installable app), knowledge (pages, a block editor, templates, decision embeds, comments, history, databases, editing together, verified pages and meeting notes to decisions), and security and your data.",
 };
 
 // Features (landing pages PRD, FR-5): every live feature by pillar beside a
 // real screen, and what comes next. Every claim matches shipped code; the
 // "Decisions with depth" band is Horizon 2 (signature depth FRD, FR-45), the
-// "Real time" band is Horizon 3 (real time FRD, FR-69) and "Next" items are
-// Horizon 4 in the roadmap.
+// "Real time" band is Horizon 3 (real time FRD, FR-69), the "Knowledge" band
+// is Horizon 4 (knowledge FRD, FR-75) and "Next" items are Horizon 5 in the
+// roadmap.
 type Item = { icon: LucideIcon; title: string; body: string };
 type Pillar = { id: string; name: string; title: string; shot: "search" | "decision" | "history" | "sessions"; alt: string; items: Item[]; more?: { href: string; text: string } };
 
@@ -58,7 +59,7 @@ const PILLARS: Pillar[] = [
     items: [
       { icon: KeyRound, title: "Two-step sign-in", body: "Authenticator codes and ten recovery codes; secrets stored encrypted." },
       { icon: ShieldCheck, title: "Sessions and log", body: "Every signed-in device, and 90 days of security events." },
-      { icon: Download, title: "Export and close", body: "Your data as JSON; 30 days to change your mind after closing." },
+      { icon: Download, title: "Export and close", body: "Your data as JSON, pages as Markdown, databases as CSV; 30 days to change your mind after closing." },
       { icon: FileLock2, title: "Private files", body: "Short-lived signed links; 1 GB per workspace." },
     ],
     more: { href: "/security", text: "How Commons is secured" },
@@ -93,14 +94,28 @@ const REAL_TIME: Item[] = [
   { icon: LockKeyhole, title: "Private stays private", body: "Private channels and messages never show in search, activity or anyone else's export." },
 ];
 
+// Knowledge (Horizon 4): the specs, proposals and meeting notes that produce
+// decisions, written next to them and together.
+const KNOWLEDGE: Item[] = [
+  { icon: FileText, title: "Pages", body: "Nested pages in a sidebar tree; workspace, locked or private; owners, a trash, search and Ctrl K." },
+  { icon: PenLine, title: "Block editor", body: "Headings, to-dos, tables, toggles, callouts, images and files; type / for any block, or write Markdown." },
+  { icon: LayoutTemplate, title: "Templates", body: "Proposal, RFC, meeting notes, runbook and more built in, or save any page as your own." },
+  { icon: BookOpen, title: "Decision embeds", body: "Put a live decision in the page that argues for it, propose one from any paragraph, and see backlinks." },
+  { icon: MessageSquareText, title: "Comments and history", body: "Comment on a sentence or a block; compare versions and restore an earlier one." },
+  { icon: Database, title: "Databases", body: "Typed properties in a table or a board, with filters, sorts and saved views; export as CSV." },
+  { icon: UsersRound, title: "Editing together", body: "Write in the same page at once, with cursors, who is here, and changes kept while offline." },
+  { icon: BadgeCheck, title: "Verified pages", body: "Owners verify a page until a review date, and are reminded when it is due." },
+  { icon: NotebookPen, title: "Meeting notes to decisions", body: "Decision lines become proposals; to-dos become action items that follow their decision." },
+];
+
 const NEXT: Item[] = [
-  { icon: FileText, title: "Pages", body: "Write specs and proposals in Commons, with templates and page history." },
-  { icon: BookOpen, title: "Decision embeds", body: "Put a live decision inside the page that argues for it." },
-  { icon: UsersRound, title: "Collaborative editing", body: "Write together in real time, with comments on any block." },
+  { icon: SquareCheckBig, title: "Tasks from follow-ups", body: "Turn a decision's follow-ups into tracked tasks that link back to it." },
+  { icon: SquareKanban, title: "Projects and boards", body: "Plan work in projects and cycles, on boards your team shares." },
+  { icon: GitPullRequest, title: "GitHub integration", body: "Link pull requests to tasks and decisions, so code shows why it exists." },
 ];
 
 const pillarLinks = (pillars: Pillar[]) => pillars.map((pillar) => ({ id: pillar.id, name: pillar.name }));
-const SECTIONS = [...pillarLinks(PILLARS.slice(0, 2)), { id: "depth", name: "Decisions with depth" }, ...pillarLinks(PILLARS.slice(2, 3)), { id: "realtime", name: "Real time" }, ...pillarLinks(PILLARS.slice(3))];
+const SECTIONS = [...pillarLinks(PILLARS.slice(0, 2)), { id: "depth", name: "Decisions with depth" }, ...pillarLinks(PILLARS.slice(2, 3)), { id: "realtime", name: "Real time" }, { id: "knowledge", name: "Knowledge" }, ...pillarLinks(PILLARS.slice(3))];
 
 function DepthBand() {
   return <section id="depth" aria-labelledby="depth-title" className={`${wrap} mt-24 scroll-mt-24 sm:mt-28`}>
@@ -124,6 +139,17 @@ function RealTimeBand() {
   </section>;
 }
 
+function KnowledgeBand() {
+  return <section id="knowledge" aria-labelledby="knowledge-title" className={`${wrap} mt-24 scroll-mt-24 sm:mt-28`}>
+    <span className={eyebrow}>Knowledge</span>
+    <h2 id="knowledge-title" className={`${h2} mt-4 max-w-[22ch]`}>Write the specs that produce decisions.</h2>
+    <p className="mt-4 max-w-[62ch] text-[17px] leading-relaxed text-[var(--mk-muted)]">Proposals, runbooks and meeting notes live beside the decisions they lead to. Write together in real time, embed the live record, and turn what a meeting decided into proposals and action items.</p>
+    <div className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+      {KNOWLEDGE.map((item) => <Card key={item.title} compact icon={item.icon} title={item.title}>{item.body}</Card>)}
+    </div>
+  </section>;
+}
+
 export default function Features() {
   return <>
     <Band top>
@@ -137,7 +163,7 @@ export default function Features() {
       </section>
     </Band>
 
-    {PILLARS.map((pillar, index) => <Fragment key={pillar.id}>{index === 2 ? <DepthBand /> : null}{index === 3 ? <RealTimeBand /> : null}<section id={pillar.id} aria-labelledby={`${pillar.id}-title`} className={`${wrap} mt-24 grid scroll-mt-24 items-center gap-8 sm:mt-28 lg:gap-14 ${index % 2 ? "lg:grid-cols-[1.2fr_1fr]" : "lg:grid-cols-[1fr_1.2fr]"}`}>
+    {PILLARS.map((pillar, index) => <Fragment key={pillar.id}>{index === 2 ? <DepthBand /> : null}{index === 3 ? <><RealTimeBand /><KnowledgeBand /></> : null}<section id={pillar.id} aria-labelledby={`${pillar.id}-title`} className={`${wrap} mt-24 grid scroll-mt-24 items-center gap-8 sm:mt-28 lg:gap-14 ${index % 2 ? "lg:grid-cols-[1.2fr_1fr]" : "lg:grid-cols-[1fr_1.2fr]"}`}>
       <div className={index % 2 ? "lg:order-2" : ""}>
         <span className={eyebrow}>{pillar.name}</span>
         <h2 id={`${pillar.id}-title`} className={`${h2} mt-4`}>{pillar.title}</h2>
@@ -151,9 +177,9 @@ export default function Features() {
 
     <section aria-labelledby="next-title" className={`${wrap} mt-24 sm:mt-28`}>
       <span className={label}>Coming next</span>
-      <h2 id="next-title" className={`${h2} mt-3.5`}>Knowledge, up next.</h2>
+      <h2 id="next-title" className={`${h2} mt-3.5`}>Work, up next.</h2>
       <div className="mt-8 grid gap-4 md:grid-cols-3">
-        {NEXT.map((item) => <Card key={item.title} compact kicker="Next · Horizon 4" icon={item.icon} title={item.title}>{item.body}</Card>)}
+        {NEXT.map((item) => <Card key={item.title} compact kicker="Next · Horizon 5" icon={item.icon} title={item.title}>{item.body}</Card>)}
       </div>
       <div className="mt-10 flex flex-wrap gap-3">
         <Link href="/register" className={primary}>Get started free<ArrowRight size={17} aria-hidden="true" /></Link>

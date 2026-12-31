@@ -40,8 +40,38 @@
 
 .page-editor .page-prose ul[data-type="taskList"] { list-style: none; padding-left: 0.25rem; }
 .page-editor .page-prose ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: 0.55rem; }
-.page-editor .page-prose ul[data-type="taskList"] li > label { margin-top: 0.3em; flex-shrink: 0; }
-.page-editor .page-prose ul[data-type="taskList"] li > label input { width: 1rem; height: 1rem; accent-color: var(--brand-action); }
+.page-editor .page-prose ul[data-type="taskList"] li > label { margin-top: 0.15em; flex-shrink: 0; }
+/* A 24 by 24 px target (WCAG 2.2 target size, NFR-4) drawn as a 16 px box,
+   with the tick in the on-brand colour so it reads in light and dark. */
+.page-editor .page-prose ul[data-type="taskList"] li > label input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0 -0.25rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.page-editor .page-prose ul[data-type="taskList"] li > label input::before,
+.page-editor .page-prose ul[data-type="taskList"] li > label input::after { content: ""; grid-area: 1 / 1; }
+.page-editor .page-prose ul[data-type="taskList"] li > label input::before {
+  width: 1rem;
+  height: 1rem;
+  box-sizing: border-box;
+  border: 1.5px solid var(--control-border);
+  border-radius: 4px;
+  background: var(--surface);
+}
+.page-editor .page-prose ul[data-type="taskList"] li > label input:checked::before { border-color: var(--brand-action); background: var(--brand-action); }
+.page-editor .page-prose ul[data-type="taskList"] li > label input:checked::after {
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--on-brand-action);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.page-editor .page-prose ul[data-type="taskList"] li > label input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 0; }
+.page-editor .page-prose ul[data-type="taskList"] li > label input:disabled { cursor: default; }
 .page-editor .page-prose ul[data-type="taskList"] li > div { flex: 1; min-width: 0; }
 .page-editor .page-prose ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--text-muted); text-decoration: line-through; }
 

@@ -13,12 +13,12 @@ function routeLinks(container: HTMLElement) {
 describe("Features", () => {
   afterEach(cleanup);
 
-  it("lists the four pillars, the depth band and the real-time band with an in-page link to each", () => {
+  it("lists the four pillars, the depth, real-time and knowledge bands with an in-page link to each", () => {
     const { container } = render(<Features />);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     const jump = screen.getByRole("navigation", { name: "On this page" });
     const anchors = within(jump).getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(anchors).toEqual(["#home", "#decisions", "#depth", "#conversations", "#realtime", "#security"]);
+    expect(anchors).toEqual(["#home", "#decisions", "#depth", "#conversations", "#realtime", "#knowledge", "#security"]);
     for (const anchor of anchors) expect(container.querySelector(anchor ?? "")).toBeTruthy();
   });
 
@@ -29,7 +29,7 @@ describe("Features", () => {
       expect(within(section!).getAllByRole("heading", { level: 3 })).toHaveLength(4);
       expect(section!.querySelectorAll("img")).toHaveLength(2);
     }
-    expect(screen.getAllByText("Next · Horizon 4")).toHaveLength(3);
+    expect(screen.getAllByText("Next · Horizon 5")).toHaveLength(3);
     expect(routeLinks(container).filter((href) => !LANDING_PATHS.has(href))).toEqual([]);
   });
 });
@@ -56,7 +56,7 @@ describe("Features: decisions with depth (signature depth FR-45)", () => {
 describe("Features: real time (H3 FR-69)", () => {
   afterEach(cleanup);
 
-  it("describes every Horizon 3 feature in its own band, between Conversations and Security", () => {
+  it("describes every Horizon 3 feature in its own band, after Conversations", () => {
     const { container } = render(<Features />);
     const band = container.querySelector<HTMLElement>("#realtime")!;
     expect(within(band).getByRole("heading", { level: 2, name: "Quick talk, next to the record." })).toBeTruthy();
@@ -66,10 +66,29 @@ describe("Features: real time (H3 FR-69)", () => {
     ]);
     const order = [...container.querySelectorAll("section[id]")].map((section) => section.id);
     expect(order.indexOf("realtime")).toBe(order.indexOf("conversations") + 1);
-    expect(order.indexOf("security")).toBe(order.indexOf("realtime") + 1);
-    // Horizon 3 is no longer listed as coming next; Horizon 4 is.
+    // Horizon 3 is no longer listed as coming next.
     expect(screen.queryByText("Next · Horizon 3")).toBeNull();
-    expect(screen.getByRole("heading", { level: 2, name: "Knowledge, up next." })).toBeTruthy();
+  });
+});
+
+describe("Features: knowledge (H4 FR-75)", () => {
+  afterEach(cleanup);
+
+  it("describes every Horizon 4 feature in its own band, between Real time and Security", () => {
+    const { container } = render(<Features />);
+    const band = container.querySelector<HTMLElement>("#knowledge")!;
+    expect(within(band).getByRole("heading", { level: 2, name: "Write the specs that produce decisions." })).toBeTruthy();
+    expect(within(band).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
+      "Pages", "Block editor", "Templates", "Decision embeds", "Comments and history",
+      "Databases", "Editing together", "Verified pages", "Meeting notes to decisions",
+    ]);
+    const order = [...container.querySelectorAll("section[id]")].map((section) => section.id);
+    expect(order.indexOf("knowledge")).toBe(order.indexOf("realtime") + 1);
+    expect(order.indexOf("security")).toBe(order.indexOf("knowledge") + 1);
+    // Horizon 4 is no longer listed as coming next; Horizon 5 is.
+    expect(screen.queryByText("Next · Horizon 4")).toBeNull();
+    expect(screen.getByRole("heading", { level: 2, name: "Work, up next." })).toBeTruthy();
+    expect(within(container.querySelector<HTMLElement>("#security")!).getByText(/pages as Markdown, databases as CSV/)).toBeTruthy();
   });
 });
 

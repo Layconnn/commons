@@ -50,6 +50,11 @@ describe("Privacy", () => {
     expect(screen.getByText(/channel and direct messages, polls and your votes/)).toBeTruthy();
     expect(screen.getByText(/your poll votes still count without naming you/)).toBeTruthy();
     expect(screen.getByText(/download everything about your account as a JSON file/)).toBeTruthy();
+    // Knowledge (H4 FR-74): pages are named, page edits through Ably are encrypted, and what erasure does to pages.
+    expect(screen.getByText(/pages, page comments and databases/)).toBeTruthy();
+    expect(screen.getByText(/encrypted with a key for that page/)).toBeTruthy();
+    expect(screen.getByText(/your private pages are deleted, and mentions of you in pages read/)).toBeTruthy();
+    expect(screen.getByText(/with your pages in Markdown and your databases as CSV/)).toBeTruthy();
     expect(screen.getByText(/change your email address, or close your account/)).toBeTruthy();
   });
 });

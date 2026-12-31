@@ -404,3 +404,166 @@ test("erasure keeps messages and polls as Former member, keeps vote counts and d
   // The channel's member count follows (Maya alone in it now).
   assert.equal((await prisma.conversation.findUniqueOrThrow({ where: { id: launch.id } })).memberCount, 1);
 });
+
+// Knowledge (H4 FRD, FR-74; NFR-2): the export carries the pages the person
+// created as Markdown with front matter (their private pages too), their
+// page comments, named versions, databases as CSV and their action items,
+// naming only what they can still open; erasure keeps their pages and
+// comments as "Former member", purges their private pages, rewrites
+// mentions of them in page content (and in the page's history) and takes
+// them out of version authors, page editors and action-item owners.
+const Y = jiti("yjs");
+const { createDocFromJson, loadDoc } = jiti("../pages/doc-store.ts");
+const { decompressState, compressState } = jiti("../pages/versions.ts");
+const { docToJson } = jiti("../../lib/pages/schema/index.ts");
+const { notificationQueue } = jiti("../queue/notification.queue.ts");
+notificationQueue.add = async (name, payload, options) => ({ id: options?.jobId ?? name });
+
+let pagePosition = 1000;
+const text = (value) => ({ type: "text", text: value });
+const paragraph = (blockId, ...content) => ({ type: "paragraph", attrs: { blockId }, content });
+const mentionOf = (who, label) => ({ type: "mention", attrs: { id: who.user.id, label } });
+async function knowledgePage(ws, creator, label, data = {}, content = null) {
+  pagePosition += 1;
+  return prisma.page.create({
+    data: {
+      workspaceId: ws.id, position: String(pagePosition), title: "Untitled", createdById: creator.user.id, createdByLabel: label, ownerId: creator.user.id,
+      ...(content ? { docState: Buffer.from(createDocFromJson({ type: "doc", content })) } : {}),
+      ...data,
+    },
+  });
+}
+
+test("downloading your data includes your pages as Markdown, databases as CSV, comments, versions and action items (H4 FR-74)", async () => {
+  const sam = await signUp("Sam Okoro");
+  const { owner, ws } = await teamWith(sam);
+  const specs = await knowledgePage(ws, owner, "Maya", { title: "Specs" });
+  const runbook = await knowledgePage(ws, owner, "Maya", { title: "Runbook" });
+  const mayaPrivate = await knowledgePage(ws, owner, "Maya", { title: "Raise for Maya", access: "PRIVATE" });
+  const launch = await knowledgePage(ws, sam, "Sam Okoro", { title: "Launch plan", parentId: specs.id, lastEditedAt: new Date("2027-01-02T09:30:00Z") }, [
+    { type: "heading", attrs: { blockId: "h1", level: 2 }, content: [text("Why Monday")] },
+    paragraph("p1", text("Ask "), mentionOf(owner, "Maya"), text(", see "), { type: "pageLink", attrs: { pageId: runbook.id } }, text(" and "), { type: "pageLink", attrs: { pageId: mayaPrivate.id } }),
+  ]);
+  const salary = await knowledgePage(ws, sam, "Sam Okoro", { title: "Salary notes", access: "PRIVATE" }, [paragraph("s1", text("Ask for more."))]);
+  const vendors = await knowledgePage(ws, sam, "Sam Okoro", {
+    title: "Vendors", kind: "DATABASE",
+    dbSchema: { properties: [{ id: "title", name: "Vendor", type: "title" }, { id: "p_ok", name: "Signed", type: "checkbox" }] },
+  });
+  await prisma.page.create({ data: { workspaceId: ws.id, databaseId: vendors.id, position: "a1", title: "Acme, Inc.", createdById: owner.user.id, createdByLabel: "Maya", properties: { p_ok: { type: "checkbox", value: true } } } });
+  await prisma.page.create({ data: { workspaceId: ws.id, databaseId: vendors.id, position: "a0", title: "=Globex", createdById: sam.user.id, createdByLabel: "Sam Okoro" } });
+  const thread = await prisma.pageCommentThread.create({ data: { workspaceId: ws.id, pageId: runbook.id, quote: "Runbook", createdById: sam.user.id, createdByLabel: "Sam Okoro" } });
+  await prisma.pageComment.create({ data: { threadId: thread.id, workspaceId: ws.id, authorId: sam.user.id, authorLabel: "Sam Okoro", body: "Add the pager rota." } });
+  await prisma.pageComment.create({ data: { threadId: thread.id, workspaceId: ws.id, authorId: owner.user.id, authorLabel: "Maya", body: "Done." } });
+  await prisma.pageVersion.create({
+    data: {
+      workspaceId: ws.id, pageId: launch.id, kind: "NAMED", name: "Sent for review", seq: 0, title: "Launch plan", state: Buffer.from(compressState(createDocFromJson({ type: "doc", content: [] }))),
+      editorIds: [sam.user.id], editorLabels: ["Sam Okoro"], createdById: sam.user.id, createdByLabel: "Sam Okoro",
+    },
+  });
+  await prisma.pageTask.create({ data: { workspaceId: ws.id, pageId: runbook.id, blockId: "t1", text: "@Sam Okoro book the venue", assigneeId: sam.user.id, dueOn: new Date("2027-01-15T00:00:00Z") } });
+  // An item on Maya's private page names Sam, but Sam can't read the page (NFR-2).
+  await prisma.pageTask.create({ data: { workspaceId: ws.id, pageId: mayaPrivate.id, blockId: "t2", text: "@Sam Okoro raise", assigneeId: sam.user.id } });
+
+  const data = await sam.security.exportData();
+  const pages = new Map(data.pages.map((page) => [page.id, page]));
+  const plan = pages.get(launch.id);
+  assert.equal(plan.location, "Platform / Specs");
+  assert.equal(plan.fileName, "Launch plan.md");
+  assert.ok(plan.markdown.startsWith("---\ntitle: \"Launch plan\"\nlocation: \"Platform / Specs\"\naccess: \"Workspace\"\ncreated: "));
+  assert.match(plan.markdown, /\nlastEdited: 2027-01-02T09:30:00\.000Z\n---\n\n# Launch plan\n\n## Why Monday\n/);
+  assert.match(plan.markdown, /Ask @Maya, see \[Runbook\]\((?:https?:\/\/[^/)]+)?\/workspace\/[a-z0-9]+\/pages\/[a-z0-9]+\) and _a page you can't open_/);
+  assert.deepEqual([pages.get(salary.id).private, pages.get(salary.id).access], [true, "PRIVATE"]);
+  assert.match(pages.get(salary.id).markdown, /Ask for more\./);
+  assert.ok(!pages.has(runbook.id) && !pages.has(vendors.id));
+  assert.deepEqual(data.pageComments.map((comment) => [comment.pageId, comment.body]), [[runbook.id, "Add the pager rota."]]);
+  assert.deepEqual(data.namedVersions.map((version) => [version.pageId, version.name]), [[launch.id, "Sent for review"]]);
+  assert.deepEqual(data.databases.map((database) => [database.id, database.title]), [[vendors.id, "Vendors"]]);
+  assert.equal(data.databases[0].csv, "Vendor,Signed\r\n'=Globex,\r\n\"Acme, Inc.\",true\r\n");
+  assert.deepEqual(data.actionItems.map((item) => [item.pageId, item.text, item.dueOn]), [[runbook.id, "@Sam Okoro book the venue", "2027-01-15"]]);
+  assert.ok(!JSON.stringify(data).includes("Raise for Maya"));
+});
+
+test("erasure keeps pages and comments as Former member, purges private pages and rewrites mentions (H4 FR-74)", async () => {
+  const sam = await signUp("Sam Okoro");
+  const { owner, ws } = await teamWith(sam);
+  const launch = await knowledgePage(ws, sam, "Sam Okoro", { title: "Launch plan", pendingEditorIds: [sam.user.id, owner.user.id], lastEditedById: sam.user.id, lastEditedLabel: "Sam Okoro" }, [paragraph("p1", text("Monday."))]);
+  const salary = await knowledgePage(ws, sam, "Sam Okoro", { title: "Salary notes", access: "PRIVATE" }, [paragraph("s1", text("Ask for more."))]);
+  const inside = await knowledgePage(ws, sam, "Sam Okoro", { title: "Inside salary", access: "PRIVATE", parentId: salary.id });
+  const syncContent = [
+    paragraph("p1", text("Thanks "), mentionOf(sam, "Sam Okoro"), text(" and "), mentionOf(owner, "Maya")),
+    { type: "taskList", attrs: { blockId: "tl" }, content: [
+      { type: "taskItem", attrs: { blockId: "t1", checked: false }, content: [paragraph("t1p", mentionOf(sam, "Sam Okoro"), text(" book the venue"))] },
+    ] },
+  ];
+  const sync = await knowledgePage(ws, owner, "Maya", { title: "Launch sync", access: "LOCKED" }, syncContent);
+  await prisma.pageReference.create({ data: { workspaceId: ws.id, pageId: sync.id, blockId: "p1", kind: "MENTION", targetKey: `user:${sam.user.id}`, targetUserId: sam.user.id, snippet: "Thanks @Sam Okoro" } });
+  await prisma.pageTask.create({ data: { workspaceId: ws.id, pageId: sync.id, blockId: "t1", text: "@Sam Okoro book the venue", assigneeId: sam.user.id, notifiedAssigneeId: sam.user.id } });
+  await prisma.pageEditor.create({ data: { pageId: sync.id, workspaceId: ws.id, userId: sam.user.id, addedById: owner.user.id } });
+  const syncVersion = await prisma.pageVersion.create({
+    data: {
+      workspaceId: ws.id, pageId: sync.id, kind: "AUTO", seq: 0, title: "Launch sync", state: Buffer.from(compressState(createDocFromJson({ type: "doc", content: syncContent }))),
+      editorIds: [sam.user.id, owner.user.id], editorLabels: ["Sam Okoro", "Maya"], createdByLabel: "Commons",
+    },
+  });
+  const thread = await prisma.pageCommentThread.create({
+    data: { workspaceId: ws.id, pageId: sync.id, quote: "venue", createdById: sam.user.id, createdByLabel: "Sam Okoro", resolvedAt: new Date(), resolvedById: sam.user.id, resolvedByLabel: "Sam Okoro" },
+  });
+  const comment = await prisma.pageComment.create({ data: { threadId: thread.id, workspaceId: ws.id, authorId: sam.user.id, authorLabel: "Sam Okoro", body: "Booked." } });
+  // Sam owns one of Maya's workspace pages: it is left without an owner (FR-63).
+  const owned = await knowledgePage(ws, owner, "Maya", { title: "Runbook", ownerId: sam.user.id });
+
+  await sam.security.closeAccount({ password: sam.credentials.password });
+  const sent = [];
+  const docMessages = [];
+  setLiveDriverForTests({
+    name: "local",
+    publish: async (batches) => { sent.push(...batches); },
+    revokeUser: async () => undefined,
+    publishDoc: async (channel, name, data) => { docMessages.push({ channel, name, data }); },
+  });
+  try {
+    const done = await accountService.eraseClosedAccounts({ storage: null, deadline: Date.now() + 60_000, now: new Date(Date.now() + 31 * DAY) });
+    assert.ok(done.erased >= 1);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  } finally {
+    setLiveDriverForTests(undefined);
+  }
+  const notices = sent.flatMap((batch) => batch.notices.map((notice) => ({ channel: batch.channel, ...notice })));
+  // The rewritten page refetches in open tabs; nothing about the private pages reaches the workspace (NFR-2).
+  assert.ok(notices.some((n) => n.channel === `ws:${ws.id}` && n.k === "page.content" && n.g === sync.id), "page.content for the rewritten page");
+  assert.ok(notices.some((n) => n.channel === `ws:${ws.id}` && n.k === "profile.changed"), "profile.changed on the workspace");
+  assert.ok(notices.every((n) => !n.channel.startsWith("ws:") || (n.g !== salary.id && n.g !== inside.id)));
+  assert.ok(docMessages.some((m) => m.channel === `doc:${sync.id}`), "the edit is relayed on the page channel");
+
+  // Pages they created stay as "Former member"; private ones are gone with what was inside.
+  const kept = await prisma.page.findUniqueOrThrow({ where: { id: launch.id } });
+  assert.deepEqual([kept.createdByLabel, kept.lastEditedLabel, kept.pendingEditorIds], ["Former member", "Former member", [owner.user.id]]);
+  assert.equal(await prisma.page.count({ where: { id: { in: [salary.id, inside.id] } } }), 0);
+  assert.equal((await prisma.page.findUniqueOrThrow({ where: { id: owned.id } })).ownerId, null);
+
+  // Mentions read "Former member", in the page and in its kept versions.
+  const loaded = await loadDoc(prisma, sync.id);
+  const json = JSON.stringify(docToJson(loaded.doc));
+  assert.ok(!json.includes("Sam Okoro") && !json.includes(sam.user.id));
+  assert.equal((json.match(/"label":"Former member"/g) ?? []).length, 2);
+  assert.ok(json.includes("\"label\":\"Maya\""));
+  const page = await prisma.page.findUniqueOrThrow({ where: { id: sync.id } });
+  assert.equal(page.docSeq, page.lastSeq, "the log is folded into the snapshot");
+  assert.equal(await prisma.pageUpdate.count({ where: { pageId: sync.id } }), 0);
+  assert.match(page.plainText, /Thanks @Former member and @Maya/);
+  const version = await prisma.pageVersion.findUniqueOrThrow({ where: { id: syncVersion.id } });
+  const versionDoc = new Y.Doc();
+  Y.applyUpdate(versionDoc, decompressState(version.state));
+  assert.ok(!JSON.stringify(docToJson(versionDoc)).includes("Sam Okoro"));
+  assert.deepEqual([version.editorIds, version.editorLabels], [[owner.user.id], ["Maya"]]);
+
+  // Out of editors, action items and the mention projection; comments stay.
+  assert.equal(await prisma.pageEditor.count({ where: { userId: sam.user.id } }), 0);
+  const task = await prisma.pageTask.findFirstOrThrow({ where: { pageId: sync.id, blockId: "t1" } });
+  assert.deepEqual([task.assigneeId, task.notifiedAssigneeId], [null, null]);
+  assert.equal(await prisma.pageReference.count({ where: { targetUserId: sam.user.id } }), 0);
+  const keptComment = await prisma.pageComment.findUniqueOrThrow({ where: { id: comment.id } });
+  assert.deepEqual([keptComment.body, keptComment.authorLabel], ["Booked.", "Former member"]);
+  const keptThread = await prisma.pageCommentThread.findUniqueOrThrow({ where: { id: thread.id } });
+  assert.deepEqual([keptThread.createdByLabel, keptThread.resolvedByLabel], ["Former member", "Former member"]);
+});

@@ -1,4 +1,5 @@
 import path from "node:path";
+import { gzipSync } from "node:zlib";
 
 import { randomUUID } from "node:crypto";
 
@@ -219,6 +220,139 @@ test("real-time screens meet WCAG 2.2 AA in light and dark", async ({ browser })
     for (const [screen, path] of [["browse channels", `${base}/channels`], ["new message", `${base}/c/new`], ["scheduled", "/scheduled"], ["reminders", "/scheduled/reminders"], ["devices", "/settings/notifications/devices"]] as const) {
       report(colorScheme, screen, await audit(page, path));
     }
+  }
+  expect(problems, problems.join("\n")).toEqual([]);
+});
+
+test("knowledge screens meet WCAG 2.2 AA in light and dark", async ({ browser }) => {
+  // Knowledge FRD, NFR-4: the pages browser, templates, a page with every
+  // kind of block (header, share dialog, history and a version compared with
+  // the page, the meeting panel), a database as a table and as a board, and
+  // My action items, light and dark.
+  test.setTimeout(240_000);
+  const maya = await signUp(browser, "Maya");
+  const sam = await signUp(browser, "Sam");
+  const workspace = await sharedWorkspace(maya, sam);
+  const prisma = await db();
+  const { createJiti } = await import("jiti");
+  const { stateFromJson } = await createJiti(__filename).import<typeof import("../lib/pages/schema")>("../lib/pages/schema/index.ts");
+
+  const text = (value: string, marks?: { type: string; attrs?: Record<string, unknown> }[]) => ({ type: "text", text: value, ...(marks ? { marks } : {}) });
+  const p = (blockId: string, ...content: object[]) => ({ type: "paragraph", attrs: { blockId }, content });
+  const today = new Date().toISOString().slice(0, 10);
+  type PageJson = Parameters<typeof stateFromJson>[0];
+  const content: PageJson = {
+    type: "doc",
+    content: [
+      { type: "heading", attrs: { blockId: "h1", level: 2 }, content: [text("Why Monday")] },
+      p("p1", text("Ship on "), text("Monday", [{ type: "bold" }]), text(" with "), { type: "mention", attrs: { id: sam.id, label: sam.name } }, text(", see "), text("the brief", [{ type: "link", attrs: { href: "https://example.com" } }]), text(".")),
+      { type: "bulletList", attrs: { blockId: "ul" }, content: [{ type: "listItem", attrs: { blockId: "li" }, content: [p("lip", text("QA signs off"))] }] },
+      { type: "orderedList", attrs: { blockId: "ol" }, content: [{ type: "listItem", attrs: { blockId: "oi" }, content: [p("oip", text("Freeze on Friday"))] }] },
+      { type: "blockquote", attrs: { blockId: "q" }, content: [p("qp", text("Small batches ship sooner."))] },
+      { type: "callout", attrs: { blockId: "c", emoji: "💡" }, content: [p("cp", text("The venue holds 40 people."))] },
+      { type: "codeBlock", attrs: { blockId: "code", language: "sh" }, content: [text("pnpm build")] },
+      { type: "horizontalRule", attrs: { blockId: "hr" } },
+      { type: "details", attrs: { blockId: "d" }, content: [
+        { type: "detailsSummary", attrs: { blockId: "ds" }, content: [text("Risks")] },
+        { type: "detailsContent", attrs: { blockId: "dc" }, content: [p("dp", text("Weather."))] },
+      ] },
+      { type: "table", attrs: { blockId: "tb" }, content: [
+        { type: "tableRow", attrs: { blockId: "r1" }, content: [
+          { type: "tableHeader", attrs: { blockId: "th1" }, content: [p("th1p", text("Vendor"))] },
+          { type: "tableHeader", attrs: { blockId: "th2" }, content: [p("th2p", text("Cost"))] },
+        ] },
+        { type: "tableRow", attrs: { blockId: "r2" }, content: [
+          { type: "tableCell", attrs: { blockId: "tc1" }, content: [p("tc1p", text("Acme"))] },
+          { type: "tableCell", attrs: { blockId: "tc2" }, content: [p("tc2p", text("10"))] },
+        ] },
+      ] },
+      p("n1", text("Decided: move the launch to Monday")),
+      { type: "decisionDraft", attrs: { blockId: "dd" }, content: [text("Hire two designers")] },
+      { type: "taskList", attrs: { blockId: "tl" }, content: [
+        { type: "taskItem", attrs: { blockId: "t1", checked: false }, content: [p("t1p", { type: "mention", attrs: { id: maya.id, label: maya.name } }, text(" book the venue "), { type: "dateChip", attrs: { date: today } })] },
+      ] },
+    ],
+  };
+  const launch = await prisma.page.create({
+    data: {
+      workspaceId: workspace.id, position: "a0", title: "Launch plan", icon: "🚀", createdById: maya.id, createdByLabel: maya.name, ownerId: maya.id,
+      docState: new Uint8Array(stateFromJson(content)), lastEditedAt: new Date(), lastEditedById: maya.id, lastEditedLabel: maya.name,
+    },
+  });
+  await prisma.pageVersion.create({
+    data: {
+      workspaceId: workspace.id, pageId: launch.id, kind: "NAMED", name: "First draft", seq: 0, title: "Launch plan",
+      state: new Uint8Array(gzipSync(stateFromJson({ type: "doc", content: [p("p1", text("Ship on Friday"))] } as PageJson))), editorIds: [maya.id], editorLabels: [maya.name],
+      createdById: maya.id, createdByLabel: maya.name, createdAt: new Date(Date.now() - 3_600_000),
+    },
+  });
+  await prisma.pageTask.create({ data: { workspaceId: workspace.id, pageId: launch.id, blockId: "t1", text: `@${maya.name} book the venue ${today}`, assigneeId: maya.id, dueOn: new Date(`${today}T00:00:00.000Z`) } });
+  const vendors = await prisma.page.create({
+    data: {
+      workspaceId: workspace.id, kind: "DATABASE", position: "a1", title: "Vendors", createdById: maya.id, createdByLabel: maya.name, ownerId: maya.id,
+      dbSchema: {
+        properties: [
+          { id: "title", name: "Title", type: "title" },
+          { id: "p_status", name: "Status", type: "select", options: [{ id: "o_new", label: "New", color: "blue" }, { id: "o_won", label: "Won", color: "green" }] },
+          { id: "p_signed", name: "Signed", type: "checkbox" },
+          { id: "p_due", name: "Due", type: "date" },
+        ],
+      },
+    },
+  });
+  await prisma.databaseView.createMany({
+    data: [
+      { workspaceId: workspace.id, databaseId: vendors.id, name: "Table", type: "TABLE", position: "a0", createdById: maya.id },
+      { workspaceId: workspace.id, databaseId: vendors.id, name: "Pipeline", type: "BOARD", groupBy: "p_status", position: "a1", createdById: maya.id },
+    ],
+  });
+  await prisma.page.create({
+    data: { workspaceId: workspace.id, databaseId: vendors.id, position: "a0", title: "Globex", createdById: maya.id, createdByLabel: maya.name, properties: { p_status: { type: "select", value: "o_new" }, p_signed: { type: "checkbox", value: true }, p_due: { type: "date", value: today } } },
+  });
+
+  const page = maya.page;
+  const base = `/workspace/${workspace.id}`;
+  const heading = (name: string) => () => expect(page.getByRole("heading", { level: 1, name })).toBeVisible({ timeout: 15_000 });
+  const problems: string[] = [];
+  const report = (colorScheme: string, screen: string, violations: Awaited<ReturnType<typeof auditHere>>) => {
+    for (const violation of violations) problems.push(`${colorScheme} ${screen}: ${violation.id} (${violation.impact}) ${violation.help} at ${violation.targets.join(", ")}`);
+  };
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    report(colorScheme, "pages browser", await audit(page, `${base}/pages`, () => expect(page.getByRole("main").getByText("Launch plan").first()).toBeVisible()));
+    report(colorScheme, "templates", await audit(page, `${base}/pages/templates`));
+    report(colorScheme, "page", await audit(page, `${base}/pages/${launch.id}`, heading("Launch plan")));
+    // Share and access, from the header.
+    await page.getByRole("button", { name: "Share", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Share and access" })).toBeVisible();
+    report(colorScheme, "share dialog", await auditHere(page));
+    await page.keyboard.press("Escape");
+    // History, a version and its comparison with the page.
+    await page.getByRole("button", { name: "History", exact: true }).click();
+    const versions = page.getByRole("list", { name: "Versions" });
+    await expect(versions.getByRole("button", { name: /First draft/ })).toBeVisible();
+    report(colorScheme, "history", await auditHere(page));
+    await versions.getByRole("button", { name: /First draft/ }).click();
+    const version = page.getByRole("dialog", { name: "First draft" });
+    await version.getByRole("button", { name: "Compare with current", exact: true }).click();
+    await expect(version.getByRole("list", { name: "Changed blocks" })).toBeVisible();
+    report(colorScheme, "version compared", await auditHere(page));
+    await page.keyboard.press("Escape");
+    // The meeting panel (decision lines and action items).
+    await page.goto(`${base}/pages/${launch.id}`);
+    await page.getByRole("button", { name: /From these notes/ }).click();
+    await expect(page.getByRole("complementary", { name: "From these notes" })).toBeVisible();
+    report(colorScheme, "meeting panel", await auditHere(page));
+    // A database as a table, then as a board.
+    // The view chosen last time is remembered, so the table is picked first.
+    report(colorScheme, "database table", await audit(page, `${base}/pages/${vendors.id}`, async () => {
+      await page.getByRole("tab", { name: "Table", exact: true }).click({ timeout: 15_000 });
+      await expect(page.getByRole("grid", { name: "Vendors table" }).getByRole("gridcell", { name: "Globex", exact: true })).toBeVisible({ timeout: 15_000 });
+    }));
+    await page.getByRole("tab", { name: "Pipeline" }).click();
+    await expect(page.getByRole("region", { name: /board, grouped by Status/ }).getByRole("article", { name: "Globex", exact: true })).toBeVisible();
+    report(colorScheme, "database board", await auditHere(page));
+    report(colorScheme, "action items", await audit(page, "/action-items", heading("My action items")));
   }
   expect(problems, problems.join("\n")).toEqual([]);
 });

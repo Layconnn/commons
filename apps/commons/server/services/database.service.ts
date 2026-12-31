@@ -522,6 +522,19 @@ export const databaseService = {
     return rowView(prisma, database.workspaceId, readSchema(record.dbSchema), input.rowId);
   },
 
+  // Every row in table order with its cells as the reader sees them, for
+  // "Export as CSV" and the account export (FR-74).
+  async table(userId: string, input: { databaseId: string }): Promise<{ database: AccessiblePage; schema: DatabaseSchema; rows: DatabaseRow[] }> {
+    const database = await requireDatabase(prisma, userId, input.databaseId, "read");
+    const [record, records] = await Promise.all([
+      prisma.page.findUniqueOrThrow({ where: { id: database.id }, select: { dbSchema: true } }),
+      prisma.page.findMany({ where: { databaseId: database.id, archivedAt: null }, select: rowSelect, take: MAX_ROWS * 2 }),
+    ]);
+    const schema = readSchema(record.dbSchema);
+    const lookups = await loadLookups(prisma, database.workspaceId, schema, records);
+    return { database, schema, rows: records.sort(byPosition).map((row) => toRow(toQueryRow(schema, row, lookups))) };
+  },
+
   // FR-46: a new row (up to 1,000), after a given row or at the end, with
   // optional first values (the board column a card is added to).
   async addRow(userId: string, input: AddRowInput): Promise<DatabaseRow> {

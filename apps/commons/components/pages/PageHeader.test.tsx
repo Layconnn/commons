@@ -82,6 +82,23 @@ describe("PageHeader", () => {
     expect(mocks.actions.restore!.mutate).toHaveBeenCalledWith({ pageId: P }, expect.anything());
   });
 
+  it("offers Export as Markdown to any reader, and Export as CSV on a database (FR-74)", async () => {
+    const user = userEvent.setup();
+    const reader = { canRead: true, canComment: true, canEdit: false, canManage: false, canTrash: false, canVerify: false };
+    view(page({ viewer: reader }));
+    await user.click(screen.getByRole("button", { name: "Page menu" }));
+    const markdown = await screen.findByRole("menuitem", { name: "Export as Markdown" });
+    expect(markdown.getAttribute("href")).toBe(`/api/pages/${P}/export?format=md`);
+    expect(markdown.hasAttribute("download")).toBe(true);
+    expect(screen.queryByRole("menuitem", { name: "Export as CSV" })).toBeNull();
+    cleanup();
+
+    view(page({ kind: "DATABASE", title: "Vendors" }));
+    await user.click(screen.getByRole("button", { name: "Page menu" }));
+    expect((await screen.findByRole("menuitem", { name: "Export as CSV" })).getAttribute("href")).toBe(`/api/pages/${P}/export?format=csv`);
+    expect(screen.queryByRole("menuitem", { name: "Export as Markdown" })).toBeNull();
+  });
+
   it("says a trashed page is in the trash, with Restore and Delete forever behind a confirmation (FR-8, FR-9)", async () => {
     const user = userEvent.setup();
     view(page({ archivedAt: new Date(), viewer: { canRead: true, canComment: true, canEdit: false, canManage: true, canTrash: true, canVerify: false } }));
