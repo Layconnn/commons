@@ -152,6 +152,8 @@ const pageContent: LiveTarget[] = [
   { path: "search.query" },
   // An open "Compare with current" follows the page (H4 row 7, FR-41).
   { path: "pageHistory.diff", match: pg },
+  // The page's files, for file cards another editor just added (row 3, FR-19).
+  { path: "attachment.forPage", match: pg },
 ];
 
 const workspace: LiveTarget[] = [

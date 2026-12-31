@@ -112,6 +112,8 @@ export class LiveTransport implements DocTransport {
     if (ready) {
       this.unavailableSince = null;
       this.presence?.setLimited(false);
+      // Joined (or rejoined) the channel: say who is here again.
+      if (!this.wasReady) this.presence?.announce();
       // Granted again after a reconnect or a re-authorization: catch up.
       if (!this.wasReady || now - this.lastPull >= SAFETY_MS) void this.pull();
     } else {

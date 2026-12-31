@@ -107,7 +107,7 @@ function Editor({ content }: { content: object }) {
   const editor = useEditor({
     immediatelyRender: true,
     editable: false,
-    extensions: [...schemaExtensions, decisionNodeViews({ workspaceId, pageId, editable: false })],
+    extensions: [...schemaExtensions, decisionNodeViews({ workspaceId, pageId, editable: false } as Parameters<typeof decisionNodeViews>[0])],
     content,
   });
   return <EditorContent editor={editor} />;

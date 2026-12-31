@@ -1,0 +1,125 @@
+/* The page editor's content (knowledge FRD, FR-13, FR-22; NFR-4, NFR-5).
+   Content renders only through the schema; these rules give each block its
+   look in light and dark from the Canopy tokens. The body reads at the
+   page's measure; handles sit in a gutter on the left. */
+
+.page-editor .page-prose {
+  position: relative;
+  min-height: 12rem;
+  padding-left: 2rem;
+  color: var(--text-primary);
+  font-size: 1rem;
+  line-height: 1.7;
+  outline: none;
+  overflow-wrap: anywhere;
+  caret-color: var(--brand-link);
+}
+
+@media (min-width: 900px) {
+  .page-editor .page-prose { padding-left: 0; }
+  .page-editor .page-drag-handle { margin-left: -0.25rem; }
+}
+
+.page-editor .page-prose:focus-visible { outline: none; }
+.page-editor .page-prose > * + * { margin-top: 0.6em; }
+.page-editor .page-prose p { margin: 0; }
+
+.page-editor .page-prose h1,
+.page-editor .page-prose h2,
+.page-editor .page-prose h3 { margin: 1.4em 0 0.3em; font-weight: 650; letter-spacing: -0.01em; line-height: 1.3; }
+.page-editor .page-prose h1 { font-size: 1.75rem; }
+.page-editor .page-prose h2 { font-size: 1.375rem; }
+.page-editor .page-prose h3 { font-size: 1.125rem; }
+.page-editor .page-prose > :first-child { margin-top: 0; }
+
+.page-editor .page-prose ul,
+.page-editor .page-prose ol { margin: 0.4em 0; padding-left: 1.5rem; }
+.page-editor .page-prose ul { list-style: disc; }
+.page-editor .page-prose ol { list-style: decimal; }
+.page-editor .page-prose li > p { margin: 0.1em 0; }
+
+.page-editor .page-prose ul[data-type="taskList"] { list-style: none; padding-left: 0.25rem; }
+.page-editor .page-prose ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: 0.55rem; }
+.page-editor .page-prose ul[data-type="taskList"] li > label { margin-top: 0.3em; flex-shrink: 0; }
+.page-editor .page-prose ul[data-type="taskList"] li > label input { width: 1rem; height: 1rem; accent-color: var(--brand-action); }
+.page-editor .page-prose ul[data-type="taskList"] li > div { flex: 1; min-width: 0; }
+.page-editor .page-prose ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--text-muted); text-decoration: line-through; }
+
+.page-editor .page-prose blockquote { margin: 0.6em 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--text-secondary); }
+
+.page-editor .page-prose hr { margin: 1.4em 0; border: 0; border-top: 1px solid var(--border); }
+.page-editor .page-prose hr.ProseMirror-selectednode { border-top-color: var(--focus-ring); }
+
+.page-editor .page-prose code { padding: 0.1em 0.35em; border-radius: 0.35rem; background: var(--surface-subtle); border: 1px solid var(--border-subtle); font-size: 0.88em; font-family: var(--font-mono, ui-monospace, monospace); }
+.page-editor .page-prose mark { padding: 0 0.1em; border-radius: 0.2rem; background: var(--attention-soft); color: var(--attention-text); }
+.page-editor .page-prose a:not(.page-chip) { color: var(--brand-link); text-decoration: underline; text-underline-offset: 2px; }
+
+.page-editor .page-code { margin: 0.8em 0; border: 1px solid var(--border-subtle); border-radius: 0.75rem; background: var(--surface-subtle); overflow: hidden; }
+.page-editor .page-code-bar { display: flex; justify-content: flex-end; padding: 0.35rem 0.5rem 0; }
+.page-editor .page-code pre { margin: 0; padding: 0.5rem 1rem 0.9rem; overflow-x: auto; font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.85rem; line-height: 1.6; }
+.page-editor .page-code pre code { padding: 0; border: 0; background: none; font-size: inherit; white-space: pre; }
+
+.page-editor .page-callout { display: flex; gap: 0.6rem; margin: 0.8em 0; padding: 0.75rem 0.9rem; border: 1px solid var(--callout-line); border-radius: 0.75rem; background: var(--callout); }
+.page-editor .page-callout-icon { position: relative; flex-shrink: 0; }
+.page-editor .page-callout-body > * + * { margin-top: 0.4em; }
+
+.page-editor .page-prose table { width: 100%; margin: 0.8em 0; border-collapse: collapse; table-layout: fixed; overflow: hidden; }
+.page-editor .page-prose .tableWrapper { overflow-x: auto; }
+.page-editor .page-prose th,
+.page-editor .page-prose td { min-width: 6rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border); vertical-align: top; text-align: left; }
+.page-editor .page-prose th { background: var(--surface-subtle); font-weight: 600; }
+.page-editor .page-prose .selectedCell { background: var(--selection, var(--surface-active)); }
+
+.page-editor .page-prose details { margin: 0.6em 0; padding: 0.4rem 0.6rem; border-radius: 0.6rem; border: 1px solid var(--border-subtle); }
+.page-editor .page-prose [data-type="details"] { display: flex; gap: 0.35rem; margin: 0.6em 0; }
+.page-editor .page-prose [data-type="details"] > button { flex-shrink: 0; width: 1.5rem; height: 1.5rem; margin-top: 0.15em; border-radius: 0.35rem; color: var(--text-muted); }
+.page-editor .page-prose [data-type="details"] > button::before { content: "▸"; display: inline-block; transition: transform 150ms ease-out; }
+.page-editor .page-prose [data-type="details"].is-open > button::before { transform: rotate(90deg); }
+.page-editor .page-prose [data-type="details"] > button:hover { background: var(--surface-hover); color: var(--text-primary); }
+.page-editor .page-prose [data-type="details"] > div { flex: 1; min-width: 0; }
+.page-editor .page-prose [data-type="details"] summary { font-weight: 600; list-style: none; }
+.page-editor .page-prose [data-type="details"]:not(.is-open) [data-type="detailsContent"] { display: none; }
+
+.page-editor .page-image { margin: 0.9em 0; }
+.page-editor .page-image figure { position: relative; display: flex; flex-direction: column; align-items: center; }
+.page-editor .page-image-tools { position: absolute; top: 0.5rem; right: 0.5rem; opacity: 0; transition: opacity 150ms ease-out; }
+.page-editor .page-image:hover .page-image-tools,
+.page-editor .page-image:focus-within .page-image-tools,
+.page-editor .page-image.is-selected .page-image-tools { opacity: 1; }
+@media (pointer: coarse) { .page-editor .page-image-tools { opacity: 1; } }
+.page-editor .page-image.is-selected img,
+.page-editor .page-file.is-selected > div { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.page-editor .page-file { margin: 0.8em 0; }
+
+.page-editor .page-prose .mention { padding: 0 0.3em; border-radius: 0.35rem; background: var(--surface-active); color: var(--brand-link); font-weight: 550; white-space: nowrap; }
+
+/* Decision embeds and chips render in full with row 5; until then they say what they are. */
+.page-editor .page-prose [data-type="decision-embed"]:empty::before { content: "Decision"; display: block; padding: 0.75rem 0.9rem; border: 1px dashed var(--border); border-radius: 0.75rem; color: var(--text-muted); font-size: 0.875rem; }
+.page-editor .page-prose span[data-type="decision-chip"]:empty::before { content: "Decision"; padding: 0 0.35em; border: 1px dashed var(--border); border-radius: 0.35rem; color: var(--text-muted); font-size: 0.92em; }
+.page-editor .page-prose [data-type="decision-draft"] { padding: 0.35rem 0.75rem; border-left: 3px solid var(--status-proposal); background: var(--surface-subtle); border-radius: 0 0.5rem 0.5rem 0; }
+
+.page-editor .page-prose p.is-empty::before,
+.page-editor .page-prose h1.is-empty::before,
+.page-editor .page-prose h2.is-empty::before,
+.page-editor .page-prose h3.is-empty::before { content: attr(data-placeholder); float: left; height: 0; color: var(--text-muted); pointer-events: none; }
+
+.page-editor .page-prose .ProseMirror-selectednode { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 0.35rem; }
+.page-editor .page-prose .ProseMirror-gapcursor::after { border-top-color: var(--text-primary); }
+
+.page-editor .page-drag-handle { z-index: 10; transition: opacity 120ms ease-out; }
+.page-editor .page-drag-handle[data-dragging="true"] { opacity: 0.4; }
+
+/* Block links (FR-22): a short highlight on the block a #b-<id> link opens. */
+.page-editor .page-block-flash { animation: page-block-flash 2.4s ease-out; border-radius: 0.4rem; }
+@keyframes page-block-flash {
+  0%, 35% { background: var(--attention-soft); box-shadow: 0 0 0 4px var(--attention-soft); }
+  100% { background: transparent; box-shadow: 0 0 0 4px transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-editor .page-block-flash { animation: none; outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+}
+
+@media print {
+  .page-editor .page-drag-handle,
+  .page-editor .page-image-tools { display: none; }
+}

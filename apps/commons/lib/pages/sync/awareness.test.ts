@@ -95,6 +95,17 @@ describe("PageAwareness", () => {
     presence.unbind(doc);
   });
 
+  it("announces this tab again when the page channel becomes ready", async () => {
+    vi.useFakeTimers();
+    const { sent, presence, doc } = connected();
+    expect(sent).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(AWARENESS_MS);
+    presence.announce();
+    expect(sent).toHaveLength(2);
+    expect(decodeAwarenessUpdate(sent[1]!)![0]!.state).toMatchObject({ mode: "edit" });
+    presence.unbind(doc);
+  });
+
   it("applies others' states that name them, answers newcomers, and says who is here", async () => {
     vi.useFakeTimers();
     const { presence, sent, doc } = connected();

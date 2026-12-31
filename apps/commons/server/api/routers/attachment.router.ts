@@ -1,4 +1,4 @@
-import { createUploadInputSchema, storageUsageInputSchema } from "@repo/validators/files";
+import { attachToPageInputSchema, createUploadInputSchema, pageAttachmentsInputSchema, storageUsageInputSchema } from "@repo/validators/files";
 
 import { execute } from "../../errors/app-error";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
@@ -22,5 +22,12 @@ export const attachmentRouter = createTRPCRouter({
   ),
   createUpload: limited("attachment.createUpload", 30).input(createUploadInputSchema).mutation(({ ctx, input }) =>
     execute(() => attachmentService.createUpload(ctx.user.id, input)),
+  ),
+  // Knowledge (H4 FR-19): an upload claimed by a page, and a page's files.
+  attachToPage: limited("attachment.attachToPage", 30).input(attachToPageInputSchema).mutation(({ ctx, input }) =>
+    execute(() => attachmentService.attachToPage(ctx.user.id, input)),
+  ),
+  forPage: limited("attachment.forPage", 240).input(pageAttachmentsInputSchema).query(({ ctx, input }) =>
+    execute(() => attachmentService.forPage(ctx.user.id, input)),
   ),
 });

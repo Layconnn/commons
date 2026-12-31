@@ -3,9 +3,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import * as Y from "yjs";
 
 import { presenceColor } from "../labels";
+import { schemaExtensions } from "../schema";
 import { pageAwareness, resetPageAwarenessForTests } from "../sync/awareness";
 import { editorExtensions } from "./extensions";
 import { caretElement, carets, selectionAttrs, showsCaret } from "./carets";
+import { SuggestionHub } from "./suggestions";
 
 // Collaborators' carets (knowledge FRD, FR-54).
 
@@ -35,7 +37,7 @@ describe("carets", () => {
 
   it("binds the page's awareness to the editor's document, and lets it go with the editor", () => {
     const doc = new Y.Doc();
-    const editor = new Editor({ extensions: editorExtensions({ workspaceId: "cw1", pageId: "cp1", editable: true, doc } as never) });
+    const editor = new Editor({ extensions: editorExtensions({ workspaceId: "cw1", pageId: "cp1", editable: true, doc, suggestions: new SuggestionHub() }) });
     const awareness = pageAwareness("cp1").awareness;
     expect(awareness?.doc).toBe(doc);
     editor.destroy();
@@ -43,7 +45,7 @@ describe("carets", () => {
   });
 
   it("adds nothing without a document", () => {
-    const editor = new Editor({ extensions: editorExtensions({ workspaceId: "cw1", pageId: "cp2", editable: true }) });
+    const editor = new Editor({ extensions: [...schemaExtensions, carets.configure({ pageId: "cp2", doc: null })] });
     expect(pageAwareness("cp2").awareness).toBeNull();
     editor.destroy();
     expect(carets.name).toBe("pageCarets");

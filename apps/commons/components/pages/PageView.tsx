@@ -16,6 +16,7 @@ import { HistoryPanel } from "@/components/pages/history/HistoryPanel";
 import { FromTheseNotesButton } from "@/components/pages/meeting/FromTheseNotesButton";
 import { MeetingPanel } from "@/components/pages/meeting/MeetingPanel";
 import { PageHeader } from "@/components/pages/PageHeader";
+import { PageEditor } from "@/components/pages/editor/PageEditor";
 import { PagePanelContext, type PagePanel } from "@/components/pages/SidePanel";
 import { TemplateChips } from "@/components/pages/templates/TemplateChips";
 import { VerifiedBadge } from "@/components/pages/verify/VerifiedBadge";
@@ -75,7 +76,7 @@ function PageLayout({ workspaceId, page }: { workspaceId: string; page: PageMeta
             <CollabNotices page={page} />{/* H4 row 9: limited live editing and read-only now */}
             {isRow ? <RowProperties page={page} /> : null}
             <TemplateChips page={page} />
-            {/* H4 row 3: {isDatabase ? null : <PageEditor page={page} />} */}
+            {isDatabase ? null : <PageEditor page={page} />}
             {isDatabase ? <DatabaseView page={page} /> : null}
             {/* /H4 slots */}
           </div>
