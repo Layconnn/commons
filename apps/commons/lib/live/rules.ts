@@ -144,6 +144,8 @@ const pageContent: LiveTarget[] = [
   { path: "meeting.items", match: pg },
   { path: "pageTask.forDecision" },
   { path: "search.query" },
+  // An open "Compare with current" follows the page (H4 row 7, FR-41).
+  { path: "pageHistory.diff", match: pg },
 ];
 
 const workspace: LiveTarget[] = [

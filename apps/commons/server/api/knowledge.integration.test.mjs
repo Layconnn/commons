@@ -522,7 +522,6 @@ test("stub routers check their input, then answer SERVICE_UNAVAILABLE until thei
     () => caller.pageTemplate.list({ workspaceId: t.ws.id }),
     () => caller.pageLink.backlinks({ pageId: doc.id }),
     () => caller.pageComment.list({ pageId: doc.id }),
-    () => caller.pageHistory.list({ pageId: doc.id }),
     () => caller.database.get({ databaseId: doc.id }),
     () => caller.pageVerify.verify({ pageId: doc.id, days: 30 }),
     () => caller.meeting.items({ pageId: doc.id }),
