@@ -207,6 +207,13 @@ export class PageAwareness {
     return true;
   }
 
+  // The page channel just became ready: send this tab's state again, since
+  // what went out before (on joining) may have had nowhere to go.
+  announce(): void {
+    if (!this.current || !this.send || this.current.getLocalState() === null) return;
+    this.schedule();
+  }
+
   // Anyone else with this page open, other tabs of this member included (NFR-10).
   othersPresent(): boolean {
     const awareness = this.current;

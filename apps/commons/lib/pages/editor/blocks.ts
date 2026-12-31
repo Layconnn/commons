@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
-import { NodeSelection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
+import { NodeSelection, Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
 import { withFreshBlockIds } from "../schema";
 
@@ -43,6 +44,35 @@ export function findBlock(doc: PMNode, blockId: string): BlockRef | null {
     return true;
   });
   return found;
+}
+
+// A block link's brief highlight (FR-22): a node decoration, so it survives
+// ProseMirror redrawing the block. Set with tr.setMeta(blockFlashKey, blockId),
+// cleared with null.
+type FlashState = { blockId: string | null; decorations: DecorationSet };
+
+export const blockFlashKey = new PluginKey<FlashState>("pageBlockFlash");
+
+function flashDecorations(doc: PMNode, blockId: string | null): DecorationSet {
+  const block = blockId ? findBlock(doc, blockId) : null;
+  if (!block) return DecorationSet.empty;
+  return DecorationSet.create(doc, [Decoration.node(block.pos, block.pos + block.node.nodeSize, { class: "page-block-flash" })]);
+}
+
+export function blockFlashPlugin(): Plugin<FlashState> {
+  return new Plugin<FlashState>({
+    key: blockFlashKey,
+    state: {
+      init: () => ({ blockId: null, decorations: DecorationSet.empty }),
+      apply(tr, value) {
+        const meta = tr.getMeta(blockFlashKey) as string | null | undefined;
+        if (meta !== undefined) return { blockId: meta, decorations: flashDecorations(tr.doc, meta) };
+        if (!value.blockId || !tr.docChanged) return value;
+        return { blockId: value.blockId, decorations: flashDecorations(tr.doc, value.blockId) };
+      },
+    },
+    props: { decorations: (state) => blockFlashKey.getState(state)?.decorations ?? DecorationSet.empty },
+  });
 }
 
 // The selection inside a block after it moved by `shift`.

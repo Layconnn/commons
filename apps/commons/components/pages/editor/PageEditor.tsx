@@ -11,7 +11,7 @@ import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { useDocChannel } from "@/components/live/LiveProvider";
 import { useAttachmentConfig } from "@/hooks/useAttachments";
 import { editorExtensions } from "@/lib/pages/editor/extensions";
-import { currentBlock } from "@/lib/pages/editor/blocks";
+import { blockFlashKey, currentBlock } from "@/lib/pages/editor/blocks";
 import type { SlashContext } from "@/lib/pages/editor/slash-items";
 import { SuggestionHub } from "@/lib/pages/editor/suggestions";
 import { ERROR_COPY, SAVE_STATE_COPY } from "@/lib/pages/labels";
@@ -120,6 +120,9 @@ function LoadedEditor({ page, session, onReload }: { page: PageMeta; session: Do
     return { hub, provider, bridge, extensions };
   });
   useEffect(() => { bridge.update({ channel, reload: () => { void onReload(); } }); });
+  // The page channel became ready: announce this tab to the others at once
+  // (what went out on joining may have been sent before the channel was there).
+  useEffect(() => { if (channel.ready) pageAwareness(page.id).announce(); }, [channel.ready, page.id]);
 
   const blockMenuRef = useRef<(() => void) | null>(null);
   const saveState = useSyncExternalStore((notify) => provider.onState(notify), () => provider.state, () => "saved" as const);
@@ -198,8 +201,9 @@ function LoadedEditor({ page, session, onReload }: { page: PageMeta; session: Do
       }
       const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
       element.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
-      element.classList.add("page-block-flash");
-      timer = window.setTimeout(() => element.classList.remove("page-block-flash"), 2400);
+      // A decoration, so ProseMirror keeps the highlight while it redraws.
+      editor.view.dispatch(editor.state.tr.setMeta(blockFlashKey, match[1]));
+      timer = window.setTimeout(() => { if (!editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(blockFlashKey, null)); }, 2400);
     };
     go();
     const onHash = () => go();

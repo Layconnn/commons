@@ -15,6 +15,7 @@ import { TaskChips } from "@/components/pages/meeting/TaskChips";
 
 import { EMPTY_COPY } from "../labels";
 import { Callout, DateChip, DiscussionChip, FileBlock, PAGE_FRAGMENT, PageImage, PageLink, schemaExtensions } from "../schema";
+import { blockFlashPlugin } from "./blocks";
 import { carets } from "./carets";
 import { BlockKeymap } from "./keymap";
 import { looksLikeMarkdown, markdownToPageJson } from "./markdown";
@@ -172,6 +173,7 @@ export function editorExtensions(options: EditorExtensionOptions): AnyExtension[
     slashCommand(options.suggestions),
     linkPicker(options.suggestions),
     BlockKeymap.configure({ announce: options.announce ?? (() => undefined), openBlockMenu: options.openBlockMenu ?? (() => undefined) }),
+    Extension.create({ name: "pageBlockFlash", addProseMirrorPlugins: () => [blockFlashPlugin()] }),
     Extension.create({
       name: "pagePaste",
       onCreate() { current = this.editor; },

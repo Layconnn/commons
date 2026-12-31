@@ -190,3 +190,23 @@ describe("pasted HTML (FR-14)", () => {
     expect(links).toEqual(["https://ok.test"]);
   });
 });
+
+describe("block link highlight (FR-22)", () => {
+  it("decorates the linked block, keeps it through edits elsewhere, and clears", async () => {
+    const { Extension } = await import("@tiptap/core");
+    const { blockFlashKey, blockFlashPlugin } = await import("./blocks");
+    const editor = new Editor({
+      element: document.createElement("div"),
+      extensions: [...schemaExtensions, Extension.create({ name: "flash", addProseMirrorPlugins: () => [blockFlashPlugin()] })],
+      content: doc(p("ba", "One"), p("bb", "Two")),
+    });
+    editors.push(editor);
+    const flashed = () => Array.from(editor.view.dom.querySelectorAll(".page-block-flash")).map((element) => element.getAttribute("data-block-id"));
+    editor.view.dispatch(editor.state.tr.setMeta(blockFlashKey, "bb"));
+    expect(flashed()).toEqual(["bb"]);
+    editor.view.dispatch(editor.state.tr.insertText("Zero ", 1));
+    expect(flashed()).toEqual(["bb"]);
+    editor.view.dispatch(editor.state.tr.setMeta(blockFlashKey, null));
+    expect(flashed()).toEqual([]);
+  });
+});
