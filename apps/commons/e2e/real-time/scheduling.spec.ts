@@ -68,7 +68,7 @@ test("send later: scheduled from the reply form, listed live on a second device,
   await prisma.scheduledMessage.update({ where: { id: item.id }, data: { sendAt: new Date(Date.now() - 1_000) } });
   if (!(await runSweep(maya.page))) {
     await maya.page.goto("/scheduled");
-    await maya.page.getByRole("button", { name: "Send the message to Release checklist now" }).click();
+    await maya.page.getByRole("button", { name: "Send now: the message to Release checklist" }).click();
   }
 
   // Sam sees the reply arrive, as Maya's; Maya's list empties, live.

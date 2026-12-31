@@ -108,7 +108,7 @@ function ScheduledRow({ item, timeZone }: { item: Item; timeZone: string }) {
         <Button variant="ghost" size="sm" disabled={busy} onClick={() => cancel.mutate({ scheduledId: item.id })} icon={<X size={14} aria-hidden="true" />} aria-label={`Dismiss the message to ${item.destination.label}`}>Dismiss</Button>
       </> : <>
         <Button variant="secondary" size="sm" disabled={busy} onClick={() => setEditing(true)} icon={<Pencil size={14} aria-hidden="true" />} aria-label={`Edit the message to ${item.destination.label}`}>Edit</Button>
-        <Button variant="secondary" size="sm" disabled={busy} onClick={() => sendNow.mutate({ scheduledId: item.id })} icon={sendNow.isPending ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Send size={14} aria-hidden="true" />} aria-label={`Send the message to ${item.destination.label} now`}>{sendNow.isPending ? "Sending..." : "Send now"}</Button>
+        <Button variant="secondary" size="sm" disabled={busy} onClick={() => sendNow.mutate({ scheduledId: item.id })} icon={sendNow.isPending ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Send size={14} aria-hidden="true" />} aria-label={`Send now: the message to ${item.destination.label}`}>{sendNow.isPending ? "Sending..." : "Send now"}</Button>
         <Button variant="ghost" size="sm" disabled={busy} onClick={() => { if (window.confirm("Cancel this scheduled message? Its text will be deleted.")) cancel.mutate({ scheduledId: item.id }); }} icon={<X size={14} aria-hidden="true" />} aria-label={`Cancel the message to ${item.destination.label}`}>Cancel</Button>
       </>}
     </div>
