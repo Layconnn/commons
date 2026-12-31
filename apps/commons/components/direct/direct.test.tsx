@@ -27,6 +27,8 @@ const mocks = vi.hoisted(() => ({
   mutations: {} as Record<string, Mutation>,
 }));
 
+// Presence has its own tests (components/presence).
+vi.mock("@/components/presence/PresenceDot", () => ({ PresenceDot: () => null }));
 vi.mock("next/navigation", () => ({
   usePathname: () => mocks.pathname,
   useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
