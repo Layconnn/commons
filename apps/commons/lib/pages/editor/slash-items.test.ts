@@ -37,3 +37,31 @@ describe("filterSlashItems", () => {
     expect(ids("zzzz")).toEqual([]);
   });
 });
+
+describe("the Decision block (FR-28)", () => {
+  it("opens the next \"[[\" picker for decisions only, then goes back to links", async () => {
+    const { runSlashItem } = await import("./slash-items");
+    const { SuggestionHub } = await import("./suggestions");
+    const hub = new SuggestionHub();
+    const inserted: unknown[] = [];
+    const chain = {
+      focus: () => chain,
+      deleteRange: () => chain,
+      insertContent: (value: unknown) => { inserted.push(value); return chain; },
+      run: () => true,
+    };
+    const editor = { chain: () => chain } as unknown as Parameters<typeof runSlashItem>[0];
+    const item = SLASH_ITEMS.find((entry) => entry.id === "decision")!;
+    runSlashItem(editor, { from: 1, to: 2 }, item, { workspaceId: "w", pageId: "p", pickFile: () => undefined, pickDecision: () => hub.pickNextLink("decision") });
+    expect(inserted).toEqual(["[["]);
+
+    const props = { editor: editor as never, query: "", range: { from: 1, to: 3 }, clientRect: null, command: () => undefined };
+    hub.open("link", props);
+    expect(hub.get()?.mode).toBe("decision");
+    hub.open("link", { ...props, query: "ship" });
+    expect(hub.get()?.mode).toBe("decision");
+    hub.close("link");
+    hub.open("link", props);
+    expect(hub.get()?.mode).toBe("link");
+  });
+});

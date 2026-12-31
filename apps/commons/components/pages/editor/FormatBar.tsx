@@ -7,6 +7,7 @@ import { Bold, Code, Highlighter, Italic, Link2, Strikethrough } from "lucide-re
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { ProposeDecisionAction } from "@/components/pages/decisions/ProposeDecisionAction";
 import { isAllowedLink } from "@/lib/pages/schema";
 
 // The formatting bar over a selection (knowledge FRD, FR-13, F5): marks, link,
@@ -176,17 +177,12 @@ export function FormatBar({ workspaceId, pageId, blockId, quote, isPrivate }: Fo
       return current.isFocused && !selection.empty && !(selection instanceof NodeSelection) && !current.isActive("codeBlock");
     },
   });
-  void workspaceId;
-  void pageId;
-  void blockId;
-  void quote;
-  void isPrivate;
   if (!editor) return null;
 
   // Actions other rows add, for the selected text.
   const actions = <>
     {/* H4 slots (format bar actions): knowledge rows replace their own placeholder with one line. */}
-    {/* H4 row 5: <ProposeDecisionAction workspaceId={workspaceId} pageId={pageId} blockId={blockId} quote={quote} isPrivate={isPrivate} /> */}
+    <ProposeDecisionAction workspaceId={workspaceId} pageId={pageId} blockId={blockId} quote={quote} isPrivate={isPrivate} />
     {/* H4 row 6: <CommentAction pageId={pageId} blockId={blockId} quote={quote} anchorStart={anchor.start} anchorEnd={anchor.end} /> */}
     {/* /H4 slots */}
   </>;

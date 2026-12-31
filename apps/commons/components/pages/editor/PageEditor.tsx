@@ -15,6 +15,7 @@ import { currentBlock } from "@/lib/pages/editor/blocks";
 import type { SlashContext } from "@/lib/pages/editor/slash-items";
 import { SuggestionHub } from "@/lib/pages/editor/suggestions";
 import { ERROR_COPY, SAVE_STATE_COPY } from "@/lib/pages/labels";
+import { pageAwareness } from "@/lib/pages/sync/awareness";
 import { DocProvider } from "@/lib/pages/sync/provider";
 import type { DocChannelMessage } from "@/lib/pages/sync/transport";
 import { trpc } from "@/lib/trpc/api-client";
@@ -33,7 +34,7 @@ import "./page-editor.css";
 //
 // The session (state, seq, whether the viewer edits, the relay key) is read
 // once per open; DocProvider saves edits and brings others' changes (the
-// page channel, or polling until row 9's live relay), so this editor never
+// page channel through row 9's live relay, or polling), so this editor never
 // refetches the page's content. page.content notices refresh the page meta
 // around it. A change the server can't follow loads the page again.
 export type PageEditorProps = { page: PageMeta };
@@ -102,6 +103,8 @@ function LoadedEditor({ page, session, onReload }: { page: PageMeta; session: Do
         publish: (name: string, data: string) => bridge.channel?.publish(name, data) ?? Promise.resolve(false),
         subscribe: (listener: (message: DocChannelMessage) => void) => bridge.channel?.subscribe(listener) ?? (() => undefined),
       } : null,
+      // Others on the page (row 9's awareness): edits relay to them and go out sooner.
+      othersPresent: () => pageAwareness(page.id).othersPresent(),
       onReload: () => bridge.reload(),
     });
     const extensions = editorExtensions({
@@ -244,13 +247,14 @@ function LoadedEditor({ page, session, onReload }: { page: PageMeta; session: Do
   const slashContext = useMemo<SlashContext>(() => ({
     workspaceId: page.workspaceId,
     pageId: page.id,
+    pickDecision: () => hub.pickNextLink("decision"),
     pickFile: (kind) => {
       pickKind.current = kind;
       if (!filePicker.current) return;
       filePicker.current.accept = kind === "image" ? IMAGE_ACCEPT : FILE_ACCEPT;
       filePicker.current.click();
     },
-  }), [page.workspaceId, page.id]);
+  }), [page.workspaceId, page.id, hub]);
 
   const selection = useEditorState({
     editor,

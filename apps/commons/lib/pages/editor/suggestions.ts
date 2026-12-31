@@ -17,7 +17,11 @@ export type SuggestionSnapshot = {
   rect: (() => DOMRect | null) | null;
   // What choosing an option does (Suggestion's command).
   command: (props: unknown) => void;
+  // "[[" opened from the "Decision" block: decisions only, embedded as cards.
+  mode?: LinkMode;
 };
+
+export type LinkMode = "link" | "decision";
 
 type KeyHandler = (event: KeyboardEvent) => boolean;
 
@@ -25,6 +29,7 @@ export class SuggestionHub {
   private snapshot: SuggestionSnapshot | null = null;
   private listeners = new Set<() => void>();
   private keyHandler: KeyHandler | null = null;
+  private nextLinkMode: LinkMode = "link";
 
   get = () => this.snapshot;
 
@@ -34,8 +39,16 @@ export class SuggestionHub {
   };
 
   open(kind: SuggestionKind, props: Pick<SuggestionProps, "editor" | "query" | "range" | "clientRect" | "command">) {
-    this.snapshot = { kind, editor: props.editor, query: props.query, range: props.range, rect: props.clientRect ?? null, command: props.command };
+    const mode = kind === "link" ? (this.snapshot?.kind === "link" ? this.snapshot.mode : this.nextLinkMode) : undefined;
+    if (kind === "link") this.nextLinkMode = "link";
+    this.snapshot = { kind, editor: props.editor, query: props.query, range: props.range, rect: props.clientRect ?? null, command: props.command, mode };
     this.emit();
+  }
+
+  // The next "[[" picker opens in this mode (the "Decision" block sets it
+  // just before typing "[[" for the member).
+  pickNextLink(mode: LinkMode) {
+    this.nextLinkMode = mode;
   }
 
   close(kind?: SuggestionKind) {

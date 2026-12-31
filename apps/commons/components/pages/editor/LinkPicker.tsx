@@ -12,7 +12,9 @@ import { SuggestionList, useSuggestion, type SuggestionOption } from "./Suggesti
 // "[[" in a page (knowledge FRD, FR-18, F5): pages, decisions and discussions
 // the member can read (pageLink.pickTargets, checked on the server), and
 // "Create page "<text>"", which makes a child page and links it. Choosing
-// inserts a chip that always shows the target's current title.
+// inserts a chip that always shows the target's current title. Opened from
+// the "/" Decision block, it lists decisions only and embeds the chosen one
+// as a live card (FR-28).
 
 const CHIP: Record<PickTarget["kind"], { type: string; attr: string }> = {
   page: { type: "pageLink", attr: "pageId" },
@@ -25,6 +27,10 @@ const KIND_LABEL: Record<PickTarget["kind"], string> = { page: "Pages", decision
 export function insertChip(editor: Editor, range: Range, target: Pick<PickTarget, "kind" | "id">) {
   const chip = CHIP[target.kind];
   editor.chain().focus().deleteRange(range).insertContent([{ type: chip.type, attrs: { [chip.attr]: target.id } }, { type: "text", text: " " }]).run();
+}
+
+export function insertDecisionEmbed(editor: Editor, range: Range, decisionId: string) {
+  editor.chain().focus().deleteRange(range).insertContent({ type: "decisionEmbed", attrs: { decisionId } }).run();
 }
 
 export function LinkPicker({ hub, workspaceId, pageId, canCreate, onError }: {
@@ -42,7 +48,11 @@ export function LinkPicker({ hub, workspaceId, pageId, canCreate, onError }: {
     const timer = window.setTimeout(() => setDebounced(query), 180);
     return () => window.clearTimeout(timer);
   }, [query]);
-  const targets = trpc.pageLink.pickTargets.useQuery({ workspaceId, query: debounced, pageId, take: 8 }, { enabled: Boolean(snapshot), staleTime: 10_000, retry: false });
+  const embedding = snapshot?.mode === "decision";
+  const targets = trpc.pageLink.pickTargets.useQuery(
+    { workspaceId, query: debounced, pageId, take: 8, ...(embedding ? { kinds: ["decision" as const] } : {}) },
+    { enabled: Boolean(snapshot), staleTime: 10_000, retry: false },
+  );
   const create = trpc.page.create.useMutation();
   if (!snapshot) return null;
 
@@ -54,19 +64,26 @@ export function LinkPicker({ hub, workspaceId, pageId, canCreate, onError }: {
     group: KIND_LABEL[target.kind],
     icon: target.icon ? <span>{target.icon}</span> : target.kind === "page" ? <FileText size={14} /> : target.kind === "decision" ? <CircleDot size={14} /> : <MessagesSquare size={14} />,
   }));
-  const offerCreate = canCreate && query.length > 0;
+  const offerCreate = canCreate && query.length > 0 && !embedding;
   if (offerCreate) options.push({ id: "create", label: `Create page "${query}"`, hint: "A new page inside this one", group: "New", icon: <Plus size={14} /> });
 
-  const status = targets.isLoading || debounced !== query ? "Searching…" : targets.isError ? "Links could not be loaded." : query ? "Nothing matches. Keep typing or create a page." : "No pages, decisions or discussions yet.";
+  const status = targets.isLoading || debounced !== query ? "Searching…"
+    : targets.isError ? (embedding ? "Decisions could not be loaded." : "Links could not be loaded.")
+      : embedding ? (query ? "No decision matches. Keep typing." : "No decisions yet.")
+        : query ? "Nothing matches. Keep typing or create a page." : "No pages, decisions or discussions yet.";
 
   return <SuggestionList
     snapshot={snapshot}
     hub={hub}
-    label="Link to"
+    label={embedding ? "Embed decision" : "Link to"}
     status={status}
     options={options}
     onChoose={(index) => {
       const target = items[index];
+      if (target && embedding) {
+        snapshot.command({ run: (editor: Editor, range: Range) => insertDecisionEmbed(editor, range, target.id) });
+        return;
+      }
       if (target) {
         snapshot.command({ run: (editor: Editor, range: Range) => insertChip(editor, range, target) });
         return;
@@ -84,6 +101,6 @@ export function LinkPicker({ hub, workspaceId, pageId, canCreate, onError }: {
         })
         .catch((error: unknown) => onError(error instanceof Error && error.message ? `The page could not be created. ${error.message}` : "The page could not be created."));
     }}
-    footer={<span>Pages, decisions and discussions you can open</span>}
+    footer={<span>{embedding ? "Decisions you can open, shown as live cards" : "Pages, decisions and discussions you can open"}</span>}
   />;
 }

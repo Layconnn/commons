@@ -4,6 +4,7 @@ import { useCurrentEditor } from "@tiptap/react";
 import { ArrowDown, ArrowUp, ChevronRight, Copy, Link2, Repeat2, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
+import { ProposeDecisionAction } from "@/components/pages/decisions/ProposeDecisionAction";
 import { menuItemClasses } from "@/components/ui/overlay";
 import { blockLink, deleteBlockTr, duplicateBlockTr, findBlock, moveBlockTr, TURN_INTO, turnInto, type BlockRef } from "@/lib/pages/editor/blocks";
 import { MOVE_COPY } from "@/lib/pages/editor/keymap";
@@ -55,9 +56,6 @@ export function BlockMenu({ workspaceId, pageId, blockId, text, isPrivate, onClo
   const [turning, setTurning] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const editable = Boolean(editor?.isEditable);
-  // Used by the slot lines below.
-  void text;
-  void isPrivate;
 
   useEffect(() => {
     menu.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
@@ -106,7 +104,7 @@ export function BlockMenu({ workspaceId, pageId, blockId, text, isPrivate, onClo
       void copyText(blockLink(window.location.origin, workspaceId, pageId, blockId)).then((copied) => close(copied ? "Link to block copied" : "The link could not be copied."));
     }}>Copy link to block</Item>
     {/* H4 slots (block menu actions): knowledge rows replace their own placeholder with one line. */}
-    {/* H4 row 5: <ProposeDecisionAction workspaceId={workspaceId} pageId={pageId} blockId={blockId} quote={text} isPrivate={isPrivate} onDone={onClose} /> */}
+    <ProposeDecisionAction workspaceId={workspaceId} pageId={pageId} blockId={blockId} quote={text} isPrivate={isPrivate} onDone={onClose} role="menuitem" />
     {/* H4 row 6: <CommentAction pageId={pageId} blockId={blockId} quote={text} anchorStart={null} anchorEnd={null} onDone={onClose} /> */}
     {/* /H4 slots */}
     {editable ? <>

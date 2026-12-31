@@ -12,6 +12,8 @@ export type SlashContext = {
   pageId: string;
   // Opens the file picker for an image or a file block (FR-19).
   pickFile: (kind: "image" | "file") => void;
+  // The next "[[" picker embeds a decision as a card (FR-28).
+  pickDecision?: () => void;
 };
 
 export type SlashItem = {
@@ -46,7 +48,7 @@ export const SLASH_ITEMS: SlashItem[] = [
   { id: "mention", label: "Mention", keywords: "person member people user @", group: "Commons", block: "mention", hint: "Notify a member" },
   { id: "link", label: "Link to page", keywords: "page decision discussion reference [[ backlink", group: "Commons", block: "pageLink", hint: "Link a page, decision or discussion" },
   // H4 slots (slash items): knowledge rows replace their own placeholder with one line.
-  { id: "decision", label: "Decision", keywords: "embed record proposal", group: "Commons", block: "decisionEmbed" },
+  { id: "decision", label: "Decision", keywords: "embed record proposal", group: "Commons", block: "decisionEmbed", hint: "Embed a decision as a live card" },
   { id: "decision-draft", label: "Decision to record", keywords: "decide agreed", group: "Commons", block: "decisionDraft" }, { id: "date", label: "Date", keywords: "due when day", group: "Commons", block: "dateChip" },
   // /H4 slots
   { id: "code", label: "Code", keywords: "code block snippet pre ```", group: "Advanced", block: "codeBlock", hint: "Code with a language label" },
@@ -102,6 +104,10 @@ export function runSlashItem(editor: Editor, range: Range, item: SlashItem, cont
     // The pickers open on their trigger characters.
     case "mention": chain.insertContent("@").run(); return;
     case "pageLink": chain.insertContent("[[").run(); return;
+    // "Decision" opens the picker for decisions only; choosing embeds the card.
+    case "decisionEmbed":
+      if (context.pickDecision) { context.pickDecision(); chain.insertContent("[[").run(); return; }
+      chain.run(); return;
     case "dateChip": chain.insertContent([{ type: "dateChip", attrs: { date: today() } }, { type: "text", text: " " }]).run(); return;
     default: {
       // A block a later row adds without its own run: a text block becomes

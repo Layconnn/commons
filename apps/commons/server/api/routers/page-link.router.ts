@@ -10,7 +10,7 @@ import {
   pageRefInputSchema,
 } from "@repo/validators/page";
 
-import { AppError, execute } from "../../errors/app-error";
+import { execute } from "../../errors/app-error";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
 import { pageLinkService } from "../../services/page-link.service";
 import { pagePickService } from "../../services/page-pick.service";
@@ -27,11 +27,8 @@ function limited(routeKey: string, limit: number) {
 // Links between pages and records (knowledge TDD, APIs; FRD FR-18, FR-27 to
 // FR-33, FR-51). All reads; sources filtered through readablePageFilter.
 // Registered by row 1 with final inputs, budgets and output types; row 5
-// filled backlinks, decisionsFrom, forDecision and embeds; row 3 replaces
-// pickTargets and removes its notBuiltYet() use.
-async function notBuiltYet<T = never>(): Promise<T> {
-  throw new AppError("SERVICE_UNAVAILABLE", "This isn't available yet.");
-}
+// filled backlinks, decisionsFrom, forDecision and embeds; row 3 filled
+// pickTargets.
 
 export const pageLinkRouter = createTRPCRouter({
   backlinks: limited("pageLink.backlinks", 240).input(pageRefInputSchema).query(({ ctx, input }) => execute<BacklinkItem[]>(() => pageLinkService.backlinks(ctx.user.id, input))),
