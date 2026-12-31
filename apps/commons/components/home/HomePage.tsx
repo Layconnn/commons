@@ -16,6 +16,7 @@ import { WorkspaceActivity } from "@/components/home/WorkspaceActivity";
 import { TopBarActions } from "@/components/shell/TopBarActions";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { ContextPanel, SectionLabel, StatusPill } from "@/components/ui/Canopy";
+import { TaskNeedActions } from "@/components/pages/meeting/TaskNeedActions";
 import { ReminderNeedActions } from "@/components/scheduling/ReminderNeedActions";
 import { VerifyNeedActions } from "@/components/pages/verify/VerifyNeedActions";
 import { PageIntro } from "@/components/ui/PageIntro";
@@ -176,7 +177,7 @@ function ConversationCard({ item, onOpen, onDone, doneDisabled }: { item: NeedIt
       {/* /H3 slots */}
       {/* H4 slots (needs actions): knowledge rows replace their own placeholder with one line. */}
       {item.kind === "PAGE_REVIEW" && item.pageId ? <VerifyNeedActions pageId={item.pageId} title={item.title} /> : null}
-      {/* H4 row 11: {item.kind === "PAGE_TASK" && item.taskId ? <TaskNeedActions taskId={item.taskId} title={item.title} /> : null} */}
+      {item.kind === "PAGE_TASK" && item.taskId ? <TaskNeedActions taskId={item.taskId} title={item.title} /> : null}
       {/* /H4 slots */}
       {item.notificationId ? <Button variant="ghost" aria-label={`Mark done: ${item.title}`} disabled={doneDisabled} onClick={onDone} icon={<Check size={15} aria-hidden="true" />}>Done</Button> : null}
       <ButtonLink href={needHref(item)} onClick={onOpen} variant="secondary">{item.conversationId ? "Open conversation" : item.pageId ? "Open page" : item.decisionId ? "Open decision" : "Open discussion"}</ButtonLink>
