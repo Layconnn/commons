@@ -196,7 +196,7 @@ test("the zip holds one file per matching decision and a README, links decisions
   await prisma.decisionLink.create({ data: { workspaceId: t.ws.id, fromId: postgres.id, toId: proposal.id, type: "RELATES_TO", createdByLabel: "Ada Lovelace" } });
   // From a private page: the zip names it only as "A private page" (NFR-14).
   const page = await prisma.page.create({ data: { workspaceId: t.ws.id, position: "a0", title: "Secret roadmap", access: "PRIVATE", createdById: t.ada.id, createdByLabel: "Ada Lovelace" } });
-  await prisma.decision.update({ where: { id: rfc.id }, data: { sourcePageId: page.id, sourceDiscussionTitle: "Secret roadmap" } });
+  await prisma.decision.update({ where: { id: rfc.id }, data: { sourcePageId: page.id, sourceWorkspaceId: null, sourceDiscussionId: null, sourceDiscussionTitle: "Secret roadmap" } });
   await decision(other, { question: "Beta's own decision" });
 
   const pad = (row) => String(row.number).padStart(4, "0");
