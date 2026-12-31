@@ -349,15 +349,23 @@ docker-compose logs redis
 
 ## Continuous Integration
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `dev` and `main`. Jobs run in parallel:
+GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `dev` and `main`. Every job starts at once, and the slow suites are split into shards that run side by side, each with its own PostgreSQL and Redis, so a run takes about as long as its slowest shard:
 
 | Job | What it checks |
 | --- | --- |
 | Lint, types and schema | ESLint and TypeScript for `apps/commons` and `packages/validators`; `prisma validate`; migrations applied to a clean database must match `schema.prisma` exactly |
-| Backend tests | Auth/session, workspace permissions and rate limits, discussion, comment and notification security, API integration, and the decision suites against a real PostgreSQL database |
+| Backend shards | Every `test:*` suite in `apps/commons/package.json` belongs to exactly one shard; lists the shards for the next job |
+| Backend tests (core-1 … horizons-3) | One job per shard in `apps/commons/scripts/ci-backend.mjs`: auth and security suites with fakes, and every real-database suite. A shard runs its suites one after another and reports every failing suite, not just the first |
 | Frontend tests | All Vitest component tests |
-| Production build and worker image | `next build` and the notification worker Docker image |
+| Production build | `next build`, with the Next.js build cache restored between runs |
+| Notification worker image | The worker Docker image, with its layers cached between runs |
+| End-to-end tests (1/6 … 6/6) | Playwright splits the spec files between six shards |
 | Dependency audit and secret scan | Fails on critical advisories in production dependencies; scans history for committed secrets with gitleaks (`.gitleaks.toml`) |
+| CI result | Passes only when every job above passed |
+
+**Adding a backend suite:** add its `test:*` script to `apps/commons/package.json` and to the shard with the least total time in `SHARDS` in `apps/commons/scripts/ci-backend.mjs` (the only place: the CI matrix reads it). `node apps/commons/scripts/ci-backend.mjs --check` fails CI when a suite is in no shard. When a shard passes about 3 minutes, add a new one.
+
+**Adding an end-to-end spec:** nothing to do; Playwright spreads spec files over the shards. Keep each spec independent of the others, since every shard starts from an empty database.
 
 Dependabot (`.github/dependabot.yml`) opens weekly update pull requests against `dev`.
 
@@ -373,7 +381,7 @@ pnpm -C apps/commons run test:decision-api
 
 ### End-to-end smoke tests
 
-`apps/commons/e2e/` holds Playwright tests that drive a production build in Chromium: the landing page, the sign-in redirect, and one journey from registration through a workspace, a discussion and a decision proposal to sign-out. CI runs them in the "End-to-end smoke tests" job and uploads the report when they fail.
+`apps/commons/e2e/` holds Playwright tests that drive a production build in Chromium: the landing page, the sign-in redirect, and one journey from registration through a workspace, a discussion and a decision proposal to sign-out. CI runs them in the six "End-to-end tests" shards and uploads each failing shard's report.
 
 Run them locally against a separate database and Redis index so development data is untouched:
 

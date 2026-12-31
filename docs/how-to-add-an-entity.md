@@ -44,7 +44,7 @@ Add a hook in `apps/commons/hooks/use<Entity>.ts` that wraps `trpc.<entity>.*`, 
 - Database constraints: a real-database suite like `server/db/decision.schema.integration.test.mjs`.
 - Components: Vitest tests next to the component.
 
-Add every new suite to the `apps/commons/package.json` scripts and to `.github/workflows/ci.yml`.
+Add every new suite to the `apps/commons/package.json` scripts and to a shard in `apps/commons/scripts/ci-backend.mjs` (see `docs/DEVELOPMENT.md` § Continuous Integration).
 
 ## 7a. Live updates (every change, by default)
 
