@@ -76,7 +76,7 @@ export function WorkspaceNavigation({
         <NavLink item={{ label: "Scheduled", href: "/scheduled", icon: "clock", active: pathname.startsWith("/scheduled") }} collapsed={collapsed} onNavigate={onNavigate} />
         {/* /H3 slots */}
         {/* H4 slots (global items): knowledge rows replace their own placeholder with one line. */}
-        {/* H4 row 11: <NavLink item={{ label: "My action items", href: "/action-items", icon: "check", active: pathname.startsWith("/action-items") }} collapsed={collapsed} onNavigate={onNavigate} /> */}
+        <NavLink item={{ label: "My action items", href: "/action-items", icon: "check", active: pathname.startsWith("/action-items") }} collapsed={collapsed} onNavigate={onNavigate} />
         {/* /H4 slots */}
       </nav>
       {workspaceItems.length ? (

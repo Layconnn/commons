@@ -311,7 +311,8 @@ export function rankNeeds(items: NeedItem[], now: Date): NeedItem[] {
   return [...items].sort((a, b) => {
     const byRank = rank(a) - rank(b);
     if (byRank) return byRank;
-    const proposal = a.kind === "PROPOSAL_WAITING" || a.kind === "OWN_PROPOSAL" || a.kind === "REVIEW_REQUESTED" || a.kind === "REVISIT" || a.kind === "OUTCOME_REVIEW";
+    // Due dates (revisits, outcome reviews, action items) longest-waiting first too.
+    const proposal = a.kind === "PROPOSAL_WAITING" || a.kind === "OWN_PROPOSAL" || a.kind === "REVIEW_REQUESTED" || a.kind === "REVISIT" || a.kind === "OUTCOME_REVIEW" || a.kind === "PAGE_TASK";
     return proposal ? a.at.getTime() - b.at.getTime() : b.at.getTime() - a.at.getTime();
   });
 }

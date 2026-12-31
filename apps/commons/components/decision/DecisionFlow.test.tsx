@@ -72,6 +72,8 @@ vi.mock("@/components/decision/FollowThroughHistory", () => ({ FailedAssumptionW
 vi.mock("@/components/decision/DecisionLinks", () => ({ DecisionLinks: () => <p>Links section</p> }));
 // The record's Pages (H4 row 5) are tested in components/pages/decisions.
 vi.mock("@/components/pages/decisions/DecisionPagesPanel", () => ({ DecisionPagesPanel: () => null }));
+// Follow-ups from meeting notes (H4 row 11) have their own tests.
+vi.mock("@/components/pages/meeting/DecisionFollowUps", () => ({ DecisionFollowUps: () => null }));
 vi.mock("@/hooks/useDecisionReviews", () => ({
   useDecisionReviews: () => ({ data: mocks.reviews, error: null, isLoading: false }),
 }));

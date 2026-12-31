@@ -1,6 +1,8 @@
 import type { AnyExtension } from "@tiptap/core";
 
 import { decisionNodeViews } from "@/components/pages/decisions/node-views";
+import { decisionLineLabels } from "@/components/pages/meeting/DecisionLineLabels";
+import { TaskChips } from "@/components/pages/meeting/TaskChips";
 
 import { schemaExtensions } from "../schema";
 import { carets, type CaretsOptions } from "./carets";
@@ -26,7 +28,7 @@ export function editorExtensions(options: EditorExtensionOptions): AnyExtension[
     decisionNodeViews(options),
     // H4 row 6: commentHighlights,
     carets.configure({ pageId: options.pageId, doc: (options as { doc?: CaretsOptions["doc"] }).doc ?? null }), // H4 row 9
-    // H4 row 11: decisionLineLabels, TaskChips,
+    decisionLineLabels, TaskChips,
     // /H4 slots
   ];
 }

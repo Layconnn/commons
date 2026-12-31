@@ -84,13 +84,22 @@ export async function derivePage(pageId: string, options: { force?: boolean; now
       .map((ref) => ({ blockId: ref.blockId, userId: ref.targetUserId! }));
 
     // To-dos (FR-67): upserted and removed by block id.
-    const existingTasks = await tx.pageTask.findMany({ where: { pageId }, select: { id: true, blockId: true, assigneeId: true, checked: true, notifiedAssigneeId: true } });
+    const existingTasks = await tx.pageTask.findMany({ where: { pageId }, select: { id: true, blockId: true, assigneeId: true, checked: true, notifiedAssigneeId: true, text: true, dueOn: true, decisionId: true } });
     const taskByBlock = new Map(existingTasks.map((task) => [task.blockId, task]));
-    const goneTasks = existingTasks.filter((task) => !tasks.some((next) => next.blockId === task.blockId)).map((task) => task.id);
-    if (goneTasks.length) await tx.pageTask.deleteMany({ where: { id: { in: goneTasks } } });
+    const goneTasks = existingTasks.filter((task) => !tasks.some((next) => next.blockId === task.blockId));
+    if (goneTasks.length) await tx.pageTask.deleteMany({ where: { id: { in: goneTasks.map((task) => task.id) } } });
     const assigned: { taskId: string; assigneeId: string }[] = [];
+    // Owners whose own lists change (H4 row 11, FR-69): a to-do of theirs was
+    // ticked, edited, removed, or moved to or from them.
+    const touchedOwners = new Set<string>(goneTasks.flatMap((task) => (task.assigneeId ? [task.assigneeId] : [])));
     for (const task of tasks) {
       const old = taskByBlock.get(task.blockId);
+      const changed = !old || old.assigneeId !== task.assigneeId || old.checked !== task.checked || old.text !== task.text
+        || old.decisionId !== task.decisionId || (old.dueOn?.toISOString().slice(0, 10) ?? null) !== task.dueOn;
+      if (changed) {
+        if (task.assigneeId) touchedOwners.add(task.assigneeId);
+        if (old?.assigneeId) touchedOwners.add(old.assigneeId);
+      }
       const data = {
         text: task.text,
         assigneeId: task.assigneeId,
@@ -139,6 +148,7 @@ export async function derivePage(pageId: string, options: { force?: boolean; now
       actorUserId: page.lastEditedById ?? page.createdById,
       newMentions,
       assigned,
+      touchedOwners: [...touchedOwners],
     };
   }, { timeout: 30_000, maxWait: 10_000 });
   if (!outcome) return SKIPPED;
@@ -154,13 +164,13 @@ export async function derivePage(pageId: string, options: { force?: boolean; now
     }
     if (outcome.assigned.length) {
       await notificationService.enqueuePageEvent({ kind: "page_tasks_assigned", actorUserId: outcome.actorUserId, workspaceId: audience.workspaceId, pageId, tasks: outcome.assigned });
-      // Each owner's own lists (My action items, Needs you) refresh: a personal
-      // notice, and for a private page only its creator ever hears (NFR-2).
-      for (const userId of new Set(outcome.assigned.map((task) => task.assigneeId))) {
-        if (audience.access === "PRIVATE" && userId !== audience.createdById) continue;
-        emitLive({ k: "page.tasks", w: audience.workspaceId, g: pageId, u: userId, s: "p" });
-      }
     }
+  }
+  // Each owner's own lists (My action items, Needs you) refresh: a personal
+  // notice, and for a private page only its creator ever hears (NFR-2).
+  for (const userId of new Set([...outcome.assigned.map((task) => task.assigneeId), ...outcome.touchedOwners])) {
+    if (audience.access === "PRIVATE" && userId !== audience.createdById) continue;
+    emitLive({ k: "page.tasks", w: audience.workspaceId, g: pageId, u: userId, s: "p" });
   }
   return outcome.result;
 }

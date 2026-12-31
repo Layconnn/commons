@@ -39,6 +39,7 @@ import { DecisionPagesPanel } from "@/components/pages/decisions/DecisionPagesPa
 import { MessageSource } from "@/components/conversation/MessagePromotion";
 import { RemindMeItem } from "@/components/scheduling/RemindMeItem";
 import { PollSource } from "@/components/poll/PollSource";
+import { DecisionFollowUps } from "@/components/pages/meeting/DecisionFollowUps";
 import { TopBarActions } from "@/components/shell/TopBarActions";
 import { Button } from "@/components/ui/Button";
 import { SectionLabel, StatusPill } from "@/components/ui/Canopy";
@@ -254,7 +255,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
         {/* /H3 slots */}
         {/* H4 slots (record body): knowledge rows replace their own placeholder with one line. */}
         <DecisionPagesPanel workspaceId={workspaceId} decisionId={decisionId} />
-        {/* H4 row 11: <DecisionFollowUps workspaceId={workspaceId} decisionId={decisionId} /> */}
+        <DecisionFollowUps workspaceId={workspaceId} decisionId={decisionId} />
         {/* /H4 slots */}
       </>}
     </article>

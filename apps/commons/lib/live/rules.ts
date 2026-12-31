@@ -69,6 +69,8 @@ const decision: LiveTarget[] = [
   { path: "pageLink.forDecision", match: dec },
   { path: "pageTask.forDecision", match: dec },
   { path: "database.rows" },
+  // The meeting panel shows each decision's status (H4 row 11, FR-68).
+  { path: "meeting.items" },
   ...pulse,
 ];
 
