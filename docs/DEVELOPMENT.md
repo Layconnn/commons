@@ -399,6 +399,19 @@ Each run registers a new, uniquely named user, so tests never depend on existing
 
 Google and GitHub sign-in (`e2e/oauth.spec.ts`) runs against a stand-in provider, `e2e/helpers/oauth-provider.mjs`, which Playwright starts on port 3199 (`OAUTH_STANDIN_PORT`). Playwright also starts the app with `OAUTH_TEST_ISSUER` pointing at it and test-only client ids, so no real Google or GitHub account is used. Tests choose who signs in next with `POST /next`. The app refuses `OAUTH_TEST_ISSUER` in production.
 
+### Testing GitHub locally
+
+Nothing about work needs GitHub to run: without the six `GITHUB_APP_*` and `GITHUB_WEBHOOK_SECRET` variables, GitHub settings say GitHub is not set up and manual links still work. The automated suites never call GitHub either: real-database suites set a fake client with `setGitHubClientForTests` (`server/github/fake-client.ts`) and a test webhook secret inside the test process, and Playwright posts signed deliveries itself (`e2e/helpers/github.ts`, `deliverWebhook`).
+
+To try the real thing on your machine, make a **second** GitHub App for development, never the production one (its webhook would point at your laptop):
+
+1. Start a tunnel to the dev server, for example `cloudflared tunnel --url http://localhost:3000` (free, no account needed) or `ngrok http 3000`, and note the https URL it prints.
+2. Create a GitHub App as in `docs/how-to-do-devops.md` ("Work: the GitHub App"), with the tunnel URL in place of the production origin: callback `<tunnel>/api/github/setup`, webhook `<tunnel>/api/github/webhook`, a webhook secret of your own, and "Only on this account".
+3. Put its six values in `apps/commons/.env.local` (never commit it) and set `NEXT_PUBLIC_APP_URL` to the tunnel URL, so decision links in pull requests match. Restart `pnpm dev`.
+4. Install it on a scratch repository from Workspace settings → GitHub → **Connect GitHub**, open a pull request titled with a task key, and watch the link arrive. The App's **Advanced** tab shows each delivery and can redeliver it.
+
+The tunnel URL changes each time with the free options; update the App's URLs and `NEXT_PUBLIC_APP_URL` when it does.
+
 ---
 
 ## Notification Delivery
