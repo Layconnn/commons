@@ -20,6 +20,7 @@ describe("carets", () => {
     expect(caret.getAttribute("contenteditable")).toBe("false");
     expect(caret.textContent).toContain("Ada Lovelace");
     const label = caret.querySelector(".page-caret-label") as HTMLElement;
+    expect(label.getAttribute("aria-hidden")).toBe("true");
     // The colour comes from the member id, never from the message.
     expect(label.style.background).toContain(hexToRgb(presenceColor("cu_ada")));
     expect(label.style.color).toBe("rgb(255, 255, 255)");

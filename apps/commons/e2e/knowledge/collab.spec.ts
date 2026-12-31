@@ -22,6 +22,15 @@ const PRESENCE_WITHIN = 5_000;
 const POLL_WITHIN = 15_000;
 
 const editorOf = (page: Page) => page.getByRole("textbox", { name: "Page content", exact: true });
+// The document's text, one line per block, without collaborators' carets:
+// each caret is a decoration widget (name label and word joiners) drawn at
+// that person's position, so it sits at a different place in each browser
+// and isn't part of the document (FR-52 compares the documents).
+const documentText = (page: Page) => editorOf(page).evaluate((editor) => {
+  const copy = editor.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll(".page-caret, .ProseMirror-yjs-cursor").forEach((caret) => caret.remove());
+  return Array.from(copy.children, (block) => block.textContent ?? "").join("\n");
+});
 const whoIsHere = (page: Page, name: string) => page.getByRole("button", { name: new RegExp(`^${name}.* is here\\. Show who is here$`) });
 
 // The page view opens pages once row 2's page.get and row 3's editor are on dev.
@@ -87,7 +96,7 @@ test("collaborative editing: who is here, the same paragraph, cursors, offline, 
     sam.page.keyboard.type(" Sam too.", { delay: 20 }),
   ]);
   await expect(async () => {
-    const [mine, his] = await Promise.all([mayaEditor.innerText(), samEditor.innerText()]);
+    const [mine, his] = await Promise.all([documentText(maya.page), documentText(sam.page)]);
     expect(mine).toBe(his);
     expect(mine).toContain("Maya was here.");
     expect(mine).toContain("Sam too.");
@@ -113,21 +122,25 @@ test("collaborative editing: who is here, the same paragraph, cursors, offline, 
   // FR-55: Sam offline keeps typing; Maya too; both sync when he is back.
   await sam.context.setOffline(true);
   await sam.page.keyboard.type(" Written offline.");
-  await expect(sam.page.getByText("Offline. Changes are kept in this tab.", { exact: true })).toBeVisible({ timeout: 20_000 });
+  // The save state shows it, and the editor also announces it politely (FR-21).
+  await expect(sam.page.locator('[data-save-state="offline"]').getByText("Offline. Changes are kept in this tab.", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(sam.page.getByRole("status").filter({ hasText: /^Offline\. Changes are kept in this tab\.$/ })).toHaveCount(1);
   await maya.page.keyboard.type(" Meanwhile online.");
   await sam.context.setOffline(false);
   await expect(async () => {
-    const [mine, his] = await Promise.all([mayaEditor.innerText(), samEditor.innerText()]);
+    const [mine, his] = await Promise.all([documentText(maya.page), documentText(sam.page)]);
     expect(his).toBe(mine);
     expect(mine).toContain("Written offline.");
     expect(mine).toContain("Meanwhile online.");
   }).toPass({ timeout: 30_000 });
-  await expect(sam.page.getByText("Saved", { exact: true })).toBeVisible({ timeout: 20_000 });
+  // The editor's save state (the sidebar has a "Saved" link too).
+  await expect(sam.page.locator('[data-save-state="saved"]')).toHaveText("Saved", { timeout: 20_000 });
 
   // FR-57: Locked, and Sam isn't a page editor: read-only within 5 seconds.
   expect(await mutate(maya.page, "page.setAccess", { pageId: plan.id, access: "LOCKED" })).toBe(200);
   await expectLive(sam.page, async () => {
-    await expect(sam.page.getByText("You can now only read this page.", { exact: true })).toBeVisible({ timeout: PRESENCE_WITHIN });
+    // The notice above the page; a refused send can show and announce it in the save state too.
+    await expect(sam.page.getByText("You can now only read this page.", { exact: true }).first()).toBeVisible({ timeout: PRESENCE_WITHIN });
     await expect(samEditor).toHaveAttribute("contenteditable", "false", { timeout: PRESENCE_WITHIN });
   });
   // The others see him viewing now.
@@ -138,7 +151,7 @@ test("collaborative editing: who is here, the same paragraph, cursors, offline, 
   // Private: Sam's page closes within 5 seconds and he stops receiving it.
   expect(await mutate(maya.page, "page.setAccess", { pageId: plan.id, access: "PRIVATE" })).toBe(200);
   await expectLive(sam.page, async () => {
-    await expect(sam.page.getByText("You no longer have access to this page.", { exact: true })).toBeVisible({ timeout: PRESENCE_WITHIN });
+    await expect(sam.page.getByText("You no longer have access to this page.", { exact: true }).first()).toBeVisible({ timeout: PRESENCE_WITHIN });
   });
   await expect(samEditor).toHaveCount(0);
   await expect(whoIsHere(maya.page, sam.name)).toHaveCount(0, { timeout: 40_000 });
