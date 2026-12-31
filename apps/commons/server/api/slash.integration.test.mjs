@@ -59,6 +59,9 @@ async function team() {
   for (const member of [ada, sam, lin]) await api(owner.id).workspace.addMember({ workspaceId: ws.id, userId: member.id, role: "MEMBER" });
   const general = await prisma.conversation.findFirstOrThrow({ where: { workspaceId: ws.id, isGeneral: true } });
   const discussion = await prisma.discussion.create({ data: { workspaceId: ws.id, authorId: owner.id, title: "Launch plan", body: "What ships first?" } });
+  // Setting up the team announces itself (members joining #general); the
+  // checks below look only at what /decide published.
+  sent.length = 0;
   return { ws, owner, ada, sam, lin, outsider, general, discussion };
 }
 
