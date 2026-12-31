@@ -28,18 +28,6 @@ export function useDeliveryChips(workspaceId: string, decisionIds: readonly stri
   return useMemo(() => new Map((chips.data ?? []).map((chip) => [chip.decisionId, chip])), [chips.data]);
 }
 
-// Chips for decisions from several workspaces (Home's "Decided this week"):
-// one query per workspace.
-export function useDeliveryChipsAcross(items: readonly { workspaceId: string; decisionId: string }[]): Map<string, DeliveryChip> {
-  const groups = useMemo(() => {
-    const byWorkspace = new Map<string, string[]>();
-    for (const item of items) byWorkspace.set(item.workspaceId, [...(byWorkspace.get(item.workspaceId) ?? []), item.decisionId]);
-    return [...byWorkspace].map(([workspaceId, ids]) => ({ workspaceId, decisionIds: [...new Set(ids)].sort().slice(0, DELIVERY_CHIPS_MAX) }));
-  }, [items]);
-  const results = trpc.useQueries((t) => groups.map((group) => t.delivery.chips(group, { retry: false })));
-  return new Map(results.flatMap((result) => result.data ?? []).map((chip) => [chip.decisionId, chip]));
-}
-
 function useRefresh() {
   const utils = trpc.useUtils();
   return (decisionId?: string) => {
