@@ -210,7 +210,7 @@ test("edits since verification count distinct people other than the verifier; ve
   assert.deepEqual((await pageRow(doc.id)).editorsSinceVerified, []);
 });
 
-test("Needs you lists pages I own from 7 days before they run out, soonest first, until verified again (FR-60)", async () => {
+test("Needs you lists pages I own from 7 days before they run out, until verified again (FR-60)", async () => {
   const t = await team();
   const today = todayUtc();
   const expired = await page(t, t.ada, { title: "Expired", ...verifiedBy(t.ada, new Date(today.getTime() - 2 * DAY)) });
@@ -222,13 +222,15 @@ test("Needs you lists pages I own from 7 days before they run out, soonest first
 
   const reviews = async (userId) => (await api(userId).home.needsYou({ all: true })).items.filter((item) => item.kind === "PAGE_REVIEW");
   const ada = await reviews(t.ada.id);
-  assert.deepEqual(ada.map((item) => item.pageId), [expired.id, soon.id]);
-  assert.equal(ada[0].title, "Expired");
-  assert.equal(ada[0].workspace.id, t.ws.id);
-  assert.equal(ada[0].discussionId, null);
-  assert.equal(ada[0].decisionId, null);
-  assert.match(ada[0].excerpt, /^Verification ran out on /);
-  assert.match(ada[1].excerpt, /^Verification runs out on /);
+  // Home orders items (rankNeeds); the source only decides which are there.
+  assert.deepEqual(ada.map((item) => item.pageId).sort(), [expired.id, soon.id].sort());
+  const ran = ada.find((item) => item.pageId === expired.id);
+  assert.equal(ran.title, "Expired");
+  assert.equal(ran.workspace.id, t.ws.id);
+  assert.equal(ran.discussionId, null);
+  assert.equal(ran.decisionId, null);
+  assert.match(ran.excerpt, /^Verification ran out on /);
+  assert.match(ada.find((item) => item.pageId === soon.id).excerpt, /^Verification runs out on /);
   assert.deepEqual((await reviews(t.sam.id)).map((item) => item.pageId), [sams.id]);
   assert.deepEqual(await reviews(t.owner.id), []);
 

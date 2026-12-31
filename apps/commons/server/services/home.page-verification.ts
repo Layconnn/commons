@@ -5,13 +5,14 @@ import type { NeedItem, NeedProvider } from "./home.service";
 
 // "Needs you" items for verified pages (knowledge FRD, FR-60): pages the
 // member owns whose verification runs out within 7 days or has run out, as
-// PAGE_REVIEW items with pageId set, soonest first. Read from the dates, not
-// from notifications, so verifying again or removing the verification clears
-// the item at once (page.changed refetches home.needsYou). today is the
-// member's calendar day (their time zone), so the window and "ran out" match
-// the badge. Pages in the trash, templates and pages in workspaces they have
-// left never show. Pages that need an owner are shown to managers on the
-// page and in the browser's Needs review filter (FR-63), not here.
+// PAGE_REVIEW items with pageId set (Home ranks them beside revisits). Read
+// from the dates, not from notifications, so verifying again or removing the
+// verification clears the item at once (page.changed refetches
+// home.needsYou). today is the member's calendar day (their time zone), so
+// the window and "ran out" match the badge. Pages in the trash, templates
+// and pages in workspaces they have left never show. Pages that need an
+// owner are shown to managers on the page and in the browser's Needs review
+// filter (FR-63), not here.
 const LIMIT = 100;
 
 export const verificationNeeds: NeedProvider = async ({ userId, today }) => {
