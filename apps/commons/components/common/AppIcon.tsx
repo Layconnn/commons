@@ -24,6 +24,7 @@ import {
   Clock3,
   ListChecks,
   FolderKanban,
+  RefreshCcw,
 } from "lucide-react";
 
 export type AppIconName =
@@ -52,7 +53,9 @@ export type AppIconName =
   // Knowledge (H4 FR-69): My action items.
   | "check"
   // Work (H5 row 5): Projects.
-  | "projects";
+  | "projects"
+  // Work (H5 FR-45): Cycles.
+  | "cycles";
 
 const icons: Record<AppIconName, LucideIcon> = {
   home: House,
@@ -79,6 +82,7 @@ const icons: Record<AppIconName, LucideIcon> = {
   clock: Clock3,
   check: ListChecks,
   projects: FolderKanban,
+  cycles: RefreshCcw,
 };
 
 export function AppIcon({ name, className = "size-4" }: { name: AppIconName; className?: string }) {

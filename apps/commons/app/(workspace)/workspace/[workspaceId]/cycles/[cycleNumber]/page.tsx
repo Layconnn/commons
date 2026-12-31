@@ -1,6 +1,16 @@
-import { WorkComingSoon } from "@/components/work/WorkComingSoon";
+"use client";
 
-// A cycle's page and report (work FRD, F10.3, F11, FR-43, FR-44). Row 6 replaces this body.
+import { useParams } from "next/navigation";
+import { Suspense } from "react";
+
+import { LoadingState } from "@/components/common/StateNotice";
+import { CyclePage } from "@/components/work/cycles/CyclePage";
+
+// A cycle's page and report (work FRD, F10.3, F11, FR-43, FR-44).
 export default function CycleRoute() {
-  return <WorkComingSoon eyebrow="Cycle" title="Cycles" description="A cycle's tasks and report arrive here soon." />;
+  const { workspaceId, cycleNumber } = useParams<{ workspaceId: string; cycleNumber: string }>();
+  const number = /^\d{1,9}$/.test(cycleNumber) ? Number(cycleNumber) : NaN;
+  return <Suspense fallback={<div className="py-6"><LoadingState label="Loading cycle…" /></div>}>
+    <CyclePage workspaceId={workspaceId} number={number} />
+  </Suspense>;
 }

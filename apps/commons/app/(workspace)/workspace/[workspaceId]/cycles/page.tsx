@@ -1,6 +1,11 @@
-import { WorkComingSoon } from "@/components/work/WorkComingSoon";
+"use client";
 
-// The cycles overview (work FRD, F10.2, FR-45). Row 6 replaces this body.
+import { useParams } from "next/navigation";
+
+import { CyclesOverview } from "@/components/work/cycles/CyclesOverview";
+
+// The cycles overview (work FRD, F10.2, FR-45).
 export default function CyclesRoute() {
-  return <WorkComingSoon eyebrow="Work" title="Cycles" description="Cycles with decision throughput arrive in this workspace soon." />;
+  const { workspaceId } = useParams<{ workspaceId: string }>();
+  return <CyclesOverview workspaceId={workspaceId} />;
 }
