@@ -1,0 +1,55 @@
+{
+  "action": "opened",
+  "number": 118,
+  "pull_request": {
+    "number": 118,
+    "html_url": "https://github.com/Acme/Web/pull/118",
+    "state": "open",
+    "draft": false,
+    "merged": false,
+    "merged_at": null,
+    "closed_at": null,
+    "merge_commit_sha": null,
+    "title": "KEY-1 Add the search index",
+    "body": "Builds the index.\n\nFixes KEY-1",
+    "head": {
+      "ref": "key-1-add-the-search-index",
+      "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "base": {
+      "ref": "main"
+    },
+    "requested_reviewers": [],
+    "requested_teams": [],
+    "user": {
+      "login": "ada-gh",
+      "id": 99,
+      "type": "User"
+    }
+  },
+  "repository": {
+    "id": 2000001,
+    "name": "web",
+    "full_name": "Acme/Web",
+    "private": true,
+    "default_branch": "main",
+    "owner": {
+      "login": "Acme",
+      "id": 5001,
+      "type": "Organization"
+    }
+  },
+  "installation": {
+    "id": 1000001,
+    "account": {
+      "login": "acme",
+      "id": 5001,
+      "type": "Organization"
+    }
+  },
+  "sender": {
+    "login": "ada-gh",
+    "id": 99,
+    "type": "User"
+  }
+}

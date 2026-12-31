@@ -1,4 +1,5 @@
-import { githubConfigured } from "./config";
+import { appClientFor } from "./app-client";
+import { githubAppConfig } from "./config";
 
 // The GitHub client (work TDD, GitHub integration; FRD NFR-3, NFR-12): the
 // handful of REST calls Commons makes as the GitHub App. Row 7 implements it
@@ -100,7 +101,7 @@ export function setGitHubClientForTests(client: GitHubClient | null) {
   override = client;
 }
 
-// Row 7 registers the real client here when server/github/app-client.ts loads.
+// Replaces the real client (server/github/app-client.ts) for this process.
 export function registerGitHubClient(client: GitHubClient) {
   real = client;
 }
@@ -109,6 +110,7 @@ export function registerGitHubClient(client: GitHubClient) {
 // caller then falls back to what it can do without GitHub.
 export function getGitHubClient(): GitHubClient | null {
   if (override) return override;
-  if (!githubConfigured()) return null;
-  return real;
+  const config = githubAppConfig();
+  if (!config) return null;
+  return real ?? appClientFor(config);
 }

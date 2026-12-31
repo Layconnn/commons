@@ -16,8 +16,9 @@ import {
 } from "@repo/validators/github";
 
 import { RATES } from "../../../lib/work/limits";
-import { AppError, execute } from "../../errors/app-error";
+import { execute } from "../../errors/app-error";
 import { githubStatus } from "../../github/status";
+import { githubService } from "../../services/github.service";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
@@ -31,25 +32,28 @@ function limited(routeKey: string, limit: number) {
 
 // GitHub (work TDD, APIs; FRD FR-47 to FR-55, FR-60). Budgets from NFR-9:
 // GitHub connect 10, link add and remove 60, link refresh 20 per member per
-// minute. status is complete in row 1.
-// Registered by row 1 with final inputs, budgets and output types; row 7
-// replaces each notBuiltYet() with its service call and removes the helper.
-async function notBuiltYet<T = never>(): Promise<T> {
-  throw new AppError("SERVICE_UNAVAILABLE", "This isn't available yet.");
-}
-
-type Ok = { ok: true };
-
+// minute. Connecting, options and disconnecting are for managers; links for
+// every member (github.service.ts checks both).
 export const githubRouter = createTRPCRouter({
   status: limited("github.status", RATES.taskRead).input(githubStatusInputSchema).query(({ ctx, input }) => execute(() => githubStatus(ctx.user.id, input.workspaceId))),
-  connectUrl: limited("github.connectUrl", RATES.githubConnect).input(githubConnectUrlInputSchema).mutation(() => execute<GitHubConnectUrl>(notBuiltYet)),
-  connection: limited("github.connection", RATES.taskRead).input(githubConnectionInputSchema).query(() => execute<GitHubConnectionResult>(notBuiltYet)),
-  setOptions: limited("github.setOptions", RATES.githubConnect).input(githubSetOptionsInputSchema).mutation(() => execute<Ok>(notBuiltYet)),
-  disconnect: limited("github.disconnect", RATES.githubConnect).input(githubDisconnectInputSchema).mutation(() => execute<Ok>(notBuiltYet)),
-  repositories: limited("github.repositories", RATES.taskRead).input(githubRepositoriesInputSchema).query(() => execute<GitHubRepositoryView[]>(notBuiltYet)),
-  addLink: limited("github.addLink", RATES.linkChange).input(githubAddLinkInputSchema).mutation(() => execute<GitHubLinkView>(notBuiltYet)),
-  removeLink: limited("github.removeLink", RATES.linkChange).input(githubLinkRefInputSchema).mutation(() => execute<Ok>(notBuiltYet)),
-  refreshLink: limited("github.refreshLink", RATES.linkRefresh).input(githubLinkRefInputSchema).mutation(() => execute<GitHubLinkView>(notBuiltYet)),
-  linksForTask: limited("github.linksForTask", RATES.taskRead).input(githubLinksForTaskInputSchema).query(() => execute<GitHubLinkView[]>(notBuiltYet)),
-  linksForDecision: limited("github.linksForDecision", RATES.taskRead).input(githubLinksForDecisionInputSchema).query(() => execute<GitHubLinkView[]>(notBuiltYet)),
+  connectUrl: limited("github.connectUrl", RATES.githubConnect).input(githubConnectUrlInputSchema)
+    .mutation(({ ctx, input }) => execute<GitHubConnectUrl>(() => githubService.connectUrl(ctx.user.id, input.workspaceId))),
+  connection: limited("github.connection", RATES.taskRead).input(githubConnectionInputSchema)
+    .query(({ ctx, input }) => execute<GitHubConnectionResult>(() => githubService.connection(ctx.user.id, input.workspaceId))),
+  setOptions: limited("github.setOptions", RATES.githubConnect).input(githubSetOptionsInputSchema)
+    .mutation(({ ctx, input }) => execute(() => githubService.setOptions(ctx.user.id, input))),
+  disconnect: limited("github.disconnect", RATES.githubConnect).input(githubDisconnectInputSchema)
+    .mutation(({ ctx, input }) => execute(() => githubService.disconnect(ctx.user.id, input))),
+  repositories: limited("github.repositories", RATES.taskRead).input(githubRepositoriesInputSchema)
+    .query(({ ctx, input }) => execute<GitHubRepositoryView[]>(() => githubService.repositories(ctx.user.id, input.workspaceId))),
+  addLink: limited("github.addLink", RATES.linkChange).input(githubAddLinkInputSchema)
+    .mutation(({ ctx, input }) => execute<GitHubLinkView>(() => githubService.addLink(ctx.user.id, input))),
+  removeLink: limited("github.removeLink", RATES.linkChange).input(githubLinkRefInputSchema)
+    .mutation(({ ctx, input }) => execute(() => githubService.removeLink(ctx.user.id, input))),
+  refreshLink: limited("github.refreshLink", RATES.linkRefresh).input(githubLinkRefInputSchema)
+    .mutation(({ ctx, input }) => execute<GitHubLinkView>(() => githubService.refreshLink(ctx.user.id, input))),
+  linksForTask: limited("github.linksForTask", RATES.taskRead).input(githubLinksForTaskInputSchema)
+    .query(({ ctx, input }) => execute<GitHubLinkView[]>(() => githubService.linksForTask(ctx.user.id, input))),
+  linksForDecision: limited("github.linksForDecision", RATES.taskRead).input(githubLinksForDecisionInputSchema)
+    .query(({ ctx, input }) => execute<GitHubLinkView[]>(() => githubService.linksForDecision(ctx.user.id, input))),
 });

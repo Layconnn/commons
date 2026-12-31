@@ -154,6 +154,8 @@ describe("live rules", () => {
     const github = affects(notice("github.changed", { i: "t1", x: "x1" }));
     expect(github(key("github.linksForTask", { workspaceId: "w1", taskId: "t1" }))).toBe(true);
     expect(github(key("github.linksForDecision", { workspaceId: "w1", decisionId: "x2" }))).toBe(false);
+    // Link history lines follow GitHub (H5 row 7, FR-16).
+    expect(github(key("task.history", { workspaceId: "w1", taskId: "t1" }))).toBe(true);
     expect(affects(notice("automation.changed"))(key("automation.runs", { workspaceId: "w1", automationId: "a1" }))).toBe(true);
   });
 

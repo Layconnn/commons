@@ -90,4 +90,6 @@ export type GitHubLinkView = {
   viewer: { canRemove: boolean; canRefresh: boolean };
 };
 
-export type GitHubConnectUrl = { url: string };
+// "Connect GitHub" installs the App; "Use an existing installation" only
+// authorizes it, for an App already installed on the account (TDD, Connect).
+export type GitHubConnectUrl = { url: string; existingUrl: string };

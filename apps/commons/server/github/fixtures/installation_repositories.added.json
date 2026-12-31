@@ -1,0 +1,25 @@
+{
+  "action": "added",
+  "installation": {
+    "id": 1000001,
+    "account": {
+      "login": "acme",
+      "id": 5001,
+      "type": "Organization"
+    }
+  },
+  "repository_selection": "selected",
+  "repositories_added": [
+    {
+      "id": 2000002,
+      "full_name": "Acme/Api",
+      "private": false
+    }
+  ],
+  "repositories_removed": [],
+  "sender": {
+    "login": "ada-gh",
+    "id": 99,
+    "type": "User"
+  }
+}

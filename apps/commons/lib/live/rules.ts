@@ -215,6 +215,8 @@ const githubChanged: LiveTarget[] = [
   { path: "github.repositories", match: ws },
   { path: "github.linksForTask", match: tk },
   { path: "github.linksForDecision", match: dec },
+  // Link history lines ("Pull request #118 linked by GitHub", FR-16).
+  { path: "task.history", match: tk },
   { path: "delivery.forDecision", match: dec },
   { path: "task.list", match: ws },
   { path: "task.board", match: ws },

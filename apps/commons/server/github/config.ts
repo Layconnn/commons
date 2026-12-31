@@ -15,7 +15,16 @@ export type GitHubAppConfig = {
   webhookSecret: string;
 };
 
+// Tests set a configuration (or none) without restarting the process; null
+// clears the override, so the environment decides again.
+let testConfig: GitHubAppConfig | "none" | null = null;
+
+export function setGitHubAppConfigForTests(config: GitHubAppConfig | "none" | null) {
+  testConfig = config;
+}
+
 export function githubAppConfig(): GitHubAppConfig | null {
+  if (testConfig) return testConfig === "none" ? null : testConfig;
   const { GITHUB_APP_ID, GITHUB_APP_SLUG, GITHUB_APP_CLIENT_ID, GITHUB_APP_CLIENT_SECRET, GITHUB_APP_PRIVATE_KEY, GITHUB_WEBHOOK_SECRET } = env;
   if (!GITHUB_APP_ID || !GITHUB_APP_SLUG || !GITHUB_APP_CLIENT_ID || !GITHUB_APP_CLIENT_SECRET || !GITHUB_APP_PRIVATE_KEY || !GITHUB_WEBHOOK_SECRET) return null;
   return {
@@ -24,7 +33,7 @@ export function githubAppConfig(): GitHubAppConfig | null {
     clientId: GITHUB_APP_CLIENT_ID,
     clientSecret: GITHUB_APP_CLIENT_SECRET,
     // Vercel keeps line breaks; a value pasted as one line uses \n escapes.
-    privateKey: GITHUB_APP_PRIVATE_KEY.includes("\n") ? GITHUB_APP_PRIVATE_KEY.replace(/\n/g, "\n") : GITHUB_APP_PRIVATE_KEY,
+    privateKey: GITHUB_APP_PRIVATE_KEY.includes("\\n") ? GITHUB_APP_PRIVATE_KEY.replace(/\\n/g, "\n") : GITHUB_APP_PRIVATE_KEY,
     webhookSecret: GITHUB_WEBHOOK_SECRET,
   };
 }
