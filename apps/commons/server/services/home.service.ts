@@ -4,6 +4,9 @@ import { prisma } from "../db/prisma";
 import { emitLive } from "../live/publish";
 import { zoneDay } from "./decision-reminders.service";
 import { messageNeeds } from "./home.message-needs";
+import { pageMentionNeeds } from "./home.page-mentions";
+import { pageTaskNeeds } from "./home.page-tasks";
+import { verificationNeeds } from "./home.page-verification";
 import { reminderNeeds } from "./home.reminder-needs";
 
 // "Needs you": what is waiting on a member across all their workspaces.
@@ -17,7 +20,10 @@ export type NeedKind =
   | "REVISIT" | "OUTCOME_REVIEW" | "QUESTION"
   // Real time (H3 FRD, FR-24, FR-46): unread direct messages, mentions in
   // conversations, and reminders that fired.
-  | "DIRECT_MESSAGE" | "MESSAGE_MENTION" | "REMINDER";
+  | "DIRECT_MESSAGE" | "MESSAGE_MENTION" | "REMINDER"
+  // Knowledge (H4 FRD, FR-38, FR-60, FR-69): mentions and comments in pages,
+  // pages to review, and action items.
+  | "PAGE_MENTION" | "PAGE_REVIEW" | "PAGE_TASK";
 
 export type NeedItem = {
   id: string;
@@ -48,6 +54,11 @@ export type NeedItem = {
   conversationId?: string | null;
   messageId?: string | null;
   reminderId?: string | null;
+  // Knowledge (H4): the page an item opens (with discussionId and decisionId
+  // null), and the block or action item it is about.
+  pageId?: string | null;
+  blockId?: string | null;
+  taskId?: string | null;
 };
 
 // Replies nest at most this deep (comment service); a reply to a comment at
@@ -276,6 +287,11 @@ const PROVIDERS: Provider[] = [
   messageNeeds,
   reminderNeeds,
   // /H3 slots
+  // H4 slots (needsYou sources): knowledge rows fill their own provider's body; the list is complete.
+  pageMentionNeeds,
+  verificationNeeds,
+  pageTaskNeeds,
+  // /H4 slots
 ];
 
 // Review requests, then revisits and outcome reviews due, then mentions,
@@ -286,8 +302,8 @@ const PROVIDERS: Provider[] = [
 export function rankNeeds(items: NeedItem[], now: Date): NeedItem[] {
   const rank = (item: NeedItem) => {
     if (item.kind === "REVIEW_REQUESTED") return -2;
-    if (item.kind === "REVISIT" || item.kind === "OUTCOME_REVIEW" || item.kind === "REMINDER") return -1;
-    if (item.kind === "MENTION" || item.kind === "MESSAGE_MENTION" || item.kind === "DIRECT_MESSAGE") return 0;
+    if (item.kind === "REVISIT" || item.kind === "OUTCOME_REVIEW" || item.kind === "REMINDER" || item.kind === "PAGE_TASK" || item.kind === "PAGE_REVIEW") return -1;
+    if (item.kind === "MENTION" || item.kind === "MESSAGE_MENTION" || item.kind === "DIRECT_MESSAGE" || item.kind === "PAGE_MENTION") return 0;
     if (item.kind === "PROPOSAL_WAITING") return now.getTime() - item.at.getTime() > WAITING_URGENT_MS ? 1 : 3;
     if (item.kind === "REPLY" || item.kind === "QUESTION") return 2;
     return 4;

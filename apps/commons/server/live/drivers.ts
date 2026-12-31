@@ -24,6 +24,10 @@ export type AblyTokenRequest = {
 export interface LiveDriver {
   name: "ably" | "local";
   publish(batches: ChannelBatch[]): Promise<void>;
+  // One message on a page channel doc:<pageId> (knowledge TDD, Live updates):
+  // sealed document changes ("u") and, for the local driver only, cursors
+  // relayed for a browser ("a", with that browser's clientId).
+  publishDoc(channel: string, name: string, data: string, options?: { clientId?: string }): Promise<void>;
   // Ends a user's live connections at once, for example when they lose access.
   revokeUser(userId: string): Promise<void>;
 }
@@ -60,15 +64,22 @@ export function createAblyDriver(fetcher: typeof fetch = fetch): LiveDriver {
       channels: [batch.channel],
       messages: batch.notices.map((notice) => ({ name: "change", data: JSON.stringify(notice) })),
     })), fetcher),
+    // Published with the API key, so the message carries no clientId: that is
+    // how browsers tell the server's changes from anything a browser sent.
+    publishDoc: (channel, name, data, options) => ablyRequest(`/channels/${encodeURIComponent(channel)}/messages`, { name, data, ...(options?.clientId ? { clientId: options.clientId } : {}) }, fetcher),
     revokeUser: (userId) => ablyRequest(`/keys/${encodeURIComponent(ablyKey().keyName)}/revokeTokens`, { targets: [`clientId:${userId}`] }, fetcher),
   };
 }
 
 // What a browser may do on a channel: subscribe everywhere, and also take
 // part in presence on workspace channels (real time TDD, Live updates; FR-30).
-// Browsers never publish; typing goes through the server (NFR-10).
+// Browsers publish only on page channels, and only cursors there: document
+// changes go through the server (knowledge TDD, "Why browsers publish cursors
+// but not changes"). Typing goes through the server (NFR-10).
 export function channelCapability(channel: string): string[] {
-  return channel.startsWith("ws:") ? ["subscribe", "presence"] : ["subscribe"];
+  if (channel.startsWith("ws:")) return ["subscribe", "presence"];
+  if (channel.startsWith("doc:")) return ["subscribe", "publish"];
+  return ["subscribe"];
 }
 
 // A signed token request the browser exchanges with Ably: on exactly the
@@ -90,6 +101,9 @@ export function createLocalDriver(): LiveDriver {
       for (const batch of batches) {
         for (const notice of batch.notices) await redis.publish(`${LOCAL_PREFIX}${batch.channel}`, JSON.stringify(notice));
       }
+    },
+    async publishDoc(channel, name, data, options) {
+      await redis.publish(`${LOCAL_PREFIX}${channel}`, JSON.stringify({ name, data, ...(options?.clientId ? { clientId: options.clientId } : {}) }));
     },
     // The stream route listens on the user's channel for this and closes.
     async revokeUser(userId) {

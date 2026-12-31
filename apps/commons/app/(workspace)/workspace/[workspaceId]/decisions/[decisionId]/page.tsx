@@ -196,7 +196,12 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
         {record.status === "DECIDED" ? <span className="text-xs font-medium text-success">Current decision</span> : null}
         <DecisionBadges type={record.type} confidence={record.confidence} reversibility={record.reversibility} showGeneral />
         <span className="type-canopy-label min-w-0 text-xs tracking-[0.06em]">
-          Version {record.version} · from {record.sourceDiscussionId
+          Version {record.version} · from {record.pageSource
+            // Proposed from a page (H4 FR-30): linked for its readers only.
+            ? record.pageSource.pageId
+              ? <Link href={`/workspace/${workspaceId}/pages/${record.pageSource.pageId}${record.pageSource.blockId ? `#b-${record.pageSource.blockId}` : ""}`} className="font-sans normal-case tracking-normal text-brand-link hover:underline">{record.pageSource.title}</Link>
+              : <span className="font-sans normal-case tracking-normal">{record.pageSource.title}</span>
+            : record.sourceDiscussionId
             ? <Link href={`/workspace/${workspaceId}/discussions/${record.sourceDiscussionId}`} className="font-sans normal-case tracking-normal text-brand-link hover:underline">{record.sourceDiscussionTitle}</Link>
             : <span className="font-sans normal-case tracking-normal">{record.sourceDiscussionTitle} <span className="text-text-muted">(original discussion unavailable)</span></span>}
         </span>
@@ -246,6 +251,10 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
         {record.pollSource ? null : <MessageSource workspaceId={workspaceId} source={record.conversationSource} />}
         <PollSource workspaceId={workspaceId} source={record.pollSource} conversation={record.conversationSource} />
         {/* /H3 slots */}
+        {/* H4 slots (record body): knowledge rows replace their own placeholder with one line. */}
+        {/* H4 row 5: <DecisionPagesPanel workspaceId={workspaceId} decisionId={decisionId} /> */}
+        {/* H4 row 11: <DecisionFollowUps workspaceId={workspaceId} decisionId={decisionId} /> */}
+        {/* /H4 slots */}
       </>}
     </article>
     {superseding && canSupersede ? <SupersedeDecisionDialog workspaceId={workspaceId} oldDecision={{ id: record.id, question: record.question, version: record.version }} onClose={() => { setSuperseding(false); requestAnimationFrame(() => supersedeButton.current?.focus()); }} /> : null}

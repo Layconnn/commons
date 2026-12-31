@@ -183,3 +183,68 @@ test("real time activity maps to notices that never reveal a private source", ()
   assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind: "DECISION_PROMOTED_FROM_MESSAGE", subjectType: "DECISION", subjectId: "x", summary: { conversationId: "t" } }),
     { k: "decision.proposed", w: "w", by: "a", x: "x" });
 });
+
+// Knowledge (H4 TDD, test plan "Live scope and doc channels"; FR-72, NFR-2, NFR-11).
+test("private page notices reach only the creator, and page kinds validate with g", async () => {
+  const { liveNoticeSchema, LIVE_KINDS } = jiti("../../../../packages/validators/src/live.ts");
+  const { emitPage } = jiti("../pages/page-live.ts");
+  for (const k of ["page.changed", "page.content", "page.comments", "page.versions", "page.tasks", "database.changed", "templates.changed"]) {
+    assert.ok(LIVE_KINDS.includes(k), k);
+    assert.ok(liveNoticeSchema.safeParse({ k, w: "w1", g: "p1", at: 1 }).success, k);
+  }
+  const fake = fakeDriver();
+  setLiveDriverForTests(fake.driver);
+  await withLiveChanges(async () => {
+    emitPage({ id: "p-private", workspaceId: "w1", access: "PRIVATE", createdById: "u-creator" }, "page.content");
+    emitPage({ id: "p-locked", workspaceId: "w1", access: "LOCKED", createdById: "u-creator" }, "page.content");
+    // A private page whose creator was erased tells nobody.
+    emitPage({ id: "p-orphan", workspaceId: "w1", access: "PRIVATE", createdById: null }, "page.changed");
+  });
+  const byChannel = Object.fromEntries(fake.sent.map((batch) => [batch.channel, batch.notices.map((notice) => `${notice.k}:${notice.g}`)]));
+  assert.deepEqual(byChannel, { "user:u-creator": ["page.content:p-private"], "ws:w1": ["page.content:p-locked"] });
+  // Pages are part of the dedupe key.
+  fake.sent.length = 0;
+  await withLiveChanges(async () => {
+    emitLive({ k: "page.content", w: "w1", g: "p1" });
+    emitLive({ k: "page.content", w: "w1", g: "p2" });
+    emitLive({ k: "page.content", w: "w1", g: "p2" });
+  });
+  assert.deepEqual(fake.sent[0].notices.map((notice) => notice.g), ["p1", "p2"]);
+});
+
+test("page activity maps to page notices; a proposal from a page names only the decision", () => {
+  for (const kind of ["PAGE_CREATED", "PAGE_ARCHIVED", "PAGE_RESTORED", "PAGE_VERIFIED", "DATABASE_CREATED"]) {
+    assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind, subjectType: "PAGE", subjectId: "p" }), { k: "page.changed", w: "w", by: "a", g: "p" }, kind);
+  }
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind: "PAGE_VERSION_NAMED", subjectType: "PAGE", subjectId: "p" }), { k: "page.versions", w: "w", by: "a", g: "p" });
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind: "DECISION_PROPOSED_FROM_PAGE", subjectType: "DECISION", subjectId: "x", summary: { pageId: "p" } }),
+    { k: "decision.proposed", w: "w", by: "a", x: "x" });
+});
+
+test("page channels: browsers may publish (cursors) only there, and the drivers send doc messages", async () => {
+  const request = signAblyTokenRequest("u1", ["user:u1", "ws:w1", "doc:p1"], 1_700_000_000_000);
+  assert.deepEqual(JSON.parse(request.capability), { "doc:p1": ["subscribe", "publish"], "user:u1": ["subscribe"], "ws:w1": ["subscribe", "presence"] });
+  const calls = [];
+  const driver = createAblyDriver(async (url, init) => { calls.push({ url, init }); return new Response("{}", { status: 201 }); });
+  await driver.publishDoc("doc:p1", "u", "{\"t\":\"u\",\"seq\":1,\"data\":\"x\"}");
+  assert.equal(calls[0].url, "https://rest.ably.io/channels/doc%3Ap1/messages?clientType=server");
+  // No clientId: browsers know the server sent it.
+  assert.deepEqual(JSON.parse(calls[0].init.body), { name: "u", data: "{\"t\":\"u\",\"seq\":1,\"data\":\"x\"}" });
+});
+
+test("the relay seals updates with the page key and keeps big ones on the server", async () => {
+  const { relayUpdate, pageKey } = jiti("../pages/relay.ts");
+  const { open } = jiti("../../lib/pages/crypto.ts");
+  const docs = [];
+  setLiveDriverForTests({ name: "local", publish: async () => undefined, revokeUser: async () => undefined, publishDoc: async (channel, name, data) => { docs.push({ channel, name, data: JSON.parse(data) }); } });
+  const update = new Uint8Array([1, 2, 3, 4]);
+  await relayUpdate("cpage1", { seq: 7, update, by: "u1" });
+  assert.equal(docs[0].channel, "doc:cpage1");
+  assert.equal(docs[0].name, "u");
+  assert.equal(docs[0].data.seq, 7);
+  assert.equal(docs[0].data.by, "u1");
+  assert.deepEqual([...await open(await pageKey("cpage1"), docs[0].data.data)], [1, 2, 3, 4]);
+  await assert.rejects(open(await pageKey("cpage2"), docs[0].data.data));
+  await relayUpdate("cpage1", { seq: 8, update: new Uint8Array(70 * 1024).fill(9), by: null });
+  assert.deepEqual(docs[1].data, { t: "u", seq: 8, big: true, by: null });
+});

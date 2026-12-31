@@ -88,9 +88,13 @@ const KINDS_BY_FILTER: Record<Exclude<ActivityFilter, "all">, ActivityKind[]> = 
     "DECISION_LINKED", "DECISION_UNLINKED", "DECISION_REVISITED", "DECISION_OUTCOME_REVIEWED",
     // Real time (H3 FRD, FR-64).
     "DECISION_PROMOTED_FROM_MESSAGE", "POLL_CONVERTED",
+    // Knowledge (H4 FRD, FR-70).
+    "DECISION_PROPOSED_FROM_PAGE",
   ],
   // Public channels and polls outside private conversations (H3 FR-64).
   channels: ["CHANNEL_CREATED", "CHANNEL_UPDATED", "CHANNEL_ARCHIVED", "CHANNEL_UNARCHIVED", "POLL_CREATED", "POLL_CLOSED", "POLL_CONVERTED"],
+  // Pages and databases outside Private (H4 FR-70).
+  pages: ["PAGE_CREATED", "PAGE_ARCHIVED", "PAGE_RESTORED", "PAGE_VERIFIED", "PAGE_VERSION_NAMED", "DATABASE_CREATED", "DECISION_PROPOSED_FROM_PAGE"],
   members: ["WORKSPACE_CREATED", "WORKSPACE_UPDATED", "MEMBER_ADDED", "MEMBER_ROLE_CHANGED", "MEMBER_REMOVED", "OWNERSHIP_TRANSFERRED"],
 };
 
@@ -154,7 +158,7 @@ export const activityService = {
 
     // A question's subject is its comment's id.
     const commentIds = [...new Set([...idsOf("COMMENT"), ...idsOf("QUESTION")])];
-    const [discussions, comments, decisions, members, channels, polls] = await Promise.all([
+    const [discussions, comments, decisions, members, channels, polls, pages] = await Promise.all([
       discussionIds.length
         ? prisma.discussion.findMany({ where: { workspaceId: input.workspaceId, id: { in: discussionIds } }, select: { id: true, title: true } })
         : [],
@@ -174,7 +178,13 @@ export const activityService = {
       idsOf("POLL").length
         ? prisma.poll.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("POLL") } }, select: { id: true } })
         : [],
+      // Events exist only for non-private pages (H4 FR-70); one made private
+      // or trashed since stays in the feed without its link or title.
+      idsOf("PAGE").length
+        ? prisma.page.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("PAGE") } }, select: { id: true, access: true, archivedAt: true } })
+        : [],
     ]);
+    const privatePages = new Set(pages.filter((page) => page.access === "PRIVATE").map((page) => page.id));
     const discussionById = new Map(discussions.map((d) => [d.id, d]));
     const existing = {
       DISCUSSION: new Set(discussions.map((d) => d.id)),
@@ -184,10 +194,13 @@ export const activityService = {
       MEMBER: new Set(members.map((m) => m.userId)),
       CHANNEL: new Set(channels.map((c) => c.id)),
       POLL: new Set(polls.map((p) => p.id)),
+      PAGE: new Set(pages.filter((page) => page.access !== "PRIVATE" && !page.archivedAt).map((page) => page.id)),
     };
 
     const items = page.map((row): ActivityItem => {
-      const summary = summaryOf(row);
+      const stored = summaryOf(row);
+      // A page that became private keeps its event, never its title (NFR-2).
+      const summary = row.subjectType === "PAGE" && privatePages.has(row.subjectId) ? { private: true } : stored;
       const discussionId = row.subjectType === "DISCUSSION" ? row.subjectId : row.subjectType === "COMMENT" || row.subjectType === "QUESTION" ? summary?.discussionId : undefined;
       const discussion = typeof discussionId === "string" ? discussionById.get(discussionId) ?? null : null;
       return {

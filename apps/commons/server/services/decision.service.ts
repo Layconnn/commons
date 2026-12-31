@@ -45,8 +45,11 @@ import { attachmentService, attachmentsSelect, newUploadIds } from "./files/atta
 import { resetReviewsAfterEdit, reviewGate, summarizeReviews } from "./decision-review.service";
 import { notificationService } from "./notification.service";
 import { notifyQuestionAnswered } from "./question.service";
-import { conversationSourceFor, isPublicPollSource, resolveDecisionSource } from "./decision.sources";
+import { conversationSourceFor, isPublicPollSource, pageSourceFor, resolveDecisionSource } from "./decision.sources";
 import { emitConversation } from "../realtime/audience";
+import { afterDecisionFromPage } from "../pages/after-decision";
+import { emitPage } from "../pages/page-live";
+import { captureError } from "../observability/sentry";
 import { assertCanDeleteDecision, assertCanSteward, canManageDecisions } from "./workspace.permissions";
 
 const decisionSelect = {
@@ -84,6 +87,9 @@ const decisionSelect = {
   sourceMessageId: true,
   sourceConversationId: true,
   sourcePollId: true,
+  // Knowledge (H4 FR-30).
+  sourcePageId: true,
+  sourcePageBlockId: true,
 } as const;
 
 const revisionSelect = {
@@ -151,6 +157,8 @@ function creationFingerprint(input: CreateDecisionInput) {
     // Real time sources (H3) join the same way.
     input.sourceMessageId ?? null, input.sourcePollId ?? null,
   ];
+  // Knowledge sources (H4) join only when used, so earlier keys still replay.
+  if (input.sourcePageId) depth.push(input.sourcePageId, input.sourcePageBlockId ?? null);
   return hash(depth.some((value) => value !== null) ? [...base, ...depth] : base);
 }
 
@@ -300,6 +308,8 @@ export const decisionService = {
             sourceMessageId: source.message?.id,
             sourceConversationId: source.sourceConversationId,
             sourcePollId: source.poll?.id,
+            sourcePageId: source.page?.id,
+            sourcePageBlockId: source.page?.blockId,
           },
           select: decisionSelect,
         });
@@ -324,15 +334,19 @@ export const decisionService = {
           // One event per action (FR-39): a promotion is the proposal. A
           // message promotion names no conversation, so a private source is
           // never revealed (H3 FR-26, FR-64).
-          kind: comment ? "DECISION_PROMOTED_FROM_COMMENT" : source.message ? "DECISION_PROMOTED_FROM_MESSAGE" : "DECISION_PROPOSED",
+          kind: comment ? "DECISION_PROMOTED_FROM_COMMENT" : source.message ? "DECISION_PROMOTED_FROM_MESSAGE" : source.page ? "DECISION_PROPOSED_FROM_PAGE" : "DECISION_PROPOSED",
           subjectType: "DECISION",
           subjectId: created.id,
           summary: {
             question: created.question, status: created.status, type,
             ...(source.sourceDiscussionId ? { discussionId: source.sourceDiscussionId } : {}),
             ...(comment ? { commentId: comment.id } : {}),
+            // A page is named only when it is not private (H4 FR-30, NFR-2).
+            ...(source.page && source.page.access !== "PRIVATE" ? { pageId: source.page.id, pageTitle: source.page.title || "Untitled" } : {}),
           },
         });
+        // The page's "Decisions from this page" refreshes for its readers only.
+        if (source.page) emitPage(source.page, "page.content", { x: created.id, by: userId });
         // A converted poll closes (H3 FR-39); its event goes to the workspace
         // only outside private conversations (FR-64).
         if (source.poll) {
@@ -383,6 +397,13 @@ export const decisionService = {
         }
         return withOwner(created);
       });
+      // H4 slots (after commit): knowledge rows fill their own hook's body.
+      if (result.sourcePageId) {
+        // The embed after the source block (row 5); a failure never undoes the proposal.
+        await afterDecisionFromPage({ id: result.id, workspaceId: result.workspaceId, sourcePageId: result.sourcePageId, sourcePageBlockId: result.sourcePageBlockId, createdById: result.createdById })
+          .catch((error: unknown) => captureError(error, { area: "decision-from-page", decisionId: result.id }));
+      }
+      // /H4 slots
       const answered = answeredQuestion as { askerId: string | null; title: string; actorLabel: string } | null;
       if (answered && input.sourceCommentId && input.sourceDiscussionId) {
         await notifyQuestionAnswered({
@@ -426,7 +447,7 @@ export const decisionService = {
       matrix: matrix ? summarizeMatrix(matrix) : null,
       // A promoted decision's source (FR-1 to FR-3): a quote without its
       // comment means the comment was deleted. Message sources are below.
-      source: record.sourceQuote && !record.sourceConversationId ? {
+      source: record.sourceQuote && !record.sourceConversationId && !record.sourcePageId ? {
         quote: record.sourceQuote,
         comment: sourceComment ? { id: sourceComment.id, createdAt: sourceComment.createdAt, authorLabel: actorLabel(sourceComment.author) } : null,
       } : null,
@@ -434,6 +455,8 @@ export const decisionService = {
       // only for people who can read it ("From a private conversation" otherwise).
       conversationSource: await conversationSourceFor(prisma, userId, record),
       pollSource: record.sourcePollId ? { pollId: record.sourcePollId } : null,
+      // Knowledge (H4 FR-30): "From page <title>" only for the page's readers.
+      pageSource: await pageSourceFor(prisma, userId, record),
       previousDecision: predecessorLink?.previousDecision.deletedAt ? null : predecessorLink?.previousDecision ?? null,
       replacementDecision: replacementLink?.replacementDecision.deletedAt ? null : replacementLink?.replacementDecision ?? null,
       supersession: replacementLink ? {

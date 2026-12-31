@@ -86,6 +86,9 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
   const messageSource = useMessagePrefill(params);
   const pollSource = usePollPrefill(workspaceId, params, form, onPrefill);
   // /H3 slots
+  // H4 slots (prefill): knowledge rows replace their own placeholder with one line.
+  // H4 row 5: const pageSource = usePagePrefill(workspaceId, params, form, onPrefill); // ?fromPage=&block=&quote=
+  // /H4 slots
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     if (inFlight.current || createdId) { event.preventDefault(); return; }

@@ -19,6 +19,11 @@ import { toPaginatedResult, type PaginatedResult } from "../../src/common/utils/
 import { applyNotificationPreferences } from "./notification.preferences";
 import { planMessageDeliveries, type MessageCreatedEvent } from "./message.notifications";
 import { emitLive } from "../live/publish";
+import type { PageNotificationEvent } from "./page-notifications/events";
+import { planPageComment } from "./page-notifications/comments";
+import { planPageMentions } from "./page-notifications/mentions";
+import { planPageTasks } from "./page-notifications/tasks";
+import { planVerificationDue } from "./page-notifications/verification";
 
 type RequestContext = {
   requestId: string;
@@ -111,6 +116,7 @@ async function getWorkspaceRecipients(
 }
 
 type Metadata = Record<string, string | number | boolean | null>;
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 // Real time kinds sent to named people through the "direct" event.
 export type DirectNotificationType = Extract<NotificationType, "CHANNEL_ADDED" | "REMINDER_DUE" | "SCHEDULED_SEND_FAILED" | "POLL_CLOSED">;
@@ -200,6 +206,8 @@ export type NotificationEvent =
     }
   // A message was sent (H3 FR-23 to FR-25): planned by planMessageDeliveries.
   | MessageCreatedEvent
+  // Knowledge (H4 FR-17, FR-38, FR-60, FR-69): each planned by its row's planner.
+  | PageNotificationEvent
   | {
       kind: "mentions_added";
       requestId: string;
@@ -333,6 +341,12 @@ async function planEventDeliveries(event: NotificationEvent): Promise<Notificati
     }));
   }
   if (event.kind === "message_created") return planMessageDeliveries(event);
+  // H4 slots (page planners): knowledge rows fill their own planner in server/services/page-notifications/.
+  if (event.kind === "page_mentions") return planPageMentions(event);
+  if (event.kind === "page_comment") return planPageComment(event);
+  if (event.kind === "page_verification_due") return planVerificationDue(event);
+  if (event.kind === "page_tasks_assigned") return planPageTasks(event);
+  // /H4 slots
   if (event.kind === "mentions_added") {
     const [previous, updated] = await Promise.all([
       resolveMentionUserIds(event.resource.workspaceId, event.actorUserId, event.previousText),
@@ -492,6 +506,14 @@ export const notificationService = {
     );
   },
 
+  // Knowledge (H4): page mentions, comments, assigned tasks and verification due.
+  async enqueuePageEvent(event: DistributiveOmit<PageNotificationEvent, "requestId" | "occurredAt"> & { requestId?: string }): Promise<void> {
+    await publishEvent(
+      { ...event, requestId: event.requestId ?? randomUUID(), occurredAt: new Date().toISOString() } as PageNotificationEvent,
+      { workspaceId: event.workspaceId, discussionId: null, commentId: null },
+    );
+  },
+
   async enqueueNewMentionsFromEdit(params: {
     requestId: string;
     actorUserId: string;
@@ -558,6 +580,7 @@ export const notificationService = {
       commentId: string | null;
       conversationId: string | null;
       messageId: string | null;
+      pageId: string | null;
       metadata: Prisma.JsonValue | null;
       readAt: Date | null;
       createdAt: Date;
@@ -589,6 +612,7 @@ export const notificationService = {
         commentId: true,
         conversationId: true,
         messageId: true,
+        pageId: true,
         metadata: true,
         readAt: true,
         createdAt: true,

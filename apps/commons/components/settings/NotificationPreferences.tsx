@@ -28,6 +28,11 @@ export const KINDS: { kind: Kind; label: string; description: string; important?
   { kind: "REMINDER_DUE", label: "Reminders", description: "When a reminder you set is due.", important: true },
   { kind: "SCHEDULED_SEND_FAILED", label: "Scheduled messages not sent", description: "When a message you scheduled could not be sent." },
   { kind: "POLL_CLOSED", label: "Polls closed", description: "When a poll you created closes at its time." },
+  // Knowledge (H4 FRD, FR-71).
+  { kind: "PAGE_MENTION", label: "Mentions in pages", description: "When someone @mentions you in a page or a page comment.", important: true },
+  { kind: "PAGE_COMMENT", label: "Page comments", description: "Comments on pages you own and threads you're in." },
+  { kind: "PAGE_TASK_ASSIGNED", label: "Action items", description: "When a to-do in a page is assigned to you.", important: true },
+  { kind: "PAGE_VERIFICATION_DUE", label: "Pages to review", description: "When a page you own needs to be verified again." },
 ];
 
 export const LEVELS: { level: Level; label: string }[] = [

@@ -44,13 +44,24 @@ const titles: Record<NotificationItem["type"], string> = {
   REMINDER_DUE: "Reminder",
   SCHEDULED_SEND_FAILED: "Scheduled message not sent",
   POLL_CLOSED: "Poll closed",
+  // Knowledge (H4 FRD, FR-71).
+  PAGE_MENTION: "Mentioned in a page",
+  PAGE_COMMENT: "Comment on a page",
+  PAGE_TASK_ASSIGNED: "Action item for you",
+  PAGE_VERIFICATION_DUE: "Page needs review",
 };
 
-// Where a notification opens (H3 adds conversations, reminders and scheduled messages).
-export function notificationHref(item: Pick<NotificationItem, "type" | "workspaceId" | "discussionId" | "conversationId" | "messageId" | "metadata">): string | null {
+// Where a notification opens (H3 adds conversations, reminders and scheduled
+// messages; H4 pages, at the block or thread when the notification names one).
+export function notificationHref(item: Pick<NotificationItem, "type" | "workspaceId" | "discussionId" | "conversationId" | "messageId" | "metadata"> & { pageId?: string | null }): string | null {
   const metadata = item.metadata && typeof item.metadata === "object" && !Array.isArray(item.metadata) ? item.metadata as Record<string, unknown> : {};
   const decisionId = metadata.decisionId;
   if (item.type === "SCHEDULED_SEND_FAILED") return "/scheduled";
+  if (item.pageId) {
+    const thread = typeof metadata.threadId === "string" ? `?thread=${encodeURIComponent(metadata.threadId)}` : "";
+    const block = typeof metadata.blockId === "string" ? `#b-${encodeURIComponent(metadata.blockId)}` : "";
+    return `/workspace/${item.workspaceId}/pages/${item.pageId}${thread}${block}`;
+  }
   if (item.conversationId) return `/workspace/${item.workspaceId}/c/${item.conversationId}${item.messageId ? `?m=${item.messageId}` : ""}`;
   if (item.discussionId) return `/workspace/${item.workspaceId}/discussions/${item.discussionId}`;
   if (typeof decisionId === "string") return `/workspace/${item.workspaceId}/decisions/${decisionId}`;
@@ -59,8 +70,9 @@ export function notificationHref(item: Pick<NotificationItem, "type" | "workspac
   return null;
 }
 
-function notificationTarget(item: Pick<NotificationItem, "type" | "discussionId" | "conversationId">): string {
+function notificationTarget(item: Pick<NotificationItem, "type" | "discussionId" | "conversationId"> & { pageId?: string | null }): string {
   if (item.type === "SCHEDULED_SEND_FAILED") return "scheduled messages";
+  if (item.pageId) return "page";
   if (item.conversationId) return "conversation";
   if (item.discussionId) return "discussion";
   if (item.type === "INVITE_ACCEPTED") return "members";

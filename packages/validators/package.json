@@ -30,7 +30,14 @@
     "./scheduling": "./src/scheduling.ts",
     "./presence": "./src/presence.ts",
     "./push": "./src/push.ts",
-    "./slash": "./src/slash.ts"
+    "./slash": "./src/slash.ts",
+    "./page": "./src/page.ts",
+    "./page-doc": "./src/page-doc.ts",
+    "./page-template": "./src/page-template.ts",
+    "./page-comment": "./src/page-comment.ts",
+    "./page-history": "./src/page-history.ts",
+    "./database": "./src/database.ts",
+    "./meeting": "./src/meeting.ts"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",

@@ -29,7 +29,9 @@ type NeedItem = {
   id: string;
   kind: "REVIEW_REQUESTED" | "MENTION" | "REPLY" | "PROPOSAL_WAITING" | "OWN_PROPOSAL" | "REVISIT" | "OUTCOME_REVIEW" | "QUESTION"
     // Real time (H3 FR-24, FR-46).
-    | "DIRECT_MESSAGE" | "MESSAGE_MENTION" | "REMINDER";
+    | "DIRECT_MESSAGE" | "MESSAGE_MENTION" | "REMINDER"
+    // Knowledge (H4 FR-38, FR-60, FR-69).
+    | "PAGE_MENTION" | "PAGE_REVIEW" | "PAGE_TASK";
   workspace: { id: string; name: string };
   title: string;
   actor: string | null;
@@ -46,6 +48,9 @@ type NeedItem = {
   conversationId?: string | null;
   messageId?: string | null;
   reminderId?: string | null;
+  pageId?: string | null;
+  blockId?: string | null;
+  taskId?: string | null;
 };
 
 type RecentDecision = {
@@ -87,6 +92,9 @@ export function needReason(item: NeedItem, now = Date.now()) {
     case "DIRECT_MESSAGE": return `${who} sent you a message`;
     case "MESSAGE_MENTION": return `${who} mentioned you in a conversation`;
     case "REMINDER": return "Reminder";
+    case "PAGE_MENTION": return `${who} mentioned you in a page`;
+    case "PAGE_REVIEW": return "A page you own needs review";
+    case "PAGE_TASK": return "An action item for you";
   }
 }
 
@@ -94,6 +102,7 @@ export function needHref(item: NeedItem) {
   if (isFollowThroughNeed(item)) return followThroughHref(item);
   const base = `/workspace/${item.workspace.id}`;
   if (item.conversationId) return `${base}/c/${item.conversationId}${item.messageId ? `?m=${item.messageId}` : ""}`;
+  if (item.pageId) return `${base}/pages/${item.pageId}${item.blockId ? `#b-${item.blockId}` : ""}`;
   if (item.kind === "REMINDER" && !item.decisionId && !item.discussionId) return "/scheduled/reminders";
   return item.decisionId ? `${base}/decisions/${item.decisionId}` : `${base}/discussions/${item.discussionId ?? ""}`;
 }
@@ -154,7 +163,7 @@ function ConversationCard({ item, onOpen, onDone, doneDisabled }: { item: NeedIt
   return <article className={cardClasses}>
     <Lead actor={item.actor} aside={<time dateTime={new Date(item.at).toISOString()} className="text-xs">{timeAgo(item.at)}</time>}>
       <strong className="font-medium text-text-primary">{item.actor ?? "Someone"}</strong>
-      {item.kind === "MENTION" || item.kind === "MESSAGE_MENTION" ? " mentioned you in " : item.kind === "DIRECT_MESSAGE" ? " messaged you in " : item.kind === "REMINDER" ? " reminded you about " : " replied in "}
+      {item.kind === "MENTION" || item.kind === "MESSAGE_MENTION" || item.kind === "PAGE_MENTION" ? " mentioned you in " : item.kind === "DIRECT_MESSAGE" ? " messaged you in " : item.kind === "REMINDER" ? " reminded you about " : item.kind === "PAGE_REVIEW" ? " asks you to review " : item.kind === "PAGE_TASK" ? " assigned you an action item in " : " replied in "}
       <ItemLink item={item} onOpen={onOpen} className="font-medium text-brand-link">{item.title}</ItemLink>
       {" · "}{item.workspace.name}
     </Lead>
@@ -164,8 +173,12 @@ function ConversationCard({ item, onOpen, onDone, doneDisabled }: { item: NeedIt
       {/* H3 slots (needs actions): real-time rows replace their own placeholder with one line. */}
       {item.kind === "REMINDER" && item.reminderId ? <ReminderNeedActions reminderId={item.reminderId} title={item.title} /> : null}
       {/* /H3 slots */}
+      {/* H4 slots (needs actions): knowledge rows replace their own placeholder with one line. */}
+      {/* H4 row 10: {item.kind === "PAGE_REVIEW" && item.pageId ? <VerifyNeedActions pageId={item.pageId} title={item.title} /> : null} */}
+      {/* H4 row 11: {item.kind === "PAGE_TASK" && item.taskId ? <TaskNeedActions taskId={item.taskId} title={item.title} /> : null} */}
+      {/* /H4 slots */}
       {item.notificationId ? <Button variant="ghost" aria-label={`Mark done: ${item.title}`} disabled={doneDisabled} onClick={onDone} icon={<Check size={15} aria-hidden="true" />}>Done</Button> : null}
-      <ButtonLink href={needHref(item)} onClick={onOpen} variant="secondary">{item.conversationId ? "Open conversation" : item.decisionId ? "Open decision" : "Open discussion"}</ButtonLink>
+      <ButtonLink href={needHref(item)} onClick={onOpen} variant="secondary">{item.conversationId ? "Open conversation" : item.pageId ? "Open page" : item.decisionId ? "Open decision" : "Open discussion"}</ButtonLink>
     </div>
   </article>;
 }

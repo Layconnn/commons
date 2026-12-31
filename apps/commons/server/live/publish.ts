@@ -30,7 +30,7 @@ export async function withLiveChanges<T>(work: () => Promise<T>, keep: (result: 
   return result;
 }
 
-const key = (notice: LiveNotice) => [notice.k, notice.w, notice.u, notice.d, notice.c, notice.x, notice.t, notice.p, notice.s].join("|");
+const key = (notice: LiveNotice) => [notice.k, notice.w, notice.u, notice.d, notice.c, notice.x, notice.t, notice.p, notice.g, notice.s].join("|");
 
 // Groups notices by channel and sends them in one request. Never throws:
 // pages still catch up when they reconnect or become visible.
