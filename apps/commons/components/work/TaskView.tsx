@@ -78,7 +78,8 @@ export function TaskView({ workspaceId, taskRef }: { workspaceId: string; taskRe
   if (task.data && !gone) return <TaskLayout key={task.data.id} workspaceId={workspaceId} task={task.data} />;
   return <div className="w-full min-w-0 max-w-none py-6">
     {!task.error ? <LoadingState label="Loading task…" />
-      : gone ? <EmptyState title="Task not found" description={task.error.message.startsWith("Task ") && task.error.message !== "Task not found." ? task.error.message : ERROR_COPY.taskDeleted} />
+      // Open when it was deleted: say so (FR-14); otherwise the server's words for the key.
+      : gone ? <EmptyState title="Task not found" description={!task.data && task.error.message.startsWith("Task ") && task.error.message !== "Task not found." ? task.error.message : ERROR_COPY.taskDeleted} />
         : code === "SERVICE_UNAVAILABLE" ? <EmptyState title="Tasks are on their way" description="Tasks, projects and cycles arrive in this workspace soon." />
           : <ErrorState title="Could not load this task" description="Please try again in a moment." onRetry={() => void task.refetch()} retrying={task.isFetching} />}
   </div>;

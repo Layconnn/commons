@@ -62,6 +62,7 @@ export function useTaskActions(workspaceId: string) {
   const utils = trpc.useUtils();
   const refresh = (taskId?: string) => Promise.all([
     utils.task.list.invalidate({ workspaceId }),
+    utils.task.board.invalidate({ workspaceId }),
     utils.task.mine.invalidate(),
     utils.home.needsYou.invalidate(),
     taskId ? utils.task.get.invalidate({ workspaceId, taskId }) : utils.task.get.invalidate(),
