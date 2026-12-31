@@ -123,6 +123,9 @@ export const databaseRowsInputSchema = z.object({
   take: z.number().int().min(1).max(DATABASE_LIMITS.pageSize).default(DATABASE_LIMITS.pageSize),
 });
 
+// One row with its cells, for a row opened as a page (FR-46).
+export const databaseRowInputSchema = z.object({ databaseId: id, rowId: id });
+
 export const addDatabaseRowInputSchema = z.object({
   databaseId: id,
   title: z.string().trim().max(200).optional(),

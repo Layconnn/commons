@@ -1,12 +1,9 @@
 import {
-  type DatabaseInfo,
-  type DatabaseRow,
-  type DatabaseRowsResult,
-  type DatabaseViewDef,
   addDatabaseRowInputSchema,
   createDatabaseInputSchema,
   createDatabaseViewInputSchema,
   databaseRefInputSchema,
+  databaseRowInputSchema,
   databaseRowsInputSchema,
   databaseViewRefInputSchema,
   moveDatabaseRowInputSchema,
@@ -16,8 +13,9 @@ import {
   updateDatabaseViewInputSchema,
 } from "@repo/validators/database";
 
-import { AppError, execute } from "../../errors/app-error";
+import { execute } from "../../errors/app-error";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
+import { databaseService } from "../../services/database.service";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 function limited(routeKey: string, limit: number) {
@@ -30,23 +28,20 @@ function limited(routeKey: string, limit: number) {
 
 // Databases (knowledge TDD, APIs; FRD FR-44 to FR-51). Budgets from NFR-9:
 // page create 30, database schema 60, cell edits 300, row create 120, view
-// changes 60 per member per minute.
-// Registered by row 1 with final inputs, budgets and output types; row 8
-// replaces each notBuiltYet() with its service call and removes the helper.
-async function notBuiltYet<T = never>(): Promise<T> {
-  throw new AppError("SERVICE_UNAVAILABLE", "This isn't available yet.");
-}
-
+// changes 60 per member per minute. Live: every change emits database.changed
+// (g = the database id), which refetches database.get, database.rows and
+// database.row in other tabs (lib/live/rules.ts).
 export const databaseRouter = createTRPCRouter({
-  create: limited("page.create", 30).input(createDatabaseInputSchema).mutation(() => execute<{ id: string }>(notBuiltYet)),
-  get: limited("database.get", 240).input(databaseRefInputSchema).query(() => execute<DatabaseInfo>(notBuiltYet)),
-  updateSchema: limited("database.schema", 60).input(updateDatabaseSchemaInputSchema).mutation(() => execute<DatabaseInfo>(notBuiltYet)),
-  rows: limited("database.rows", 240).input(databaseRowsInputSchema).query(() => execute<DatabaseRowsResult>(notBuiltYet)),
-  addRow: limited("database.addRow", 120).input(addDatabaseRowInputSchema).mutation(() => execute<DatabaseRow>(notBuiltYet)),
-  setCell: limited("database.setCell", 300).input(setDatabaseCellInputSchema).mutation(() => execute<DatabaseRow>(notBuiltYet)),
-  moveRow: limited("database.setCell", 300).input(moveDatabaseRowInputSchema).mutation(() => execute<{ ok: true }>(notBuiltYet)),
-  createView: limited("database.views", 60).input(createDatabaseViewInputSchema).mutation(() => execute<DatabaseViewDef>(notBuiltYet)),
-  updateView: limited("database.views", 60).input(updateDatabaseViewInputSchema).mutation(() => execute<DatabaseViewDef>(notBuiltYet)),
-  deleteView: limited("database.views", 60).input(databaseViewRefInputSchema).mutation(() => execute<{ ok: true }>(notBuiltYet)),
-  reorderViews: limited("database.views", 60).input(reorderDatabaseViewsInputSchema).mutation(() => execute<{ ok: true }>(notBuiltYet)),
+  create: limited("page.create", 30).input(createDatabaseInputSchema).mutation(({ ctx, input }) => execute(() => databaseService.create(ctx.user.id, input))),
+  get: limited("database.get", 240).input(databaseRefInputSchema).query(({ ctx, input }) => execute(() => databaseService.get(ctx.user.id, input))),
+  updateSchema: limited("database.schema", 60).input(updateDatabaseSchemaInputSchema).mutation(({ ctx, input }) => execute(() => databaseService.updateSchema(ctx.user.id, input))),
+  rows: limited("database.rows", 240).input(databaseRowsInputSchema).query(({ ctx, input }) => execute(() => databaseService.rows(ctx.user.id, input))),
+  row: limited("database.rows", 240).input(databaseRowInputSchema).query(({ ctx, input }) => execute(() => databaseService.row(ctx.user.id, input))),
+  addRow: limited("database.addRow", 120).input(addDatabaseRowInputSchema).mutation(({ ctx, input }) => execute(() => databaseService.addRow(ctx.user.id, input))),
+  setCell: limited("database.setCell", 300).input(setDatabaseCellInputSchema).mutation(({ ctx, input }) => execute(() => databaseService.setCell(ctx.user.id, input))),
+  moveRow: limited("database.setCell", 300).input(moveDatabaseRowInputSchema).mutation(({ ctx, input }) => execute(() => databaseService.moveRow(ctx.user.id, input))),
+  createView: limited("database.views", 60).input(createDatabaseViewInputSchema).mutation(({ ctx, input }) => execute(() => databaseService.createView(ctx.user.id, input))),
+  updateView: limited("database.views", 60).input(updateDatabaseViewInputSchema).mutation(({ ctx, input }) => execute(() => databaseService.updateView(ctx.user.id, input))),
+  deleteView: limited("database.views", 60).input(databaseViewRefInputSchema).mutation(({ ctx, input }) => execute(() => databaseService.deleteView(ctx.user.id, input))),
+  reorderViews: limited("database.views", 60).input(reorderDatabaseViewsInputSchema).mutation(({ ctx, input }) => execute(() => databaseService.reorderViews(ctx.user.id, input))),
 });

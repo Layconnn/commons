@@ -71,6 +71,7 @@ const decision: LiveTarget[] = [
   { path: "database.rows" },
   // The meeting panel shows each decision's status (H4 row 11, FR-68).
   { path: "meeting.items" },
+  { path: "database.row" },
   ...pulse,
 ];
 
@@ -133,6 +134,9 @@ const pageChanged: LiveTarget[] = [
   { path: "search.query" },
   { path: "saved.list" },
   { path: "home.needsYou" },
+  // A row renamed, trashed or restored from its own page (FR-46).
+  { path: "database.rows" },
+  { path: "database.row", match: { rowId: "g" } },
   // Page events show in the activity feed (FR-70).
   ...pulse,
 ];
@@ -214,7 +218,7 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   "page.versions": [{ path: "pageHistory.list", match: pg }, { path: "activity.listByWorkspace", match: ws }],
   // Personal: the member's own action items.
   "page.tasks": [{ path: "pageTask.mine" }, { path: "home.needsYou" }],
-  "database.changed": [{ path: "database.get", match: db }, { path: "database.rows", match: db }],
+  "database.changed": [{ path: "database.get", match: db }, { path: "database.rows", match: db }, { path: "database.row", match: db }],
   "templates.changed": [{ path: "pageTemplate.list", match: ws }],
   "notification.created": [{ path: "notification.listForUser" }, { path: "home.needsYou" }],
   "notification.read": [{ path: "notification.listForUser" }, { path: "home.needsYou" }],
