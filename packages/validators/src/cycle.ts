@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { MemberRef } from "./task";
+import type { MemberRef, TaskPriorityValue, TaskStatusValue } from "./task";
 
 const id = z.string().cuid();
 
@@ -65,9 +65,32 @@ export type CycleListItem = {
   decisionsDelivered: number;
 };
 
-export type CycleList = { enabled: boolean; current: CycleListItem | null; upcoming: CycleListItem[]; past: CycleListItem[] };
+// timeZone: the workspace's cycle time zone, for dates ("5 to 18 Jan").
+export type CycleList = { enabled: boolean; timeZone: string | null; current: CycleListItem | null; upcoming: CycleListItem[]; past: CycleListItem[] };
 
-export type CycleDetail = CycleListItem & { completedAt: Date | null; scopeAtStart: number | null };
+// A task in a cycle's list (F10.3), in board order.
+export type CycleTaskItem = {
+  id: string;
+  key: string;
+  title: string;
+  status: TaskStatusValue;
+  priority: TaskPriorityValue;
+  assignee: MemberRef | null;
+  decision: { id: string; number: number | null; question: string } | null;
+};
+
+export type CycleDetail = CycleListItem & {
+  completedAt: Date | null;
+  scopeAtStart: number | null;
+  timeZone: string | null;
+  // The cycle's tasks (up to CYCLE_TASKS_MAX), Canceled last.
+  tasks: CycleTaskItem[];
+  // The cycles before and after, for the header's arrows.
+  previous: number | null;
+  next: number | null;
+};
+
+export const CYCLE_TASKS_MAX = 500;
 
 export type BurnUpPoint = { day: string; scope: number; started: number; done: number };
 

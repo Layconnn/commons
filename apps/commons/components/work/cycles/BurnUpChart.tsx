@@ -1,0 +1,82 @@
+"use client";
+
+import { useId } from "react";
+
+import type { BurnUpPoint } from "@repo/validators/cycle";
+import { TableFrame, tableClasses } from "@/components/ui/Canopy";
+
+import { ChartFrame, LegendItem } from "./ChartFrame";
+
+// The burn-up chart (work FRD, F11.2, FR-43): scope and done per day from the
+// cycle's snapshots, started as a quieter line, with the same numbers as a
+// table. Pure SVG, scaled to its container; colors come from the theme, so
+// it reads in light and dark.
+
+const WIDTH = 640;
+const HEIGHT = 220;
+const PAD = { top: 12, right: 12, bottom: 26, left: 32 };
+
+export const BURN_UP_COLORS = { scope: "var(--text-muted)", started: "var(--info)", done: "var(--brand-action)" } as const;
+
+export function dayLabel(day: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" }).format(date);
+}
+
+export function burnUpSummary(points: BurnUpPoint[]): string {
+  if (!points.length) return "No days recorded yet.";
+  const last = points[points.length - 1]!;
+  return `Burn-up over ${points.length} ${points.length === 1 ? "day" : "days"}: ${last.done} of ${last.scope} tasks done on ${dayLabel(last.day)}, ${last.started} in progress.`;
+}
+
+export function BurnUpChart({ points }: { points: BurnUpPoint[] }) {
+  const titleId = useId();
+  const max = Math.max(1, ...points.map((point) => point.scope));
+  const innerWidth = WIDTH - PAD.left - PAD.right;
+  const innerHeight = HEIGHT - PAD.top - PAD.bottom;
+  const x = (index: number) => PAD.left + (points.length <= 1 ? innerWidth / 2 : (index / (points.length - 1)) * innerWidth);
+  const y = (value: number) => PAD.top + innerHeight - (value / max) * innerHeight;
+  const path = (key: keyof Omit<BurnUpPoint, "day">) => points.map((point, index) => `${index ? "L" : "M"}${x(index).toFixed(1)},${y(point[key]).toFixed(1)}`).join(" ");
+  const ticks = [...new Set([0, Math.round(max / 2), max])];
+
+  const chart = <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="h-auto w-full" aria-hidden="true" focusable="false">
+    {ticks.map((tick) => <g key={tick}>
+      <line x1={PAD.left} x2={WIDTH - PAD.right} y1={y(tick)} y2={y(tick)} stroke="var(--border-subtle)" strokeWidth="1" />
+      <text x={PAD.left - 8} y={y(tick) + 4} textAnchor="end" fontSize="11" fill="var(--text-muted)">{tick}</text>
+    </g>)}
+    {points.length ? <>
+      <text x={x(0)} y={HEIGHT - 6} textAnchor={points.length > 1 ? "start" : "middle"} fontSize="11" fill="var(--text-muted)">{dayLabel(points[0]!.day)}</text>
+      {points.length > 1 ? <text x={x(points.length - 1)} y={HEIGHT - 6} textAnchor="end" fontSize="11" fill="var(--text-muted)">{dayLabel(points[points.length - 1]!.day)}</text> : null}
+      <path d={path("scope")} fill="none" stroke={BURN_UP_COLORS.scope} strokeWidth="2" strokeDasharray="5 4" strokeLinejoin="round" />
+      <path d={path("started")} fill="none" stroke={BURN_UP_COLORS.started} strokeWidth="1.75" strokeLinejoin="round" opacity="0.85" />
+      <path d={path("done")} fill="none" stroke={BURN_UP_COLORS.done} strokeWidth="2.75" strokeLinejoin="round" strokeLinecap="round" />
+      {points.map((point, index) => <circle key={point.day} cx={x(index)} cy={y(point.done)} r="3" fill={BURN_UP_COLORS.done} />)}
+    </> : null}
+  </svg>;
+
+  const table = <TableFrame label="Burn-up by day">
+    <table className={tableClasses.table}>
+      <thead><tr>
+        <th scope="col" className={tableClasses.th}>Day</th>
+        <th scope="col" className={`${tableClasses.th} text-right`}>Scope</th>
+        <th scope="col" className={`${tableClasses.th} text-right`}>Started</th>
+        <th scope="col" className={`${tableClasses.th} text-right`}>Done</th>
+      </tr></thead>
+      <tbody>{points.map((point) => <tr key={point.day} className={tableClasses.row}>
+        <th scope="row" className={`${tableClasses.td} text-left font-normal`}>{dayLabel(point.day)}</th>
+        <td className={`${tableClasses.td} text-right tabular-nums`}>{point.scope}</td>
+        <td className={`${tableClasses.td} text-right tabular-nums`}>{point.started}</td>
+        <td className={`${tableClasses.td} text-right tabular-nums`}>{point.done}</td>
+      </tr>)}</tbody>
+    </table>
+  </TableFrame>;
+
+  return <ChartFrame
+    title="Burn-up"
+    titleId={titleId}
+    summary={burnUpSummary(points)}
+    chart={chart}
+    table={table}
+    legend={<><LegendItem color={BURN_UP_COLORS.scope} label="Scope" dashed /><LegendItem color={BURN_UP_COLORS.started} label="Started" /><LegendItem color={BURN_UP_COLORS.done} label="Done" /></>}
+  />;
+}

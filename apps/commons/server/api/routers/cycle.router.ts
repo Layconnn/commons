@@ -12,8 +12,9 @@ import {
 } from "@repo/validators/cycle";
 
 import { RATES } from "../../../lib/work/limits";
-import { AppError, execute } from "../../errors/app-error";
+import { execute } from "../../errors/app-error";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
+import { cycleService } from "../../services/cycle.service";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 function limited(routeKey: string, limit: number) {
@@ -25,18 +26,19 @@ function limited(routeKey: string, limit: number) {
 }
 
 // Cycles (work TDD, APIs; FRD FR-38 to FR-46). Budget from NFR-9: cycle
-// settings 10 per member per minute.
-// Registered by row 1 with final inputs, budgets and output types; row 6
-// replaces each notBuiltYet() with its service call and removes the helper.
-async function notBuiltYet<T = never>(): Promise<T> {
-  throw new AppError("SERVICE_UNAVAILABLE", "This isn't available yet.");
-}
-
+// settings 10 per member per minute. Members read; managers change
+// settings (cycleService checks).
 export const cycleRouter = createTRPCRouter({
-  settings: limited("cycle.settings", RATES.taskRead).input(cycleSettingsInputSchema).query(() => execute<CycleSettings>(notBuiltYet)),
-  updateSettings: limited("cycle.updateSettings", RATES.cycleSettings).input(updateCycleSettingsInputSchema).mutation(() => execute<CycleSettings>(notBuiltYet)),
-  list: limited("cycle.list", RATES.taskRead).input(listCyclesInputSchema).query(() => execute<CycleList>(notBuiltYet)),
-  get: limited("cycle.get", RATES.taskRead).input(cycleRefInputSchema).query(() => execute<CycleDetail>(notBuiltYet)),
-  report: limited("cycle.report", RATES.taskRead).input(cycleRefInputSchema).query(() => execute<CycleReport>(notBuiltYet)),
-  trend: limited("cycle.trend", RATES.taskRead).input(cycleTrendInputSchema).query(() => execute<CycleTrendPoint[]>(notBuiltYet)),
+  settings: limited("cycle.settings", RATES.taskRead).input(cycleSettingsInputSchema)
+    .query(({ ctx, input }) => execute<CycleSettings>(() => cycleService.settings(ctx.user.id, input.workspaceId))),
+  updateSettings: limited("cycle.updateSettings", RATES.cycleSettings).input(updateCycleSettingsInputSchema)
+    .mutation(({ ctx, input }) => execute<CycleSettings>(() => cycleService.updateSettings(ctx.user.id, input))),
+  list: limited("cycle.list", RATES.taskRead).input(listCyclesInputSchema)
+    .query(({ ctx, input }) => execute<CycleList>(() => cycleService.list(ctx.user.id, input.workspaceId))),
+  get: limited("cycle.get", RATES.taskRead).input(cycleRefInputSchema)
+    .query(({ ctx, input }) => execute<CycleDetail>(() => cycleService.get(ctx.user.id, input.workspaceId, input.number))),
+  report: limited("cycle.report", RATES.taskRead).input(cycleRefInputSchema)
+    .query(({ ctx, input }) => execute<CycleReport>(() => cycleService.report(ctx.user.id, input.workspaceId, input.number))),
+  trend: limited("cycle.trend", RATES.taskRead).input(cycleTrendInputSchema)
+    .query(({ ctx, input }) => execute<CycleTrendPoint[]>(() => cycleService.trend(ctx.user.id, input.workspaceId))),
 });

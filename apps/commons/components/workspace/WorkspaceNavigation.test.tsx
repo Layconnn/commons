@@ -30,6 +30,7 @@ describe("WorkspaceNavigation", () => {
     // H5 work rows add their sections after these.
     expect(within(workspace).getAllByRole("link").map((link) => link.textContent).slice(0, 5)).toEqual(["Overview", "Discussions", "Decisions", "Members", "Settings"]);
     expect(within(workspace).getByRole("link", { name: "Projects" }).getAttribute("href")).toMatch(/\/projects$/);
+    expect(within(workspace).getByRole("link", { name: "Cycles" }).getAttribute("href")).toMatch(/\/cycles$/);
     expect(within(workspace).getByRole("link", { name: "Decisions" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getAllByText("Platform").length).toBeGreaterThanOrEqual(2);
     const mine = screen.getByRole("navigation", { name: "Your workspaces" });
