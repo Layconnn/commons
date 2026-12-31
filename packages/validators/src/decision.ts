@@ -9,6 +9,7 @@ import {
   type DecisionType,
 } from "./decision-templates";
 import { attachmentIdsSchema } from "./files";
+import { aiDraftTokenSchema, decisionCheckChoiceSchema } from "./intelligence";
 
 export * from "./decision-templates";
 
@@ -165,6 +166,11 @@ export const createDecisionFieldsSchema = z.object({
   // quote came from (sourceQuote, required for a page).
   sourcePageId: id.optional(),
   sourcePageBlockId: z.string().min(1).max(64).optional(),
+  // Intelligence (H6 FR-35, FR-39): the token of an AI draft this proposal
+  // started from (sets aiAssisted only when it verifies for this member and
+  // source), and the choice made in the check dialog.
+  aiDraftToken: aiDraftTokenSchema.optional(),
+  check: decisionCheckChoiceSchema.optional(),
 });
 
 // How many sources a create names; exactly one is allowed.
@@ -251,6 +257,8 @@ export const finalizeDecisionInputSchema = decisionByIdInputSchema.extend({
   // The outcome review date (FR-26): omitted keeps the one chosen while
   // proposed, or sets 90 days from today; null turns it off.
   outcomeReviewAt: dateOnlySchema.nullable().optional(),
+  // Intelligence (H6 FR-39): the choice made in the check dialog.
+  check: decisionCheckChoiceSchema.optional(),
 });
 
 // Details stewards change at any time before supersession (FR-19 to FR-22,

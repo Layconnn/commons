@@ -55,6 +55,8 @@ import { recordWorkEvent } from "../work/events";
 import { emitPage } from "../pages/page-live";
 import { captureError } from "../observability/sentry";
 import { assertCanDeleteDecision, assertCanSteward, canManageDecisions } from "./workspace.permissions";
+import { draftTokenMatches } from "../ai/draft-token";
+import { afterDecisionChecked } from "../intelligence/check-store";
 
 const decisionSelect = {
   id: true,
@@ -96,6 +98,8 @@ const decisionSelect = {
   sourcePageBlockId: true,
   // Work (H5 FR-71): "Decision 7" on the record.
   number: true,
+  // Intelligence (H6 FR-35): the "AI-assisted draft" badge.
+  aiAssisted: true,
 } as const;
 
 const revisionSelect = {
@@ -272,6 +276,9 @@ export const decisionService = {
     const revisitAt = futureDay(input.revisitAt);
     const outcomeReviewAt = futureDay(input.outcomeReviewAt);
     const attachmentIds = await attachmentService.verifyUploads(userId, input.workspaceId, input.attachmentIds ?? []);
+    // Intelligence (H6 FR-35): AI-assisted only with a draft token issued to
+    // this member for this source within the hour; anything else is ignored.
+    const aiAssisted = draftTokenMatches(input.aiDraftToken, userId, input);
 
     // A question answered by this proposal, so its asker hears after commit (FR-6).
     let answeredQuestion: { askerId: string | null; title: string; actorLabel: string } | null = null;
@@ -321,6 +328,7 @@ export const decisionService = {
             sourcePollId: source.poll?.id,
             sourcePageId: source.page?.id,
             sourcePageBlockId: source.page?.blockId,
+            aiAssisted,
           },
           select: decisionSelect,
         });
@@ -406,6 +414,8 @@ export const decisionService = {
             answeredQuestion = { askerId: asked?.askerId ?? null, title: source.sourceDiscussionTitle, actorLabel: actorLabel(user) };
           }
         }
+        // Intelligence (H6 FR-37, FR-39): the check dialog's choice (row 6).
+        await afterDecisionChecked(tx, created, input.check ?? null, { userId, label: actorLabel(user) });
         return withOwner(created);
       });
       // H4 slots (after commit): knowledge rows fill their own hook's body.
@@ -761,6 +771,8 @@ export const decisionService = {
       const actor = { kind: "member" as const, userId, label: actorLabel(user) };
       await recordWorkEvent(tx, { workspaceId: input.workspaceId, kind: "DECISION_FINALIZED", decisionId: updated.id, actor });
       await recomputeDelivery(tx, updated.id, actor);
+      // Intelligence (H6 FR-37, FR-39, FR-41): the check dialog's choice (row 6).
+      await afterDecisionChecked(tx, updated, input.check ?? null, { userId, label: actorLabel(user) });
       return updated;
     });
   },

@@ -18,6 +18,21 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    // Intelligence (H6 TDD, Design overview): every model call goes through
+    // runAi in server/ai/, so no feature calls the AI SDK directly.
+    files: ["**/*.{ts,tsx,mjs}"],
+    ignores: ["server/ai/**"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        paths: [{ name: "ai", message: "Call the model through runAi (server/ai/run.ts)." }],
+        patterns: [
+          { group: ["@ai-sdk/*"], message: "Call the model through runAi (server/ai/run.ts)." },
+          { group: ["ai/*", "!ai/test"], message: "Call the model through runAi (server/ai/run.ts)." },
+        ],
+      }],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

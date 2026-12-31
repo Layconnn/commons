@@ -174,6 +174,42 @@ describe("live rules", () => {
     expect(edited(key("task.get", { workspaceId: "w1", taskId: "t1" }))).toBe(true);
   });
 
+  // Intelligence (H6 TDD, Live updates): the switch, usage, visits and checks;
+  // Catch me up follows every change it lists; no notice regenerates AI output.
+  it("intelligence: the switch, usage, caught up and checks refresh what shows them (H6)", () => {
+    const changed = affects(notice("intelligence.changed"));
+    expect(changed(key("intelligence.state", { workspaceId: "w1" }))).toBe(true);
+    expect(changed(key("intelligence.settings", { workspaceId: "w1" }))).toBe(true);
+    expect(changed(key("intelligence.usage", { workspaceId: "w1", days: 14 }))).toBe(true);
+    expect(changed(key("catchUp.cachedBrief", { workspaceId: "w1", window: "visit" }))).toBe(true);
+    expect(changed(key("decisionCheck.list", { workspaceId: "w1", decisionId: "x1" }))).toBe(true);
+    expect(changed(key("intelligence.state", { workspaceId: "w2" }))).toBe(false);
+    const used = affects(notice("intelligence.usage"));
+    expect(used(key("intelligence.state", { workspaceId: "w1" }))).toBe(true);
+    expect(used(key("catchUp.cachedBrief", { workspaceId: "w1", window: "visit" }))).toBe(false);
+    const caughtUp = affects(notice("catchup.changed", { u: "u1", s: "p" }));
+    expect(caughtUp(key("catchUp.homeCards"))).toBe(true);
+    expect(caughtUp(key("catchUp.changes", { workspaceId: "w1", window: "visit" }))).toBe(true);
+    const checked = affects(notice("decision.checked", { x: "x1" }));
+    expect(checked(key("decisionCheck.list", { workspaceId: "w1", decisionId: "x1" }))).toBe(true);
+    expect(checked(key("decisionCheck.list", { workspaceId: "w1", decisionId: "x2" }))).toBe(false);
+    expect(checked(key("decision.getById", { workspaceId: "w1", decisionId: "x1" }))).toBe(true);
+    expect(affects(notice("preferences.changed", { u: "u1" }))(key("intelligence.state", { workspaceId: "w1" }))).toBe(true);
+  });
+
+  it("intelligence: What changed and the brief's new-things count follow every change they list (H6 FR-22)", () => {
+    for (const kind of ["comment.created", "discussion.created", "decision.proposed", "decision.finalized", "message.created", "page.changed", "page.content"]) {
+      const refresh = affects(notice(kind, { x: "x1", d: "d1", g: "g1" }));
+      expect(refresh(key("catchUp.changes", { workspaceId: "w1", window: "visit" })), kind).toBe(true);
+      expect(refresh(key("catchUp.cachedBrief", { workspaceId: "w1", window: "visit" })), kind).toBe(true);
+      expect(refresh(key("catchUp.homeCards")), kind).toBe(true);
+      expect(refresh(key("catchUp.changes", { workspaceId: "w2", window: "visit" })), kind).toBe(false);
+    }
+    const decided = affects(notice("decision.finalized", { x: "x1" }));
+    expect(decided(key("decisionCheck.list", { workspaceId: "w1", decisionId: "x1" }))).toBe(true);
+    expect(decided(key("decisionCheck.similar", { workspaceId: "w1", question: "Search?" }))).toBe(true);
+  });
+
   it("a teammate's new name refreshes everything on screen", () => {
     expect(affects(notice("profile.changed", { by: "u2" }))(key("comment.listByDiscussion", { discussionId: "d9" }))).toBe(true);
   });

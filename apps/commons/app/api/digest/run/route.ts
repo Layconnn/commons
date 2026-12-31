@@ -1,4 +1,6 @@
+import { pruneAi } from "../../../../server/ai/cache";
 import { env } from "../../../../server/env";
+import { captureError } from "../../../../server/observability/sentry";
 import { configuredSender } from "../../../../server/services/email/email";
 import { runDigest } from "../../../../server/services/digest/digest.runner";
 import { isScheduler, schedulerConfigured } from "../../../../server/utils/scheduler-auth";
@@ -15,6 +17,12 @@ export async function POST(request: Request): Promise<Response> {
   const headers = { "cache-control": "no-store" };
   if (!schedulerConfigured()) return Response.json({ status: "not configured" }, { status: 503, headers });
   if (!isScheduler(request)) return Response.json({ status: "unauthorized" }, { status: 401, headers });
+  const now = new Date();
+  // Intelligence (H6 FR-7, FR-16): expired AI cache rows and usage older than
+  // 90 days. A failure never stops the digest.
+  await pruneAi(now).catch((error: unknown) => captureError(error, { area: "ai-prune" }));
+  // H6 slots (digest run): row 7 prepares the workspace briefs here, before the digest.
+  // /H6 slots
   const result = await runDigest({
     sender: configuredSender(),
     delivery: env.DIGEST_DELIVERY,

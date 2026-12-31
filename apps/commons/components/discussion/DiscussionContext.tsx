@@ -11,6 +11,7 @@ import { formatBytes } from "@/hooks/useAttachments";
 import { useDiscussionContext } from "@/hooks/useDiscussion";
 import { usePinnedReplies } from "@/hooks/usePins";
 import { resolveUserIdentity } from "@/lib/user-identity";
+import { DraftDecisionAction } from "@/components/intelligence/draft/DraftDecisionAction";
 
 const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
@@ -42,6 +43,9 @@ export function DiscussionContext({ workspaceId, discussionId, files, canPropose
     {/* H3 slots (discussion actions): real-time rows replace their own placeholder with one line. */}
     <RemindMeItem workspaceId={workspaceId} target={{ discussionId }} variant="button" />
     {/* /H3 slots */}
+    {/* H6 slots (discussion actions): intelligence rows fill their own component's body. */}
+    <DraftDecisionAction workspaceId={workspaceId} source={{ kind: "discussion", id: discussionId }} variant="button" />
+    {/* /H6 slots */}
     <section aria-labelledby="panel-decision-heading">
       <SectionLabel id="panel-decision-heading" className="mb-2.5">{decisions.length > 1 ? `Decisions · ${decisions.length}` : "Decision"}</SectionLabel>
       {decisions.length ? <ul className="flex flex-col gap-2">

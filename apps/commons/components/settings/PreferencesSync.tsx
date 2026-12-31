@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { applyDensity, applyMotion, DENSITY_STORAGE_KEY, MOTION_STORAGE_KEY, THEME_STORAGE_KEY } from "@/lib/theme";
+import { useWorkspaceVisit } from "@/hooks/useWorkspaceVisit";
 import { trpc } from "@/lib/trpc/api-client";
 
 // Keeps this browser in step with the account (settings PRD, FR-15, FR-16).
@@ -34,6 +35,8 @@ export function PreferencesSync({ workspaceId }: { workspaceId?: string }) {
   const visit = trpc.preferences.visit.useMutation();
   const synced = useRef(false);
   const data = preferences.data;
+  // Visits for Catch me up (H6 FR-17): this component already knows the workspace.
+  useWorkspaceVisit(workspaceId);
 
   useEffect(() => {
     if (!data) return;

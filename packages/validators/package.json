@@ -44,7 +44,8 @@
     "./github": "./src/github.ts",
     "./automation": "./src/automation.ts",
     "./adr": "./src/adr.ts",
-    "./why": "./src/why.ts"
+    "./why": "./src/why.ts",
+    "./intelligence": "./src/intelligence.ts"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",

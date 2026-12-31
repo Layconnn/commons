@@ -80,6 +80,9 @@ const KIND: Record<ActivityKind, LiveKind> = {
   GITHUB_DISCONNECTED: "github.changed",
   AUTOMATION_CREATED: "automation.changed",
   AUTOMATION_DISABLED: "automation.changed",
+  // Intelligence (H6 TDD, Live updates): the workspace switch and its terms.
+  AI_ENABLED: "intelligence.changed",
+  AI_DISABLED: "intelligence.changed",
 };
 
 export function noticeFromActivity(input: {

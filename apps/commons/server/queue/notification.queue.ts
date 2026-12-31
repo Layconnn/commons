@@ -128,6 +128,9 @@ function fanoutJobId(event: NotificationEvent): string {
             ? [event.kind, event.decisionId, event.deliveredAt]
           : event.kind === "automation_notify"
             ? [event.kind, event.runId, ...event.recipientUserIds]
+          // Intelligence events (H6): once per pair of decisions.
+          : event.kind === "decision_conflict"
+            ? [event.kind, event.decisionId, event.candidateId]
           : [event.kind, event.workspaceId, event.discussionId];
   return createHash("sha256").update(parts.join(":")).digest("hex");
 }

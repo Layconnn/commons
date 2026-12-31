@@ -18,6 +18,13 @@ export async function emitPersonalChange(path: string, userId: string) {
     emitLive({ k: "views.changed", u: userId, by: userId });
     return;
   }
+  // Intelligence (H6 TDD, Live updates): marking caught up moves the window
+  // on every device of the member. intelligence.touch emits from touchVisit,
+  // and only when the window moved.
+  if (path === "catchUp.markCaughtUp") {
+    emitLive({ k: "catchup.changed", u: userId, s: "p", by: userId });
+    return;
+  }
   if (PROFILE_MUTATIONS.has(path)) {
     emitLive({ k: "profile.changed", u: userId, by: userId });
     const memberships = await prisma.workspaceMember.findMany({ where: { userId }, select: { workspaceId: true } });

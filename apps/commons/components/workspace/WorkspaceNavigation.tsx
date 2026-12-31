@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ChannelsNav } from "@/components/channel/ChannelsNav";
 import { AppIcon, type AppIconName } from "@/components/common/AppIcon";
 import { DirectMessagesNav } from "@/components/direct/DirectMessagesNav";
+import { CatchUpButton } from "@/components/intelligence/catch-up/CatchUpButton";
 import { NotificationDropdown } from "@/components/notification/NotificationDropdown";
 import { PagesNav } from "@/components/pages/PagesNav";
 import { SavedViewsNav } from "@/components/saved-views/SavedViewsNav";
@@ -95,6 +96,10 @@ export function WorkspaceNavigation({
             <NavLink item={{ label: "Cycles", href: `/workspace/${workspaceId}/cycles`, icon: "cycles", active: pathname.startsWith(`/workspace/${workspaceId}/cycles`) }} collapsed={collapsed} onNavigate={onNavigate} />
             {workspaceId ? <NavLink item={{ label: "Automations", href: `/workspace/${workspaceId}/automations`, icon: "automations", active: pathname.startsWith(`/workspace/${workspaceId}/automations`) }} collapsed={collapsed} onNavigate={onNavigate} /> : null}
             {/* /H5 slots */}
+            {/* H6 slots (workspace sections): intelligence rows replace their own placeholder with one line. */}
+            {/* H6 row 3: <NavLink item={{ label: "Ask", href: `/workspace/${workspaceId}/ask`, … }} … /> shown when AI is not hidden */}
+            {workspaceId ? <CatchUpButton workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} /> : null}
+            {/* /H6 slots */}
           </nav>
         </div>
       ) : null}

@@ -22,6 +22,7 @@ import { VerifyNeedActions } from "@/components/pages/verify/VerifyNeedActions";
 import { TaskNeedActions as WorkTaskNeedActions } from "@/components/work/tasks/TaskNeedActions";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { DeliveryChip } from "@/components/work/delivery/DeliveryChip";
+import { CatchUpCards } from "@/components/intelligence/catch-up/CatchUpCards";
 import { useAuth } from "@/hooks/useAuth";
 import { useDismissNeeds, useNeedsYou, useRecentDecisions, useWorkspacePulse } from "@/hooks/useHome";
 import { useUiStore } from "@/stores/ui.store";
@@ -391,6 +392,9 @@ export function HomePage() {
           meta={firstRun ? undefined : meta}
         />
         {firstRun ? <FirstRun username={user?.username ?? ""} /> : <>
+          {/* H6 slots (Home top): intelligence rows fill their own component's body. */}
+          <CatchUpCards />
+          {/* /H6 slots */}
           <NeedsYou now={now.getTime()} />
           {/* H2 sections (Home): signature depth rows replace their own placeholder with one line. */}
           <HomeHealthCard />

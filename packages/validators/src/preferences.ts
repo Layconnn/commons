@@ -17,6 +17,8 @@ export const NOTIFICATION_KINDS = [
   "PAGE_MENTION", "PAGE_COMMENT", "PAGE_TASK_ASSIGNED", "PAGE_VERIFICATION_DUE",
   // Work (H5 FRD, FR-77).
   "TASK_ASSIGNED", "TASK_MENTION", "TASK_COMMENT", "TASK_DUE", "DECISION_DELIVERED", "AUTOMATION_NOTIFY",
+  // Intelligence (H6 FRD, FR-47).
+  "DECISION_CONFLICT",
 ] as const;
 export const NOTIFICATION_LEVELS = ["ALL", "INVOLVED", "NONE"] as const;
 
@@ -39,6 +41,9 @@ export const updatePreferencesInputSchema = z.object({
   mutedKinds: z.array(z.enum(NOTIFICATION_KINDS)).max(NOTIFICATION_KINDS.length).optional(),
   digestHour: z.number().int().min(0).max(23).optional(),
   timeZone: timeZoneSchema.optional(),
+  // Intelligence (H6 FR-4): show AI features, and "In brief" in the digest.
+  aiFeatures: z.boolean().optional(),
+  aiDigest: z.boolean().optional(),
 });
 
 export const setNotificationLevelInputSchema = z.object({

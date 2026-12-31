@@ -57,7 +57,10 @@ export default defineConfig({
       url: baseURL,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
-      env: { ...oauthEnv, ...githubAppEnv },
+      // The deterministic fake model (intelligence TDD, Test plan): AI flows
+      // run end to end without Google. Every workspace still starts with AI
+      // off; the env check refuses AI_FAKE_MODEL on Vercel Production.
+      env: { ...oauthEnv, ...githubAppEnv, AI_FAKE_MODEL: "1" },
     },
   ],
 });

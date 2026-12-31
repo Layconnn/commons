@@ -3,6 +3,8 @@ import { decisionNumberItems } from "@/components/work/adr/commands";
 import { projectItems } from "@/components/work/projects/commands";
 import { taskItems } from "@/components/work/tasks/commands";
 import { whyCommandItems } from "@/components/work/why/WhyCommandItem";
+import { askCommandItems } from "@/components/intelligence/ask/askCommandItems";
+import { catchUpCommandItems } from "@/components/intelligence/catch-up/catchUpCommandItems";
 
 // Pure helpers for the command palette: building, matching and remembering items.
 
@@ -124,6 +126,10 @@ export function buildCommands(context: CommandContext): CommandItem[] {
   items.push(...whyCommandItems(context));
   items.push(...decisionNumberItems(context));
   // /H5 slots
+  // H6 slots (command items): intelligence rows fill their own builder's body.
+  items.push(...askCommandItems(context, context.query ?? ""));
+  items.push(...catchUpCommandItems(context));
+  // /H6 slots
   for (const workspace of context.workspaces) {
     if (workspace.id === ws?.id) continue;
     items.push({ id: `workspace-${workspace.id}`, group: "Workspaces", label: workspace.name, hint: "Workspace", keywords: "go to switch", href: `/workspace/${workspace.id}` });
