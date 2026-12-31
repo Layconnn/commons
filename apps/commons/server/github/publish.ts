@@ -1,4 +1,5 @@
 import { AppError } from "../errors/app-error";
+import { installationRequest } from "./app-client";
 import type { PublishFilesInput, PublishFilesResult } from "./client";
 
 // Publishing ADRs to a repository (work FRD, FR-75; TDD, Client): with the
@@ -64,8 +65,5 @@ export async function publishWith(request: InstallationRequest, repo: string, in
 }
 
 export async function publishFiles(installationId: number, repo: string, input: PublishFilesInput): Promise<PublishFilesResult> {
-  void installationId;
-  void repo;
-  void input;
-  throw new AppError("SERVICE_UNAVAILABLE", "Publishing to GitHub isn't available yet.");
+  return publishWith((path, method, body) => installationRequest(installationId, path, method, body), repo, input);
 }

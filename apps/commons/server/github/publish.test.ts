@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment node
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("./app-client", () => ({ installationRequest: vi.fn() }));
 
 import { AppError } from "../errors/app-error";
 import { publishWith, type InstallationRequest } from "./publish";
