@@ -23,7 +23,7 @@ const rows = [
   row("c000000000000000000000022", "Globex", { p_status: { type: "select", value: "o_won" }, p_owner: null }),
   row("c000000000000000000000023", "Initech", { p_status: null, p_owner: null }),
 ];
-const pickers: DatabasePickers = { meId: "u1", members: [{ id: "u1", label: "Ada", username: "ada" }], decisions: [] };
+const pickers: DatabasePickers = { workspaceId: W, meId: "u1", members: [{ id: "u1", label: "Ada", username: "ada" }], decisions: [] };
 
 describe("BoardView", () => {
   const onCommit = vi.fn();

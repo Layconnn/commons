@@ -62,14 +62,19 @@ export function useCreateDatabase() {
 }
 
 // Members and recent decisions for person and decision cells, filters and
-// board columns (FR-45, FR-51), loaded once while a database is open.
+// board columns (FR-45, FR-51), loaded once while a database is open. Every
+// member may search members (the full list is for managers), so this is the
+// viewer plus the first members the search returns; the person editor
+// searches as you type.
 export function useDatabasePickers(workspaceId: string, enabled = true) {
   const me = trpc.auth.me.useQuery(undefined, { retry: false, staleTime: 60_000 });
-  const members = trpc.workspace.listMembers.useQuery({ workspaceId, take: 100 }, { enabled: enabled && Boolean(workspaceId), retry: false, staleTime: 60_000 });
+  const others = trpc.workspace.searchMentionMembers.useQuery({ workspaceId, query: "" }, { enabled: enabled && Boolean(workspaceId), retry: false, staleTime: 60_000 });
   const decisions = trpc.decision.listByWorkspace.useQuery({ workspaceId, take: 100 }, { enabled: enabled && Boolean(workspaceId), retry: false, staleTime: 30_000 });
+  const self = me.data ? [{ id: me.data.id, label: me.data.name?.trim() || me.data.username, username: me.data.username }] : [];
   return {
+    workspaceId,
     meId: me.data?.id ?? null,
-    members: (members.data?.items ?? []).map((member) => ({ id: member.user.id, label: member.user.name?.trim() || member.user.username, username: member.user.username })),
+    members: [...self, ...(others.data ?? []).map((member) => ({ id: member.id, label: member.name?.trim() || member.username, username: member.username }))],
     decisions: (decisions.data?.items ?? []).map((decision) => ({ id: decision.id, question: decision.question, status: decision.status })),
   };
 }

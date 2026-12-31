@@ -8,7 +8,7 @@ import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, wait
 // at phone width and sees each change arrive without a reload, then
 // switches to the board and finds the card in its column. Sam cannot open
 // Ada's private database. The databases are seeded the way database.create
-// stores them, so the flow doesn't depend on the New page menu (row 2).
+// stores them (positions are real fractional keys).
 test.setTimeout(120_000);
 test.afterEach(clearNotificationBacklog);
 
@@ -40,20 +40,20 @@ test("databases: rows, cells and properties live for the other member, a board, 
     ],
   };
   const vendors = await prisma.page.create({
-    data: { workspaceId: workspace.id, kind: "DATABASE", position: "a0", title: "Vendors", createdById: ada.id, createdByLabel: "Ada", ownerId: ada.id, dbSchema: schema },
+    data: { workspaceId: workspace.id, kind: "DATABASE", position: "50", title: "Vendors", createdById: ada.id, createdByLabel: "Ada", ownerId: ada.id, dbSchema: schema },
   });
   await prisma.databaseView.createMany({
     data: [
-      { workspaceId: workspace.id, databaseId: vendors.id, name: "Table", type: "TABLE", position: "5", createdById: ada.id },
-      { workspaceId: workspace.id, databaseId: vendors.id, name: "Pipeline", type: "BOARD", groupBy: "p_status", position: "6", createdById: ada.id },
+      { workspaceId: workspace.id, databaseId: vendors.id, name: "Table", type: "TABLE", position: "50", createdById: ada.id },
+      { workspaceId: workspace.id, databaseId: vendors.id, name: "Pipeline", type: "BOARD", groupBy: "p_status", position: "51", createdById: ada.id },
     ],
   });
   await prisma.page.create({
-    data: { workspaceId: workspace.id, databaseId: vendors.id, position: "5", title: "Globex", createdById: ada.id, createdByLabel: "Ada", properties: { p_status: { type: "select", value: "o_new" } } },
+    data: { workspaceId: workspace.id, databaseId: vendors.id, position: "50", title: "Globex", createdById: ada.id, createdByLabel: "Ada", properties: { p_status: { type: "select", value: "o_new" } } },
   });
   const salaries = await prisma.page.create({
     data: {
-      workspaceId: workspace.id, kind: "DATABASE", position: "a1", title: "Salaries", access: "PRIVATE", createdById: ada.id, createdByLabel: "Ada", ownerId: ada.id,
+      workspaceId: workspace.id, kind: "DATABASE", position: "51", title: "Salaries", access: "PRIVATE", createdById: ada.id, createdByLabel: "Ada", ownerId: ada.id,
       dbSchema: { properties: [{ id: "title", name: "Title", type: "title" }] },
     },
   });

@@ -23,7 +23,7 @@ vi.mock("@/hooks/useDatabase", () => ({
     return { data: { pages: [{ rows: mocks.rows, nextCursor: null, total: mocks.rows.length }] }, error: null, hasNextPage: false, isFetching: false, isFetchingNextPage: false };
   },
   useDatabaseActions: () => mocks.actions,
-  useDatabasePickers: () => ({ meId: "u1", members: [{ id: "u1", label: "Ada", username: "ada" }], decisions: [] }),
+  useDatabasePickers: () => ({ workspaceId: W, meId: "u1", members: [{ id: "u1", label: "Ada", username: "ada" }], decisions: [] }),
 }));
 
 import { DatabaseView } from "./DatabaseView";

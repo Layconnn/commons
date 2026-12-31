@@ -15,7 +15,7 @@ const schema: DatabaseSchema = {
     { id: "p_decision", name: "Decision", type: "decision" },
   ],
 };
-const pickers = { meId: "u1", members: [{ id: "u1", label: "Ada", username: "ada" }], decisions: [] };
+const pickers = { workspaceId: "c000000000000000000000001", meId: "u1", members: [{ id: "u1", label: "Ada", username: "ada" }], decisions: [] };
 
 describe("FilterBar and SortMenu", () => {
   afterEach(cleanup);

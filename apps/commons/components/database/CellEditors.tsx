@@ -7,6 +7,7 @@ import type { DatabaseCell, PropertyDef, PropertyValue } from "@repo/validators/
 import { StatusPill, type StatusTone } from "@/components/ui/Canopy";
 import { floatPanelClasses } from "@/components/ui/overlay";
 import type { DatabasePickers } from "@/hooks/useDatabase";
+import { useMentionMembers } from "@/hooks/useMentionMembers";
 import { DECISION_STATUS_LABELS, OPTION_CHIP_CLASSES, cellText, formatNumber, optionOf, type DecisionStatusValue } from "@/lib/pages/database/values";
 import { ERROR_COPY } from "@/lib/pages/labels";
 
@@ -166,23 +167,49 @@ function MultiSelectEditor({ property, cell, onCommit, onCancel }: CellEditorPro
   </div>;
 }
 
+// People: the viewer and members found by name or username as you type.
 function PersonEditor({ property, cell, pickers, onCommit, onCancel }: CellEditorProps) {
-  const current = cell?.type === "personView" ? cell.value : "";
-  const members = pickers.members;
-  const known = !current || members.some((member) => member.id === current);
-  return <select
-    autoFocus
-    aria-label={property.name}
-    defaultValue={current}
-    onChange={(event) => onCommit(event.target.value ? { type: "person", value: event.target.value } : null)}
-    onBlur={onCancel}
-    onKeyDown={(event) => { event.stopPropagation(); cancelOnEscape(onCancel)(event); }}
-    className={`${compactFieldClasses} w-full`}
-  >
-    <option value="">No one</option>
-    {!known && cell?.type === "personView" ? <option value={cell.value}>{cell.label}</option> : null}
-    {members.map((member) => <option key={member.id} value={member.id}>{member.id === pickers.meId ? `${member.label} (you)` : member.label}</option>)}
-  </select>;
+  const [query, setQuery] = useState("");
+  const search = query.replace(/[^a-zA-Z0-9_]/g, "").slice(0, 30);
+  const found = useMentionMembers(pickers.workspaceId, search, Boolean(search));
+  const current = cell?.type === "personView" ? cell.value : null;
+  const wanted = query.trim().toLowerCase();
+  const people = search
+    ? [
+      ...pickers.members.filter((member) => member.id === pickers.meId && `${member.label} ${member.username}`.toLowerCase().includes(wanted)),
+      ...(found.data ?? []).map((member) => ({ id: member.id, label: member.name?.trim() || member.username, username: member.username })),
+    ]
+    : pickers.members;
+  return <div role="group" aria-label={property.name} className={panelClasses} onKeyDown={(event) => { event.stopPropagation(); cancelOnEscape(onCancel)(event); }}>
+    <input
+      autoFocus
+      type="search"
+      aria-label="Find a member"
+      placeholder="Find a member"
+      value={query}
+      onChange={(event) => setQuery(event.target.value)}
+      className={compactFieldClasses}
+    />
+    <ul className="flex max-h-60 flex-col gap-0.5 overflow-y-auto" aria-label="Members">
+      {people.map((member) => <li key={member.id}>
+        <button
+          type="button"
+          aria-pressed={member.id === current}
+          onClick={() => onCommit({ type: "person", value: member.id })}
+          className="flex min-h-9 w-full items-center gap-2 rounded-md px-1.5 text-left text-[0.8125rem] text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring aria-pressed:bg-surface-active"
+        >
+          <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded-full bg-surface-active text-[10px] font-semibold text-text-secondary">{member.label.slice(0, 1).toUpperCase()}</span>
+          <span className="min-w-0 truncate">{member.label}{member.id === pickers.meId ? " (you)" : ""}</span>
+          <span className="ml-auto shrink-0 text-xs text-text-muted">@{member.username}</span>
+        </button>
+      </li>)}
+      {!people.length ? <li className="px-1.5 py-2 text-xs text-text-muted">{found.isFetching ? "Searching…" : "No members match."}</li> : null}
+    </ul>
+    <div className="flex justify-between gap-1.5">
+      <button type="button" onClick={() => onCommit(null)} disabled={!current} className="min-h-8 rounded-lg px-2.5 text-xs text-text-secondary hover:bg-surface-hover disabled:opacity-50">Clear</button>
+      <button type="button" onClick={onCancel} className="min-h-8 rounded-lg px-2.5 text-xs text-text-secondary hover:bg-surface-hover">Cancel</button>
+    </div>
+  </div>;
 }
 
 function DateEditor({ property, cell, onCommit, onCancel }: CellEditorProps) {
@@ -274,4 +301,4 @@ export function CellEditor(props: CellEditorProps) {
 }
 
 // Whether a type edits through a floating panel (the cell keeps its value shown).
-export const editsInPanel = (type: PropertyDef["type"]) => type === "multiSelect" || type === "date" || type === "decision";
+export const editsInPanel = (type: PropertyDef["type"]) => type === "multiSelect" || type === "date" || type === "decision" || type === "person";
