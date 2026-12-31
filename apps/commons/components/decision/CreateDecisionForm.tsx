@@ -92,6 +92,10 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
   // H4 slots (prefill): knowledge rows replace their own placeholder with one line.
   const pageSource = usePagePrefill(workspaceId, params, form, onPrefill);
   // /H4 slots
+  // H6 slots (prefill): intelligence rows replace their own placeholder with one line.
+  // H6 row 5: const draft = useDecisionDraft(params, form, onPrefill); (prefills from an AI draft, ?draft=<token>)
+  // H6 row 6: const check = useDecisionCheck({ workspaceId, mode: "propose" });
+  // /H6 slots
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     if (inFlight.current || createdId) { event.preventDefault(); return; }
@@ -108,6 +112,10 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
         ...(source && !pollSource ? { sourceCommentId: source.commentId, ...(source.quote ? { sourceQuote: source.quote } : {}) } : {}),
         attachmentIds: uploader.attachmentIds,
       };
+      // H6 slots (submit): intelligence rows replace their own placeholder with one line.
+      // H6 row 5: add draft?.token as aiDraftToken to the create input.
+      // H6 row 6: run the create below through check.run(...) and pass its choice as input.check.
+      // /H6 slots
       const fingerprint = JSON.stringify(content);
       if (submission.current?.fingerprint !== fingerprint) submission.current = { fingerprint, key: crypto.randomUUID() };
       const parsed = createDecisionInputSchema.safeParse({ ...content, idempotencyKey: submission.current.key });
@@ -138,9 +146,15 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
     {pageSource && !pollSource ? <PageSourceQuote source={pageSource} pageTitle={discussionTitle} /> : null}
     {source && !pollSource ? <PromotionSourceQuote source={{ commentId: source.commentId, quote: source.quote || null }} onQuestion={prefillQuestion} onRemove={() => setSource(null)} disabled={busy} /> : null}
     {pollSource || pageSource ? null : <MessageSourceQuote workspaceId={workspaceId} prefill={messageSource} onQuestion={prefillQuestion} disabled={busy} />}
+    {/* H6 slots (draft banner): intelligence rows replace their own placeholder with one line. */}
+    {/* H6 row 5: <DraftBanner draftToken={draft?.token ?? null} /> */}
+    {/* /H6 slots */}
     <AttachmentComposer uploader={uploader} disabled={busy}>
       <DecisionFields prefix="propose-decision" form={form} disabled={busy} />
     </AttachmentComposer>
+    {/* H6 slots (below the question): intelligence rows replace their own placeholder with one line. */}
+    {/* H6 row 6: <SimilarDecisions workspaceId={workspaceId} question={question} outcome={outcome} /> and {check.dialog} */}
+    {/* /H6 slots */}
     <fieldset disabled={busy} className="min-w-0 border-t border-border-subtle pt-5">
       <legend className="sr-only">Confidence, reversibility and revisit date</legend>
       <p className="text-sm font-medium text-text-primary">How sure, how reversible, and when to look again</p>

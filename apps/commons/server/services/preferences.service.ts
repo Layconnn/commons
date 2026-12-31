@@ -12,11 +12,13 @@ import { getMembershipRole } from "./workspace.access";
 const DEFAULTS = {
   theme: "system", motion: "system", density: "comfortable", startPage: "home", defaultWorkspaceId: null, lastWorkspaceId: null,
   mutedKinds: [] as NotificationKind[], digestHour: 6, timeZone: "UTC",
+  // Intelligence (H6 FR-4): both on until the member turns them off.
+  aiFeatures: true, aiDigest: true,
 } as const;
 
 const select = {
   theme: true, motion: true, density: true, startPage: true, defaultWorkspaceId: true, lastWorkspaceId: true,
-  mutedKinds: true, digestHour: true, timeZone: true,
+  mutedKinds: true, digestHour: true, timeZone: true, aiFeatures: true, aiDigest: true,
 } as const;
 
 async function requireMember(workspaceId: string, userId: string) {

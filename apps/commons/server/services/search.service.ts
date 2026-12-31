@@ -59,7 +59,8 @@ export type SearchResult = {
   task?: { key: string; status: TaskStatusValue } | null;
 };
 
-const termsOf = (text: string) => (text.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}_]+/gu) ?? []);
+// Shared with the answer query builder (server/ai/retrieve.ts, H6 FR-14).
+export const termsOf = (text: string) => (text.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}_]+/gu) ?? []);
 
 // Turns what a person types into a to_tsquery expression. Every term is
 // reduced to letters, digits and underscores, so no input can inject tsquery

@@ -47,6 +47,9 @@ import { DeliveryChip } from "@/components/work/delivery/DeliveryChip";
 import { DeliveryPanel } from "@/components/work/delivery/DeliveryPanel";
 import { FollowUpBanner } from "@/components/work/delivery/FollowUpBanner";
 import { FollowUpsAction } from "@/components/work/delivery/FollowUpsDialog";
+import { AskScopeItem } from "@/components/intelligence/ask/AskScopeItem";
+import { AiAssistedBadge } from "@/components/intelligence/draft/AiAssistedBadge";
+import { DecisionChecks } from "@/components/intelligence/checks/DecisionChecks";
 import { Button } from "@/components/ui/Button";
 import { SectionLabel, StatusPill } from "@/components/ui/Canopy";
 import { dialogPanelClasses, dialogTitleClasses, overlayLabelClasses, scrimClasses } from "@/components/ui/overlay";
@@ -176,6 +179,9 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
   };
   const onFinalize = async () => {
     if (needsOverride && overrideReason.trim().length < 10) return;
+    // H6 slots (finalize action): intelligence rows replace their own placeholder with one line.
+    // H6 row 6: run finalize through useDecisionCheck({ workspaceId, mode: "finalize" }) and pass its check to finalize.
+    // /H6 slots
     try { await finalize.mutateAsync({ workspaceId, decisionId, expectedVersion: record.version, ...(needsOverride ? { overrideReason: overrideReason.trim() } : {}) }); setConfirming(false); requestAnimationFrame(() => headingRef.current?.focus()); }
     catch { /* The error and refresh action stay in the confirmation. */ }
   };
@@ -194,6 +200,9 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
       <FollowUpsAction workspaceId={workspaceId} decisionId={decisionId} />
       <DownloadAdrItem workspaceId={workspaceId} decisionId={decisionId} number={record.number} variant="button" />
       {/* /H5 slots */}
+      {/* H6 slots (record actions): intelligence rows fill their own component's body. */}
+      <AskScopeItem workspaceId={workspaceId} kind="decision" id={decisionId} label={record.question} variant="button" />
+      {/* /H6 slots */}
       {!editing && canEdit ? <Button ref={editButton} variant="secondary" onClick={startEdit}>Edit proposal</Button> : null}
       {!editing && canFinalize ? <Button ref={finalizeButton} variant="primary" onClick={() => { finalize.reset(); setOverrideReason(""); setConfirming(true); }} disabled={Boolean(blocker)} title={blocker ?? undefined}>Finalize decision</Button> : null}
       {canSupersede ? <Button ref={supersedeButton} variant="secondary" onClick={() => setSuperseding(true)}>Supersede decision</Button> : null}
@@ -211,6 +220,9 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
         <DeliveryChip workspaceId={workspaceId} decisionId={decisionId} />
         <DecisionNumber number={record.number} />
         {/* /H5 slots */}
+        {/* H6 slots (record header): intelligence rows fill their own component's body. */}
+        <AiAssistedBadge aiAssisted={record.aiAssisted} />
+        {/* /H6 slots */}
         <span className="type-canopy-label min-w-0 text-xs tracking-[0.06em]">
           Version {record.version} · from {record.pageSource
             // Proposed from a page (H4 FR-30): linked for its readers only.
@@ -275,6 +287,9 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
         <FollowUpBanner workspaceId={workspaceId} decisionId={decisionId} />
         <DeliveryPanel workspaceId={workspaceId} decisionId={decisionId} />
         {/* /H5 slots */}
+        {/* H6 slots (record body): intelligence rows fill their own component's body. */}
+        <DecisionChecks workspaceId={workspaceId} decisionId={decisionId} />
+        {/* /H6 slots */}
       </>}
     </article>
     {superseding && canSupersede ? <SupersedeDecisionDialog workspaceId={workspaceId} oldDecision={{ id: record.id, question: record.question, version: record.version }} onClose={() => { setSuperseding(false); requestAnimationFrame(() => supersedeButton.current?.focus()); }} /> : null}

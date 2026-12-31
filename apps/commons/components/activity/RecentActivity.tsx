@@ -243,6 +243,11 @@ export function describeActivity(item: ActivityEntry, workspaceId: string): { le
     case "WORKSPACE_UPDATED": return item.summary?.previousName && item.summary.previousName === item.summary.name && item.summary.previousSlug !== item.summary.slug
       ? { lead: "changed the workspace address to", subject: plain(`/${summaryText(item.summary, "slug", "")}`) }
       : { lead: "renamed the workspace to", subject: plain(summaryText(item.summary, "name", "a new name")) };
+    // Intelligence (H6 FRD, FR-49): the workspace switch only, never AI use.
+    case "AI_ENABLED": return item.summary?.renewedTerms === true
+      ? { lead: "accepted the new AI terms", subject: "" }
+      : { lead: "turned on AI", subject: "" };
+    case "AI_DISABLED": return { lead: "turned off AI", subject: "" };
     default: return { lead: "made a change", subject: null };
   }
 }

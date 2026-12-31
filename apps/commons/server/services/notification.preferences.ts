@@ -19,6 +19,8 @@ export const ABOUT_YOU = new Set([
   "DIRECT_MESSAGE", "CHANNEL_ADDED", "REMINDER_DUE", "SCHEDULED_SEND_FAILED",
   "PAGE_MENTION", "PAGE_COMMENT", "PAGE_TASK_ASSIGNED", "PAGE_VERIFICATION_DUE",
   "TASK_ASSIGNED", "TASK_MENTION", "TASK_COMMENT", "TASK_DUE", "DECISION_DELIVERED",
+  // Intelligence (H6 FRD, FR-47).
+  "DECISION_CONFLICT",
 ]);
 
 export async function applyNotificationPreferences(deliveries: NotificationJobData[]): Promise<NotificationJobData[]> {

@@ -4,6 +4,7 @@ import { History, House, Monitor, Moon, Pause, Rows3, Rows4, Settings, Sparkles,
 import { useId, useState, type FormEvent } from "react";
 
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { AiSettings } from "@/components/intelligence/AiSettings";
 import { EmailSettings } from "@/components/settings/EmailSettings";
 import { DigestTimeSettings, hourLabel, KINDS } from "@/components/settings/NotificationPreferences";
 import { cacheAppearance } from "@/components/settings/PreferencesSync";
@@ -196,6 +197,9 @@ export function DigestSettings() {
   return <div className="min-w-0 max-w-[52rem]">
     <SettingsHeader title="Daily digest" intro="Once a day at the time you choose: what needs you, what was decided in the last day and what changed in your workspaces. Nothing is sent on days with nothing to say." back={{ href: "/settings/notifications", label: "Notifications" }} />
     <DigestTimeSettings />
+    {/* H6 slots (digest settings): intelligence rows replace their own placeholder with one line. */}
+    {/* H6 row 7: the "AI summary in my daily digest" toggle (aiDigest) */}
+    {/* /H6 slots */}
     <EmailSettings embedded />
   </div>;
 }
@@ -262,6 +266,9 @@ export function AppearanceSettings() {
     <ChoiceGroup legend="Motion" choices={MOTIONS} value={shownMotion} onChange={(next) => { setMotion(next); cacheAppearance({ motion: next }); save.mutate({ motion: next }); }} />
     <ChoiceGroup legend="Density" choices={DENSITIES} value={shownDensity} onChange={(next) => { setDensity(next); cacheAppearance({ density: next }); save.mutate({ density: next }); }} />
     {save.error ? <p role="alert" className="mt-4 rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">Applied here, but not saved to your account. It will apply on other devices once saved; try again.</p> : null}
+    {/* H6 slots (appearance neighbour): intelligence rows fill their own component's body. */}
+    <AiSettings />
+    {/* /H6 slots */}
   </div>;
 }
 

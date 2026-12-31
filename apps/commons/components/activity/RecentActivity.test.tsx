@@ -202,6 +202,14 @@ describe("review activity", () => {
     render(<>{describeActivity(work("CYCLE_STARTED", "CYCLE", { number: 7 }), "c000000000000000000000001").subject}</>);
     expect(screen.getByRole("link", { name: "Cycle 7" }).getAttribute("href")).toBe("/workspace/c000000000000000000000001/cycles/7");
   });
+
+  // Intelligence (H6 FRD, FR-49): "Ada turned on AI"; nothing about AI use.
+  it("describes the AI switch", () => {
+    const ai = (kind: string, summary: Record<string, unknown> = {}) => event({ kind, subjectType: "WORKSPACE", subjectId: "c000000000000000000000001", discussion: null, summary }) as never;
+    expect(sentence(ai("AI_ENABLED", { termsVersion: "free-2026-12" }))[0]).toBe("turned on AI");
+    expect(sentence(ai("AI_ENABLED", { termsVersion: "paid-2026-12", renewedTerms: true }))[0]).toBe("accepted the new AI terms");
+    expect(sentence(ai("AI_DISABLED"))[0]).toBe("turned off AI");
+  });
 });
 
 

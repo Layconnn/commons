@@ -28,9 +28,19 @@ const db = { databaseId: "g" } as const;
 const tk = { taskId: "i" } as const;
 const pj = { projectId: "j" } as const;
 
+// Intelligence (H6 TDD, Live updates): Catch me up follows every change it
+// lists. cachedBrief only recomputes "n new things since this brief" (a
+// count, no model call); no notice ever regenerates AI output (FR-22).
+const catchUp: LiveTarget[] = [
+  { path: "catchUp.changes", match: ws },
+  { path: "catchUp.cachedBrief", match: ws },
+  { path: "catchUp.homeCards" },
+];
+
 const pulse: LiveTarget[] = [
   { path: "home.pulse" },
   { path: "activity.listByWorkspace", match: ws },
+  ...catchUp,
 ];
 
 const discussionThread: LiveTarget[] = [
@@ -84,6 +94,9 @@ const decision: LiveTarget[] = [
   { path: "task.get" },
   // The task form's decision picker (row 2, FR-17).
   { path: "task.decisionOptions", match: ws },
+  // Intelligence (H6): the Checks panel and Similar decisions.
+  { path: "decisionCheck.list", match: dec },
+  { path: "decisionCheck.similar", match: ws },
   ...pulse,
 ];
 
@@ -281,7 +294,7 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   // Real time (H3 TDD, Live updates).
   "conversation.changed": conversation,
   "conversation.read": [{ path: "conversation.list" }, { path: "notification.listForUser" }, { path: "home.needsYou" }],
-  "message.created": [{ path: "conversation.list", match: ws }, { path: "home.needsYou" }],
+  "message.created": [{ path: "conversation.list", match: ws }, { path: "home.needsYou" }, ...catchUp],
   "message.updated": [{ path: "conversation.list", match: ws }, { path: "search.query" }, { path: "message.history", match: msg }],
   // Listeners only (the typing line); nothing refetches.
   typing: [],
@@ -292,7 +305,7 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   "push.changed": [{ path: "push.devices" }, { path: "push.settings" }],
   // Knowledge (H4 TDD, Live updates).
   "page.changed": pageChanged,
-  "page.content": pageContent,
+  "page.content": [...pageContent, ...catchUp],
   "page.comments": [{ path: "pageComment.list", match: pg }, { path: "pageComment.counts", match: pg }],
   // A named version is also an activity event (FR-40, FR-70).
   "page.versions": [{ path: "pageHistory.list", match: pg }, { path: "activity.listByWorkspace", match: ws }],
@@ -309,12 +322,27 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   "cycle.changed": cycleChanged,
   "github.changed": githubChanged,
   "automation.changed": [{ path: "automation.list", match: ws }, { path: "automation.get", match: ws }, { path: "automation.runs", match: ws }, ...pulse],
+  // Intelligence (H6 TDD, Live updates).
+  "intelligence.changed": [
+    { path: "intelligence.state", match: ws },
+    { path: "intelligence.settings", match: ws },
+    { path: "intelligence.usage", match: ws },
+    { path: "catchUp.cachedBrief", match: ws },
+    { path: "catchUp.changes", match: ws },
+    { path: "decisionCheck.list" },
+    ...pulse,
+  ],
+  // A request was made: usage and the requests left today.
+  "intelligence.usage": [{ path: "intelligence.usage", match: ws }, { path: "intelligence.state", match: ws }],
+  // Personal: caught up, or the visit window moved.
+  "catchup.changed": catchUp,
+  "decision.checked": [{ path: "decisionCheck.list", match: dec }, { path: "decision.getById", match: dec }],
   "notification.created": [{ path: "notification.listForUser" }, { path: "home.needsYou" }],
   "notification.read": [{ path: "notification.listForUser" }, { path: "home.needsYou" }],
   "saved.changed": [{ path: "saved.list" }, { path: "saved.idsInWorkspace" }],
   "home.dismissed": [{ path: "home.needsYou" }, { path: "notification.listForUser" }],
   "profile.changed": EVERYTHING,
-  "preferences.changed": [{ path: "preferences.get" }, { path: "preferences.notificationLevels" }, { path: "digest.preferences" }, { path: "digest.preview" }],
+  "preferences.changed": [{ path: "preferences.get" }, { path: "preferences.notificationLevels" }, { path: "digest.preferences" }, { path: "digest.preview" }, { path: "intelligence.state" }],
   "session.changed": [{ path: "security.sessions" }, { path: "security.log" }, { path: "security.twoStep" }, { path: "security.emailChange" }, { path: "security.connections" }, { path: "auth.me" }],
 };
 

@@ -10,6 +10,7 @@ import { StatusPill } from "@/components/ui/Canopy";
 import { AddPeopleDialog } from "./AddPeopleDialog";
 import { ChannelDetails, type ChannelDetailsTab } from "./ChannelDetails";
 import { participantsLabel } from "./channelUI";
+import { AskScopeItem } from "@/components/intelligence/ask/AskScopeItem";
 
 // A channel's header (real time FRD, F3): name, topic and participant count,
 // and Channel details (About, People, Settings). A private channel just
@@ -50,6 +51,9 @@ export function ChannelHeader({ workspaceId, conversation }: ChannelHeaderProps)
       </p>
     </div>
     <div className="flex shrink-0 items-center gap-1.5">
+      {/* H6 slots (channel header actions): intelligence rows fill their own component's body. */}
+      <AskScopeItem workspaceId={workspaceId} kind="channel" id={conversation.id} label={`#${conversation.name ?? "channel"}`} variant="button" />
+      {/* /H6 slots */}
       <button type="button" onClick={() => setDetails("people")} aria-label={`${participantsLabel(conversation.memberCount)}. Show people`}
         className="inline-flex min-h-9 items-center gap-1.5 rounded-[9px] border border-border-subtle px-2.5 text-[0.8125rem] font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">
         <Users size={15} aria-hidden="true" />{conversation.memberCount.toLocaleString("en-US")}
