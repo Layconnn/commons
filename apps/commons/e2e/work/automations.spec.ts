@@ -59,11 +59,11 @@ test("automations: a rule built by a manager arrives live, and its change and ru
   await builder.getByRole("checkbox", { name: "Turn it on when saved" }).check();
   await builder.getByRole("button", { name: "Save rule" }).click();
   await expect(builder).toBeHidden();
-  await expect(rules(ada.page).getByRole("article", { name: "Hand to review" }).getByText("On", { exact: true })).toBeVisible();
+  await expect(rules(ada.page).getByRole("article", { name: "Hand to review", exact: true }).getByText("On", { exact: true })).toBeVisible();
 
   // Sam's list follows (automation.changed), read only.
   await expectLive(sam.page, async () => {
-    const item = rules(sam.page).getByRole("article", { name: "Hand to review" });
+    const item = rules(sam.page).getByRole("article", { name: "Hand to review", exact: true });
     await expect(item).toBeVisible({ timeout: LIVE_WITHIN });
     await expect(item.getByText("When a task's status changes to In progress, then set status to In review.")).toBeVisible();
     await expect(item.getByRole("switch")).toHaveCount(0);
@@ -80,7 +80,7 @@ test("automations: a rule built by a manager arrives live, and its change and ru
   // Sam keeps the rule's log open in a second tab.
   const log = await sam.page.context().newPage();
   await log.goto(`${automationsPath}?rule=${automation.id}`);
-  const detail = log.getByRole("region", { name: "Hand to review" });
+  const detail = log.getByRole("region", { name: "Hand to review", exact: true });
   await expect(detail).toBeVisible({ timeout: 15_000 });
   await detail.getByRole("button", { name: "Log", exact: true }).click();
   await expect(detail.getByText("This rule hasn't run yet.")).toBeVisible();
