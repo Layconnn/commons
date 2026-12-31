@@ -102,8 +102,14 @@ test("channels: create, browse and join live, private channels stay private, the
 
   // Cmd-K lists channels you can see and opens one (FR-29).
   await sam.page.goto(`${base}/channels`);
-  await sam.page.keyboard.press("Control+k");
+  await expect(sam.page.getByRole("heading", { level: 1, name: "Channels" })).toBeVisible();
   const palette = sam.page.getByRole("dialog", { name: "Command palette" });
+  // The shortcut listener attaches when the shell hydrates; a press that
+  // lands before then is lost, so press again until the palette opens.
+  await expect(async () => {
+    if (!(await palette.isVisible())) await sam.page.keyboard.press("Control+k");
+    await expect(palette).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
   await palette.getByRole("combobox", { name: "Type a command or search" }).fill("design");
   await expect(palette.getByRole("option", { name: /#design-reviews/ })).toBeVisible();
   await expect(palette.getByRole("option", { name: /#leads/ })).toHaveCount(0);
