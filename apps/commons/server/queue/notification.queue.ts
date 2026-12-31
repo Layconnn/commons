@@ -22,6 +22,8 @@ export type NotificationJobData = {
   // message, so reading the conversation marks them read (FR-65).
   conversationId?: string | null;
   messageId?: string | null;
+  // Knowledge (H4 FR-71): page notifications open their page.
+  pageId?: string | null;
 };
 
 type NotificationQueueDriver = "vercel" | "bullmq";
@@ -102,6 +104,15 @@ function fanoutJobId(event: NotificationEvent): string {
           : event.kind === "message_created"
             // An edit that adds mentions is a new job (H3 FR-18).
             ? [event.kind, event.workspaceId, event.messageId, event.editedAt ?? ""]
+          // Page events (H4): one job per planned change.
+          : event.kind === "page_mentions"
+            ? [event.kind, event.pageId, ...event.mentions.map((mention) => `${mention.blockId}/${mention.userId}`)]
+          : event.kind === "page_comment"
+            ? [event.kind, event.pageId, event.commentId]
+          : event.kind === "page_tasks_assigned"
+            ? [event.kind, event.pageId, ...event.tasks.map((task) => `${task.taskId}/${task.assigneeId}`)]
+          : event.kind === "page_verification_due"
+            ? [event.kind, event.pageId, event.day]
           : [event.kind, event.workspaceId, event.discussionId];
   return createHash("sha256").update(parts.join(":")).digest("hex");
 }

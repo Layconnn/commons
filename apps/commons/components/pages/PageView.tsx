@@ -1,0 +1,89 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+import type { PageMeta } from "@repo/validators/page";
+import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { Breadcrumbs } from "@/components/pages/Breadcrumbs";
+import { PageHeader } from "@/components/pages/PageHeader";
+import { PagePanelContext, type PagePanel } from "@/components/pages/SidePanel";
+import { usePage } from "@/hooks/usePage";
+import { ERROR_COPY, pageTitleOrUntitled } from "@/lib/pages/labels";
+
+// A page (knowledge FRD, F1 to F14; TDD, Client): the header, the body, what
+// follows it, and one side panel at a time. Each region holds the rows' slot
+// lists. Full content width (docs/DESIGN_SYSTEM.md): a document reads at a
+// comfortable measure (about 760 px) centred in it, a database uses all of
+// it, and the side panel docks on the right at 1280 px and wider (a bottom
+// sheet below). Live: page.changed and page.content refetch the meta; the
+// content itself arrives on the page channel inside the editor.
+//
+// Row 1 ships this shell; row 2 owns it after row 1 and keeps the slot lists.
+
+function PageLayout({ workspaceId, page }: { workspaceId: string; page: PageMeta }) {
+  const [panel, setPanel] = useState<PagePanel | null>(null);
+  const panels = useMemo(() => ({ panel, open: setPanel, close: () => setPanel(null) }), [panel]);
+  const isDatabase = page.kind === "DATABASE";
+  const isRow = Boolean(page.databaseId);
+  const close = panels.close;
+  // Keeps lint quiet until the slots below use them.
+  void isRow;
+  void close;
+
+  return <PagePanelContext.Provider value={panels}>
+    <div className="flex w-full min-w-0 max-w-none items-start gap-8 pb-10">
+      <article aria-label={pageTitleOrUntitled(page.title)} className="min-w-0 flex-1">
+        <div className={isDatabase ? "w-full min-w-0" : "mx-auto w-full min-w-0 max-w-[47.5rem]"}>
+          <Breadcrumbs workspaceId={workspaceId} items={page.breadcrumbs} current={pageTitleOrUntitled(page.title)} />
+          <PageHeader
+            page={page}
+            badges={<>
+              {/* H4 slots (header badges): knowledge rows replace their own placeholder with one line. */}
+              {/* H4 row 10: <VerifiedBadge page={page} /> */}
+              {/* /H4 slots */}
+            </>}
+            actions={<>
+              {/* H4 slots (header actions): knowledge rows replace their own placeholder with one line. */}
+              {/* H4 row 9: <Collaborators pageId={page.id} /> */}
+              {/* H4 row 7: <HistoryButton page={page} onOpen={() => setPanel("history")} /> */}
+              {/* H4 row 10: <VerifyMenu page={page} /> */}
+              {/* H4 row 11: <FromTheseNotesButton page={page} onOpen={() => setPanel("meeting")} /> */}
+              {/* /H4 slots */}
+            </>}
+          />
+          <div className="mt-8 min-w-0">
+            {/* H4 slots (body): knowledge rows replace their own placeholder with one line. */}
+            {/* H4 row 8: {isRow ? <RowProperties page={page} /> : null} */}
+            {/* H4 row 4: <TemplateChips page={page} /> */}
+            {/* H4 row 3: {isDatabase ? null : <PageEditor page={page} />} */}
+            {/* H4 row 8: {isDatabase ? <DatabaseView page={page} /> : null} */}
+            {/* /H4 slots */}
+          </div>
+          <div className="mt-12 flex min-w-0 flex-col gap-10">
+            {/* H4 slots (after body): knowledge rows replace their own placeholder with one line. */}
+            {/* H4 row 5: <PageDecisions page={page} /> */}
+            {/* H4 row 5: <Backlinks page={page} /> */}
+            {/* /H4 slots */}
+          </div>
+        </div>
+      </article>
+      {/* H4 slots (side panel): knowledge rows replace their own placeholder with one line. */}
+      {/* H4 row 6: <CommentsPanel page={page} open={panel === "comments"} onClose={close} /> */}
+      {/* H4 row 7: <HistoryPanel page={page} open={panel === "history"} onClose={close} /> */}
+      {/* H4 row 11: <MeetingPanel page={page} open={panel === "meeting"} onClose={close} /> */}
+      {/* /H4 slots */}
+    </div>
+  </PagePanelContext.Provider>;
+}
+
+export function PageView({ workspaceId, pageId }: { workspaceId: string; pageId: string }) {
+  const page = usePage(pageId);
+  if (page.data) return <PageLayout key={page.data.id} workspaceId={workspaceId} page={page.data} />;
+  const code = page.error?.data?.code;
+  return <div className="w-full min-w-0 max-w-none py-6">
+    {!page.error ? <LoadingState label="Loading page…" />
+      : code === "NOT_FOUND" || code === "FORBIDDEN" ? <EmptyState title="Page not found" description={ERROR_COPY.notFound} />
+        : code === "SERVICE_UNAVAILABLE" ? <EmptyState title="Pages are on their way" description="Pages, templates and databases arrive in this workspace soon." />
+          : <ErrorState title="Could not load this page" description="Please try again in a moment." onRetry={() => void page.refetch()} retrying={page.isFetching} />}
+  </div>;
+}

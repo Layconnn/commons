@@ -39,6 +39,11 @@ enum NotificationType {
   REMINDER_DUE
   SCHEDULED_SEND_FAILED
   POLL_CLOSED
+  // Knowledge (H4 FRD, FR-71): all four count as "involves me".
+  PAGE_MENTION
+  PAGE_COMMENT
+  PAGE_TASK_ASSIGNED
+  PAGE_VERIFICATION_DUE
 }
 
 enum DecisionStatus {
@@ -148,6 +153,10 @@ model User {
   scheduledMessages        ScheduledMessage[]
   reminders                Reminder[]
   pushSubscriptions        PushSubscription[]
+  // Knowledge (H4).
+  pagesCreated             Page[]                  @relation("PageCreator")
+  pagesOwned               Page[]                  @relation("PageOwner")
+  pageComments             PageComment[]           @relation("PageCommentAuthor")
 
   // The daily erasure job finds accounts past their grace period.
   @@index([closedAt])
@@ -186,6 +195,8 @@ model Workspace {
   conversations       Conversation[]
   scheduledMessages   ScheduledMessage[]
   reminders           Reminder[]
+  // Knowledge (H4 TDD, Data model).
+  pages               Page[]
   // Recommended (optional): @@index([createdAt]) for global recent-workspaces feeds.
 
   @@index([ownerId, createdAt])
@@ -295,6 +306,9 @@ model Notification {
   messageId       String?
   conversation    Conversation?    @relation(fields: [conversationId], references: [id], onDelete: SetNull)
   messageRef      Message?         @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  // Knowledge (H4 FR-71): page notifications open their page.
+  pageId          String?
+  page            Page?            @relation(fields: [pageId], references: [id], onDelete: SetNull)
   // Recommended (optional): @@index([recipientUserId, createdAt]) for time-sorted analytics.
 
   @@index([recipientUserId, id(sort: Desc)])
@@ -302,6 +316,7 @@ model Notification {
   @@index([workspaceId, recipientUserId, id(sort: Desc)])
   @@index([discussionId, recipientUserId, id(sort: Desc)])
   @@index([recipientUserId, conversationId, readAt])
+  @@index([recipientUserId, pageId, readAt])
 }
 
 model WorkspaceMember {
@@ -316,6 +331,8 @@ model WorkspaceMember {
   notificationLevel WorkspaceNotificationLevel?
   // Leaving the workspace removes every conversation membership with it (H3 FR-67).
   conversationMemberships ConversationMember[]
+  // Leaving the workspace removes the member as a page editor (H4 FR-6, FR-73).
+  pageEditorships         PageEditor[]
   // Recommended (optional): @@index([userId, workspaceId, role]) for permission-heavy joins.
 
   @@unique([workspaceId, userId])
@@ -393,6 +410,11 @@ model Decision {
   sourcePollId          String?                @unique
   sourceMessage         Message?               @relation("DecisionSourceMessage", fields: [sourceMessageId], references: [id], onDelete: SetNull)
   sourcePoll            Poll?                  @relation("DecisionSourcePoll", fields: [sourcePollId], references: [id], onDelete: SetNull)
+  // Knowledge (H4 FR-30, FR-66): proposed from a page or from meeting notes;
+  // sourceQuote holds the quote and sourcePageBlockId the block it came from.
+  sourcePageId          String?
+  sourcePageBlockId     String?
+  sourcePage            Page?                  @relation("DecisionSourcePage", fields: [sourcePageId], references: [id], onDelete: SetNull)
   assumptions           DecisionAssumption[]
   dissents              DecisionDissent[]
   linksFrom             DecisionLink[]         @relation("LinkFrom")
@@ -416,6 +438,7 @@ model Decision {
   @@index([ownerId])
   @@index([sourceCommentId])
   @@index([sourceMessageId])
+  @@index([sourcePageId])
 }
 
 model DecisionRevision {
@@ -543,7 +566,7 @@ model DigestDelivery {
   @@index([digestDate, status])
 }
 
-// A discussion, reply or decision a member saved for later (Markdown,
+// A discussion, reply, decision or page a member saved for later (Markdown,
 // reactions, follow and pin PRD, FR-16 to FR-18). Private to the member.
 // Exactly one target is set (CHECK constraint in the migration); saved items
 // are deleted with their discussion or reply, and hidden for deleted decisions.
@@ -560,10 +583,14 @@ model SavedItem {
   discussion   Discussion? @relation(fields: [discussionId], references: [id], onDelete: Cascade)
   comment      Comment?    @relation(fields: [commentId], references: [id], onDelete: Cascade)
   decision     Decision?   @relation(fields: [workspaceId, decisionId], references: [workspaceId, id], onDelete: Cascade)
+  // Knowledge (H4 FR-11): a saved page.
+  pageId       String?
+  page         Page?       @relation(fields: [pageId], references: [id], onDelete: Cascade)
 
   @@unique([userId, discussionId])
   @@unique([userId, commentId])
   @@unique([userId, decisionId])
+  @@unique([userId, pageId])
   @@index([userId, createdAt(sort: Desc)])
   @@index([userId, workspaceId])
 }
@@ -657,6 +684,14 @@ enum ActivityKind {
   POLL_CLOSED
   POLL_CONVERTED
   DECISION_PROMOTED_FROM_MESSAGE
+  // Knowledge (H4 FRD, FR-70): never for private pages, never per edit.
+  PAGE_CREATED
+  PAGE_ARCHIVED
+  PAGE_RESTORED
+  PAGE_VERIFIED
+  PAGE_VERSION_NAMED
+  DATABASE_CREATED
+  DECISION_PROPOSED_FROM_PAGE
 }
 
 enum ActivitySubjectType {
@@ -670,6 +705,8 @@ enum ActivitySubjectType {
   // Real time (H3): a public channel (a Conversation) and a poll.
   CHANNEL
   POLL
+  // Knowledge (H4): a page (databases and rows are pages too).
+  PAGE
 }
 
 // Append-only record of what happened in a workspace, written in the same
@@ -701,7 +738,7 @@ enum AttachmentStatus {
 
 // A file uploaded to storage (file uploads PRD). PENDING from the moment an
 // upload URL is issued until a post claims it; then ATTACHED to exactly one
-// discussion, reply, decision or message (CHECK constraints in the migration). Deleting
+// discussion, reply, decision, message or page (CHECK constraints in the migration). Deleting
 // a row, directly or by cascade, records its key in DeletedFile (a trigger),
 // and the daily clean-up deletes the object from storage.
 model Attachment {
@@ -727,6 +764,9 @@ model Attachment {
   decision     Decision?        @relation(fields: [workspaceId, decisionId], references: [workspaceId, id], onDelete: Cascade)
   messageId    String?
   message      Message?         @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  // Knowledge (H4 FR-19): images and files in a page; purged with it.
+  pageId       String?
+  page         Page?            @relation(fields: [pageId], references: [id], onDelete: Cascade)
 
   @@index([workspaceId, status])
   @@index([status, createdAt])
@@ -734,6 +774,7 @@ model Attachment {
   @@index([commentId, position])
   @@index([decisionId, position])
   @@index([messageId, position])
+  @@index([pageId])
 }
 
 // Storage objects whose Attachment row is gone, waiting for the clean-up job
@@ -1471,4 +1512,315 @@ model PushSubscription {
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Knowledge (H4 TDD, Data model). One additive migration, 20270101_knowledge.
+// ---------------------------------------------------------------------------
+
+enum PageKind {
+  DOC
+  DATABASE
+}
+
+enum PageAccess {
+  // Every member reads and edits.
+  WORKSPACE
+  // Every member reads and comments; the owner, page editors and managers edit.
+  LOCKED
+  // Only the creator.
+  PRIVATE
+}
+
+enum PageRefKind {
+  PAGE_LINK
+  DECISION_EMBED
+  DECISION_LINK
+  DISCUSSION_LINK
+  MENTION
+}
+
+enum PageVersionKind {
+  AUTO
+  NAMED
+  BEFORE_RESTORE
+  RESTORE
+}
+
+enum DatabaseViewType {
+  TABLE
+  BOARD
+}
+
+// A page (FR-1 to FR-12): a document in a workspace tree. A database is a page
+// of kind DATABASE with a property schema; its rows are pages with databaseId
+// set (and no parent). Content is a Yjs document: docState is the compacted
+// snapshot and PageUpdate the log after it; contentJson, plainText and the
+// projections (PageReference, PageTask) are derived from it on the server
+// (server/pages/derive.ts). CHECK constraints in the migration keep titles,
+// text, kinds, templates and verification consistent.
+model Page {
+  id                      String              @id @default(cuid())
+  workspaceId             String
+  kind                    PageKind            @default(DOC)
+  // null: top level (or a database row)
+  parentId                String?
+  // Set on database rows; parentId is then null.
+  databaseId              String?
+  // Fractional index among siblings (or rows), lib/pages/order.ts.
+  position                String
+  title                   String              @default("")
+  // One emoji, or none.
+  icon                    String?
+  access                  PageAccess          @default(WORKSPACE)
+  createdById             String?
+  createdByLabel          String
+  ownerId                 String?
+  // Templates (FR-23 to FR-26): a built-in key ("proposal") or a template page id.
+  isTemplate              Boolean             @default(false)
+  templateDescription     String?
+  fromTemplate            String?
+  // Document (TDD, Document store): the compacted Yjs state and the seqs
+  // folded into it, accepted, and reflected in the derived fields.
+  docState                Bytes?
+  docSeq                  Int                 @default(0)
+  lastSeq                 Int                 @default(0)
+  derivedSeq              Int                 @default(0)
+  derivedAt               DateTime?
+  contentJson             Json?
+  plainText               String              @default("")
+  wordCount               Int                 @default(0)
+  // Authors since the last version.
+  pendingEditorIds        String[]            @default([])
+  lastVersionAt           DateTime?
+  lastEditedAt            DateTime?
+  lastEditedById          String?
+  lastEditedLabel         String?
+  // Databases (FR-44 to FR-51): { properties: [{ id, name, type, options?, format? }] }
+  // on a DATABASE, { [propertyId]: value } on its rows.
+  dbSchema                Json?
+  properties              Json?
+  // Verification (FR-59 to FR-63); dates at 00:00 UTC of the chosen day, as in H2.
+  verifiedAt              DateTime?
+  verifiedById            String?
+  verifiedByLabel         String?
+  verifiedUntil           DateTime?
+  // The verifiedUntil a due notification was sent for.
+  verificationNotifiedFor DateTime?
+  editorsSinceVerified    String[]            @default([])
+  // Trash (FR-8, FR-9): archiveRootId is the page the member trashed; restore
+  // brings back its whole subtree.
+  archivedAt              DateTime?
+  archivedById            String?
+  archiveRootId           String?
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @updatedAt
+  workspace               Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  parent                  Page?               @relation("PageTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children                Page[]              @relation("PageTree")
+  database                Page?               @relation("DatabaseRows", fields: [databaseId], references: [id], onDelete: Cascade)
+  rows                    Page[]              @relation("DatabaseRows")
+  createdBy               User?               @relation("PageCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  owner                   User?               @relation("PageOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  updates                 PageUpdate[]
+  versions                PageVersion[]
+  editors                 PageEditor[]
+  references              PageReference[]     @relation("ReferenceFrom")
+  referencedBy            PageReference[]     @relation("ReferenceToPage")
+  tasks                   PageTask[]
+  threads                 PageCommentThread[]
+  views                   DatabaseView[]
+  sourcedDecisions        Decision[]          @relation("DecisionSourcePage")
+  attachments             Attachment[]
+  savedItems              SavedItem[]
+  notifications           Notification[]
+  // Full-text search (FR-12): title at weight A, text at weight B, generated by PostgreSQL.
+  searchVector            Unsupported("tsvector")? @default(dbgenerated())
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, parentId, position])
+  @@index([databaseId, position])
+  @@index([workspaceId, lastEditedAt(sort: Desc)])
+  @@index([createdById, access])
+  @@index([ownerId])
+  @@index([searchVector], type: Gin)
+}
+
+// One Yjs update in a page's log (TDD, Document store). The row lock on Page
+// orders seqs; a repeated nonce (a retried batch) returns the stored seq.
+model PageUpdate {
+  id        BigInt   @id @default(autoincrement())
+  pageId    String
+  seq       Int
+  update    Bytes
+  // null for system edits and after erasure
+  userId    String?
+  nonce     String
+  createdAt DateTime @default(now())
+  page      Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, seq])
+  @@unique([pageId, nonce])
+}
+
+// A member allowed to edit a Locked page (FR-6).
+model PageEditor {
+  pageId      String
+  workspaceId String
+  userId      String
+  addedById   String?
+  createdAt   DateTime        @default(now())
+  page        Page            @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  // Leaving the workspace removes the editor rows with it (FR-6, FR-73).
+  membership  WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@id([pageId, userId])
+  @@index([userId])
+}
+
+// A link, embed or mention in a page's content (FR-27, FR-33), derived from
+// the document. Exactly one target column is set, matching its kind (CHECK).
+model PageReference {
+  id                 String      @id @default(cuid())
+  workspaceId        String
+  // The page whose content holds the reference.
+  pageId             String
+  blockId            String
+  kind               PageRefKind
+  // "<kind>:<id>", for uniqueness
+  targetKey          String
+  targetPageId       String?
+  targetDecisionId   String?
+  targetDiscussionId String?
+  targetUserId       String?
+  // The block's text, first 140 characters.
+  snippet            String
+  createdAt          DateTime    @default(now())
+  page               Page        @relation("ReferenceFrom", fields: [pageId], references: [id], onDelete: Cascade)
+  targetPage         Page?       @relation("ReferenceToPage", fields: [targetPageId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, blockId, targetKey])
+  @@index([targetPageId])
+  @@index([targetDecisionId])
+  @@index([targetUserId])
+}
+
+// A to-do block (FR-67 to FR-69), derived from the document: its owner is the
+// first member mentioned, its due date the first date chip.
+model PageTask {
+  id                 String    @id @default(cuid())
+  workspaceId        String
+  pageId             String
+  blockId            String
+  // Up to 500, mentions and chips as text.
+  text               String
+  assigneeId         String?
+  // 00:00 UTC of the day
+  dueOn              DateTime?
+  checked            Boolean   @default(false)
+  checkedAt          DateTime?
+  // "Follow-up for" (the taskItem's decisionId attribute).
+  decisionId         String?
+  // Who PAGE_TASK_ASSIGNED was last sent to.
+  notifiedAssigneeId String?
+  // The assignee opened the page or My action items since assignment.
+  seenAt             DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  page               Page      @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, blockId])
+  @@index([assigneeId, checked, dueOn])
+  @@index([decisionId])
+}
+
+// A comment thread on a range or a block (FR-34 to FR-38), anchored with Yjs
+// relative positions and its quote, so comments never change the document.
+model PageCommentThread {
+  id              String        @id @default(cuid())
+  workspaceId     String
+  pageId          String
+  blockId         String?
+  // Up to 300.
+  quote           String
+  // base64 Yjs RelativePosition
+  anchorStart     String?
+  anchorEnd       String?
+  resolvedAt      DateTime?
+  resolvedById    String?
+  resolvedByLabel String?
+  createdById     String?
+  createdByLabel  String
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  page            Page          @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  comments        PageComment[]
+
+  @@index([pageId, resolvedAt])
+}
+
+model PageComment {
+  id          String            @id @default(cuid())
+  threadId    String
+  workspaceId String
+  authorId    String?
+  authorLabel String
+  // 1 to 4,000 Markdown; "" once deleted.
+  body        String
+  editedAt    DateTime?
+  deletedAt   DateTime?
+  createdAt   DateTime          @default(now())
+  thread      PageCommentThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  author      User?             @relation("PageCommentAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([threadId, createdAt])
+  @@index([authorId])
+}
+
+// A kept state of a page (FR-39 to FR-43): state is gzip of the Yjs state.
+model PageVersion {
+  id             String          @id @default(cuid())
+  workspaceId    String
+  pageId         String
+  kind           PageVersionKind
+  // NAMED: 1 to 80
+  name           String?
+  // The page's lastSeq when kept.
+  seq            Int
+  title          String
+  state          Bytes
+  // Authors since the previous version.
+  editorIds      String[]
+  editorLabels   String[]
+  createdById    String?
+  createdByLabel String
+  createdAt      DateTime        @default(now())
+  page           Page            @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([pageId, createdAt(sort: Desc)])
+}
+
+// A shared view of a database (FR-48 to FR-50).
+model DatabaseView {
+  id          String           @id @default(cuid())
+  workspaceId String
+  databaseId  String
+  // 1 to 60
+  name        String
+  type        DatabaseViewType @default(TABLE)
+  // [{ propertyId, op, value }]
+  filters     Json             @default("[]")
+  // [{ propertyId, direction }]
+  sorts       Json             @default("[]")
+  // BOARD: property id
+  groupBy     String?
+  hidden      String[]         @default([])
+  cardProps   String[]         @default([])
+  position    String
+  createdById String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  database    Page             @relation(fields: [databaseId], references: [id], onDelete: Cascade)
+
+  @@index([databaseId, position])
 }

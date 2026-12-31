@@ -1,16 +1,19 @@
 import type { CreateDecisionInput } from "@repo/validators/decision";
 import type { ConversationKind, WorkspaceRole } from "../../app/generated/prisma/client";
 
+import { pageTitleOrUntitled } from "../../lib/pages/labels";
 import { conversationSourceTitle } from "../../lib/realtime/labels";
 import { AppError } from "../errors/app-error";
+import { canReadPage, requirePage } from "../pages/page.access";
 import { canReadConversation, isPrivateConversation, requireConversation } from "./conversation.access";
 import type { Tx } from "./decision-record";
 
 // Where a new decision comes from (H2 FR-1; real time TDD, APIs; FRD FR-26,
-// FR-39, FR-49): a discussion (optionally one of its comments), a message, or
-// a poll. Exactly one, checked by the validator and again here. A decision is
-// readable by the whole workspace, so a private source contributes only a
-// generic title ("A direct message", "A private channel"), never its name.
+// FR-39, FR-49; knowledge FRD FR-30, FR-66): a discussion (optionally one of
+// its comments), a message, a poll, or a page. Exactly one, checked by the
+// validator and again here. A decision is readable by the whole workspace, so
+// a private source contributes only a generic title ("A direct message", "A
+// private channel", "A private page"), never its name.
 
 export type DecisionSourceConversation = { id: string; workspaceId: string; kind: ConversationKind; name: string | null };
 
@@ -24,6 +27,8 @@ export type ResolvedDecisionSource = {
   poll: { id: string; question: string; closedAt: Date | null; discussionId: string | null } | null;
   // The conversation a message or a poll lives in.
   conversation: DecisionSourceConversation | null;
+  // A page (H4): any reader may propose from it (FR-30).
+  page: { id: string; workspaceId: string; blockId: string; title: string; access: "WORKSPACE" | "LOCKED" | "PRIVATE"; createdById: string | null } | null;
   // The quote kept when the source changes or goes (H2 FR-3, H3 FR-19).
   quote: string | null;
 };
@@ -42,7 +47,28 @@ async function readableConversation(tx: Tx, userId: string, workspaceId: string,
 }
 
 export async function resolveDecisionSource(tx: Tx, userId: string, role: WorkspaceRole, input: CreateDecisionInput): Promise<ResolvedDecisionSource> {
-  const none = { sourceConversationId: null, comment: null, message: null, poll: null, conversation: null, quote: null };
+  const none = { sourceConversationId: null, comment: null, message: null, poll: null, conversation: null, page: null, quote: null };
+
+  if (input.sourcePageId) {
+    let page;
+    try {
+      page = await requirePage(tx, userId, input.sourcePageId, "read", { workspaceId: input.workspaceId });
+    } catch (error) {
+      if (error instanceof AppError && error.code === "NOT_FOUND") throw new AppError("NOT_FOUND", "Page not found.");
+      throw error;
+    }
+    if (page.isTemplate) throw new AppError("BAD_REQUEST", "Propose from a page, not a template.");
+    const isPrivate = page.access === "PRIVATE";
+    return {
+      ...none,
+      sourceWorkspaceId: null,
+      sourceDiscussionId: null,
+      // The decision is visible to the workspace: a private page lends no title (NFR-2).
+      sourceDiscussionTitle: isPrivate ? "A private page" : pageTitleOrUntitled(page.title),
+      page: { id: page.id, workspaceId: page.workspaceId, blockId: input.sourcePageBlockId!, title: page.title, access: page.access, createdById: page.createdById },
+      quote: input.sourceQuote ?? null,
+    };
+  }
 
   if (input.sourceMessageId) {
     const message = await tx.message.findFirst({
@@ -114,6 +140,25 @@ export async function resolveDecisionSource(tx: Tx, userId: string, role: Worksp
 // and polls in public channels.
 export function isPublicPollSource(source: Pick<ResolvedDecisionSource, "conversation" | "poll">): boolean {
   return Boolean(source.poll) && (!source.conversation || !isPrivateConversation(source.conversation.kind));
+}
+
+// What the decision record shows about a page it was proposed from (FR-30):
+// the link only for people who can read the page; otherwise "From a private
+// page" (or nothing once the page was purged).
+export async function pageSourceFor(
+  db: Tx | Parameters<typeof canReadPage>[0],
+  userId: string,
+  record: { sourcePageId: string | null; sourcePageBlockId: string | null; sourceDiscussionTitle: string; sourceQuote: string | null },
+) {
+  if (!record.sourcePageId) return null;
+  const visible = await canReadPage(db, userId, record.sourcePageId);
+  return {
+    visible,
+    pageId: visible ? record.sourcePageId : null,
+    blockId: visible ? record.sourcePageBlockId : null,
+    title: visible ? record.sourceDiscussionTitle : "A private page",
+    quote: record.sourceQuote,
+  };
 }
 
 // What the decision record shows about a message or poll in a conversation

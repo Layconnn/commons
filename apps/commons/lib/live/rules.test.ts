@@ -100,6 +100,37 @@ describe("live rules", () => {
     expect(affects(notice("membership.removed", { u: "u1" }))(key("conversation.list", { workspaceId: "w1" }))).toBe(true);
   });
 
+  // Knowledge (H4 TDD, Live updates).
+  it("refreshes the page that changed and what is around it, not another page", () => {
+    const changed = affects(notice("page.changed", { g: "p1" }));
+    expect(changed(key("page.get", { pageId: "p1" }))).toBe(true);
+    expect(changed(key("page.get", { pageId: "p2" }))).toBe(false);
+    expect(changed(key("page.tree", { workspaceId: "w1", expandedIds: [] }))).toBe(true);
+    expect(changed(key("page.tree", { workspaceId: "w2", expandedIds: [] }))).toBe(false);
+    expect(changed(key("pageLink.backlinks", { pageId: "p9" }))).toBe(true);
+    expect(changed(key("search.query", { query: "x" }))).toBe(true);
+    const content = affects(notice("page.content", { g: "p1" }));
+    expect(content(key("pageLink.decisionsFrom", { pageId: "p1" }))).toBe(true);
+    expect(content(key("pageLink.embeds", { pageId: "p2", decisionIds: [] }))).toBe(false);
+    expect(content(key("meeting.items", { pageId: "p1" }))).toBe(true);
+    expect(affects(notice("page.comments", { g: "p1" }))(key("pageComment.counts", { pageId: "p1" }))).toBe(true);
+    expect(affects(notice("page.versions", { g: "p1" }))(key("pageHistory.list", { pageId: "p2" }))).toBe(false);
+    expect(affects(notice("page.tasks", { u: "u1", s: "p", g: "p1" }))(key("pageTask.mine", {}))).toBe(true);
+    const database = affects(notice("database.changed", { g: "db1" }));
+    expect(database(key("database.rows", { databaseId: "db1" }))).toBe(true);
+    expect(database(key("database.rows", { databaseId: "db2" }))).toBe(false);
+    expect(affects(notice("templates.changed"))(key("pageTemplate.list", { workspaceId: "w1" }))).toBe(true);
+  });
+
+  it("refreshes embeds, decision cells and follow-ups when a decision changes", () => {
+    const decided = affects(notice("decision.finalized", { x: "x1" }));
+    expect(decided(key("pageLink.embeds", { pageId: "p1", decisionIds: ["x1"] }))).toBe(true);
+    expect(decided(key("pageLink.forDecision", { workspaceId: "w1", decisionId: "x1" }))).toBe(true);
+    expect(decided(key("pageLink.forDecision", { workspaceId: "w1", decisionId: "x2" }))).toBe(false);
+    expect(decided(key("pageTask.forDecision", { workspaceId: "w1", decisionId: "x1" }))).toBe(true);
+    expect(decided(key("database.rows", { databaseId: "db1" }))).toBe(true);
+  });
+
   it("a teammate's new name refreshes everything on screen", () => {
     expect(affects(notice("profile.changed", { by: "u2" }))(key("comment.listByDiscussion", { discussionId: "d9" }))).toBe(true);
   });

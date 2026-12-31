@@ -161,18 +161,24 @@ export const createDecisionFieldsSchema = z.object({
   // selection in it), or converted from a poll.
   sourceMessageId: id.optional(),
   sourcePollId: id.optional(),
+  // Knowledge (H4 FR-30, FR-66): proposed from a page, with the block the
+  // quote came from (sourceQuote, required for a page).
+  sourcePageId: id.optional(),
+  sourcePageBlockId: z.string().min(1).max(64).optional(),
 });
 
 // How many sources a create names; exactly one is allowed.
-export function decisionSourceCount(value: { sourceDiscussionId?: string; sourceMessageId?: string; sourcePollId?: string }) {
-  return [value.sourceDiscussionId, value.sourceMessageId, value.sourcePollId].filter(Boolean).length;
+export function decisionSourceCount(value: { sourceDiscussionId?: string; sourceMessageId?: string; sourcePollId?: string; sourcePageId?: string }) {
+  return [value.sourceDiscussionId, value.sourceMessageId, value.sourcePollId, value.sourcePageId].filter(Boolean).length;
 }
 
 export const createDecisionInputSchema = createDecisionFieldsSchema.superRefine((value, ctx) => {
   refineTemplate(value, ctx, { requireKey: true });
-  if (decisionSourceCount(value) !== 1) ctx.addIssue({ code: "custom", path: ["sourceDiscussionId"], message: "A decision comes from one discussion, message or poll." });
+  if (decisionSourceCount(value) !== 1) ctx.addIssue({ code: "custom", path: ["sourceDiscussionId"], message: "A decision comes from one discussion, message, poll or page." });
   if (value.sourceCommentId && !value.sourceDiscussionId) ctx.addIssue({ code: "custom", path: ["sourceCommentId"], message: "A comment needs its discussion." });
-  if (value.sourceQuote && !value.sourceCommentId && !value.sourceMessageId) ctx.addIssue({ code: "custom", path: ["sourceQuote"], message: "A quote needs the comment or message it came from." });
+  if (value.sourceQuote && !value.sourceCommentId && !value.sourceMessageId && !value.sourcePageId) ctx.addIssue({ code: "custom", path: ["sourceQuote"], message: "A quote needs the comment, message or page it came from." });
+  if (value.sourcePageId && (!value.sourcePageBlockId || !value.sourceQuote)) ctx.addIssue({ code: "custom", path: ["sourcePageBlockId"], message: "A decision from a page needs its block and quote." });
+  if (value.sourcePageBlockId && !value.sourcePageId) ctx.addIssue({ code: "custom", path: ["sourcePageBlockId"], message: "A block needs its page." });
 });
 
 export const decisionByIdInputSchema = z.object({

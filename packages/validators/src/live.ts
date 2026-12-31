@@ -42,6 +42,15 @@ export const LIVE_KINDS = [
   "schedule.changed",
   "reminder.changed",
   "push.changed",
+  // Knowledge (H4 TDD, Live updates). Document changes and cursors are not
+  // notices: they travel on the page channel (page-doc.ts).
+  "page.changed",
+  "page.content",
+  "page.comments",
+  "page.versions",
+  "page.tasks",
+  "database.changed",
+  "templates.changed",
   "notification.created",
   "notification.read",
   "saved.changed",
@@ -67,8 +76,11 @@ export const liveNoticeSchema = z.object({
   // Conversation and poll (H3).
   t: id.optional(),
   p: id.optional(),
+  // Page (H4): the page, or the database for database.changed.
+  g: id.optional(),
   // "p": private. Published only on user:<u>, never on ws:<w>, so a workspace
-  // never learns a private conversation exists (H3 FR-66, NFR-2).
+  // never learns a private conversation (H3 FR-66) or a private page (H4
+  // FR-72) exists (NFR-2).
   s: z.literal("p").optional(),
   // The member who made the change, so their own tabs skip announcing it.
   by: id.optional(),
@@ -79,6 +91,11 @@ export const liveNoticeSchema = z.object({
   .refine((notice) => notice.s !== "p" || Boolean(notice.u), { message: "A private notice needs its recipient." });
 
 export type LiveNotice = z.infer<typeof liveNoticeSchema>;
+
+// live.token (H4): the pages open in the tab, whose page channels it adds.
+export const liveTokenInputSchema = z.object({
+  docs: z.array(z.string().cuid()).max(3).default([]),
+}).optional();
 
 export const workspaceChannel = (workspaceId: string) => `ws:${workspaceId}`;
 export const userChannel = (userId: string) => `user:${userId}`;

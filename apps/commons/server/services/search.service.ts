@@ -18,7 +18,8 @@ const MESSAGE_VECTOR = Prisma.sql`msg."searchVector"`;
 
 // Decisions first, then discussions, then comments (FR-11).
 // Messages (real time FR-28) rank below replies.
-const BOOST: Record<SearchResultType, number> = { DECISION: 2, DISCUSSION: 1.4, COMMENT: 1, MESSAGE: 0.9 };
+// PAGE (knowledge FR-12): the branch arrives with H4 row 2; verified pages rank ×1.2 on top.
+const BOOST: Record<SearchResultType, number> = { DECISION: 2, DISCUSSION: 1.4, COMMENT: 1, MESSAGE: 0.9, PAGE: 1.2 };
 
 // Snippet highlight markers: control characters never typed in content.
 export const HIGHLIGHT_START = "\u0002";
@@ -223,6 +224,9 @@ export const searchService = {
           ))
           AND ${commonFilters("msg", "authorId")}`);
     }
+
+    // Only types without a branch yet (PAGE before H4 row 2): nothing to search.
+    if (!parts.length) return { items: [], nextCursor: null };
 
     // Rank and paginate first, then build snippets only for the returned page:
     // ts_headline is costly, and computing it for every match made broad

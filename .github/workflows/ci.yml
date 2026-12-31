@@ -186,6 +186,9 @@ jobs:
       # Real time (H3): one step runs every row's suite; empty ones hold a todo.
       - name: Real time (real database)
         run: pnpm -C apps/commons run test:real-time-api
+      # Knowledge (H4): one step runs every row's suite; empty ones hold a todo.
+      - name: Knowledge (real database)
+        run: pnpm -C apps/commons run test:knowledge-api
       - name: "Live updates: publishing (unit)"
         run: pnpm -C apps/commons run test:live
       - name: "Live updates: notices and tokens (real database)"

@@ -29,6 +29,7 @@ import { memberLabel, recordActivity } from "./activity.service";
 import { withdrawReviewsForMember } from "./decision-review.service";
 import { clearOwnerForMember } from "./decision-record";
 import { afterMemberLeft, ensureGeneralChannel, joinDefaultChannels } from "./conversation-membership";
+import { pagesAfterMemberLeft } from "../pages/page-membership";
 import { getMembershipRole, requireWorkspaceAction } from "./workspace.access";
 import {
   WORKSPACE_ACTIONS,
@@ -624,6 +625,8 @@ export const workspaceService = {
       await clearOwnerForMember(tx, input.workspaceId, input.userId);
       // Conversations, scheduled messages and reminders there (real time FR-67).
       await afterMemberLeft(tx, input.workspaceId, input.userId);
+      // Pages they owned lose their owner and verification (knowledge FR-63, FR-73).
+      await pagesAfterMemberLeft(tx, input.workspaceId, input.userId);
       await recordActivity(tx, {
         workspaceId: input.workspaceId,
         actorUserId,
@@ -676,6 +679,8 @@ export const workspaceService = {
       await clearOwnerForMember(tx, input.workspaceId, userId);
       // Conversations, scheduled messages and reminders there (real time FR-67).
       await afterMemberLeft(tx, input.workspaceId, userId);
+      // Pages they owned lose their owner and verification (knowledge FR-63, FR-73).
+      await pagesAfterMemberLeft(tx, input.workspaceId, userId);
       await recordActivity(tx, {
         workspaceId: input.workspaceId,
         actorUserId: userId,

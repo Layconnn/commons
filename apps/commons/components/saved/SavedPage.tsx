@@ -11,6 +11,9 @@ const TYPE = {
   DISCUSSION: { label: "Discussion", Icon: MessageSquare },
   REPLY: { label: "Reply", Icon: CornerDownRight },
   DECISION: { label: "Decision", Icon: BookOpen },
+  // H4 slots (saved item types): knowledge rows replace their own placeholder with one line.
+  // H4 row 2: PAGE: { label: "Page", Icon: FileText },
+  // /H4 slots
 } as const;
 
 type Item = NonNullable<ReturnType<typeof useSavedList>["data"]>["pages"][number]["items"][number];

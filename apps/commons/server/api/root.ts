@@ -39,6 +39,17 @@ import { scheduleRouter } from "./routers/schedule.router";
 import { reminderRouter } from "./routers/reminder.router";
 import { slashRouter } from "./routers/slash.router";
 import { pushRouter } from "./routers/push.router";
+// Knowledge (H4 TDD, APIs). pageDoc is complete; rows 2 to 11 fill the other stub routers.
+import { pageRouter } from "./routers/page.router";
+import { pageDocRouter } from "./routers/page-doc.router";
+import { pageTemplateRouter } from "./routers/page-template.router";
+import { pageLinkRouter } from "./routers/page-link.router";
+import { pageCommentRouter } from "./routers/page-comment.router";
+import { pageHistoryRouter } from "./routers/page-history.router";
+import { databaseRouter } from "./routers/database.router";
+import { pageVerifyRouter } from "./routers/page-verify.router";
+import { meetingRouter } from "./routers/meeting.router";
+import { pageTaskRouter } from "./routers/page-task.router";
 
 export const appRouter = createTRPCRouter({
   auth: authRouter,
@@ -79,6 +90,16 @@ export const appRouter = createTRPCRouter({
   reminder: reminderRouter,
   slash: slashRouter,
   push: pushRouter,
+  page: pageRouter,
+  pageDoc: pageDocRouter,
+  pageTemplate: pageTemplateRouter,
+  pageLink: pageLinkRouter,
+  pageComment: pageCommentRouter,
+  pageHistory: pageHistoryRouter,
+  database: databaseRouter,
+  pageVerify: pageVerifyRouter,
+  meeting: meetingRouter,
+  pageTask: pageTaskRouter,
 });
 
 export type AppRouter = typeof appRouter;

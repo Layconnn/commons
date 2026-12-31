@@ -27,6 +27,7 @@ const FILTERS: Array<{ value: ActivityFilter; label: string }> = [
   { value: "comments", label: "Replies" },
   { value: "decisions", label: "Decisions" },
   { value: "channels", label: "Channels" },
+  { value: "pages", label: "Pages" },
   { value: "members", label: "Members" },
 ];
 
@@ -159,6 +160,30 @@ export function describeActivity(item: ActivityEntry, workspaceId: string): { le
       return { lead: item.kind === "POLL_CREATED" ? "started a poll in" : "closed a poll in", subject: place };
     }
     case "DECISION_PROMOTED_FROM_MESSAGE": return { lead: "promoted a message to the proposal", subject: subjectLink(`${base}/decisions/${item.subjectId}`, question), gone };
+    // Knowledge (H4 FRD, FR-70): pages outside Private only; summaries carry
+    // titles, never content. A page made private since reads "a private page".
+    case "PAGE_CREATED":
+    case "PAGE_ARCHIVED":
+    case "PAGE_RESTORED":
+    case "PAGE_VERIFIED":
+    case "PAGE_VERSION_NAMED":
+    case "DATABASE_CREATED": {
+      const isPrivate = item.summary?.private === true;
+      const title = isPrivate ? "a private page" : summaryText(item.summary, "title", "Untitled");
+      const page = isPrivate ? plain(title) : subjectLink(`${base}/pages/${item.subjectId}`, title);
+      if (item.kind === "PAGE_CREATED") return { lead: "created the page", subject: page, gone: gone && !isPrivate };
+      if (item.kind === "DATABASE_CREATED") return { lead: "created the database", subject: page, gone: gone && !isPrivate };
+      if (item.kind === "PAGE_ARCHIVED") return { lead: "moved to the trash", subject: plain(title) };
+      if (item.kind === "PAGE_RESTORED") return { lead: "restored", subject: page, gone: gone && !isPrivate };
+      if (item.kind === "PAGE_VERIFIED") return { lead: "verified", subject: page, ...(item.summary?.until && !isPrivate ? { tail: `until ${summaryText(item.summary, "until", "")}` } : {}), gone: gone && !isPrivate };
+      return { lead: `saved the version “${summaryText(item.summary, "name", "Untitled")}” of`, subject: page, gone: gone && !isPrivate };
+    }
+    case "DECISION_PROPOSED_FROM_PAGE": return {
+      lead: "proposed",
+      subject: subjectLink(`${base}/decisions/${item.subjectId}`, question),
+      ...(typeof item.summary?.pageTitle === "string" && item.summary.pageTitle ? { tail: `from the page “${item.summary.pageTitle}”` } : {}),
+      gone,
+    };
     case "QUESTION_ASKED":
     case "QUESTION_ANSWERED":
     case "QUESTION_REOPENED": {

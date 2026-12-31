@@ -75,6 +75,9 @@ export function WorkspaceNavigation({
         {/* H3 slots (global items): real-time rows replace their own placeholder with one line. */}
         <NavLink item={{ label: "Scheduled", href: "/scheduled", icon: "clock", active: pathname.startsWith("/scheduled") }} collapsed={collapsed} onNavigate={onNavigate} />
         {/* /H3 slots */}
+        {/* H4 slots (global items): knowledge rows replace their own placeholder with one line. */}
+        {/* H4 row 11: <NavLink item={{ label: "My action items", href: "/action-items", icon: "check", active: pathname.startsWith("/action-items") }} collapsed={collapsed} onNavigate={onNavigate} /> */}
+        {/* /H4 slots */}
       </nav>
       {workspaceItems.length ? (
         <div>
@@ -84,6 +87,9 @@ export function WorkspaceNavigation({
           </nav>
         </div>
       ) : null}
+      {/* H4 slots (workspace sections): knowledge rows replace their own placeholder with one line. */}
+      {/* H4 row 2: <PagesNav workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} /> */}
+      {/* /H4 slots */}
       {/* H3 slots (workspace sections): real-time rows replace their own placeholder with one line. */}
       <ChannelsNav workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} />
       <DirectMessagesNav workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} />

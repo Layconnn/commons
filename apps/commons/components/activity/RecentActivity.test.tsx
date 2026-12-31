@@ -167,6 +167,21 @@ describe("review activity", () => {
     expect(sentence(poll("POLL_CONVERTED", { decisionId: "c000000000000000000000003", question: "Ship Friday?" }))[0]).toBe("converted a poll into");
     expect(sentence(review("DECISION_PROMOTED_FROM_MESSAGE", {}))[0]).toBe("promoted a message to the proposal");
   });
+
+  // Knowledge (H4 FRD, FR-70): titles only, and nothing of a page made private since.
+  it("describes page events", () => {
+    const page = (kind: string, summary: Record<string, unknown>, available = true) => event({ kind, subjectType: "PAGE", subjectId: "c000000000000000000000009", discussion: null, summary, available }) as never;
+    expect(sentence(page("PAGE_CREATED", { title: "Runbook" }))[0]).toBe("created the page");
+    expect(sentence(page("DATABASE_CREATED", { title: "Vendors" }))[0]).toBe("created the database");
+    expect(sentence(page("PAGE_ARCHIVED", { title: "Runbook" }))[0]).toBe("moved to the trash");
+    expect(sentence(page("PAGE_VERIFIED", { title: "Runbook", until: "3 Apr 2027" }))).toEqual(["verified", "until 3 Apr 2027"]);
+    expect(sentence(page("PAGE_VERSION_NAMED", { title: "Runbook", name: "Before launch" }))[0]).toBe("saved the version “Before launch” of");
+    expect(sentence(review("DECISION_PROPOSED_FROM_PAGE", { pageTitle: "Runbook" }))).toEqual(["proposed", "from the page “Runbook”"]);
+    expect(sentence(review("DECISION_PROPOSED_FROM_PAGE", {}))).toEqual(["proposed", ""]);
+    render(<>{describeActivity(page("PAGE_CREATED", { private: true }, false), "c000000000000000000000001").subject}</>);
+    expect(screen.getByText("a private page")).toBeTruthy();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
 });
 
 

@@ -56,6 +56,16 @@ const KIND: Record<ActivityKind, LiveKind> = {
   POLL_CLOSED: "poll.changed",
   POLL_CONVERTED: "poll.changed",
   DECISION_PROMOTED_FROM_MESSAGE: "decision.proposed",
+  // Knowledge (H4 TDD, Live updates). Events exist only for non-private
+  // pages, so these reach the workspace; a proposal from a page carries the
+  // decision only (the service sends page.content for the page itself).
+  PAGE_CREATED: "page.changed",
+  PAGE_ARCHIVED: "page.changed",
+  PAGE_RESTORED: "page.changed",
+  PAGE_VERIFIED: "page.changed",
+  PAGE_VERSION_NAMED: "page.versions",
+  DATABASE_CREATED: "page.changed",
+  DECISION_PROPOSED_FROM_PAGE: "decision.proposed",
 };
 
 export function noticeFromActivity(input: {
@@ -81,6 +91,8 @@ export function noticeFromActivity(input: {
     case "CHANNEL": return { ...notice, t: input.subjectId };
     // A discussion poll also refreshes its thread.
     case "POLL": return { ...notice, p: input.subjectId, ...(discussionId ? { d: discussionId } : {}) };
+    // A page (databases and rows are pages too).
+    case "PAGE": return { ...notice, g: input.subjectId };
     default: return notice;
   }
 }

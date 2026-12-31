@@ -8,7 +8,7 @@ import type { LiveKind, LiveNotice } from "@repo/validators/live";
 export type LiveTarget = {
   path: string;
   // Query input field -> notice field it must equal.
-  match?: Partial<Record<string, "w" | "d" | "c" | "x" | "u" | "t" | "p">>;
+  match?: Partial<Record<string, "w" | "d" | "c" | "x" | "u" | "t" | "p" | "g">>;
 };
 
 // Everything: for rare changes that show in many places (a teammate's name).
@@ -21,6 +21,9 @@ const dec = { decisionId: "x" } as const;
 const conv = { conversationId: "t" } as const;
 const poll = { pollId: "p" } as const;
 const msg = { messageId: "c" } as const;
+// Knowledge (H4): a page (g), and a database (g on database.changed).
+const pg = { pageId: "g" } as const;
+const db = { databaseId: "g" } as const;
 
 const pulse: LiveTarget[] = [
   { path: "home.pulse" },
@@ -59,6 +62,13 @@ const decision: LiveTarget[] = [
   { path: "decisionInsights.health", match: ws },
   { path: "decisionInsights.graph", match: ws },
   { path: "decisionInsights.healthForHome" },
+  // Knowledge (H4 TDD, Live updates): embeds, decision cells, "Decisions from
+  // this page", a decision's Pages and its follow-ups follow every change.
+  { path: "pageLink.embeds" },
+  { path: "pageLink.decisionsFrom" },
+  { path: "pageLink.forDecision", match: dec },
+  { path: "pageTask.forDecision", match: dec },
+  { path: "database.rows" },
   ...pulse,
 ];
 
@@ -105,6 +115,35 @@ const membership: LiveTarget[] = [
   { path: "direct.candidates", match: ws },
   { path: "presence.statuses", match: ws },
   ...pulse,
+];
+
+// Knowledge (H4 TDD, Live updates). A page's content reaches an open editor
+// on the page channel, not through these rules; they refresh everything
+// around it (meta, tree, backlinks, embeds, search).
+const pageChanged: LiveTarget[] = [
+  { path: "page.tree", match: ws },
+  { path: "page.children" },
+  { path: "page.get", match: pg },
+  { path: "page.list", match: ws },
+  { path: "pageLink.backlinks" },
+  { path: "pageLink.forDecision" },
+  { path: "pageTemplate.list", match: ws },
+  { path: "search.query" },
+  { path: "saved.list" },
+  { path: "home.needsYou" },
+  // Page events show in the activity feed (FR-70).
+  ...pulse,
+];
+
+const pageContent: LiveTarget[] = [
+  { path: "page.get", match: pg },
+  { path: "pageLink.backlinks" },
+  { path: "pageLink.decisionsFrom", match: pg },
+  { path: "pageLink.embeds", match: pg },
+  { path: "pageLink.forDecision" },
+  { path: "meeting.items", match: pg },
+  { path: "pageTask.forDecision" },
+  { path: "search.query" },
 ];
 
 const workspace: LiveTarget[] = [
@@ -163,6 +202,16 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   "schedule.changed": [{ path: "schedule.list" }, { path: "schedule.count" }],
   "reminder.changed": [{ path: "reminder.list" }, { path: "home.needsYou" }],
   "push.changed": [{ path: "push.devices" }, { path: "push.settings" }],
+  // Knowledge (H4 TDD, Live updates).
+  "page.changed": pageChanged,
+  "page.content": pageContent,
+  "page.comments": [{ path: "pageComment.list", match: pg }, { path: "pageComment.counts", match: pg }],
+  // A named version is also an activity event (FR-40, FR-70).
+  "page.versions": [{ path: "pageHistory.list", match: pg }, { path: "activity.listByWorkspace", match: ws }],
+  // Personal: the member's own action items.
+  "page.tasks": [{ path: "pageTask.mine" }, { path: "home.needsYou" }],
+  "database.changed": [{ path: "database.get", match: db }, { path: "database.rows", match: db }],
+  "templates.changed": [{ path: "pageTemplate.list", match: ws }],
   "notification.created": [{ path: "notification.listForUser" }, { path: "home.needsYou" }],
   "notification.read": [{ path: "notification.listForUser" }, { path: "home.needsYou" }],
   "saved.changed": [{ path: "saved.list" }, { path: "saved.idsInWorkspace" }],

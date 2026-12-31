@@ -36,7 +36,7 @@ const SINCE = [
   { param: "month", label: "Past month", days: 30 },
   { param: "year", label: "Past year", days: 365 },
 ] as const;
-const TYPE_LABEL: Record<SearchResultType, string> = { DECISION: "Decision", DISCUSSION: "Discussion", COMMENT: "Reply", MESSAGE: "Message" };
+const TYPE_LABEL: Record<SearchResultType, string> = { DECISION: "Decision", DISCUSSION: "Discussion", COMMENT: "Reply", MESSAGE: "Message", PAGE: "Page" };
 
 export type SearchResultItem = {
   type: SearchResultType;
@@ -84,6 +84,7 @@ export function resultHref(item: SearchResultItem) {
   if (item.type === "DECISION") return `${base}/decisions/${item.id}`;
   if (item.type === "DISCUSSION") return `${base}/discussions/${item.id}`;
   if (item.type === "MESSAGE") return `${base}/c/${item.conversationId ?? ""}?m=${item.id}`;
+  if (item.type === "PAGE") return `${base}/pages/${item.id}`;
   return `${base}/discussions/${item.discussionId ?? ""}`;
 }
 
