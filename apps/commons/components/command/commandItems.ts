@@ -1,4 +1,5 @@
 import { templateItems } from "@/components/pages/templates/commands";
+import { decisionNumberItems } from "@/components/work/adr/commands";
 import { projectItems } from "@/components/work/projects/commands";
 import { whyCommandItems } from "@/components/work/why/WhyCommandItem";
 
@@ -33,6 +34,8 @@ export type CommandContext = {
   workspaces: Array<{ id: string; name: string }>;
   channels?: CommandChannel[];
   people?: CommandPerson[];
+  // What is typed (H5): a task key opens its task (row 2).
+  query?: string;
 };
 
 // Channels you can see and people to message in the current workspace
@@ -118,7 +121,7 @@ export function buildCommands(context: CommandContext): CommandItem[] {
   // H5 row 2: items.push(...taskItems(context)); (tasks by key, "New task")
   items.push(...projectItems(context));
   items.push(...whyCommandItems(context));
-  // H5 row 10: items.push(...decisionNumberItems(context)); ("decision 7", "D7")
+  items.push(...decisionNumberItems(context));
   // /H5 slots
   for (const workspace of context.workspaces) {
     if (workspace.id === ws?.id) continue;

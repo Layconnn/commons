@@ -94,6 +94,8 @@ const decisionSelect = {
   // Knowledge (H4 FR-30).
   sourcePageId: true,
   sourcePageBlockId: true,
+  // Work (H5 FR-71): "Decision 7" on the record.
+  number: true,
 } as const;
 
 const revisionSelect = {

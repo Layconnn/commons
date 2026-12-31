@@ -81,7 +81,8 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
     workspaces: (workspaces.data?.pages.flatMap((page) => page.items) ?? []).map((item) => ({ id: item.workspaceId, name: item.name })),
     channels,
     people,
-  }), [workspaceId, workspace.data, workspace.error, workspaces.data, channels, people]);
+    query,
+  }), [workspaceId, workspace.data, workspace.error, workspaces.data, channels, people, query]);
   // Live results follow the typing after a 150 ms pause, so a fast typist
   // sends at most one search request per pause (FR-18).
   const [searchText, setSearchText] = useState("");

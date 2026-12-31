@@ -36,6 +36,8 @@ export const adrPublishInputSchema = z.object({
   names: z.boolean().default(false),
 });
 export const adrPublishStatusInputSchema = z.object({ workspaceId: id });
+// "decision 7" or "D7" in Cmd-K (FR-71): the decision with that number.
+export const adrDecisionByNumberInputSchema = z.object({ workspaceId: id, number: z.number().int().min(1).max(9_999_999) });
 
 // The zip route's query (app/api/workspaces/[workspaceId]/adr).
 export const adrZipQuerySchema = z.object({

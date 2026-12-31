@@ -222,6 +222,9 @@ const githubChanged: LiveTarget[] = [
   { path: "task.board", match: ws },
   { path: "why.forTask", match: tk },
   { path: "why.lookup" },
+  // Publishing ADRs updates the connection (FR-75): last pull request and folder.
+  { path: "adr.publishStatus", match: ws },
+  { path: "adr.publishTargets", match: ws },
   ...pulse,
 ];
 
