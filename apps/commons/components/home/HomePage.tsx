@@ -17,6 +17,7 @@ import { TopBarActions } from "@/components/shell/TopBarActions";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { ContextPanel, SectionLabel, StatusPill } from "@/components/ui/Canopy";
 import { ReminderNeedActions } from "@/components/scheduling/ReminderNeedActions";
+import { VerifyNeedActions } from "@/components/pages/verify/VerifyNeedActions";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { useAuth } from "@/hooks/useAuth";
 import { useDismissNeeds, useNeedsYou, useRecentDecisions, useWorkspacePulse } from "@/hooks/useHome";
@@ -174,7 +175,7 @@ function ConversationCard({ item, onOpen, onDone, doneDisabled }: { item: NeedIt
       {item.kind === "REMINDER" && item.reminderId ? <ReminderNeedActions reminderId={item.reminderId} title={item.title} /> : null}
       {/* /H3 slots */}
       {/* H4 slots (needs actions): knowledge rows replace their own placeholder with one line. */}
-      {/* H4 row 10: {item.kind === "PAGE_REVIEW" && item.pageId ? <VerifyNeedActions pageId={item.pageId} title={item.title} /> : null} */}
+      {item.kind === "PAGE_REVIEW" && item.pageId ? <VerifyNeedActions pageId={item.pageId} title={item.title} /> : null}
       {/* H4 row 11: {item.kind === "PAGE_TASK" && item.taskId ? <TaskNeedActions taskId={item.taskId} title={item.title} /> : null} */}
       {/* /H4 slots */}
       {item.notificationId ? <Button variant="ghost" aria-label={`Mark done: ${item.title}`} disabled={doneDisabled} onClick={onDone} icon={<Check size={15} aria-hidden="true" />}>Done</Button> : null}
