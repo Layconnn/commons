@@ -36,7 +36,7 @@ vi.mock("@/lib/trpc/api-client", () => ({
     delivery: { chips: { useQuery: () => ({ data: mocks.chips }) } },
   },
 }));
-vi.mock("@/components/work/tasks/TaskForm", () => ({ TaskForm: (props: { defaults?: unknown }) => { mocks.taskForm(props.defaults); return <div role="dialog" aria-label="New task" />; } }));
+vi.mock("@/components/work/tasks/TaskForm", () => ({ TaskForm: (props: { open: boolean; defaults?: unknown }) => { if (!props.open) return null; mocks.taskForm(props.defaults); return <div role="dialog" aria-label="New task" />; } }));
 vi.mock("@/components/work/github/GitHubLinks", () => ({ GitHubLinks: () => null }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 

@@ -34,7 +34,6 @@ import { nextTaskNumber } from "../work/numbering";
 import { applyTaskChanges, TASK_WRITE_SELECT } from "../work/task-write";
 import { isManager, requireWorkMember } from "../work/work.access";
 import { activityActorLabel, recordActivity } from "./activity.service";
-import { requireConversation } from "./conversation.access";
 import { notificationService } from "./notification.service";
 import { emitOwnerTasks } from "./page-task.service";
 
@@ -319,29 +318,6 @@ async function showsBanner(db: Db, userId: string, decision: LoadedDecision, tot
   ]);
   if (decision.ownerId !== userId && finalizer?.actorUserId !== userId) return false;
   return !(preference?.dismissedKeys ?? []).includes(dismissKey(decision.id));
-}
-
-// ---------------------------------------------------------------------------
-// Tasks from messages and comments (FR-28)
-// ---------------------------------------------------------------------------
-
-// The source of a task made from a message or a comment: the member must be
-// able to read it now (H3 conversation access, discussion read); the quote is
-// its text up to 300 characters. Row 2's taskService.create stores what this
-// returns.
-export async function resolveTaskSource(db: Db, userId: string, workspaceId: string, source: { kind: "MESSAGE" | "COMMENT"; id: string }): Promise<TaskSourceData> {
-  if (source.kind === "MESSAGE") {
-    const message = await db.message.findFirst({ where: { id: source.id, workspaceId, deletedAt: null }, select: { id: true, body: true, conversationId: true } });
-    if (!message) throw new AppError("NOT_FOUND", "Message not found.");
-    await requireConversation(db, userId, message.conversationId, "read", { workspaceId }).catch((error: unknown) => {
-      if (error instanceof AppError && error.code === "NOT_FOUND") throw new AppError("NOT_FOUND", "Message not found.");
-      throw error;
-    });
-    return { kind: "MESSAGE", quote: cut(message.body, TASK_QUOTE_MAX) || null, messageId: message.id, conversationId: message.conversationId };
-  }
-  const comment = await db.comment.findFirst({ where: { id: source.id, workspaceId }, select: { id: true, body: true, discussionId: true } });
-  if (!comment) throw new AppError("NOT_FOUND", "Comment not found.");
-  return { kind: "COMMENT", quote: cut(comment.body, TASK_QUOTE_MAX) || null, commentId: comment.id };
 }
 
 // ---------------------------------------------------------------------------

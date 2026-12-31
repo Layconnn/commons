@@ -17,7 +17,7 @@ vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => ({ data: { na
 vi.mock("@/lib/trpc/api-client", () => ({
   trpc: { discussion: { context: { useQuery: () => ({ data: { decisions: mocks.decisions }, isLoading: false }) } } },
 }));
-vi.mock("@/components/work/tasks/TaskForm", () => ({ TaskForm: (props: { defaults?: unknown }) => { mocks.taskForm(props.defaults); return <div role="dialog" aria-label="New task" />; } }));
+vi.mock("@/components/work/tasks/TaskForm", () => ({ TaskForm: (props: { open: boolean; defaults?: unknown }) => { if (!props.open) return null; mocks.taskForm(props.defaults); return <div role="dialog" aria-label="New task" />; } }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
 import { ConvertToTask } from "./ConvertToTask";

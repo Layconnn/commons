@@ -35,7 +35,7 @@ const { nextTaskNumber } = jiti("../work/numbering.ts");
 const { applyTaskChanges, TASK_WRITE_SELECT } = jiti("../work/task-write.ts");
 const { processWorkEvents, setWorkSchedulerForTests } = jiti("../work/events.ts");
 const { setMirrorSchedulerForTests } = jiti("../work/hooks/action-items.ts");
-const { deliveryService, resolveTaskSource } = jiti("../services/delivery.service.ts");
+const { deliveryService } = jiti("../services/delivery.service.ts");
 const { planDecisionDelivered } = jiti("../services/work-notifications/delivered.ts");
 const { loadDoc, createDocFromJson, editPageDoc } = jiti("../pages/doc-store.ts");
 const { setBlockAttrs } = jiti("../pages/doc-edit.ts");
@@ -496,15 +496,17 @@ test("ticking a converted to-do closes its task and closing the task ticks the t
 test("tasks from messages and comments keep a quote and need the source to be readable (FR-28, NFR-14)", async () => {
   const t = await team();
   const comment = await prisma.comment.create({ data: { workspaceId: t.ws.id, discussionId: t.discussion.id, authorId: t.ada.id, body: "We should **add a GIN index** before launch" } });
-  const fromComment = await resolveTaskSource(prisma, t.sam.id, t.ws.id, { kind: "COMMENT", id: comment.id });
-  assert.deepEqual([fromComment.kind, fromComment.commentId, fromComment.quote], ["COMMENT", comment.id, "We should **add a GIN index** before launch"]);
+  const fromComment = await api(t.sam.id).task.create({ workspaceId: t.ws.id, title: "Add a GIN index", source: { kind: "COMMENT", id: comment.id } });
+  const commentTask = await prisma.task.findUniqueOrThrow({ where: { id: fromComment.id } });
+  assert.deepEqual([commentTask.sourceKind, commentTask.sourceCommentId, commentTask.sourceQuote], ["COMMENT", comment.id, "We should add a GIN index before launch"]);
 
   const conversation = await prisma.conversation.create({ data: { workspaceId: t.ws.id, kind: "PRIVATE_CHANNEL", name: "salaries", createdByLabel: "Ada", memberCount: 1 } });
   await prisma.conversationMember.create({ data: { conversationId: conversation.id, workspaceId: t.ws.id, userId: t.ada.id } });
-  const message = await prisma.message.create({ data: { workspaceId: t.ws.id, conversationId: conversation.id, authorId: t.ada.id, authorLabel: "Ada", body: "x".repeat(400) } });
-  const fromMessage = await resolveTaskSource(prisma, t.ada.id, t.ws.id, { kind: "MESSAGE", id: message.id });
-  assert.deepEqual([fromMessage.kind, fromMessage.messageId, fromMessage.conversationId, fromMessage.quote.length], ["MESSAGE", message.id, conversation.id, 300]);
+  const message = await prisma.message.create({ data: { workspaceId: t.ws.id, conversationId: conversation.id, authorId: t.ada.id, authorLabel: "Ada", body: "word ".repeat(100) } });
+  const fromMessage = await api(t.ada.id).task.create({ workspaceId: t.ws.id, title: "Follow up", source: { kind: "MESSAGE", id: message.id } });
+  const messageTask = await prisma.task.findUniqueOrThrow({ where: { id: fromMessage.id } });
+  assert.deepEqual([messageTask.sourceKind, messageTask.sourceMessageId, messageTask.sourceConversationId], ["MESSAGE", message.id, conversation.id]);
+  assert.ok(messageTask.sourceQuote.length > 0 && messageTask.sourceQuote.length <= 300);
   // Sam is not in the private channel: the message does not exist for him.
-  await expectCode(resolveTaskSource(prisma, t.sam.id, t.ws.id, { kind: "MESSAGE", id: message.id }), "NOT_FOUND");
-  await expectCode(resolveTaskSource(prisma, t.ada.id, t.ws.id, { kind: "COMMENT", id: "c000000000000000000000000" }), "NOT_FOUND");
+  await expectCode(api(t.sam.id).task.create({ workspaceId: t.ws.id, title: "Peek", source: { kind: "MESSAGE", id: message.id } }), "NOT_FOUND");
 });

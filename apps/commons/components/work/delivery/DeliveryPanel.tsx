@@ -187,7 +187,8 @@ export function DeliveryPanel({ workspaceId, decisionId }: DeliveryPanelProps) {
     {/* H5 row 7: the decision's own GitHub links and "Add link". */}
     <GitHubLinks workspaceId={workspaceId} target={{ decisionId }} />
 
-    {adding ? <TaskForm workspaceId={workspaceId} open={adding} onClose={() => setAdding(false)} defaults={{ decisionId }} /> : null}
+    {/* Stays mounted, so its "Created" notice outlives the dialog. */}
+    <TaskForm workspaceId={workspaceId} open={adding} onClose={() => setAdding(false)} defaults={{ decisionId }} />
     {followUps ? <FollowUpsDialog workspaceId={workspaceId} decisionId={decisionId} onClose={() => setFollowUps(false)} /> : null}
   </section>;
 }
