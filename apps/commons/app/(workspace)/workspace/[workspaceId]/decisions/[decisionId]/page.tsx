@@ -41,6 +41,8 @@ import { RemindMeItem } from "@/components/scheduling/RemindMeItem";
 import { PollSource } from "@/components/poll/PollSource";
 import { DecisionFollowUps } from "@/components/pages/meeting/DecisionFollowUps";
 import { TopBarActions } from "@/components/shell/TopBarActions";
+import { DecisionNumber } from "@/components/work/adr/DecisionNumber";
+import { DownloadAdrItem } from "@/components/work/adr/DownloadAdrItem";
 import { DeliveryChip } from "@/components/work/delivery/DeliveryChip";
 import { DeliveryPanel } from "@/components/work/delivery/DeliveryPanel";
 import { FollowUpBanner } from "@/components/work/delivery/FollowUpBanner";
@@ -189,7 +191,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
       {/* /H3 slots */}
       {/* H5 slots (record actions): work rows replace their own placeholder with one line. */}
       {/* H5 row 4: <FollowUpsAction workspaceId={workspaceId} decisionId={decisionId} /> ("Create tasks from follow-ups") */}
-      {/* H5 row 10: <DownloadAdrItem workspaceId={workspaceId} decisionId={decisionId} number={record.number} variant="button" /> */}
+      <DownloadAdrItem workspaceId={workspaceId} decisionId={decisionId} number={record.number} variant="button" />
       {/* /H5 slots */}
       {!editing && canEdit ? <Button ref={editButton} variant="secondary" onClick={startEdit}>Edit proposal</Button> : null}
       {!editing && canFinalize ? <Button ref={finalizeButton} variant="primary" onClick={() => { finalize.reset(); setOverrideReason(""); setConfirming(true); }} disabled={Boolean(blocker)} title={blocker ?? undefined}>Finalize decision</Button> : null}
@@ -206,7 +208,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
         <DecisionBadges type={record.type} confidence={record.confidence} reversibility={record.reversibility} showGeneral />
         {/* H5 slots (record header): work rows replace their own placeholder with one line. */}
         <DeliveryChip workspaceId={workspaceId} decisionId={decisionId} />
-        {/* H5 row 10: <DecisionNumber number={record.number} /> */}
+        <DecisionNumber number={record.number} />
         {/* /H5 slots */}
         <span className="type-canopy-label min-w-0 text-xs tracking-[0.06em]">
           Version {record.version} · from {record.pageSource

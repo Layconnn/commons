@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
 import { SavedViewNotice } from "@/components/saved-views/SavedViewNotice";
 import { SaveViewButton } from "@/components/saved-views/SaveViewButton";
+import { ExportAdrsButton } from "@/components/work/adr/ExportAdrsDialog";
 import { useDecisionList } from "@/hooks/useDecision";
 import { useDecisionFilters } from "@/hooks/useDecisionFilters";
 import { hasFilters } from "@/lib/decision-filters";
@@ -90,7 +91,7 @@ export function DecisionRail({ workspaceId, workspaceName, selectedId }: { works
       </p> : null}
       <SaveViewButton workspaceId={workspaceId} page="DECISIONS" className="mt-3" />
       {/* H5 slots (decisions toolbar): work rows replace their own placeholder with one line. */}
-      {/* H5 row 10: <ExportAdrsButton workspaceId={workspaceId} className="mt-3" /> ("Export ADRs") */}
+      <ExportAdrsButton workspaceId={workspaceId} className="ml-2 mt-3" />
       {/* /H5 slots */}
     </div>
     <SavedViewNotice workspaceId={workspaceId} className="mt-3" />

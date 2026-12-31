@@ -159,6 +159,13 @@ describe("live rules", () => {
     expect(affects(notice("automation.changed"))(key("automation.runs", { workspaceId: "w1", automationId: "a1" }))).toBe(true);
   });
 
+  it("publishing ADRs refreshes the publish status and targets in that workspace only (H5 FR-75)", () => {
+    const published = affects(notice("github.changed"));
+    expect(published(key("adr.publishStatus", { workspaceId: "w1" }))).toBe(true);
+    expect(published(key("adr.publishTargets", { workspaceId: "w1" }))).toBe(true);
+    expect(published(key("adr.publishStatus", { workspaceId: "w2" }))).toBe(false);
+  });
+
   it("every decision change refreshes Delivery, chips, Why panels and tasks", () => {
     const edited = affects(notice("decision.edited", { x: "x1" }));
     expect(edited(key("delivery.forDecision", { workspaceId: "w1", decisionId: "x1" }))).toBe(true);
