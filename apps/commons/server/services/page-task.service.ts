@@ -22,7 +22,7 @@ import { activityActorLabel } from "./activity.service";
 // ticking needs to be the item's owner or an editor of the page (FRD
 // Permissions). Owners' lists refresh through personal page.tasks notices.
 
-type Db = Prisma.TransactionClient | typeof prisma;
+type Db = Prisma.TransactionClient;
 
 export const TASK_NOT_FOUND = "Action item not found.";
 export const TASK_GONE = "This action item is no longer in the page.";

@@ -1,6 +1,6 @@
 import type { GitHubLinkKindValue, GitHubLinkStateValue, GitHubLinkView } from "@repo/validators/github";
 
-import { Prisma, type PrismaClient } from "../../app/generated/prisma/client";
+import { Prisma } from "../../app/generated/prisma/client";
 import { GITHUB_TITLE_MAX } from "@repo/validators/github";
 import { MAX_KEYS_PER_ITEM, MAX_LINKS_PER_ITEM } from "../../lib/work/limits";
 import { emitLive } from "../live/publish";
@@ -8,7 +8,7 @@ import { actorBy, actorLabel, actorRuleId, actorUserId, type WorkActor } from ".
 import { membersForGitHubIds } from "./authors";
 
 type Tx = Prisma.TransactionClient;
-type Db = PrismaClient | Prisma.TransactionClient;
+type Db = Prisma.TransactionClient;
 
 // GitHub links (work TDD, Webhook and APIs; FRD FR-51 to FR-54, FR-16,
 // NFR-3): one row per pull request, issue or commit on one task or one

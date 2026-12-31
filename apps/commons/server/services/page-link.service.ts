@@ -22,7 +22,7 @@ import { APPROVING_STATES } from "./decision-review.service";
 // readablePageFilter: a private page's references are visible to its creator
 // only, and trashed pages and templates never show (NFR-2, NFR-7).
 
-type Db = Prisma.TransactionClient | typeof prisma;
+type Db = Prisma.TransactionClient;
 
 // A page lists at most this many backlinks or mentions (the newest edited first).
 export const LINK_LIST_MAX = 200;

@@ -22,7 +22,7 @@ import { relayUpdate } from "./relay";
 // Vercel Functions keep nothing between requests, so each call loads the
 // document from Postgres.
 
-type Db = Prisma.TransactionClient | typeof prisma;
+type Db = Prisma.TransactionClient;
 
 export const PAGE_CHANGED_RELOAD = "This page changed in a way this tab can't follow. Reload to continue.";
 

@@ -5,6 +5,19 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    // A union of two Prisma clients makes TypeScript compare their full
+    // generic types at every call; as the schema grows that passes its
+    // depth limit (TS2321). PrismaClient is assignable to
+    // Prisma.TransactionClient, so take that one type instead.
+    files: ["server/**/*.ts", "lib/**/*.ts"],
+    rules: {
+      "no-restricted-syntax": ["error",
+        { selector: "TSUnionType:has(> TSTypeQuery[exprName.name=\"prisma\"])", message: "Use Prisma.TransactionClient alone; a client union hits TS2321 as the schema grows." },
+        { selector: "TSUnionType:has(> TSTypeReference[typeName.name=\"PrismaClient\"])", message: "Use Prisma.TransactionClient alone; a client union hits TS2321 as the schema grows." },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

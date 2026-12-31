@@ -31,7 +31,7 @@ import { canPerformWorkspaceAction, WORKSPACE_ACTIONS } from "./workspace.permis
 // private conversations (FR-64); private polls notify their participants'
 // own channels through emitConversation (FR-66, NFR-2).
 
-type Db = Prisma.TransactionClient | typeof prisma;
+type Db = Prisma.TransactionClient;
 type RequestContext = { requestId: string };
 type PollConversation = { id: string; workspaceId: string; kind: ConversationKind; name: string | null };
 

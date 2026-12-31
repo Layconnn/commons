@@ -133,7 +133,7 @@ function withOwner<T extends { owner: { id: string; name: string | null; usernam
   return { ...rest, owner: owner ? { id: owner.id, label: actorLabel(owner) } : null };
 }
 
-async function requireMember(db: Tx | typeof prisma, workspaceId: string, userId: string) {
+async function requireMember(db: Tx, workspaceId: string, userId: string) {
   const member = await db.workspaceMember.findUnique({
     where: { workspaceId_userId: { workspaceId, userId } },
     select: { role: true },

@@ -54,7 +54,7 @@ const settingsOf = (workspace: Prisma.WorkspaceGetPayload<{ select: typeof CYCLE
   canManage,
 });
 
-async function loadWorkspace(db: Tx | typeof prisma, workspaceId: string) {
+async function loadWorkspace(db: Tx, workspaceId: string) {
   const workspace = await db.workspace.findUnique({ where: { id: workspaceId }, select: CYCLE_WORKSPACE_SELECT });
   if (!workspace) throw new AppError("NOT_FOUND", "Workspace not found.");
   return workspace;

@@ -1,9 +1,9 @@
 import type { CycleReport } from "@repo/validators/cycle";
-import type { Prisma, PrismaClient } from "../../app/generated/prisma/client";
+import type { Prisma } from "../../app/generated/prisma/client";
 
 import { daysApart, median, percent } from "./cycles";
 
-type Db = PrismaClient | Prisma.TransactionClient;
+type Db = Prisma.TransactionClient;
 
 // The cycle report (work TDD, Cycles; FRD F11, FR-43, FR-44). An open
 // cycle's report is computed from its tasks, their cycle history, its
