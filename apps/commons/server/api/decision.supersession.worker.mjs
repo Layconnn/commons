@@ -9,6 +9,7 @@ process.env.DATABASE_URL = process.env.DECISION_TEST_DATABASE_URL;
 const jiti = createJiti(import.meta.url, { nativeModules: ["@prisma/client"] });
 const { decisionService } = jiti("../services/decision.service.ts");
 const { prisma } = jiti("../db/prisma.ts");
+const { redis } = jiti("../cache/redis.ts");
 
 try {
   await decisionService.supersede(process.argv[2], JSON.parse(process.argv[3]));
@@ -17,4 +18,6 @@ try {
   process.stdout.write(`${error.code ?? "UNKNOWN"}\n`);
 } finally {
   await prisma.$disconnect();
+  // Capability checks read Redis; an open connection would keep this process alive.
+  redis.disconnect();
 }

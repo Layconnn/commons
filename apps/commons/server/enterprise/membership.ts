@@ -66,8 +66,8 @@ export async function getAccessRole(db: Db, workspaceId: string, userId: string)
 
 // The caller's full role in a transaction, or null for a guest or a non-member.
 export async function fullMemberRole(db: Db, workspaceId: string, userId: string): Promise<FullRole | null> {
-  const row = await db.workspaceMember.findFirst({ where: fullMemberWhere(workspaceId, userId), select: { role: true } });
-  return row && isFullRole(row.role) ? row.role : null;
+  const access = await getAccessRole(db, workspaceId, userId);
+  return access && isFullRole(access.role) ? access.role : null;
 }
 
 // Of these people, the ones who are full members of the workspace (recipients, pickers, references).

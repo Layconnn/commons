@@ -41,7 +41,7 @@ export async function pruneEnterprise(now: Date): Promise<{ count: number; done:
   const [audit, deliveries, events, items, exports] = await Promise.all([
     prisma.$executeRaw`DELETE FROM "AuditEvent" WHERE "id" IN (
       SELECT a."id" FROM "AuditEvent" a JOIN "Workspace" w ON w."id" = a."workspaceId"
-      WHERE a."createdAt" < ${now} - make_interval(days => w."auditRetentionDays") LIMIT ${PRUNE_BATCH})`,
+      WHERE a."createdAt" + make_interval(days => w."auditRetentionDays") < ${now} LIMIT ${PRUNE_BATCH})`,
     prisma.$executeRaw`DELETE FROM "WebhookDelivery" WHERE "id" IN (
       SELECT "id" FROM "WebhookDelivery" WHERE "createdAt" < ${day(WEBHOOK_PRUNE_DAYS)} LIMIT ${PRUNE_BATCH})`,
     prisma.$executeRaw`DELETE FROM "WebhookEvent" WHERE "id" IN (

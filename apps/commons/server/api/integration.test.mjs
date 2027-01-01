@@ -475,6 +475,11 @@ prisma.discussion.findMany = async ({ where, take, skip, cursor, select }) => {
 // Edit history (#200): the edit locks the row, reads the version it replaces
 // and keeps it as a revision.
 state.revisions = [];
+// No capability policies or grants here (H7): the defaults equal the matrix.
+const originalPolicyFindMany = prisma.capabilityPolicy.findMany;
+const originalGrantFindMany = prisma.capabilityGrant.findMany;
+prisma.capabilityPolicy.findMany = async () => [];
+prisma.capabilityGrant.findMany = async () => [];
 const originalQueryRaw = prisma.$queryRaw;
 const originalDiscussionFindUniqueOrThrow = prisma.discussion.findUniqueOrThrow;
 const originalCommentFindUniqueOrThrow = prisma.comment.findUniqueOrThrow;
@@ -624,6 +629,8 @@ prisma.comment.delete = async ({ where }) => {
 after(async () => {
   prisma.userPreference.findMany = originalPreferenceFindMany;
   prisma.workspaceNotificationLevel.findMany = originalLevelFindMany;
+  prisma.capabilityPolicy.findMany = originalPolicyFindMany;
+  prisma.capabilityGrant.findMany = originalGrantFindMany;
   prisma.$queryRaw = originalQueryRaw;
   prisma.discussion.findUniqueOrThrow = originalDiscussionFindUniqueOrThrow;
   prisma.comment.findUniqueOrThrow = originalCommentFindUniqueOrThrow;

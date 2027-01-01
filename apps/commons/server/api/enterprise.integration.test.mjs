@@ -78,19 +78,19 @@ async function setup() {
   // Row 4 creates guests through invites; here the membership is written directly.
   await prisma.workspaceMember.create({ data: { workspaceId: ws.id, userId: guest.id, role: "GUEST" } });
   const general = await prisma.conversation.findFirstOrThrow({ where: { workspaceId: ws.id, isGeneral: true } });
-  return { ws, owner, admin, ada, guest, outsider, general };
+  const discussion = await prisma.discussion.create({ data: { workspaceId: ws.id, authorId: owner.id, title: "Databases", body: "Which one?" } });
+  return { ws: { id: ws.id, discussionId: discussion.id }, owner, admin, ada, guest, outsider, general };
 }
 
 const propose = (who, ws, overrides = {}) => api(who.id).decision.create({
-  workspaceId: ws.id, idempotencyKey: randomUUID(), question: "Which database?", outcome: "Use PostgreSQL", rationale: "One database to run", ...overrides,
+  workspaceId: ws.id, sourceDiscussionId: ws.discussionId, idempotencyKey: randomUUID(), question: "Which database?", outcome: "Use PostgreSQL", rationale: "One database to run", ...overrides,
 });
 const finalize = (who, ws, decision) => api(who.id).decision.finalize({ workspaceId: ws.id, decisionId: decision.id, expectedVersion: decision.version });
-const teamRow = (t, members = [], data = {}) => prisma.team.create({
-  data: {
-    workspaceId: t.ws.id, name: "Architecture", handle: `arch-${suffix().slice(0, 8)}`, createdByLabel: "Olu Owner",
-    members: { create: members.map((member) => ({ workspaceId: t.ws.id, userId: member.id })) }, ...data,
-  },
-});
+async function teamRow(t, members = []) {
+  const team = await prisma.team.create({ data: { workspaceId: t.ws.id, name: "Architecture", handle: `arch-${suffix().slice(0, 8)}`, createdByLabel: "Olu Owner" } });
+  await prisma.teamMember.createMany({ data: members.map((member) => ({ teamId: team.id, workspaceId: t.ws.id, userId: member.id })) });
+  return team;
+}
 
 after(async () => {
   setLiveDriverForTests(undefined);
