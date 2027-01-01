@@ -87,7 +87,8 @@ export function viaLabel(via: ViaKind | null | undefined, label?: string | null)
 // The activity feed's suffix: "via API · ci-bot", nothing for the app (FR-3).
 export function viaSuffix(via: ViaKind | null | undefined, label?: string | null): string | null {
   if (!via || via === "APP") return null;
-  return `via ${viaLabel(via, label)}`;
+  // A SCIM token's name stays out of the members' feed (FR-78).
+  return `via ${viaLabel(via, via === "SCIM" ? null : label)}`;
 }
 
 type Details = Record<string, unknown> | null | undefined;

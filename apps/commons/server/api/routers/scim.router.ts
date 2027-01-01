@@ -2,13 +2,13 @@ import {
   createScimTokenInputSchema,
   revokeScimTokenInputSchema,
   scimGetInputSchema,
-  type CreatedToken,
-  type ScimView,
 } from "@repo/validators/enterprise";
 
 import { RATES } from "../../../lib/enterprise/limits";
-import { AppError, execute } from "../../errors/app-error";
+import { execute } from "../../errors/app-error";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
+import { scimTokenService, type ScimTokenContext } from "../../scim/scim-token.service";
+import { clientOf } from "../../services/session.service";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 function limited(routeKey: string, limit: number) {
@@ -19,15 +19,16 @@ function limited(routeKey: string, limit: number) {
   });
 }
 
-// SCIM settings (H7 TDD, APIs; FRD FR-64). Owner only (MANAGE_SECURITY).
-// Registered by row 1 with final inputs, budgets and output types; row 10
-// replaces each notBuiltYet with its service call and removes the helper.
-async function notBuiltYet<T = never>(): Promise<T> {
-  throw new AppError("SERVICE_UNAVAILABLE", "This isn't available yet.");
-}
+const contextOf = (ctx: { requestId: string; headers: Headers; ip: string | null }): ScimTokenContext =>
+  ({ requestId: ctx.requestId, client: { device: clientOf(ctx.headers).device, ip: ctx.ip } });
 
+// SCIM settings (H7 TDD, APIs; FRD FR-64). Owner only (MANAGE_SECURITY). The
+// endpoint itself is app/api/scim/v2, through server/scim/router.ts.
 export const scimRouter = createTRPCRouter({
-  get: limited("scim.get", RATES.read).input(scimGetInputSchema).query(() => execute<ScimView>(notBuiltYet)),
-  createToken: limited("scim.change", RATES.tokenCreate).input(createScimTokenInputSchema).mutation(() => execute<CreatedToken>(notBuiltYet)),
-  revokeToken: limited("scim.change", RATES.tokenCreate).input(revokeScimTokenInputSchema).mutation(() => execute<{ success: true }>(notBuiltYet)),
+  get: limited("scim.get", RATES.read).input(scimGetInputSchema)
+    .query(({ ctx, input }) => execute(() => scimTokenService.get(ctx.user.id, input.workspaceId, ctx.requestId))),
+  createToken: limited("scim.change", RATES.tokenCreate).input(createScimTokenInputSchema)
+    .mutation(({ ctx, input }) => execute(() => scimTokenService.create(ctx.user.id, input, contextOf(ctx)))),
+  revokeToken: limited("scim.change", RATES.tokenCreate).input(revokeScimTokenInputSchema)
+    .mutation(({ ctx, input }) => execute(() => scimTokenService.revoke(ctx.user.id, input, contextOf(ctx)))),
 });
