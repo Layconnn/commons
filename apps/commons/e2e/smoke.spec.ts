@@ -150,13 +150,18 @@ test("a new user registers, records a decision from a discussion and signs out",
     await page.getByRole("button", { name: "Save proposal" }).click();
     await expect(page).toHaveURL(/\/decisions\/[a-z0-9]+$/);
     await expect(page.getByRole("heading", { level: 1, name: question })).toBeVisible();
-    await expect(page.getByText("Proposal", { exact: true }).first()).toBeVisible();
+    await expect(page.locator("article").getByText("Proposal", { exact: true }).first()).toBeVisible();
   });
 
   await test.step("find it in the decision list", async () => {
-    // The grouped list sits beside the record (Decisions v2).
+    // On a wide screen the grouped list sits beside the record (Decisions v2).
+    const narrow = page.viewportSize()!;
+    await page.setViewportSize({ width: 1680, height: narrow.height });
     const rail = page.getByRole("navigation", { name: "Decision list" });
     await expect(rail.getByRole("link", { name: question })).toHaveAttribute("aria-current", "page");
+    // Narrower, the record has the room and links back to the list.
+    await page.setViewportSize(narrow);
+    await expect(rail).toBeHidden();
     await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Decisions" }).click();
     await expect(rail.getByRole("region", { name: /^Proposals/ }).getByRole("link", { name: question })).toBeVisible();
   });

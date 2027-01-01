@@ -53,7 +53,7 @@ describe("DecisionLinks (signature depth FR-29, FR-30)", () => {
   it("shows each link with its decision and status, and no controls for members who can't change them", () => {
     mocks.data = { items: [item({}), item({ id: "r", kind: "REPLACES", label: "Replaces", linkId: null, decision: { id: "c000000000000000000000004", question: "Use MySQL", status: "SUPERSEDED" } })], viewer: { canLink: false } };
     render(<DecisionLinks workspaceId={ws} decisionId={here} />);
-    expect(screen.getByRole("heading", { name: "Links · 2" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Related decisions · 2" })).toBeTruthy();
     const depends = screen.getByRole("list", { name: "Depends on" });
     expect(within(depends).getByRole("link", { name: "Use PostgreSQL" }).getAttribute("href")).toBe(`/workspace/${ws}/decisions/c000000000000000000000003`);
     expect(within(depends).getByText("Decided")).toBeTruthy();

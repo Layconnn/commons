@@ -81,19 +81,19 @@ export function OutcomeReview({ workspaceId, decision, canSupersede, onClose, on
   >
     <fieldset disabled={pending} className="mt-5">
       <legend className="text-sm font-medium text-text-primary">Result</legend>
-      <div className="mt-2 grid gap-2 sm:grid-cols-2">{OUTCOME_RESULTS.map((value) => <label key={value} className={`flex min-w-0 cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 text-sm focus-within:outline-2 focus-within:outline-focus-ring ${result === value ? "border-brand-link bg-callout" : "border-border-subtle hover:bg-surface-hover"}`}>
+      <div className="mt-2 grid gap-2 sm:grid-cols-2">{OUTCOME_RESULTS.map((value) => <label key={value} className={`flex min-w-0 cursor-pointer items-start gap-3 rounded-sm border px-3 py-2.5 text-sm ${result === value ? "border-brand-link bg-callout" : "border-border-subtle hover:bg-surface-hover"}`}>
         <input type="radio" name="outcome-result" value={value} checked={result === value} onChange={() => { setResult(value); setProblem(null); }} className="mt-1 accent-brand-accent" />
         <span className="min-w-0"><span className="block font-medium text-text-primary">{OUTCOME_RESULT_LABELS[value]}</span><span className="mt-0.5 block text-xs text-text-muted">{RESULT_HINTS[value]}</span></span>
       </label>)}</div>
     </fieldset>
     <div className="mt-5">
       <label htmlFor="outcome-learning" className="block text-sm font-medium text-text-primary">What did the team learn? <span className="font-normal text-text-muted">(optional)</span></label>
-      <textarea id="outcome-learning" rows={4} maxLength={LEARNING_MAX} value={learning} disabled={pending} onChange={(event) => setLearning(event.target.value)} aria-describedby="outcome-learning-count" className="mt-2 min-h-24 w-full resize-y rounded-[10px] border border-control-border bg-surface px-3 py-2 text-sm text-text-primary !outline-none focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25" />
+      <textarea id="outcome-learning" rows={4} maxLength={LEARNING_MAX} value={learning} disabled={pending} onChange={(event) => setLearning(event.target.value)} aria-describedby="outcome-learning-count" className="mt-2 min-h-24 w-full resize-y rounded-sm border border-control-border bg-surface px-3 py-2 text-sm text-text-primary" />
       <p id="outcome-learning-count" className="mt-1 text-xs text-text-muted">{learning.length} of {LEARNING_MAX} characters</p>
     </div>
     <fieldset disabled={pending} className="mt-5">
       <legend className="text-sm font-medium text-text-primary">Next step</legend>
-      <div className="mt-2 flex flex-wrap gap-2">{NEXT_STEPS.map((item) => <label key={item.value} className={`inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-[9px] border px-3 text-[0.8125rem] focus-within:outline-2 focus-within:outline-focus-ring ${nextStep === item.value ? "border-brand-link bg-callout text-text-primary" : "border-border text-text-secondary hover:bg-surface-hover"}`}>
+      <div className="mt-2 flex flex-wrap gap-2">{NEXT_STEPS.map((item) => <label key={item.value} className={`inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-sm border px-3 text-xs ${nextStep === item.value ? "border-brand-link bg-callout text-text-primary" : "border-border text-text-secondary hover:bg-surface-hover"}`}>
         <input type="radio" name="outcome-next-step" value={item.value} checked={nextStep === item.value} onChange={() => { setNextStep(item.value); setProblem(null); }} className="accent-brand-accent" />
         {item.label}
       </label>)}</div>

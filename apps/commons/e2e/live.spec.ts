@@ -239,13 +239,13 @@ test.describe("a live decision page", () => {
     const { maya, sam, path } = await proposal(browser, true);
     await maya.page.goto(path);
     await waitUntilLive(maya.page);
-    await expect(maya.page.getByText("0 of 1 approved").first()).toBeVisible();
+    await expect(maya.page.getByRole("heading", { name: "Review · 0 of 1 approved" })).toBeVisible();
 
     await sam.page.goto("/workspace");
     await sam.page.getByRole("button", { name: "Approve Use Vercel Queues" }).click();
 
     await expectLive(maya.page, async () => {
-      await expect(maya.page.getByText("1 of 1 approved").first()).toBeVisible({ timeout: LIVE_WITHIN });
+      await expect(maya.page.getByRole("heading", { name: "Review · 1 of 1 approved" })).toBeVisible({ timeout: LIVE_WITHIN });
     });
 
     // The answer stays on Home and can change (arch redesign FR-26).
@@ -256,7 +256,7 @@ test.describe("a live decision page", () => {
     await sam.page.getByRole("button", { name: "Send objection" }).click();
     await expect(sam.page.getByText("You objected")).toBeVisible();
     await expectLive(maya.page, async () => {
-      await expect(maya.page.getByText("0 of 1 approved").first()).toBeVisible({ timeout: LIVE_WITHIN });
+      await expect(maya.page.locator("article").getByText("0 of 1 approved").first()).toBeVisible({ timeout: LIVE_WITHIN });
     });
   });
 
@@ -290,7 +290,8 @@ test.describe("a live decision page", () => {
     await expect(sam.page.getByRole("heading", { level: 1, name: "Use Vercel Queues" })).toBeVisible();
 
     await maya.page.goto(path);
-    await maya.page.getByRole("button", { name: "Delete proposal" }).click();
+    await maya.page.getByRole("button", { name: "More actions" }).click();
+    await maya.page.getByRole("menuitem", { name: "Delete proposal" }).click();
     await maya.page.getByRole("button", { name: "Delete", exact: true }).click();
 
     await expectLive(sam.page, async () => {

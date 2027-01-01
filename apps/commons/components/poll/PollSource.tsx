@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { SectionLabel } from "@/components/ui/Canopy";
+import { recordHeading } from "@/components/decision/recordStyles";
 import { PollCard } from "./PollCard";
 
 // "From a poll" on the decision record (FRD F10 step 4, FR-39): where the
@@ -16,8 +16,8 @@ export type PollConversationSource = { visible: boolean; conversationId: string 
 export function PollSource({ workspaceId, source, conversation }: { workspaceId: string; source: PollSourceValue; conversation: PollConversationSource }) {
   if (!source) return null;
   const hidden = conversation && !conversation.visible;
-  return <section aria-labelledby="poll-source-heading" className="mt-7">
-    <SectionLabel as="h2" id="poll-source-heading">From a poll</SectionLabel>
+  return <section aria-labelledby="poll-source-heading" className="min-w-0">
+    <h2 id="poll-source-heading" className={recordHeading}>From a poll</h2>
     {conversation ? <p className="mt-2 text-sm text-text-secondary">
       {conversation.visible && conversation.conversationId
         ? <>Asked in <Link href={`/workspace/${workspaceId}/c/${conversation.conversationId}`} className="font-semibold text-brand-link hover:text-brand-link-hover hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{conversation.title}</Link></>

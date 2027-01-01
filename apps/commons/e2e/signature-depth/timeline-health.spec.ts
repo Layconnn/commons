@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive, type Member } from "../helpers/live";
+import { motionSettled } from "../helpers/motion";
 
 // Signature depth, row 7 (H2 TDD, Test plan; FRD F11, F12): decision health
 // opens filtered lists, the timeline keeps its filters in the address, both
@@ -38,6 +39,7 @@ async function seed(maya: Member, sam: Member) {
 
 async function audit(page: Page) {
   await page.addScriptTag({ path: axeSource });
+  await motionSettled(page);
   return page.evaluate(async () => {
     const result = await (window as unknown as { axe: { run: (context: Document, options: object) => Promise<{ violations: Violation[] }> } })
       .axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
@@ -139,7 +141,8 @@ test("health, the timeline and Home's health card update live in another session
 
   // Maya deletes the proposal nobody owns.
   await maya.page.goto(`${base}/decisions/${rfcs.id}`);
-  await maya.page.getByRole("button", { name: "Delete proposal" }).click();
+  await maya.page.getByRole("button", { name: "More actions" }).click();
+  await maya.page.getByRole("menuitem", { name: "Delete proposal" }).click();
   await maya.page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
   await expect(maya.page.getByRole("alertdialog")).toBeHidden();
 

@@ -1,12 +1,13 @@
 "use client";
 
-import { Link2, Network, Search, X } from "lucide-react";
+import { Link2, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 
 import { Modal } from "@/components/common/Modal";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { DecisionStatus } from "@/components/decision/decisionUI";
+import { linkAction, sideHeading } from "@/components/decision/recordStyles";
 import { Button } from "@/components/ui/Button";
 import { useDebounced } from "@/hooks/useDebounced";
 import { useDecisionLinks, useLinkActions, useLinkCandidates } from "@/hooks/useDecisionLinks";
@@ -87,7 +88,7 @@ function LinkDialog({ workspaceId, decisionId, onClose }: { workspaceId: string;
       <fieldset>
         <legend className="text-sm font-semibold text-text-primary">How are they connected?</legend>
         <div className="mt-2 flex flex-wrap gap-2">
-          {RELATIONS.map((item) => <label key={item.value} className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-[9px] border px-3 text-[0.8125rem] font-medium focus-within:outline-2 focus-within:outline-focus-ring ${relation === item.value ? "border-brand-action bg-surface text-text-primary" : "border-border text-text-secondary hover:bg-surface-hover"}`}>
+          {RELATIONS.map((item) => <label key={item.value} className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-sm border px-3 text-xs font-medium ${relation === item.value ? "border-brand-action bg-surface text-text-primary" : "border-border text-text-secondary hover:bg-surface-hover"}`}>
             <input type="radio" name="link-relation" value={item.value} checked={relation === item.value} onChange={() => { setRelation(item.value); add.reset(); }} className="size-4 accent-[var(--color-brand-action)]" />
             {item.label}
           </label>)}
@@ -98,7 +99,7 @@ function LinkDialog({ workspaceId, decisionId, onClose }: { workspaceId: string;
         <div className="relative mt-2">
           <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
           <input id={SEARCH_ID} type="search" value={query} maxLength={200} onChange={(event) => setQuery(event.target.value)} placeholder="Search by question" autoComplete="off"
-            className="w-full rounded-[10px] border border-control-border bg-surface py-2 pl-9 pr-3 text-sm text-text-primary focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25" />
+            className="w-full rounded-sm border border-control-border bg-surface py-2 pl-9 pr-3 text-sm text-text-primary" />
         </div>
         {candidates.isLoading ? <div className="py-4"><LoadingState label="Loading decisions..." /></div> : null}
         {candidates.error ? <p role="alert" className="mt-3 text-sm text-danger">Could not load decisions.</p> : null}
@@ -119,7 +120,7 @@ function LinkDialog({ workspaceId, decisionId, onClose }: { workspaceId: string;
           </ul>
         </fieldset> : null}
       </div>
-      {chosen ? <p className="rounded-[10px] border-l-2 border-callout-line bg-callout px-3 py-2 text-sm text-text-secondary">{sentence} <strong className="font-medium text-text-primary wrap-anywhere">“{chosen.question}”</strong>.</p> : null}
+      {chosen ? <p className="rounded-sm border-l-2 border-callout-line bg-callout px-3 py-2 text-sm text-text-secondary">{sentence} <strong className="font-medium text-text-primary wrap-anywhere">“{chosen.question}”</strong>.</p> : null}
       {missing ? <p role="alert" className="text-sm text-danger">Choose a decision to link.</p> : null}
       {add.error ? <p role="alert" className="text-sm text-danger wrap-anywhere">{linkError(add.error, "Could not link these decisions. Please try again.")}</p> : null}
       <div className="flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
@@ -138,30 +139,28 @@ export function DecisionLinks({ workspaceId, decisionId }: { workspaceId: string
   const data = links.data;
   const items = (data?.items ?? []) as LinkItem[];
 
-  return <section aria-labelledby="links-heading" className="mt-8 border-t border-border-subtle pt-6">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 id="links-heading" className="type-canopy-label m-0">{items.length ? `Links · ${items.length}` : "Links"}</h2>
-      <div className="flex flex-wrap items-center gap-2">
-        <Link href={`/workspace/${workspaceId}/decisions/graph`} className="inline-flex min-h-9 items-center gap-2 rounded-[9px] px-3 text-[0.8125rem] font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring"><Network size={15} aria-hidden="true" /> Open the graph</Link>
-        {data?.viewer.canLink ? <Button ref={linkButton} variant="secondary" icon={<Link2 size={15} aria-hidden="true" />} onClick={() => { remove.reset(); setLinking(true); }}>Link a decision</Button> : null}
-      </div>
-    </div>
+  return <section aria-labelledby="links-heading" className="min-w-0">
+    <h2 id="links-heading" className={sideHeading}>{items.length ? `Related decisions · ${items.length}` : "Related decisions"}</h2>
     {links.isLoading ? <div className="py-5"><LoadingState label="Loading links..." /></div> : null}
     {links.error && !data ? <div className="py-5"><ErrorState title="Could not load links" onRetry={() => void links.refetch()} retrying={links.isFetching} /></div> : null}
-    {data && !items.length ? <p className="mt-2 max-w-[62ch] text-sm leading-6 text-text-secondary">{data.viewer.canLink ? "Link the decisions this one depends on, conflicts with or relates to, so the reasoning stays connected." : "No links yet."}</p> : null}
-    {items.length ? <div className="mt-4 grid gap-x-8 gap-y-5 md:grid-cols-2">
+    {data && !items.length ? <p className="mt-1.5 text-sm leading-6 text-text-secondary">{data.viewer.canLink ? "Link the decisions this one depends on, conflicts with or relates to, so the reasoning stays connected." : "No links yet."}</p> : null}
+    {items.length ? <div className="mt-3 flex flex-col gap-4">
       {groupLinks(items).map(([label, group]) => <div key={label} className="min-w-0">
-        <h3 className="text-xs font-medium text-text-muted">{label}</h3>
-        <ul aria-label={label} className="mt-1.5 divide-y divide-border-subtle rounded-xl border border-border-subtle bg-surface">
-          {group.map((item) => <li key={item.id} className="flex min-w-0 items-center gap-3 px-3.5 py-2.5">
-            <Link href={`/workspace/${workspaceId}/decisions/${item.decision.id}`} className="min-w-0 flex-1 text-sm font-medium text-text-primary wrap-anywhere hover:text-brand-link hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{item.decision.question}</Link>
+        <h3 className="text-xs text-text-secondary">{label}</h3>
+        <ul aria-label={label} className="mt-1 divide-y divide-border border-y border-border">
+          {group.map((item) => <li key={item.id} className="flex min-w-0 items-start gap-2 py-2.5">
+            <Link href={`/workspace/${workspaceId}/decisions/${item.decision.id}`} className="min-w-0 flex-1 text-sm font-semibold text-text-primary underline decoration-1 underline-offset-4 wrap-anywhere hover:decoration-2">{item.decision.question}</Link>
             <DecisionStatus status={item.decision.status} />
             {item.canRemove && item.linkId ? <button type="button" onClick={() => remove.mutate({ workspaceId, linkId: item.linkId! })} disabled={remove.isPending} aria-label={`Remove link: ${label} ${item.decision.question}`} title="Remove link"
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-[9px] text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-55"><X size={15} aria-hidden="true" /></button> : null}
+              className="-my-1.5 inline-flex size-9 shrink-0 items-center justify-center rounded-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:opacity-55 pointer-coarse:size-11"><X size={15} aria-hidden="true" /></button> : null}
           </li>)}
         </ul>
       </div>)}
     </div> : null}
+    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+      {data?.viewer.canLink ? <Button ref={linkButton} variant="secondary" size="sm" icon={<Link2 size={15} aria-hidden="true" />} onClick={() => { remove.reset(); setLinking(true); }}>Link a decision</Button> : null}
+      <Link href={`/workspace/${workspaceId}/decisions/graph`} className={linkAction}>Open the graph</Link>
+    </div>
     {remove.error ? <p role="alert" className="mt-3 text-sm text-danger">{linkError(remove.error, "Could not remove the link. Please try again.")}</p> : null}
     {linking && data?.viewer.canLink ? <LinkDialog workspaceId={workspaceId} decisionId={decisionId} onClose={() => { setLinking(false); requestAnimationFrame(() => linkButton.current?.focus()); }} /> : null}
   </section>;

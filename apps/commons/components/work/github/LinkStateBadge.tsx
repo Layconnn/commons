@@ -33,7 +33,7 @@ function icon(kind: Kind, state: GitHubLinkStateValue, review: boolean): ReactNo
 
 export function LinkStateBadge({ kind = "PULL_REQUEST", state, reviewRequested = false, className = "" }: { kind?: Kind; state: GitHubLinkStateValue; reviewRequested?: boolean; className?: string }) {
   const review = state === "OPEN" && reviewRequested;
-  return <StatusPill tone={TONE[review ? "REVIEW" : state]} className={`!py-px text-[11px] ${className}`}>
+  return <StatusPill tone={TONE[review ? "REVIEW" : state]} className={`!py-px text-xs ${className}`}>
     {icon(kind, state, review)}
     {linkStateLabel(state, reviewRequested)}
   </StatusPill>;

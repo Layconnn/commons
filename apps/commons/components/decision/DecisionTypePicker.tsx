@@ -27,10 +27,10 @@ export function DecisionTypePicker({ prefix, value, onChange, disabled = false }
     <div className="mt-2 grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
       {DECISION_TYPES.map((type) => {
         const checked = type === value;
-        return <label key={type} className={`relative flex min-h-16 min-w-0 cursor-pointer flex-col justify-center rounded-[10px] border px-3 py-2 transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus-ring ${checked ? "border-brand-action bg-surface-active shadow-[inset_0_0_0_1px_var(--color-brand-action)]" : "border-control-border bg-surface hover:bg-surface-hover"} ${disabled ? "cursor-not-allowed opacity-60" : ""}`}>
+        return <label key={type} className={`relative flex min-h-16 min-w-0 cursor-pointer flex-col justify-center rounded-sm border px-3 py-2 transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus-ring ${checked ? "border-brand-action bg-surface-active shadow-[inset_0_0_0_1px_var(--color-brand-action)]" : "border-control-border bg-surface hover:bg-surface-hover"} ${disabled ? "cursor-not-allowed opacity-60" : ""}`}>
           <input type="radio" name={`${prefix}-type`} value={type} checked={checked} onChange={() => onChange(type)} aria-describedby={`${prefix}-type-${type}-hint`} className="sr-only" />
           <span className="text-sm font-medium text-text-primary">{DECISION_TYPE_LABELS[type]}</span>
-          <span id={`${prefix}-type-${type}-hint`} className="mt-0.5 text-[11px] leading-4 text-text-muted">{DECISION_TYPE_HINTS[type]}</span>
+          <span id={`${prefix}-type-${type}-hint`} className="mt-0.5 text-xs leading-4 text-text-muted">{DECISION_TYPE_HINTS[type]}</span>
         </label>;
       })}
     </div>
