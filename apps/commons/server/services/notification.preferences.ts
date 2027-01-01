@@ -23,6 +23,8 @@ export const ABOUT_YOU = new Set([
   "DECISION_CONFLICT",
   // Enterprise (H7 FRD, FR-77).
   "TEAM_ADDED", "EXPORT_READY", "IMPORT_FINISHED",
+  // Public Premises (FR-44).
+  "DECISION_REOPENED", "DECISION_REOPENING_CORRECTED",
 ]);
 
 export async function applyNotificationPreferences(deliveries: NotificationJobData[]): Promise<NotificationJobData[]> {

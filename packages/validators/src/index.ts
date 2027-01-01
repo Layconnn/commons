@@ -37,3 +37,4 @@ export * from "./adr";
 export * from "./why";
 export * from "./intelligence";
 export * from "./enterprise";
+export * from "./premise";

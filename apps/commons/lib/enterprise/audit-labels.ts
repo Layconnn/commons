@@ -67,6 +67,7 @@ export const ACTIVITY_AREA: Readonly<Record<string, AuditLogArea>> = {
   DECISION_DISSENT_WITHDRAWN: "decisions", DECISION_LINKED: "decisions", DECISION_UNLINKED: "decisions", DECISION_REVISITED: "decisions",
   DECISION_OUTCOME_REVIEWED: "decisions", DECISION_DETAILS_CHANGED: "decisions", DECISION_PROMOTED_FROM_MESSAGE: "decisions",
   POLL_CONVERTED: "decisions", DECISION_PROPOSED_FROM_PAGE: "decisions", DECISION_DELIVERED: "decisions",
+  DECISION_REOPENED: "decisions", DECISION_KEPT: "decisions",
   PAGE_CREATED: "knowledge", PAGE_ARCHIVED: "knowledge", PAGE_RESTORED: "knowledge", PAGE_VERIFIED: "knowledge",
   PAGE_VERSION_NAMED: "knowledge", DATABASE_CREATED: "knowledge", IMPORT_COMPLETED: "knowledge", IMPORT_UNDONE: "knowledge",
   TASK_CREATED: "work", TASK_COMPLETED: "work", TASK_DELETED: "work", PROJECT_CREATED: "work", PROJECT_UPDATED: "work",

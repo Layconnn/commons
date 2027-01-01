@@ -111,6 +111,10 @@ const decision: LiveTarget[] = [
   { path: "decisionCheck.similar", match: ws },
   // Enterprise (H7): a team's page lists the decisions it owns.
   teamOwned,
+  // Public Premises: notices at Finalize, the reasons page and the picker.
+  { path: "decision.recheck", match: dec },
+  { path: "reasons.list", match: ws },
+  { path: "premise.useTargets" },
   ...pulse,
 ];
 
@@ -407,6 +411,18 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   "import.changed": [{ path: "importer.list", match: ws }, { path: "importer.get", match: { jobId: "x" } }],
   "sso.changed": [{ path: "sso.get", match: ws }, { path: "scim.get", match: ws }],
   "data.changed": [{ path: "dataControls.get", match: ws }, { path: "dataControls.exports", match: ws }],
+  // Public Premises (TDD, Live updates).
+  "decision.reopened": decision,
+  "decision.kept": decision,
+  // Personal: the curator's queue and screens, and the card on Home.
+  "premise.curator": [
+    { path: "premiseCurator.queue" },
+    { path: "premiseCurator.finding", match: { findingId: "x" } },
+    { path: "premiseCurator.drafts" },
+    { path: "premiseCurator.published" },
+    { path: "premiseCurator.impact" },
+    { path: "home.needsYou" },
+  ],
   "notification.created": [{ path: "notification.listForUser" }, { path: "home.needsYou" }],
   "notification.read": [{ path: "notification.listForUser" }, { path: "home.needsYou" }],
   "saved.changed": [{ path: "saved.list" }, { path: "saved.idsInWorkspace" }],

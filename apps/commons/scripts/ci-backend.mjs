@@ -54,7 +54,7 @@ export const SHARDS = {
     "test:email-change-api",
     "test:workspace-settings-api",
   ],
-  "horizons-1": ["test:signature-depth-api", "test:live", "test:live-api"],
+  "horizons-1": ["test:signature-depth-api", "test:live", "test:live-api", "test:premises-api"],
   "horizons-2": ["test:real-time-api"],
   "horizons-3": ["test:knowledge-api"],
   "horizons-4": ["test:work-api"],
