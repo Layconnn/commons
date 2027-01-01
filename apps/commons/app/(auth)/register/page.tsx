@@ -1,8 +1,15 @@
+import type { Metadata } from "next";
+
 import { AuthSwitchLink } from "@/components/auth/AuthSwitchLink";
 
 import { RegisterForm } from "@/components/auth/RegisterForm";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { ProviderButtons, ProviderError } from "@/components/auth/ProviderButtons";
+
+export const metadata: Metadata = {
+  title: "Create an account | Commons",
+  description: "Create a Commons account and start a workspace for your team's decisions and the reasons behind them.",
+};
 
 export default function RegisterPage() {
   return (

@@ -31,12 +31,22 @@ const instrumentSerif = Instrument_Serif({
 });
 
 // H3 slots (app metadata): real-time rows replace their own placeholder with one line.
-export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f3f3ef" }, { media: "(prefers-color-scheme: dark)", color: "#0c110e" }] };
+export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#F7F7F2" }, { media: "(prefers-color-scheme: dark)", color: "#0F1B13" }] };
 // /H3 slots
 
+// Every claim here matches shipped code: a decision comes back on its revisit
+// date. Commons doesn't watch facts yet, so nothing here says it does.
+// Pages write their whole title, "About | Commons", so there is no template.
+const siteUrl = process.env.NEXT_PUBLIC_APP_URL;
 export const metadata: Metadata = {
-  title: "Commons | Open-source communities",
-  description: "A welcoming place for open-source communities to share ideas, ask questions, and build together.",
+  // Without it, Next.js uses the Vercel address, or localhost.
+  ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
+  applicationName: "Commons",
+  title: "Commons: decisions that know when they stop being right",
+  description: "Commons keeps the reasons behind your team's decisions. It brings each one back on the day you choose to look again.",
+  // Each page's own title and description fill in the rest; the picture is app/opengraph-image.tsx.
+  openGraph: { type: "website", siteName: "Commons" },
+  twitter: { card: "summary_large_image" },
   // Installed on iPhone and iPad (real time FRD, FR-56).
   appleWebApp: { capable: true, title: "Commons", statusBarStyle: "default" },
   icons: { apple: "/icons/apple-touch-icon.png" },

@@ -8,7 +8,7 @@
  * - Shows pushes, opens Commons at the item and reports the open so the
  *   notification is marked read; keeps the app badge.
  */
-const VERSION = "commons-shell-v1";
+const VERSION = "commons-shell-v2";
 const OFFLINE_URL = "/offline";
 const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png", "/icons/badge-96.png"];
 

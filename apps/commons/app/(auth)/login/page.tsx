@@ -1,8 +1,15 @@
+import type { Metadata } from "next";
+
 import { LoginForm } from "@/components/auth/LoginForm";
 import { AuthSwitchLink } from "@/components/auth/AuthSwitchLink";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { SignedOutNotice } from "@/components/auth/SignedOutNotice";
 import { ProviderButtons, ProviderError } from "@/components/auth/ProviderButtons";
+
+export const metadata: Metadata = {
+  title: "Sign in | Commons",
+  description: "Sign in to Commons, where your team keeps its decisions and the reasons behind them.",
+};
 
 export default function LoginPage() {
   return (
