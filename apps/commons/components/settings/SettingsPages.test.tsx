@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   change: { isPending: false, isSuccess: false, error: null as null | { data: { code: string } } },
   setMode: vi.fn(),
   save: vi.fn(),
-  preferences: { saved: true, theme: "system", motion: "system", density: "comfortable", startPage: "default", defaultWorkspaceId: "w2", lastWorkspaceId: null, mutedKinds: ["DISCUSSION_CREATED"], digestHour: 8, timeZone: "Africa/Lagos" } as Record<string, unknown>,
+  preferences: { saved: true, theme: "system", motion: "system", density: "comfortable", startPage: "default", defaultWorkspaceId: "w2", lastWorkspaceId: null, mutedKinds: ["DISCUSSION_CREATED"], digestHour: 8, timeZone: "Africa/Lagos", aiFeatures: true, aiDigest: true } as Record<string, unknown>,
   prefs: { data: { enabled: true, workspaces: [{ id: "w1", name: "Platform", included: true }, { id: "w2", name: "Marketing", included: false }] }, error: null } as unknown,
 }));
 
@@ -157,6 +157,8 @@ describe("Settings", () => {
     cleanup();
     render(<DigestSettings />);
     expect(screen.getByText("Digest controls embedded")).toBeTruthy();
+    // H6 row 7: the "In brief" switch mirrors aiDigest.
+    expect((screen.getByRole("switch", { name: "AI summary in my daily digest" }) as HTMLInputElement).checked).toBe(true);
     expect(screen.getByRole("link", { name: /Notifications/ }).getAttribute("href")).toBe("/settings/notifications");
   });
 
