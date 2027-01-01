@@ -12,7 +12,7 @@ export function TryAgainButton() {
     window.addEventListener("online", back);
     return () => window.removeEventListener("online", back);
   }, []);
-  return <div className="mt-6 flex justify-center">
+  return <div className="mt-8">
     <Button type="button" variant="primary" onClick={() => window.location.reload()}>Try again</Button>
   </div>;
 }

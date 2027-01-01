@@ -33,7 +33,7 @@ export function GitHubMark({ size = 18 }: { size?: number }) {
   );
 }
 
-const buttonClass = "flex h-12 w-full items-center justify-center gap-2.5 rounded-sm border px-5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-65";
+const buttonClass = "flex min-h-[54px] w-full items-center justify-center gap-3 rounded-sm border px-5 text-[1.0625rem] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-65";
 // Google's button: white with a grey outline, or near-black in dark mode
 // (.provider-google in globals.css).
 const STYLE: Record<Provider, string> = {
@@ -65,7 +65,7 @@ const errorFromUrl = () => {
 export function ProviderError() {
   const message = useSyncExternalStore(noSubscription, errorFromUrl, () => null);
   if (!message) return null;
-  return <p role="alert" className="rounded-sm border border-danger/30 bg-surface-subtle px-3.5 py-3 text-sm text-danger">{message}</p>;
+  return <p role="alert" className="rounded-sm border border-danger/30 bg-surface-subtle px-4 py-3 text-base text-danger">{message}</p>;
 }
 
 // next: where to land afterwards (FR-19); defaults to this page's ?next=.
@@ -101,12 +101,12 @@ export function ProviderButtons({ next, divider = true, only, connecting }: { ne
         </button>
       ))}
       {chosen ? <span role="status" className="sr-only">Opening {PROVIDER_LABEL[chosen]}…</span> : null}
-      {failed ? <p role="alert" className="text-sm text-danger">{failed}</p> : null}
+      {failed ? <p role="alert" className="text-base text-danger">{failed}</p> : null}
       {divider ? (
-        <div className="flex items-center gap-3 pt-1 text-xs font-medium uppercase tracking-[0.08em] text-text-muted" role="separator" aria-label="or">
-          <span className="h-px flex-1 bg-border-subtle" aria-hidden="true" />
+        <div className="flex items-center gap-4 pt-1.5 text-base text-text-muted" role="separator" aria-label="or">
+          <span className="h-px flex-1 bg-border" aria-hidden="true" />
           <span aria-hidden="true">or</span>
-          <span className="h-px flex-1 bg-border-subtle" aria-hidden="true" />
+          <span className="h-px flex-1 bg-border" aria-hidden="true" />
         </div>
       ) : null}
     </div>
