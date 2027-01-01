@@ -10,7 +10,7 @@ The source of this project is the author's brief of 1 January 2027 and five mock
 
 ## Problem
 
-- Decisions are written on facts that are already out of date. In our test, all three decision records worth acting on were like this: the software had been dropped three weeks to five months before the record was written.
+- Decisions are written on facts that are already out of date. In our test, both decision records worth acting on were like this: the software had been dropped three weeks and five months before the record was written.
 - A decision records its reasons once. H2 added assumptions and revisit dates, but a person has to remember to look, usually months later.
 - Many teams rely on the same few public facts and each one discovers a change alone, or does not.
 - "Why do we still use this?" has an answer in Commons. "Is that answer still true?" does not.
@@ -110,7 +110,7 @@ The screen works on a phone and takes under a minute. It fills in the date and a
 
 | Question | Decision | Why |
 | --- | --- | --- |
-| Main feature | **Checking while a decision is written, then watching.** Approved by the author after the test | All three records worth acting on were already out of date when written |
+| Main feature | **Checking while a decision is written, then watching.** Approved by the author after the test | Both records worth acting on were already out of date when written |
 | Public repository check | **A demonstration with reviewed results.** Approved by the author. No page where a visitor pastes a repository | Half of the raw hits were false. Free tools already cover much of the rest |
 | Which facts first | **End of support, and archived or retired software; licences after.** Approved by the author | No licence change was worth acting on |
 | Block or advise | Advise | The person may know better, and old software is sometimes chosen on purpose |
@@ -153,23 +153,27 @@ On 1 January 2027 an agent checked 20 public projects that keep decision records
 
 | Result | Count |
 | --- | --- |
-| Projects with something the tester judged worth acting on | 6 of 20 |
-| Of those, involving a decision record | 3 |
-| Raw hits by the rules | 59: 6 worth acting on, 16 true but small, 8 already known, 29 false |
+| Projects with something the tester judged worth acting on | 5 of 20 * |
+| Of those, involving a decision record | 2 * |
+| Raw hits by the rules | 59: 5 worth acting on *, 1 withdrawn *, 16 true but small, 8 already known, 29 false |
 | Licence changes worth acting on | 0 |
-| Decision records where the fact was already false on the day of writing | 3 of 3 |
+| Decision records where the fact was already false on the day of writing | 2 of 2 * |
 
-**What it means.** Watching old decisions in public projects finds little, because records rarely state such facts. Checking at the moment of writing would have caught all three.
+\* Changed on 2027-01-01 from 6, 3 and 3 of 3. **The new numbers await the author's OK.**
+
+**One finding was withdrawn.** The test reported that Earmark, an Elixir package, is no longer maintained. Release 1.4.49 carries that mark on Hex. But its author published 1.4.50 on 24 November 2026 without the mark, while the repository stays archived. The sources contradict each other, so we can't say it is true. It was found while the first premises were being written, by reading the source again: the rule that every premise is checked twice did its job.
+
+**What it means.** Watching old decisions in public projects finds little, because records rarely state such facts. Checking at the moment of writing would have caught both.
 
 **What it does not show:**
 
-- The brief's bar was five maintainers saying they learned something they would act on. **No maintainer had been asked when this was written**, so the bar is neither passed nor failed. Six is one tester's judgement.
-- Three projects is a very small number. Only one of the three records gives the changed fact as a reason; the other two only name the software. In that one, a person had to read the record: the simple rules missed it.
+- The brief's bar was five maintainers saying they learned something they would act on. Four maintainers were written to on 2027-01-01, about four of the five findings, and no reply is counted here. The bar is neither passed nor failed. Five is one tester's judgement, and with four messages the bar of five can't be met by this test alone.
+- Two records is a very small number. Only one of them gives the changed fact as a reason; the other only names the software. In that one, a person had to read the record: the simple rules missed it.
 - The sample was limited to projects created before 2026, so the rate for all projects is probably lower.
-- Free tools already report three of the six. They were not running there.
+- Free tools already report two of the five. They were not running there.
 - It tested public projects, not teams using Commons. Whether notices help people writing decisions is measured after launch (see "Success measures").
 
-**Next.** A **maintainer** is a person who looks after an open source project. The author has approved posting the drafted messages. The coordinating session posts them after checking that nobody has already reported the same thing. **No other agent contacts anyone**, and the product never does. Their replies decide whether a self-serve check is ever built.
+**Next.** A **maintainer** is a person who looks after an open source project. With the author's approval, four maintainers were written to on 2027-01-01, for four of the five remaining findings. **No other agent contacts anyone**, and the product never does. Their replies decide whether a self-serve check is ever built.
 
 ## Free plan limits checked (2027-01-01)
 
@@ -192,7 +196,7 @@ The client id and secret are the ones already used for GitHub sign-in. Without t
 - From confirmation to every affected decision reopened: about 25 minutes for 1,000 decisions when GitHub runs the schedule on time.
 - A reopened decision can be kept, or sent to a replacement discussion, in under a minute on a phone.
 - At least 30 premises published at launch, each read by two agents and one person.
-- No result about a public project is shown before a person has reviewed it. The author approved showing the test's totals on 2027-01-01.
+- No result about a public project is shown before a person has reviewed it. The author approved showing the test's totals on 2027-01-01; the corrected totals await the author's OK.
 
 ## Risks
 
