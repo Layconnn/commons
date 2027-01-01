@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { type DecisionNoticeView } from "@repo/validators/premise";
 import { decisionError } from "@/components/decision/decisionUI";
+import { recordHeading } from "@/components/decision/recordStyles";
 import { PremiseNotice } from "@/components/premises/writing/PremiseNotice";
 import { savedAnswer } from "@/components/premises/writing/initialAnswers";
 import type { NoticeAnswer } from "@/components/premises/writing/types";
@@ -58,9 +59,9 @@ export function RecordNotices({ workspaceId, decisionId, version, canAnswer }: {
   const notices = (record?.premiseNotices ?? []).filter((notice) => notice.answer !== "NOT_ABOUT" || answerable);
   if (!record || !notices.length) return null;
   const open = record.status === "PROPOSED" && notices.some((notice) => !notice.answer);
-  return <section aria-labelledby="record-notices-heading" className="mt-7 min-w-0">
-    <h2 id="record-notices-heading" className="text-sm font-semibold text-text-primary">{open ? "Check before you finalize" : "Facts that are no longer true"}</h2>
-    <div className="mt-2 space-y-2">
+  return <section aria-labelledby="record-notices-heading" className="min-w-0">
+    <h2 id="record-notices-heading" className={recordHeading}>{open ? "Check before you finalize" : "Facts that are no longer true"}</h2>
+    <div className="mt-3 space-y-2">
       {notices.map((notice) => <SavedNotice key={notice.premise.number} workspaceId={workspaceId} decisionId={decisionId} version={version} notice={notice} viewerId={user?.id} canAnswer={answerable} />)}
     </div>
   </section>;

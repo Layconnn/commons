@@ -10,7 +10,7 @@ import { AI_COPY } from "@/lib/ai/labels";
 export function AiAssistedBadge({ aiAssisted }: { aiAssisted: boolean | null | undefined }) {
   if (!aiAssisted) return null;
   return <span
-    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border-subtle bg-surface-subtle px-1.5 py-px text-[11px] font-medium text-text-secondary"
+    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border-subtle bg-surface-subtle px-1.5 py-px text-xs font-medium text-text-secondary"
     title="Proposed from a draft made with AI. The proposer checked it before proposing."
   >
     <Sparkles size={11} aria-hidden="true" className="text-brand-link" />

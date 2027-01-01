@@ -8,7 +8,7 @@ export type DecisionNumberProps = { number: number | null };
 
 export function DecisionNumber({ number }: DecisionNumberProps) {
   if (!number) return null;
-  return <span className="inline-flex items-center rounded-md border border-border-subtle bg-surface-subtle px-1.5 py-px font-mono text-[11px] font-medium tracking-[0.04em] text-text-secondary" title={`ADR ${formatAdrNumber(number)}`}>
+  return <span className="inline-flex items-center rounded-md border border-border-subtle bg-surface-subtle px-1.5 py-px text-xs font-medium text-text-secondary" title={`ADR ${formatAdrNumber(number)}`}>
     Decision {number}
   </span>;
 }

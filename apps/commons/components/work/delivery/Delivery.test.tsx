@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ChakraProvider, Menu } from "@chakra-ui/react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { uiSystem } from "@/lib/ui-system";
 
 import type { DeliveryView, TaskListItem, TaskStatusValue } from "@repo/validators/task";
 
@@ -202,14 +204,16 @@ describe("FollowUpsDialog", () => {
   });
 
   it("is a record action only while there are candidates and the decision is not replaced", () => {
-    const { container, rerender } = render(<FollowUpsAction workspaceId={W} decisionId={D} />);
-    expect(container.textContent).toBe("");
+    const menu = () => <ChakraProvider value={uiSystem}><Menu.Root open><Menu.Content><FollowUpsAction workspaceId={W} decisionId={D} /></Menu.Content></Menu.Root></ChakraProvider>;
+    const item = () => screen.queryByRole("menuitem", { name: "Create tasks from follow-ups" });
+    const { rerender } = render(menu());
+    expect(item()).toBeNull();
     mocks.candidates = [{ line: "Add the index", normalized: "add the index" }];
-    rerender(<FollowUpsAction workspaceId={W} decisionId={D} />);
-    expect(screen.getByRole("button", { name: "Create tasks from follow-ups" })).toBeTruthy();
+    rerender(menu());
+    expect(item()).toBeTruthy();
     mocks.decision = { ownerId: null, status: "SUPERSEDED" };
-    rerender(<FollowUpsAction workspaceId={W} decisionId={D} />);
-    expect(screen.queryByRole("button", { name: "Create tasks from follow-ups" })).toBeNull();
+    rerender(menu());
+    expect(item()).toBeNull();
   });
 });
 

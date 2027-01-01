@@ -36,7 +36,7 @@ vi.mock("@/hooks/usePremiseActions", () => ({
 
 import { ConvertPollDialog } from "@/components/poll/ConvertPollDialog";
 import { CreateDecisionForm } from "@/components/decision/CreateDecisionForm";
-import { DecisionDetailsPanel } from "@/components/decision/DecisionDetailsPanel";
+import { DecisionReasons } from "@/components/decision/DecisionReasons";
 import { matchText } from "@/lib/premises/match/text";
 import { FinalizeNotices } from "./record/FinalizeNotices";
 import { RecordNotices } from "./record/RecordNotices";
@@ -115,11 +115,12 @@ describe("converting a poll", () => {
 describe("the assumptions of a record", () => {
   const base = { id, workspaceId: ws, version: 4, status: "DECIDED", owner: null, ownerId: null, teamId: null, confidence: null, reversibility: null, revisitAt: null, outcomeReviewAt: null, premiseNotices: [] };
   const premise = { number: 60, statement: entry.statement, answer: "NO_LONGER", changedOn: new Date("2026-04-30T00:00:00Z"), sourceUrl: entry.sourceUrl, sourceName: entry.sourceName };
-  const panel = (assumptions: unknown[], steward = true) => render(<DecisionDetailsPanel workspaceId={ws} decisionId={id} steward={steward} record={{ ...base, assumptions } as never} />);
+  const panel = (assumptions: unknown[], steward = true) => render(<DecisionReasons workspaceId={ws} decisionId={id} steward={steward} record={{ ...base, assumptions } as never} />);
   const own = { id: "a1", text: "We know it", state: "HOLDING", note: null, checkedAt: null, acknowledgedAt: null, premise: null };
 
   it("links a reason, and says that a decided decision stands", () => {
     panel([own]);
+    fireEvent.click(screen.getByRole("button", { name: "We know it Marked as holding" }));
     fireEvent.click(screen.getByRole("button", { name: /^Link a public premise/ }));
     expect(screen.getByText(/The decision stands\.$/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /P-0060/ }));
@@ -128,10 +129,14 @@ describe("the assumptions of a record", () => {
 
   it("shows what a linked reason rests on; only a steward can unlink", () => {
     panel([{ ...own, state: "FAILED", premise }], false);
-    expect(screen.getByText(/P-0060 · No longer true since 30 April 2026/)).toBeTruthy();
+    const pier = () => screen.getByRole("button", { name: "We know it No longer true P-0060, since 30 April 2026" });
+    fireEvent.click(pier());
+    expect(screen.getByRole("status").textContent).toBe("We know it No longer true.Public premise P-0060Since 30 April 2026");
+    expect(screen.getByRole("link", { name: /Node\.js/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Unlink|Link/ })).toBeNull();
     cleanup();
     panel([{ ...own, state: "FAILED", premise }]);
+    fireEvent.click(pier());
     fireEvent.click(screen.getByRole("button", { name: "Unlink P-0060" }));
     expect(mocks.unlink).toHaveBeenCalledWith({ workspaceId: ws, decisionId: id, expectedVersion: 4, assumptionId: "a1" });
   });
