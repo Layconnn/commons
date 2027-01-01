@@ -13,7 +13,7 @@ import { SourceList } from "@/components/intelligence/SourceList";
 import { useAiState } from "@/components/intelligence/useAiState";
 import { Button } from "@/components/ui/Button";
 import { SectionLabel } from "@/components/ui/Canopy";
-import { AI_COPY, aiStateMessage, newSinceLabel, summaryLabel } from "@/lib/ai/labels";
+import { AI_COPY, newSinceLabel, summaryLabel } from "@/lib/ai/labels";
 import { BRIEF_MIN_CHANGES } from "@/lib/ai/limits";
 import { trpc } from "@/lib/trpc/api-client";
 
@@ -97,7 +97,6 @@ export function BriefPanel({ workspaceId, window, changes }: { workspaceId: stri
 
   if (state === "hidden") return null;
   const count = changes?.total ?? 0;
-  const notReady = ai.data && !ready ? aiStateMessage(ai.data, ai.data.workspaceName, { long: true }) : null;
   const retry = () => make.mutate({ workspaceId, window });
 
   let body: ReactNode = null;
@@ -108,8 +107,6 @@ export function BriefPanel({ workspaceId, window, changes }: { workspaceId: stri
     </div>;
   } else if (brief) {
     body = <BriefBody brief={brief} newSince={cached.data?.newSince ?? 0} updating={make.isPending} onUpdate={retry} />;
-  } else if (notReady) {
-    body = <p className="m-0 text-[0.8125rem] text-text-secondary">{notReady}</p>;
   } else if (make.error) {
     body = <div className="flex flex-wrap items-center justify-between gap-3">
       <p role="alert" className="m-0 text-[0.8125rem] text-text-secondary">{make.error.message || AI_COPY.error}</p>
@@ -135,9 +132,10 @@ export function BriefPanel({ workspaceId, window, changes }: { workspaceId: stri
 
   return <section ref={panel} aria-labelledby="brief-heading" className="min-w-0 pt-8">
     <SectionLabel id="brief-heading" className="mb-3.5">Brief</SectionLabel>
-    <div className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-card sm:px-[22px]">
-      <AiAvailability workspaceId={workspaceId} feature="CATCH_UP">{body}</AiAvailability>
-    </div>
+    {/* Not ready: AiAvailability shows the one state instead of the brief (FR-1). */}
+    <AiAvailability workspaceId={workspaceId} feature="CATCH_UP">
+      <div className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-card sm:px-[22px]">{body}</div>
+    </AiAvailability>
     <p aria-live="polite" className="sr-only">{announcement}</p>
   </section>;
 }

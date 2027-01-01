@@ -113,7 +113,7 @@ describe("BriefPanel", () => {
   it("shows why there is no brief when AI is not ready, and calls nothing", () => {
     mocks.aiState = "off";
     render(<BriefPanel workspaceId="w1" window="visit" changes={changes(5)} />);
-    expect(screen.getByText("AI is off in Acme. A manager can turn it on in settings.")).toBeTruthy();
+    expect(screen.getByRole("status", { name: "Catch me up: AI unavailable" }).textContent).toContain("AI is off in Acme.");
     expect(mocks.mutate).not.toHaveBeenCalled();
   });
 
