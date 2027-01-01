@@ -38,7 +38,7 @@ function DownloadData() {
     : null;
   return <section aria-labelledby="download-title" className={`mt-7 ${card}`}>
     <h2 id="download-title" className="m-0 text-base font-semibold text-text-primary">Download your data</h2>
-    <p className="m-0 mt-1.5 max-w-[60ch] text-sm text-text-secondary">One JSON file with your profile, the workspaces you’re in, your discussions, replies and decisions, your messages, polls, votes, scheduled messages and reminders, your pages (as Markdown), page comments, databases (as CSV) and action items, reactions, saved items, settings and push devices. Once an hour.</p>
+    <p className="m-0 mt-1.5 max-w-[60ch] text-sm text-text-secondary">One JSON file with your profile, the workspaces you’re in, your discussions, replies and decisions, your messages, polls, votes, scheduled messages and reminders, your pages (as Markdown), page comments, databases (as CSV) and action items, your tasks, task comments, projects and automation rules, your AI ratings and monthly AI usage counts, reactions, saved items, settings and push devices. Once an hour.</p>
     <div className="mt-4"><Button variant="secondary" icon={<Download size={15} aria-hidden="true" />} disabled={exportData.isPending} onClick={download}>{exportData.isPending ? "Preparing..." : "Download your data"}</Button></div>
     {problem ? <p role="alert" className={`mt-4 ${notice} border-danger bg-surface-subtle text-danger`}>{problem}</p> : null}
     {done ? <p role="status" className={`mt-4 ${notice} border-success bg-callout text-text-primary`}>Your data was downloaded.</p> : null}
@@ -77,7 +77,7 @@ function CloseAccount() {
 
   return <section aria-labelledby="close-title" className={`mt-4 ${card}`}>
     <h2 id="close-title" className="m-0 text-base font-semibold text-text-primary">Close your account</h2>
-    <p className="m-0 mt-1.5 max-w-[60ch] text-sm text-text-secondary">You’re signed out everywhere. For 30 days, signing in again reopens your account. After that it’s erased: your profile, photo, settings and security log are deleted, and your discussions, replies, decisions, messages and polls stay in their workspaces as “Former member”.</p>
+    <p className="m-0 mt-1.5 max-w-[60ch] text-sm text-text-secondary">You’re signed out everywhere. For 30 days, signing in again reopens your account. After that it’s erased: your profile, photo, settings, security log and saved AI answers are deleted, and your discussions, replies, decisions, messages, polls, pages, tasks and projects stay in their workspaces as “Former member”.</p>
     {owned.length ? <div className={`mt-4 flex gap-2.5 ${notice} border-attention bg-surface-subtle text-text-primary`}>
       <TriangleAlert size={16} className="mt-0.5 shrink-0 text-attention" aria-hidden="true" />
       <p className="m-0">You own {owned.map((item, index) => <span key={item.workspaceId}>{index ? ", " : ""}<Link href={`/workspace/${item.workspaceId}/members`} className="font-medium text-brand-link underline underline-offset-2">{item.name}</Link></span>)}. Transfer ownership {owned.length === 1 ? "of it" : "of each"} before closing your account.</p>

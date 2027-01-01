@@ -23,6 +23,9 @@ export function PromoteMessageDialog({ workspaceId, conversation }: { workspaceI
     const next = new URLSearchParams(params?.toString() ?? "");
     next.delete("fromMessage");
     next.delete("quote");
+    // H6 slots (close): intelligence rows replace their own placeholder with one line.
+    next.delete("draft");
+    // /H6 slots
     const query = next.toString();
     router.replace(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });
   }, [params, router, pathname]);

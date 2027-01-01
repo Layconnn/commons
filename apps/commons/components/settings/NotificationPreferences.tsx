@@ -40,6 +40,8 @@ export const KINDS: { kind: Kind; label: string; description: string; important?
   { kind: "TASK_DUE", label: "Tasks due", description: "On the morning a task assigned to you is due." },
   { kind: "DECISION_DELIVERED", label: "Decisions delivered", description: "When all the work for a decision you own is done." },
   { kind: "AUTOMATION_NOTIFY", label: "Automations", description: "Messages your workspace's rules send you." },
+  // Intelligence (H6 FRD, FR-47).
+  { kind: "DECISION_CONFLICT", label: "Possible contradictions", description: "When a new proposal may contradict a decision you own." },
 ];
 
 export const LEVELS: { level: Level; label: string }[] = [

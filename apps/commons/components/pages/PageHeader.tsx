@@ -21,6 +21,8 @@ import { MoveDialog } from "./MoveDialog";
 import { pageError, pageHref } from "./pageUI";
 import { SavePageButton } from "./SavePageButton";
 import { ShareDialog } from "./ShareDialog";
+import { AskScopeItem } from "@/components/intelligence/ask/AskScopeItem";
+import { DraftDecisionAction } from "@/components/intelligence/draft/DraftDecisionAction";
 
 // A page's header (knowledge FRD, F1, F4, FR-4 to FR-9): icon and title (one
 // h1, edited in place by editors and saved as you pause), access, owner and
@@ -193,6 +195,10 @@ export function PageHeader({ page, badges, actions, workspaceName = "the workspa
                 {!page.isTemplate && !page.databaseId ? <Menu.Item value="template" onSelect={() => setSavingTemplate(true)} unstyled className={`${menuItemClasses} cursor-pointer`}><LayoutTemplate size={15} aria-hidden="true" /> Save as template</Menu.Item> : null}
                 <Menu.Item value="export" asChild unstyled className={`${menuItemClasses} cursor-pointer`}><a href={exportHref(page)} download><Download size={15} aria-hidden="true" /> {page.kind === "DATABASE" ? "Export as CSV" : "Export as Markdown"}</a></Menu.Item>{/* H4 row 12 */}
                 {/* /H4 slots */}
+                {/* H6 slots (page menu): intelligence rows fill their own component's body. */}
+                {!page.isTemplate ? <AskScopeItem workspaceId={page.workspaceId} kind="page" id={page.id} label={page.title} variant="menu" /> : null}
+                {!page.isTemplate && page.kind !== "DATABASE" ? <DraftDecisionAction workspaceId={page.workspaceId} source={{ kind: "page", id: page.id }} variant="menu" /> : null}
+                {/* /H6 slots */}
                 {page.viewer.canTrash && !trashed ? <Menu.Item value="trash" onSelect={trash} unstyled className={`${menuItemClasses} cursor-pointer text-danger`}><Trash2 size={15} aria-hidden="true" /> Move to trash</Menu.Item> : null}
               </Menu.Content>
             </Menu.Positioner>

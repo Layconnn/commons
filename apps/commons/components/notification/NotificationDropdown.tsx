@@ -56,6 +56,8 @@ const titles: Record<NotificationItem["type"], string> = {
   TASK_DUE: "Task due today",
   DECISION_DELIVERED: "Decision delivered",
   AUTOMATION_NOTIFY: "From an automation",
+  // Intelligence (H6 FRD, FR-41, FR-47).
+  DECISION_CONFLICT: "Possible contradiction",
 };
 
 // Where a notification opens (H3 adds conversations, reminders and scheduled
@@ -78,13 +80,19 @@ export function notificationHref(item: Pick<NotificationItem, "type" | "workspac
   }
   if (item.conversationId) return `/workspace/${item.workspaceId}/c/${item.conversationId}${item.messageId ? `?m=${item.messageId}` : ""}`;
   if (item.discussionId) return `/workspace/${item.workspaceId}/discussions/${item.discussionId}`;
+  // H6: a possible contradiction opens the new decision's Checks panel.
+  if (item.type === "DECISION_CONFLICT" && typeof decisionId === "string") return `/workspace/${item.workspaceId}/decisions/${decisionId}#checks`;
   if (typeof decisionId === "string") return `/workspace/${item.workspaceId}/decisions/${decisionId}`;
+  // H5 row 9: a rule's notice to managers (turned off, hourly limit) opens the rule.
+  if (item.type === "AUTOMATION_NOTIFY" && typeof metadata.automationId === "string") return `/workspace/${item.workspaceId}/automations?rule=${encodeURIComponent(metadata.automationId)}`;
   if (item.type === "INVITE_ACCEPTED") return `/workspace/${item.workspaceId}/members`;
   if (item.type === "REMINDER_DUE") return "/scheduled/reminders";
   return null;
 }
 
-function notificationTarget(item: Pick<NotificationItem, "type" | "discussionId" | "conversationId"> & { pageId?: string | null; taskId?: string | null }): string {
+const hasDecision = (item: { metadata?: unknown }) => Boolean(item.metadata && typeof item.metadata === "object" && typeof (item.metadata as Record<string, unknown>).decisionId === "string");
+
+function notificationTarget(item: Pick<NotificationItem, "type" | "discussionId" | "conversationId"> & { pageId?: string | null; taskId?: string | null; metadata?: unknown }): string {
   if (item.type === "SCHEDULED_SEND_FAILED") return "scheduled messages";
   if (item.taskId) return "task";
   if (item.pageId) return "page";
@@ -92,6 +100,7 @@ function notificationTarget(item: Pick<NotificationItem, "type" | "discussionId"
   if (item.discussionId) return "discussion";
   if (item.type === "INVITE_ACCEPTED") return "members";
   if (item.type === "REMINDER_DUE") return "reminders";
+  if (item.type === "AUTOMATION_NOTIFY" && !hasDecision(item)) return "rule";
   return "decision";
 }
 

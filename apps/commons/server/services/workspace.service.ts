@@ -31,6 +31,7 @@ import { clearOwnerForMember } from "./decision-record";
 import { afterMemberLeft, ensureGeneralChannel, joinDefaultChannels } from "./conversation-membership";
 import { pagesAfterMemberLeft } from "../pages/page-membership";
 import { workAfterMemberLeft } from "../work/work-membership";
+import { deleteMemberCache } from "../ai/cache";
 import { getMembershipRole, requireWorkspaceAction } from "./workspace.access";
 import {
   WORKSPACE_ACTIONS,
@@ -630,6 +631,8 @@ export const workspaceService = {
       await pagesAfterMemberLeft(tx, input.workspaceId, input.userId);
       // Open tasks lose them as assignee; projects lose them as lead (work FR-79).
       await workAfterMemberLeft(tx, input.workspaceId, input.userId);
+      // Their cached AI output for the workspace goes with them (intelligence FR-48).
+      await deleteMemberCache(tx, input.workspaceId, input.userId);
       await recordActivity(tx, {
         workspaceId: input.workspaceId,
         actorUserId,
@@ -686,6 +689,8 @@ export const workspaceService = {
       await pagesAfterMemberLeft(tx, input.workspaceId, userId);
       // Open tasks lose them as assignee; projects lose them as lead (work FR-79).
       await workAfterMemberLeft(tx, input.workspaceId, userId);
+      // Their cached AI output for the workspace goes with them (intelligence FR-48).
+      await deleteMemberCache(tx, input.workspaceId, userId);
       await recordActivity(tx, {
         workspaceId: input.workspaceId,
         actorUserId: userId,

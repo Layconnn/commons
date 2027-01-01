@@ -60,6 +60,12 @@ import { githubRouter } from "./routers/github.router";
 import { whyRouter } from "./routers/why.router";
 import { automationRouter } from "./routers/automation.router";
 import { adrRouter } from "./routers/adr.router";
+// Intelligence (H6 TDD, APIs). intelligence.state and intelligence.touch are complete; rows 2 to 6 fill the other stub routers.
+import { intelligenceRouter } from "./routers/intelligence.router";
+import { catchUpRouter } from "./routers/catch-up.router";
+import { askRouter } from "./routers/ask.router";
+import { draftRouter } from "./routers/draft.router";
+import { decisionCheckRouter } from "./routers/decision-check.router";
 
 export const appRouter = createTRPCRouter({
   auth: authRouter,
@@ -119,6 +125,11 @@ export const appRouter = createTRPCRouter({
   why: whyRouter,
   automation: automationRouter,
   adr: adrRouter,
+  intelligence: intelligenceRouter,
+  catchUp: catchUpRouter,
+  ask: askRouter,
+  draft: draftRouter,
+  decisionCheck: decisionCheckRouter,
 });
 
 export type AppRouter = typeof appRouter;

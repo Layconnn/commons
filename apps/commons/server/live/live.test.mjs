@@ -304,3 +304,24 @@ test("the relay seals updates with the page key and keeps big ones on the server
   await relayUpdate("cpage1", { seq: 8, update: new Uint8Array(70 * 1024).fill(9), by: null });
   assert.deepEqual(docs[1].data, { t: "u", seq: 8, big: true, by: null });
 });
+
+test("intelligence kinds validate; the AI switch maps to intelligence.changed; caught up stays personal (H6)", async () => {
+  const { liveNoticeSchema, LIVE_KINDS } = jiti("../../../../packages/validators/src/live.ts");
+  for (const k of ["intelligence.changed", "intelligence.usage", "decision.checked"]) {
+    assert.ok(LIVE_KINDS.includes(k), k);
+    assert.ok(liveNoticeSchema.safeParse({ k, w: "w1", x: "x1", at: 1 }).success, k);
+  }
+  assert.ok(liveNoticeSchema.safeParse({ k: "catchup.changed", w: "w1", u: "u1", s: "p", at: 1 }).success);
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind: "AI_ENABLED", subjectType: "WORKSPACE", subjectId: "w", summary: { termsVersion: "free-2026-12" } }),
+    { k: "intelligence.changed", w: "w", by: "a" });
+  assert.deepEqual(noticeFromActivity({ workspaceId: "w", actorUserId: "a", kind: "AI_DISABLED", subjectType: "WORKSPACE", subjectId: "w" }), { k: "intelligence.changed", w: "w", by: "a" });
+  const { emitPersonalChange } = jiti("./personal.ts");
+  const fake = fakeDriver();
+  setLiveDriverForTests(fake.driver);
+  await withLiveChanges(async () => {
+    await emitPersonalChange("catchUp.markCaughtUp", "u1");
+    // Touching a visit emits nothing by mutation name (touchVisit emits only when the window moved).
+    await emitPersonalChange("intelligence.touch", "u1");
+  });
+  assert.deepEqual(fake.sent.map((batch) => [batch.channel, batch.notices.map((notice) => notice.k)]), [["user:u1", ["catchup.changed"]]]);
+});

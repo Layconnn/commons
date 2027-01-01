@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 
-const zero = { overdueRevisits: 0, waitingReviews: 0, failedAssumptions: 0, openQuestions: 0, outcomeReviewsDue: 0, noOwner: 0 };
+const zero = { overdueRevisits: 0, waitingReviews: 0, failedAssumptions: 0, openQuestions: 0, outcomeReviewsDue: 0, noOwner: 0, decidedNoPlan: 0 };
 
 const mocks = vi.hoisted(() => ({
   counts: {} as Record<string, number>,
@@ -33,7 +33,7 @@ describe("HealthBoard", () => {
     render(<HealthBoard workspaceId={workspaceId} />);
     expect(screen.getByRole("heading", { level: 1, name: "Decision health" })).toBeTruthy();
     expect(screen.getByText("Everything is in order: no overdue revisits, waiting reviews or open questions.")).toBeTruthy();
-    expect(screen.getAllByRole("listitem")).toHaveLength(6);
+    expect(screen.getAllByRole("listitem")).toHaveLength(7);
   });
 
   it("shows each count opening its filtered list", () => {

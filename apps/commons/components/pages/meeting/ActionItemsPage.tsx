@@ -49,7 +49,7 @@ export function ActionItemsPage() {
         <ActionItemRow item={item} page today={today}>
           {names.size > 1 && names.get(item.workspaceId) ? <p className="m-0 mt-1 text-xs text-text-muted">{names.get(item.workspaceId)}</p> : null}
           {/* H5 slots (action item): work rows fill their own component's body. */}
-          {item.checked ? null : <ConvertToTask workspaceId={item.workspaceId} pageId={item.pageId} blockId={item.blockId} />}
+          {item.checked && !item.task ? null : <ConvertToTask workspaceId={item.workspaceId} pageId={item.pageId} blockId={item.blockId} task={item.task} privatePage={item.privatePage} />}
           {/* /H5 slots */}
         </ActionItemRow>
       </li>)}

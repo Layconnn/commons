@@ -26,6 +26,10 @@ import { PromotionSourceQuote } from "@/components/comment/PromoteToDecision";
 import { MessageSourceQuote, useMessagePrefill } from "@/components/conversation/MessagePromotion";
 import { PollSourceNote, usePollPrefill } from "@/components/poll/usePollPrefill";
 import { PageSourceQuote, usePagePrefill } from "@/components/pages/decisions/usePagePrefill";
+import { DraftBanner } from "@/components/intelligence/draft/DraftBanner";
+import { useDecisionDraft } from "@/components/intelligence/draft/useDecisionDraft";
+import { SimilarDecisionsForForm } from "@/components/intelligence/checks/SimilarDecisions";
+import { useDecisionCheck } from "@/components/intelligence/checks/useDecisionCheck";
 
 // A promoted comment or selection (signature depth FRD, F1): the comment's id
 // and the quoted text, read from ?fromComment=&quote= on the discussion page.
@@ -92,6 +96,10 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
   // H4 slots (prefill): knowledge rows replace their own placeholder with one line.
   const pageSource = usePagePrefill(workspaceId, params, form, onPrefill);
   // /H4 slots
+  // H6 slots (prefill): intelligence rows replace their own placeholder with one line.
+  const aiDraft = useDecisionDraft(params, form, onPrefill, workspaceId);
+  const check = useDecisionCheck({ workspaceId, mode: "propose" });
+  // /H6 slots
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     if (inFlight.current || createdId) { event.preventDefault(); return; }
@@ -108,15 +116,22 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
         ...(source && !pollSource ? { sourceCommentId: source.commentId, ...(source.quote ? { sourceQuote: source.quote } : {}) } : {}),
         attachmentIds: uploader.attachmentIds,
       };
+      // H6 slots (submit): intelligence rows replace their own placeholder with one line.
+      if (aiDraft) Object.assign(content, { aiDraftToken: aiDraft.token });
+      // H6 row 6: the create below runs through check.run(...), which passes the check dialog's choice as input.check.
+      // /H6 slots
       const fingerprint = JSON.stringify(content);
       if (submission.current?.fingerprint !== fingerprint) submission.current = { fingerprint, key: crypto.randomUUID() };
-      const parsed = createDecisionInputSchema.safeParse({ ...content, idempotencyKey: submission.current.key });
-      if (!parsed.success) { inFlight.current = false; return; }
+      const idempotencyKey = submission.current.key;
       try {
-        const decision = await create.mutateAsync(parsed.data);
-        setCreatedId(decision.id);
-        if (onCreated) onCreated(decision.id);
-        else router.push(`/workspace/${workspaceId}/decisions/${decision.id}`);
+        await check.run({ question: content.question, outcome: content.outcome ?? undefined, rationale: draft.fields.rationale, type: content.type }, async (decisionCheck) => {
+          const parsed = createDecisionInputSchema.safeParse({ ...content, idempotencyKey, ...(decisionCheck ? { check: decisionCheck } : {}) });
+          if (!parsed.success) return;
+          const decision = await create.mutateAsync(parsed.data);
+          setCreatedId(decision.id);
+          if (onCreated) onCreated(decision.id);
+          else router.push(`/workspace/${workspaceId}/decisions/${decision.id}`);
+        });
       } catch {
         // The draft and key remain intact so retrying the same payload is safe.
       } finally { inFlight.current = false; }
@@ -138,9 +153,15 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
     {pageSource && !pollSource ? <PageSourceQuote source={pageSource} pageTitle={discussionTitle} /> : null}
     {source && !pollSource ? <PromotionSourceQuote source={{ commentId: source.commentId, quote: source.quote || null }} onQuestion={prefillQuestion} onRemove={() => setSource(null)} disabled={busy} /> : null}
     {pollSource || pageSource ? null : <MessageSourceQuote workspaceId={workspaceId} prefill={messageSource} onQuestion={prefillQuestion} disabled={busy} />}
+    {/* H6 slots (draft banner): intelligence rows replace their own placeholder with one line. */}
+    <DraftBanner draftToken={aiDraft?.token ?? null} />
+    {/* /H6 slots */}
     <AttachmentComposer uploader={uploader} disabled={busy}>
       <DecisionFields prefix="propose-decision" form={form} disabled={busy} />
     </AttachmentComposer>
+    {/* H6 slots (below the question): intelligence rows replace their own placeholder with one line. */}
+    <SimilarDecisionsForForm workspaceId={workspaceId} control={form.control} />{check.dialog}
+    {/* /H6 slots */}
     <fieldset disabled={busy} className="min-w-0 border-t border-border-subtle pt-5">
       <legend className="sr-only">Confidence, reversibility and revisit date</legend>
       <p className="text-sm font-medium text-text-primary">How sure, how reversible, and when to look again</p>
@@ -175,7 +196,7 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
     {createdId ? <p role="status" className="text-sm text-text-secondary">Proposal saved. <Link href={`/workspace/${workspaceId}/decisions/${createdId}`} className="font-semibold text-brand-link underline">Open decision</Link></p> : null}
     <div className="flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
       <Button variant="ghost" onClick={cancel} disabled={busy}>Cancel</Button>
-      <Button type="submit" variant="primary" disabled={busy}>{createdId ? "Proposal saved" : busy ? "Saving proposal..." : "Save proposal"}</Button>
+      <Button type="submit" variant="primary" disabled={busy || check.checking}>{createdId ? "Proposal saved" : check.status ?? (busy ? "Saving proposal..." : "Save proposal")}</Button>
     </div>
   </form>;
 }

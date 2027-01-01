@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 
 import type { SearchResultType } from "@repo/validators/search";
+import type { TaskStatusValue } from "@repo/validators/task";
 import { EmptyState, ErrorState } from "@/components/common/StateNotice";
 import { timeAgo } from "@/components/activity/RecentActivity";
 import { DecisionStatus } from "@/components/decision/decisionUI";
@@ -15,6 +16,8 @@ import { useWorkspaceSwitcherList } from "@/hooks/useWorkspace";
 import { FileCount } from "@/components/files/FileCount";
 import { BadgeCheck, Search } from "lucide-react";
 import { ContextPanel } from "@/components/ui/Canopy";
+import { StatusIcon } from "@/components/work/tasks/TaskIcons";
+import { STATUS_LABELS } from "@/lib/work/labels";
 
 // Server snippets wrap matched words in these control characters.
 const HIGHLIGHT_START = "\u0002";
@@ -26,6 +29,8 @@ const TYPES: Array<{ param: string; value: SearchResultType; label: string }> = 
   { param: "comment", value: "COMMENT", label: "Replies" },
   { param: "message", value: "MESSAGE", label: "Messages" },
   { param: "page", value: "PAGE", label: "Pages" },
+  // Work (H5 FR-13): tasks by key, title and description.
+  { param: "task", value: "TASK", label: "Tasks" },
 ];
 const STATUSES = [
   { param: "proposed", value: "PROPOSED", label: "Proposals" },
@@ -54,6 +59,8 @@ export type SearchResultItem = {
   updatedAt: Date | string;
   // Pages (knowledge FR-12): icon, location and the verified badge.
   page?: { icon: string | null; location: string | null; verified: boolean } | null;
+  // Tasks (H5 FR-13): the key and status.
+  task?: { key: string; status: TaskStatusValue } | null;
 };
 
 export function Snippet({ text }: { text: string }) {
@@ -223,6 +230,7 @@ export function SearchPage() {
               <span>{item.workspace.name}</span>
               {item.status ? <DecisionStatus status={item.status} /> : null}
               {item.page?.location ? <span>in {item.page.location}</span> : null}
+              {item.task ? <><span className="font-mono text-[11px] text-text-secondary">{item.task.key}</span><span className="inline-flex items-center gap-1"><StatusIcon status={item.task.status} size={12} />{STATUS_LABELS[item.task.status]}</span></> : null}
               {item.page?.verified ? <span className="inline-flex items-center gap-1 rounded-full bg-status-decided px-2 py-px text-[11px] font-medium text-on-status-decided"><BadgeCheck size={12} aria-hidden="true" />Verified</span> : null}
             </div>
             <h2 className="mt-1.5 wrap-anywhere text-[0.9375rem] font-medium text-text-primary">

@@ -399,6 +399,30 @@ Each run registers a new, uniquely named user, so tests never depend on existing
 
 Google and GitHub sign-in (`e2e/oauth.spec.ts`) runs against a stand-in provider, `e2e/helpers/oauth-provider.mjs`, which Playwright starts on port 3199 (`OAUTH_STANDIN_PORT`). Playwright also starts the app with `OAUTH_TEST_ISSUER` pointing at it and test-only client ids, so no real Google or GitHub account is used. Tests choose who signs in next with `POST /next`. The app refuses `OAUTH_TEST_ISSUER` in production.
 
+### Testing GitHub locally
+
+Nothing about work needs GitHub to run: without the six `GITHUB_APP_*` and `GITHUB_WEBHOOK_SECRET` variables, GitHub settings say GitHub is not set up and manual links still work. The automated suites never call GitHub either: real-database suites set a fake client with `setGitHubClientForTests` (`server/github/fake-client.ts`) and a test webhook secret inside the test process, and Playwright posts signed deliveries itself (`e2e/helpers/github.ts`, `deliverWebhook`).
+
+To try the real thing on your machine, make a **second** GitHub App for development, never the production one (its webhook would point at your laptop):
+
+1. Start a tunnel to the dev server, for example `cloudflared tunnel --url http://localhost:3000` (free, no account needed) or `ngrok http 3000`, and note the https URL it prints.
+2. Create a GitHub App as in `docs/how-to-do-devops.md` ("Work: the GitHub App"), with the tunnel URL in place of the production origin: callback `<tunnel>/api/github/setup`, webhook `<tunnel>/api/github/webhook`, a webhook secret of your own, and "Only on this account".
+3. Put its six values in `apps/commons/.env.local` (never commit it) and set `NEXT_PUBLIC_APP_URL` to the tunnel URL, so decision links in pull requests match. Restart `pnpm dev`.
+4. Install it on a scratch repository from Workspace settings → GitHub → **Connect GitHub**, open a pull request titled with a task key, and watch the link arrive. The App's **Advanced** tab shows each delivery and can redeliver it.
+
+The tunnel URL changes each time with the free options; update the App's URLs and `NEXT_PUBLIC_APP_URL` when it does.
+
+### Running AI locally
+
+Nothing needs a Gemini key to run. Without `GOOGLE_GENERATIVE_AI_API_KEY`, every AI surface says "AI isn't set up on this server" and the rest of Intelligence works: What changed, Similar decisions, the settings and the usage panel. The automated suites never call Google: real-database suites install the fake model with `setModelForTests(fakeModel())` (`server/ai/fake-model.ts`), and Playwright starts the app with `AI_FAKE_MODEL=1`. Never call the real model in a test.
+
+Two ways to see AI answers on your machine:
+
+1. **The fake model (no account).** Put `AI_FAKE_MODEL=1` in `apps/commons/.env.local` and restart `pnpm dev`. It answers every feature instantly from the sources it was given, citing the first one or two, so the whole flow (citations, cards, drafts, checks, briefs) can be clicked through. Marker words in a question, draft or decision force an outcome: `__ai_not_found__`, `__ai_invalid__`, `__ai_busy__` (a 429 that starts the busy pause), `__ai_slow__` (a timeout), `__ai_uncited__`, and for checks `__ai_duplicate__`, `__ai_contradicts__` and `__ai_unrelated__`.
+2. **A personal key (real answers).** Create a free key in [Google AI Studio](https://aistudio.google.com/apikey) in a project of your own, never the production key, and put it in `apps/commons/.env.local` as `GOOGLE_GENERATIVE_AI_API_KEY` (never commit it, never paste it into an issue or a log). Remove `AI_FAKE_MODEL`, restart, and turn AI on in a test workspace under Workspace settings → Intelligence. On the free tier Google may use what you send, so use made-up content. `AI_MODEL_ID` and `AI_DAILY_CAP` work as in production (`docs/how-to-do-devops.md`, "Intelligence").
+
+Quotas count in your local Redis (`ai:u:*`, `ai:w:*`, `ai:app:*`) and the busy pause is `ai:busy`; delete those keys to start the day over.
+
 ---
 
 ## Notification Delivery

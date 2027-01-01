@@ -1,6 +1,16 @@
-import { WorkComingSoon } from "@/components/work/WorkComingSoon";
+"use client";
 
-// Automations (work FRD, F15, FR-61 to FR-69). Row 9 replaces this body.
+import { useParams } from "next/navigation";
+import { Suspense } from "react";
+
+import { LoadingState } from "@/components/common/StateNotice";
+import { AutomationsPage } from "@/components/work/automations/AutomationsPage";
+
+// Automations (work FRD, F15, FR-61 to FR-69). The chosen rule lives in
+// ?rule=<id>; useSearchParams needs a Suspense boundary.
 export default function AutomationsRoute() {
-  return <WorkComingSoon eyebrow="Work" title="Automations" description="Rules that move work along for you arrive in this workspace soon." />;
+  const { workspaceId } = useParams<{ workspaceId: string }>();
+  return <Suspense fallback={<div className="py-8"><LoadingState label="Loading rules…" /></div>}>
+    <AutomationsPage workspaceId={workspaceId} />
+  </Suspense>;
 }

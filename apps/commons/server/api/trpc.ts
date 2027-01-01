@@ -15,6 +15,7 @@ import { buildAccessTokenCookie } from "../utils/auth-cookies";
 import { sessionService } from "../services/session.service";
 import { emitPersonalChange } from "../live/personal";
 import { withLiveChanges } from "../live/publish";
+import { aiStateFromCause } from "../ai/errors";
 
 export type RequestUser = {
   id: string;
@@ -83,6 +84,11 @@ export async function createTRPCContext(opts: {
 
 const t = initTRPC.context<TRPCContext>().create({
   transformer: superjson,
+  // An AI refusal carries its state (H6 FRD, FR-1): the client shows the exact
+  // state, such as which limit was reached, never anything else of the cause.
+  errorFormatter({ shape, error }) {
+    return { ...shape, data: { ...shape.data, aiState: aiStateFromCause(error.cause) ?? null } };
+  },
 });
 
 // Live updates (live updates TDD, FR-1): a mutation's change notices are

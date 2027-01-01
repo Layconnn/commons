@@ -14,8 +14,9 @@ type Base = {
   occurredAt: string;
 };
 
-// FR-10: dedupe task-assigned:<taskId>:<assigneeId>:<minute>.
-export type TaskAssignedEvent = Base & { kind: "task_assigned"; taskId: string; assigneeId: string };
+// FR-10: dedupe task-assigned:<taskId>:<assigneeId>:<minute>, the minute of
+// assignedAt (the work event's time, so a retried event dedupes) or occurredAt.
+export type TaskAssignedEvent = Base & { kind: "task_assigned"; taskId: string; assigneeId: string; assignedAt?: string };
 
 // FR-11: from the sweep, dedupe task-due:<taskId>:<day>.
 export type TaskDueEvent = Base & { kind: "task_due"; taskId: string; assigneeId: string; day: string };

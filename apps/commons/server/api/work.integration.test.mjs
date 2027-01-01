@@ -449,7 +449,7 @@ test("Decided, no plan lists decided decisions over a week old with no task, not
   assert.ok(!ids.includes(policy.id) && !ids.includes(planned.id) && !ids.includes(fresh.id));
 });
 
-test("without the GitHub App, status says not configured and there is no client; stub routers say not yet (FR-47, NFR-12)", async () => {
+test("without the GitHub App, status says not configured and there is no client; automations still work (FR-47, NFR-12)", async () => {
   const t = await team();
   assert.equal(githubConfigured(), false);
   assert.equal(getGitHubClient(), null);
@@ -469,14 +469,8 @@ test("without the GitHub App, status says not configured and there is no client;
   assert.equal(getGitHubClient(), fake);
   setGitHubClientForTests(null);
 
-  for (const call of [
-    () => api(t.sam.id).task.get({ workspaceId: t.ws.id, key: "ACM-1" }),
-    () => api(t.sam.id).task.list({ workspaceId: t.ws.id }),
-    () => api(t.sam.id).delivery.chips({ workspaceId: t.ws.id, decisionIds: [] }),
-    () => api(t.sam.id).why.lookup({ text: "https://github.com/acme/web/pull/1" }),
-    () => api(t.sam.id).automation.list({ workspaceId: t.ws.id }),
-    () => api(t.sam.id).adr.publishStatus({ workspaceId: t.ws.id }),
-  ]) await expectCode(call(), "SERVICE_UNAVAILABLE");
+  // Automations (row 9) do not need the GitHub App: members read the rules.
+  assert.deepEqual(await api(t.sam.id).automation.list({ workspaceId: t.ws.id }), []);
 });
 
 test("the work sweep processes leftover events, prunes old rows and runs its steps (NFR-11)", async () => {

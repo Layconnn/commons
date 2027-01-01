@@ -1,4 +1,6 @@
 import { prisma } from "../../db/prisma";
+import { digestBriefsFor, type DigestBrief } from "../../intelligence/digest-brief.service";
+import { captureError } from "../../observability/sentry";
 import { homeService, plainExcerpt, recentDecisions, type NeedItem, type RecentDecision } from "../home.service";
 
 // The daily digest (daily digest PRD, FR-1 to FR-4): what needs a member, what
@@ -40,6 +42,9 @@ export type Digest = {
   openQuestions: { items: OpenQuestion[]; total: number };
   decided: RecentDecision[];
   activity: WorkspaceActivity[];
+  // "In brief" (H6 FR-44): each included workspace's AI brief, when the
+  // member's aiDigest is on. Never changes empty or the subject.
+  briefs: DigestBrief[];
   // True when there is nothing to send (FR-3).
   empty: boolean;
   subject: string;
@@ -65,7 +70,7 @@ export async function buildDigest(userId: string, options: { now?: Date; exclude
   const excluded = new Set(options.excludedWorkspaceIds ?? []);
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, name: true, username: true, email: true, memberships: { select: { workspace: { select: { id: true, name: true } } } } },
+    select: { id: true, name: true, username: true, email: true, preference: { select: { aiDigest: true } }, memberships: { select: { workspace: { select: { id: true, name: true } } } } },
   });
   if (!user) return null;
   // Only workspaces the member belongs to now and has not turned off (FR-2).
@@ -73,7 +78,7 @@ export async function buildDigest(userId: string, options: { now?: Date; exclude
   const included = new Set(workspaces.map((ws) => ws.id));
   const since = new Date(now.getTime() - DIGEST_WINDOW_MS);
 
-  const [needs, decided, counts, questions, questionCount] = await Promise.all([
+  const [needs, decided, counts, questions, questionCount, briefs] = await Promise.all([
     homeService.needsYou(userId, { all: true }, now),
     recentDecisions(userId, now, DIGEST_WINDOW_MS),
     workspaces.length
@@ -100,6 +105,9 @@ export async function buildDigest(userId: string, options: { now?: Date; exclude
       },
     }),
     prisma.commentQuestion.count({ where: { askerId: userId, answeredAt: null, workspaceId: { in: [...included] } } }),
+    // H6 slots (digest briefs): row 7's "In brief", on by default (aiDigest). A failure leaves it out (FR-45).
+    user.preference?.aiDigest === false ? Promise.resolve([]) : digestBriefsFor(userId, [...included], now.toISOString().slice(0, 10)).catch((error: unknown) => { captureError(error, { area: "digest-brief" }); return []; }),
+    // /H6 slots
   ]);
 
   const inWorkspaces = needs.items.filter((item) => included.has(item.workspace.id));
@@ -128,6 +136,7 @@ export async function buildDigest(userId: string, options: { now?: Date; exclude
     openQuestions: { items: openQuestions, total: questionCount },
     decided: decidedItems,
     activity,
+    briefs,
     // Still skipped when there is nothing at all (FR-3; signature depth FR-41).
     empty: !needItems.length && !dueItems.length && !openQuestions.length && !decidedItems.length && !activity.length,
     // Revisits due need the member too; open questions only show.

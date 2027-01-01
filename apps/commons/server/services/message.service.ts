@@ -23,7 +23,7 @@ import { decodeMessageCursor, encodeMessageCursor } from "../../lib/realtime/cod
 import { conversationSourceTitle, ERROR_COPY, systemLineText } from "../../lib/realtime/labels";
 import { BROADCAST_MAX } from "../../lib/realtime/limits";
 import { redis } from "../cache/redis";
-import { prisma } from "../db/prisma";
+import { prisma, prismaTx } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { emitConversation } from "../realtime/audience";
 import { extractMentions } from "../utils/mentions";
@@ -62,7 +62,7 @@ export type SystemLineConversation = { id: string; workspaceId: string; kind: Co
 export type MentionNotices = { notInConversation: ConversationPerson[]; cannotSee: ConversationPerson[] };
 export type SentMessage = MessageItem & { mentionNotices: MentionNotices };
 
-type Db = Tx | typeof prisma;
+type Db = Tx;
 
 const MESSAGE_NOT_FOUND = "Message not found.";
 const PEOPLE_SHOWN = 10;
@@ -337,7 +337,7 @@ export const messageService = {
   // (FR-16, FR-21 to FR-23, NFR-12). With options.tx it writes in the
   // caller's transaction; inside a request its notice goes out afterwards.
   async send(userId: string, input: SendMessageInput, options: SendOptions = {}): Promise<SentMessage> {
-    const db: Db = options.tx ?? prisma;
+    const db: Db = options.tx ?? prismaTx;
     const empty: MentionNotices = { notInConversation: [], cannotSee: [] };
     // A retry of a send that already landed returns it (NFR-12).
     const replay = async () => {
@@ -525,14 +525,15 @@ export const messageService = {
 
   // A system line ("Ada joined.") in the caller's transaction, rendered from
   // its metadata so names stay current (FRD, States and copy). Its
-  // message.created notice goes out after the request, with the line.
-  async postSystem(tx: Tx, conversation: SystemLineConversation, actor: { userId: string; label: string }, metadata: SystemMetadata): Promise<{ id: string }> {
+  // message.created notice goes out after the request, with the line. A
+  // rule's line (H5 automation_post) has no user: no author and no `by`.
+  async postSystem(tx: Tx, conversation: SystemLineConversation, actor: { userId: string | null; label: string }, metadata: SystemMetadata): Promise<{ id: string }> {
     const created = await tx.message.create({
       data: { workspaceId: conversation.workspaceId, conversationId: conversation.id, authorId: actor.userId, authorLabel: actor.label, kind: "SYSTEM", body: "", metadata },
       select: { id: true, createdAt: true },
     });
     await tx.conversation.update({ where: { id: conversation.id }, data: { lastMessageAt: created.createdAt } });
-    await emitConversation(conversation, { k: "message.created", c: created.id, by: actor.userId }, tx);
+    await emitConversation(conversation, { k: "message.created", c: created.id, ...(actor.userId ? { by: actor.userId } : {}) }, tx);
     return { id: created.id };
   },
 };

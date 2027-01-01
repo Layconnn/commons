@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 // File uploads are covered in components/files; here they are switched off.
+vi.mock("@/components/intelligence/draft/DraftDecisionAction", () => ({ DraftDecisionAction: () => null }));
 vi.mock("@/hooks/useAttachments", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/useAttachments")>()),
   useAttachmentConfig: () => ({ data: { enabled: false } }),

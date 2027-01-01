@@ -15,11 +15,12 @@ import { PAGE_LABELS, describeFilters, fieldClasses, nameProblem, savedViewError
 // "Save view" on the decision list, timeline and discussions list (signature
 // depth FRD, F13, FR-37): names the page and its current filters (as the
 // filter codec writes them) and adds them to the sidebar's Views.
-function SaveViewButtonInner({ workspaceId, page, className = "" }: { workspaceId: string; page: SavedViewPage; className?: string }) {
+// summary: the page's own words for its state (the Tasks page, work FR-7).
+function SaveViewButtonInner({ workspaceId, page, className = "", summary: pageSummary }: { workspaceId: string; page: SavedViewPage; className?: string; summary?: string | null }) {
   const searchParams = useSearchParams();
   const filters = parseFilters(searchParams?.toString() ?? "", page).filters;
   const query = serializeFilters(filters, page);
-  const summary = describeFilters(filters);
+  const summary = pageSummary !== undefined ? pageSummary : describeFilters(filters);
   const { create } = useSavedViewActions(workspaceId);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");

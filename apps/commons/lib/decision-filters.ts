@@ -7,6 +7,8 @@ import {
 } from "@repo/validators/decision";
 import type { SavedViewPage } from "@repo/validators/saved-view";
 
+import { parseTaskQuery, serializeTaskQuery } from "./work/task-filters";
+
 // The one filter codec (signature depth TDD, "Filters are one codec"; FR-34,
 // FR-38): the decision list, timeline, graph and saved views read and write
 // filters in the address with it, so a saved view is a page plus a query.
@@ -30,8 +32,8 @@ export const PAGE_FILTERS: Record<SavedViewPage, readonly FilterKey[]> = {
   GRAPH: ["type", "status"],
   // The discussions list has no decision filters yet; its saved views keep the page only.
   DISCUSSIONS: [],
-  // The Tasks page keeps its own filters in the address (work FR-7, row 2);
-  // none of the decision filters apply.
+  // The Tasks page keeps its own state in the address (work FR-7): parseFilters
+  // and serializeFilters hand it to lib/work/task-filters.ts.
   TASKS: [],
 };
 
@@ -64,6 +66,11 @@ function toParams(query: QueryLike): URLSearchParams {
 // an owner who is no longer a member (FR-38).
 export function parseFilters(query: QueryLike, page: SavedViewPage = "DECISIONS", options: { knownOwners?: ReadonlySet<string> } = {}): ParsedFilters {
   const params = toParams(query);
+  if (page === "TASKS") {
+    // The task codec's keys travel as they are, in this shape (work FR-7).
+    const parsed = parseTaskQuery(params);
+    return { filters: Object.fromEntries(new URLSearchParams(serializeTaskQuery(parsed.state))) as DecisionFilters, dropped: parsed.dropped };
+  }
   const allowed = new Set<string>(PAGE_FILTERS[page]);
   const filters: Record<string, string> = {};
   const dropped: string[] = [];
@@ -80,6 +87,7 @@ export function parseFilters(query: QueryLike, page: SavedViewPage = "DECISIONS"
 // Writes filters as a query string (without "?"), keys in a fixed order so
 // the same filters always give the same address and saved view.
 export function serializeFilters(filters: DecisionFilters, page: SavedViewPage = "DECISIONS"): string {
+  if (page === "TASKS") return serializeTaskQuery(parseTaskQuery(new URLSearchParams(filters as Record<string, string>)).state);
   const params = new URLSearchParams();
   for (const key of PAGE_FILTERS[page]) {
     const value = filters[key];

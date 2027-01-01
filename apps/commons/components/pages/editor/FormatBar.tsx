@@ -11,6 +11,8 @@ import { CommentAction } from "@/components/pages/comments/CommentAction";
 import { ProposeDecisionAction } from "@/components/pages/decisions/ProposeDecisionAction";
 import { selectionAnchor } from "@/lib/pages/anchors";
 import { isAllowedLink } from "@/lib/pages/schema";
+import { DraftDecisionAction } from "@/components/intelligence/draft/DraftDecisionAction";
+import { selectionBlockIds } from "@/components/intelligence/draft/selection";
 
 // The formatting bar over a selection (knowledge FRD, FR-13, F5): marks, link,
 // and the actions other rows add (slot list below). On phones it sits above
@@ -193,6 +195,9 @@ export function FormatBar({ workspaceId, pageId, blockId, quote, isPrivate }: Fo
     <ProposeDecisionAction workspaceId={workspaceId} pageId={pageId} blockId={blockId} quote={quote} isPrivate={isPrivate} />
     <CommentAction pageId={pageId} blockId={blockId} quote={quote} anchorStart={anchor.start} anchorEnd={anchor.end} />
     {/* /H4 slots */}
+    {/* H6 slots (format bar actions): intelligence rows fill their own component's body. */}
+    {blockId ? <DraftDecisionAction workspaceId={workspaceId} source={{ kind: "selection", id: pageId, blockIds: selectionBlockIds(editor.state, blockId) }} variant="button" /> : null}
+    {/* /H6 slots */}
   </>;
   const hasActions = [(actions.props as { children?: ReactNode }).children].flat().some(Boolean);
 

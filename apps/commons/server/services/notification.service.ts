@@ -31,6 +31,8 @@ import { planTaskMentions } from "./work-notifications/mentions";
 import { planTaskComment } from "./work-notifications/comments";
 import { planDecisionDelivered } from "./work-notifications/delivered";
 import { planAutomationNotify } from "./work-notifications/automation";
+import type { IntelligenceNotificationEvent } from "./intelligence-notifications/events";
+import { planDecisionConflict } from "./intelligence-notifications/conflict";
 
 type RequestContext = {
   requestId: string;
@@ -217,6 +219,8 @@ export type NotificationEvent =
   | PageNotificationEvent
   // Work (H5 FR-10 to FR-12, FR-15, FR-23, FR-65): each planned by its row's planner.
   | WorkNotificationEvent
+  // Intelligence (H6 FR-41): planned by its row's planner.
+  | IntelligenceNotificationEvent
   | {
       kind: "mentions_added";
       requestId: string;
@@ -364,6 +368,9 @@ async function planEventDeliveries(event: NotificationEvent): Promise<Notificati
   if (event.kind === "decision_delivered") return planDecisionDelivered(event);
   if (event.kind === "automation_notify") return planAutomationNotify(event);
   // /H5 slots
+  // H6 slots (intelligence planners): intelligence rows fill their own planner in server/services/intelligence-notifications/.
+  if (event.kind === "decision_conflict") return planDecisionConflict(event);
+  // /H6 slots
   if (event.kind === "mentions_added") {
     const [previous, updated] = await Promise.all([
       resolveMentionUserIds(event.resource.workspaceId, event.actorUserId, event.previousText),
@@ -536,6 +543,14 @@ export const notificationService = {
   async enqueueWorkEvent(event: DistributiveOmit<WorkNotificationEvent, "requestId" | "occurredAt"> & { requestId?: string }): Promise<void> {
     await publishEvent(
       { ...event, requestId: event.requestId ?? randomUUID(), occurredAt: new Date().toISOString() } as WorkNotificationEvent,
+      { workspaceId: event.workspaceId, discussionId: null, commentId: null },
+    );
+  },
+
+  // Intelligence (H6): a possible contradiction that stands (FR-41).
+  async enqueueIntelligenceEvent(event: DistributiveOmit<IntelligenceNotificationEvent, "requestId" | "occurredAt"> & { requestId?: string }): Promise<void> {
+    await publishEvent(
+      { ...event, requestId: event.requestId ?? randomUUID(), occurredAt: new Date().toISOString() } as IntelligenceNotificationEvent,
       { workspaceId: event.workspaceId, discussionId: null, commentId: null },
     );
   },

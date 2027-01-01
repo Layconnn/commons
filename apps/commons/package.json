@@ -46,6 +46,7 @@
     "test:real-time-api": "node --test --test-concurrency=1 \"server/api/{real-time,channel,message,direct,presence,poll,schedule,slash,push}.integration.test.mjs\"",
     "test:knowledge-api": "node --test --test-concurrency=1 \"server/api/{knowledge,page,page-editor,page-template,page-link,page-comment,page-history,database,collab,page-verify,meeting}.integration.test.mjs\"",
     "test:work-api": "node --test --test-concurrency=1 \"server/api/{work,task,task-comment,delivery,project,cycle,github,why,automation,adr}.integration.test.mjs\"",
+    "test:intelligence-api": "node --test --test-concurrency=1 \"server/api/{intelligence,intelligence-settings,ask,catch-up,draft,decision-check}.integration.test.mjs\"",
     "test:live": "node --test server/live/live.test.mjs server/live/rules.paths.test.mjs",
     "test:live-api": "node --test server/api/live.integration.test.mjs",
     "test:integration": "node --test server/api/integration.test.mjs",
@@ -54,6 +55,7 @@
   },
   "dependencies": {
     "@ably/pubsub-device": "^3.3.0",
+    "@ai-sdk/google": "4.0.150",
     "@chakra-ui/react": "^3.38.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
@@ -90,6 +92,7 @@
     "@upstash/redis": "^1.41.1",
     "@vercel/functions": "^3.12.1",
     "@vercel/queue": "^0.11.0",
+    "ai": "7.1.23",
     "arctic": "3.7.0",
     "argon2": "^0.41.1",
     "aws4fetch": "^1.0.20",

@@ -26,6 +26,9 @@ export function PageProposeDialog({ page, onProposed }: { page: PageMeta; onProp
   const close = useCallback(() => {
     const next = new URLSearchParams(params?.toString() ?? "");
     for (const key of ["fromPage", "block", "quote"]) next.delete(key);
+    // H6 slots (close): intelligence rows replace their own placeholder with one line.
+    next.delete("draft");
+    // /H6 slots
     const query = next.toString();
     router.replace(`${pathname}${query ? `?${query}` : ""}${source ? `#b-${source.blockId}` : ""}`, { scroll: false });
   }, [params, router, pathname, source]);

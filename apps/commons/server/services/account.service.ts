@@ -3,7 +3,7 @@ import { Prisma } from "../../app/generated/prisma/client";
 import { redis } from "../cache/redis";
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
-import { emitLive } from "../live/publish";
+import { emitLive, withLiveChanges } from "../live/publish";
 import { invalidateUserSessions } from "../middleware/auth";
 import { captureError } from "../observability/sentry";
 import { erasePagesForMember, pagesNamingMember, rewriteMentionsOfMember } from "../pages/erase-member";
@@ -18,6 +18,10 @@ import { presenceKey } from "./presence.service";
 import type { FileStorage } from "./files/storage";
 import { recordSecurityEvent, sessionService, type Client } from "./session.service";
 import { verifyTwoStepCode } from "./two-step.service";
+import { eraseIntelligenceForMember } from "../intelligence/erase-member";
+import { exportIntelligence } from "../intelligence/intelligence-export";
+import { eraseWorkForMember } from "../work/erase-member";
+import { exportWork } from "../work/work-export";
 import { invalidateMembershipCaches, invalidateUserWorkspaceLists, invalidateWorkspaceCache } from "./workspace.service";
 
 // Your data (settings PRD, FR-17 to FR-19): download it, close the account
@@ -47,6 +51,8 @@ export const accountService = {
           // their decisions, with the assumptions written on them.
           type: true, templateFields: true, optionsMatrix: true, confidence: true, reversibility: true, revisitAt: true, outcomeReviewAt: true,
           assumptions: { select: { text: true, state: true, note: true, checkedAt: true, createdAt: true }, orderBy: { position: "asc" } },
+          // Intelligence (H6 FRD, FR-35): proposed from an AI draft.
+          aiAssisted: true,
         },
         orderBy: { createdAt: "asc" },
       }),
@@ -85,6 +91,10 @@ export const accountService = {
     // Knowledge (H4 FRD, FR-74): pages as Markdown, databases as CSV, page
     // comments, named versions and action items; links point at the app.
     const knowledge = await exportKnowledge(userId, process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") ?? "");
+    // Work (H5 FRD, FR-80): tasks, task comments, projects and rules.
+    const work = await exportWork(userId);
+    // Intelligence (H6 FRD, FR-50): AI preferences, ratings and usage counts.
+    const intelligence = await exportIntelligence(userId);
     await recordSecurityEvent(userId, "DATA_EXPORTED", options);
     const { statusEmoji, statusText, statusExpiresAt, dndUntil, setAway, ...preferences } = preference ?? {};
     return {
@@ -106,6 +116,8 @@ export const accountService = {
       decisionLinks: links,
       ...realTime,
       ...knowledge,
+      ...work,
+      ...intelligence,
       connectedAccounts: connections.map((row) => ({ provider: row.provider === "GOOGLE" ? "google" : "github", email: row.email, connectedAt: row.createdAt })),
       settings: {
         preferences: preference ? preferences : null,
@@ -162,7 +174,8 @@ export const accountService = {
     });
     for (const { id } of due) {
       if (Date.now() > options.deadline) return result;
-      const outcome = await eraseAccount(id, options.storage);
+      // Live notices from inside the erasure wait until it has committed.
+      const outcome = await withLiveChanges(() => eraseAccount(id, options.storage), (result) => result === "erased");
       if (outcome === "erased") result.erased += 1;
       else result.skipped.push(id);
     }
@@ -262,7 +275,7 @@ async function exportRealTime(userId: string) {
 async function eraseAccount(userId: string, storage: FileStorage | null): Promise<"erased" | "skipped"> {
   const owns = await prisma.workspaceMember.count({ where: { userId, role: "OWNER" } });
   if (owns) return "skipped";
-  const before = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { avatarKey: true } });
+  const before = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { avatarKey: true, username: true } });
   const memberships = await prisma.workspaceMember.findMany({ where: { userId }, select: { workspaceId: true, role: true } });
   // Pages whose content may mention them, rewritten after the transaction (H4 FR-74).
   const namingPages = await pagesNamingMember(userId, memberships.map((row) => row.workspaceId));
@@ -351,6 +364,14 @@ async function eraseAccount(userId: string, storage: FileStorage | null): Promis
     // their private pages are purged, comments stay as "Former member", and
     // they leave version authors, page editors and action-item owners.
     await erasePagesForMember(tx, userId, FORMER_MEMBER);
+    // Work (H5 FRD, FR-80): tasks, comments, projects and rules stay as
+    // "Former member"; they are unassigned and stop leading projects;
+    // mentions of them in descriptions and comments are rewritten.
+    await eraseWorkForMember(tx, { userId, username: before.username, workspaceIds: memberships.map((row) => row.workspaceId), label: FORMER_MEMBER });
+    // Intelligence (H6 FRD, FR-50): cached AI output goes (visit times went
+    // with the memberships, AI preferences with the preferences); usage rows
+    // and ratings stay as counts without them; decisions keep aiAssisted.
+    await eraseIntelligenceForMember(tx, userId);
     await tx.$executeRaw(Prisma.sql`
       UPDATE "ActivityEvent" SET "summary" = jsonb_set("summary"::jsonb, '{member}', to_jsonb(${FORMER_MEMBER}::text))
       WHERE "subjectType" = 'MEMBER' AND "subjectId" = ${userId} AND "summary" ? 'member'`);

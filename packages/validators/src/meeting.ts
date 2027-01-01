@@ -55,6 +55,10 @@ export type ActionItem = {
   checkedAt: Date | null;
   decision: { id: string; question: string; status: "PROPOSED" | "DECIDED" | "SUPERSEDED" } | null;
   can: { tick: boolean };
+  // Work (H5 FR-26): the task it was converted to, shown as its key chip;
+  // and whether its page is private, so converting warns first.
+  task?: { id: string; key: string } | null;
+  privatePage?: boolean;
 };
 
 export type DecisionLine = {

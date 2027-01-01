@@ -183,6 +183,11 @@ export const taskHistoryInputSchema = z.object({
 });
 
 export const setTaskPrefixInputSchema = z.object({ workspaceId: id, prefix: taskPrefixSchema });
+
+// The decision picker (FR-17): the workspace's decisions by number ("7",
+// "D7", "#7") or words of the question; newest first.
+// selectedId comes first when given, so the picker can name its value.
+export const taskDecisionOptionsInputSchema = z.object({ workspaceId: id, query: z.string().trim().max(200).default(""), selectedId: id.nullish() });
 export const taskPrefixInputSchema = z.object({ workspaceId: id });
 
 // ---------------------------------------------------------------------------
@@ -339,6 +344,8 @@ export type MyTaskItem =
 
 export type MyTasksGroup = "overdue" | "today" | "week" | "later" | "none";
 export type MyTasksResult = { groups: { group: MyTasksGroup; items: MyTaskItem[] }[] };
+
+export type DecisionOption = DecisionSummary & { decidedAt: Date | null };
 
 export type TaskPrefixInfo = { prefix: string | null; proposed: string; aliases: string[]; canChange: boolean };
 

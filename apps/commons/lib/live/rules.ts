@@ -28,9 +28,20 @@ const db = { databaseId: "g" } as const;
 const tk = { taskId: "i" } as const;
 const pj = { projectId: "j" } as const;
 
+// Intelligence (H6 TDD, Live updates): Catch me up follows every change it
+// lists. cachedBrief only recomputes "n new things since this brief" (a
+// count, no model call); no notice ever regenerates AI output (FR-22).
+// Home's cards count changes in up to 12 workspaces, so they are not here:
+// CatchUpCards refetches them from a throttled listener (catchUpCounts).
+const catchUp: LiveTarget[] = [
+  { path: "catchUp.changes", match: ws },
+  { path: "catchUp.cachedBrief", match: ws },
+];
+
 const pulse: LiveTarget[] = [
   { path: "home.pulse" },
   { path: "activity.listByWorkspace", match: ws },
+  ...catchUp,
 ];
 
 const discussionThread: LiveTarget[] = [
@@ -80,7 +91,13 @@ const decision: LiveTarget[] = [
   { path: "delivery.forDecision", match: dec },
   { path: "delivery.chips" },
   { path: "why.forTask" },
+  { path: "why.lookup" },
   { path: "task.get" },
+  // The task form's decision picker (row 2, FR-17).
+  { path: "task.decisionOptions", match: ws },
+  // Intelligence (H6): the Checks panel and Similar decisions.
+  { path: "decisionCheck.list", match: dec },
+  { path: "decisionCheck.similar", match: ws },
   ...pulse,
 ];
 
@@ -173,6 +190,8 @@ const taskChanged: LiveTarget[] = [
   { path: "task.board", match: ws },
   { path: "task.history", match: tk },
   { path: "task.mine" },
+  // A prefix change (no i) re-keys every task (row 2, FR-2).
+  { path: "task.prefix", match: ws },
   { path: "delivery.forDecision", match: dec },
   { path: "delivery.chips", match: ws },
   { path: "project.list", match: ws },
@@ -181,6 +200,7 @@ const taskChanged: LiveTarget[] = [
   { path: "cycle.get", match: ws },
   { path: "cycle.report", match: ws },
   { path: "why.forTask", match: tk },
+  { path: "why.lookup" },
   { path: "search.query" },
   { path: "home.needsYou" },
   // Created, completed and deleted tasks show in the activity feed (FR-76).
@@ -222,6 +242,9 @@ const githubChanged: LiveTarget[] = [
   { path: "task.board", match: ws },
   { path: "why.forTask", match: tk },
   { path: "why.lookup" },
+  // Publishing ADRs updates the connection (FR-75): last pull request and folder.
+  { path: "adr.publishStatus", match: ws },
+  { path: "adr.publishTargets", match: ws },
   ...pulse,
 ];
 
@@ -272,7 +295,7 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   // Real time (H3 TDD, Live updates).
   "conversation.changed": conversation,
   "conversation.read": [{ path: "conversation.list" }, { path: "notification.listForUser" }, { path: "home.needsYou" }],
-  "message.created": [{ path: "conversation.list", match: ws }, { path: "home.needsYou" }],
+  "message.created": [{ path: "conversation.list", match: ws }, { path: "home.needsYou" }, ...catchUp],
   "message.updated": [{ path: "conversation.list", match: ws }, { path: "search.query" }, { path: "message.history", match: msg }],
   // Listeners only (the typing line); nothing refetches.
   typing: [],
@@ -283,12 +306,12 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   "push.changed": [{ path: "push.devices" }, { path: "push.settings" }],
   // Knowledge (H4 TDD, Live updates).
   "page.changed": pageChanged,
-  "page.content": pageContent,
+  "page.content": [...pageContent, ...catchUp],
   "page.comments": [{ path: "pageComment.list", match: pg }, { path: "pageComment.counts", match: pg }],
   // A named version is also an activity event (FR-40, FR-70).
   "page.versions": [{ path: "pageHistory.list", match: pg }, { path: "activity.listByWorkspace", match: ws }],
   // Personal: the member's own action items.
-  "page.tasks": [{ path: "pageTask.mine" }, { path: "home.needsYou" }],
+  "page.tasks": [{ path: "pageTask.mine" }, { path: "home.needsYou" }, { path: "task.mine" }],
   "database.changed": [{ path: "database.get", match: db }, { path: "database.rows", match: db }, { path: "database.row", match: db }],
   "templates.changed": [{ path: "pageTemplate.list", match: ws }],
   // Work (H5 TDD, Live updates).
@@ -300,12 +323,29 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   "cycle.changed": cycleChanged,
   "github.changed": githubChanged,
   "automation.changed": [{ path: "automation.list", match: ws }, { path: "automation.get", match: ws }, { path: "automation.runs", match: ws }, ...pulse],
+  // Intelligence (H6 TDD, Live updates).
+  "intelligence.changed": [
+    { path: "intelligence.state", match: ws },
+    { path: "intelligence.settings", match: ws },
+    { path: "intelligence.usage", match: ws },
+    { path: "catchUp.cachedBrief", match: ws },
+    { path: "catchUp.changes", match: ws },
+    { path: "decisionCheck.list" },
+    ...pulse,
+  ],
+  // A request was made: usage and the requests left today.
+  "intelligence.usage": [{ path: "intelligence.usage", match: ws }, { path: "intelligence.state", match: ws }],
+  // Personal: caught up, or the visit window moved; the cards change at once.
+  "catchup.changed": [...catchUp, { path: "catchUp.homeCards" }],
+  // Personal: a new brief was saved; the member's other tabs show it.
+  "catchup.brief": [{ path: "catchUp.cachedBrief", match: ws }],
+  "decision.checked": [{ path: "decisionCheck.list", match: dec }, { path: "decision.getById", match: dec }],
   "notification.created": [{ path: "notification.listForUser" }, { path: "home.needsYou" }],
   "notification.read": [{ path: "notification.listForUser" }, { path: "home.needsYou" }],
   "saved.changed": [{ path: "saved.list" }, { path: "saved.idsInWorkspace" }],
   "home.dismissed": [{ path: "home.needsYou" }, { path: "notification.listForUser" }],
   "profile.changed": EVERYTHING,
-  "preferences.changed": [{ path: "preferences.get" }, { path: "preferences.notificationLevels" }, { path: "digest.preferences" }, { path: "digest.preview" }],
+  "preferences.changed": [{ path: "preferences.get" }, { path: "preferences.notificationLevels" }, { path: "digest.preferences" }, { path: "digest.preview" }, { path: "intelligence.state" }],
   "session.changed": [{ path: "security.sessions" }, { path: "security.log" }, { path: "security.twoStep" }, { path: "security.emailChange" }, { path: "security.connections" }, { path: "auth.me" }],
 };
 
@@ -322,6 +362,12 @@ export function keyMatches(key: QueryKeyLike, target: LiveTarget, notice: LiveNo
     // A notice without the id cannot narrow: refresh every query on that path.
     return expected === undefined || input[field] === undefined || input[field] === expected;
   });
+}
+
+// Whether a notice is a change that Catch me up counts (Home's cards).
+export function catchUpCounts(notice: LiveNotice): boolean {
+  const rule = LIVE_RULES[notice.k];
+  return notice.k !== "catchup.changed" && rule !== EVERYTHING && rule.some((target) => target.path === "catchUp.changes");
 }
 
 export function affects(notice: LiveNotice) {

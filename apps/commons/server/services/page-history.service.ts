@@ -54,7 +54,7 @@ const toItem = (row: VersionRow): VersionItem => ({
 });
 
 // Who hears about the page: a row answers to its database (page-live.ts).
-async function audienceOf(db: Tx | typeof prisma, page: AccessiblePage): Promise<PageAudience> {
+async function audienceOf(db: Tx, page: AccessiblePage): Promise<PageAudience> {
   if (!page.databaseId) return { id: page.id, workspaceId: page.workspaceId, access: page.access, createdById: page.createdById };
   const database = await db.page.findUnique({ where: { id: page.databaseId }, select: { createdById: true } });
   return { id: page.id, workspaceId: page.workspaceId, access: page.access, createdById: database?.createdById ?? page.createdById };

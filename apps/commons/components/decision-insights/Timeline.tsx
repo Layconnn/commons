@@ -5,6 +5,7 @@ import { CalendarClock } from "lucide-react";
 import type { inferRouterOutputs } from "@trpc/server";
 import { CONFIDENCE_LABELS, DECISION_TYPE_LABELS, REVERSIBILITY_LABELS } from "@repo/validators/decision";
 import { OUTCOME_RESULT_LABELS, type OutcomeResult, type RevisitChoice } from "@repo/validators/follow-through";
+import type { DeliveryChip as DeliveryChipData } from "@repo/validators/task";
 
 import type { AppRouter } from "@/server/api/root";
 import { ErrorState } from "@/components/common/StateNotice";
@@ -15,6 +16,8 @@ import { TopBarActions } from "@/components/shell/TopBarActions";
 import { Button } from "@/components/ui/Button";
 import { SectionLabel, StatusPill } from "@/components/ui/Canopy";
 import { PageIntro } from "@/components/ui/PageIntro";
+import { DeliveryChip } from "@/components/work/delivery/DeliveryChip";
+import { useDeliveryChips } from "@/components/work/delivery/useDelivery";
 import { useDecisionFilters } from "@/hooks/useDecisionFilters";
 import { useDecisionTimeline } from "@/hooks/useDecisionInsights";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
@@ -66,7 +69,7 @@ function StatusOf({ status }: { status: TimelineItem["status"] }) {
   return <StatusPill tone="replaced" className="!py-px">Replaced</StatusPill>;
 }
 
-function Entry({ item, workspaceId }: { item: TimelineItem; workspaceId: string }) {
+function Entry({ item, workspaceId, chip }: { item: TimelineItem; workspaceId: string; chip?: DeliveryChipData }) {
   const replaced = item.status === "SUPERSEDED";
   const dot = item.status === "PROPOSED" ? "bg-on-status-proposal" : replaced ? "bg-on-status-replaced" : "bg-live";
   return <li className="relative min-w-0">
@@ -85,7 +88,7 @@ function Entry({ item, workspaceId }: { item: TimelineItem; workspaceId: string 
         {item.confidence ? <StatusPill tone="neutral" className="!py-px">{CONFIDENCE_LABELS[item.confidence]}</StatusPill> : null}
         {item.reversibility ? <StatusPill tone="neutral" className="!py-px">{REVERSIBILITY_LABELS[item.reversibility]}</StatusPill> : null}
         {/* H5 slots (timeline row): work rows replace their own placeholder with one line. */}
-        {/* H5 row 4: <DeliveryChip workspaceId={workspaceId} decisionId={item.id} chip={chips.get(item.id)} /> */}
+        {item.status === "PROPOSED" && !chip?.total ? null : <DeliveryChip workspaceId={workspaceId} decisionId={item.id} chip={chip ?? null} />}
         {/* /H5 slots */}
       </div>
       {item.events.length ? <ul aria-label="This month" className="mt-3 flex min-w-0 flex-wrap gap-x-4 gap-y-1 border-t border-border-subtle pt-2.5 text-xs text-text-muted">
@@ -106,6 +109,8 @@ export function Timeline({ workspaceId }: { workspaceId: string }) {
   const { filters } = filterState;
   const timeline = useDecisionTimeline(workspaceId, filters);
   const items = timeline.data?.pages.flatMap((page) => page.items) ?? [];
+  // H5 row 4: one delivery.chips query for the loaded decisions (FR-22).
+  const chips = useDeliveryChips(workspaceId, items.map((item) => item.id));
   const groups = groupByMonth(items);
   const filtered = hasFilters(filters);
   const more = timeline.hasNextPage ? "+" : "";
@@ -144,7 +149,7 @@ export function Timeline({ workspaceId }: { workspaceId: string }) {
       {groups.map((group) => <section key={group.month} aria-labelledby={`month-${group.month}`} className="min-w-0">
         <SectionLabel id={`month-${group.month}`} className="mb-3.5">{monthLabel(group.month)} · {group.items.length}</SectionLabel>
         <ol className="ml-1 flex flex-col gap-3 border-l border-border-subtle pl-[18px]">
-          {group.items.map((item) => <Entry key={item.id} item={item} workspaceId={workspaceId} />)}
+          {group.items.map((item) => <Entry key={item.id} item={item} workspaceId={workspaceId} chip={chips.get(item.id)} />)}
         </ol>
       </section>)}
     </div> : null}

@@ -256,7 +256,7 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
                     <RemindMeItem workspaceId={workspaceId} target={{ commentId: comment.id }} variant="menu" />
                     {/* /H3 slots */}
                     {/* H5 slots (comment menu): work rows fill their own component's body. */}
-                    <CreateTaskAction workspaceId={workspaceId} source={{ kind: "COMMENT", id: comment.id }} text={comment.body} variant="menu" />
+                    <CreateTaskAction workspaceId={workspaceId} source={{ kind: "COMMENT", id: comment.id }} text={comment.body} variant="menu" discussionId={discussionId} />
                     {/* /H5 slots */}
                     {canManage ? <>
                     <Menu.Item value="edit" onSelect={() => { update.reset(); form.reset({ commentId: comment.id, body: comment.body }); uploader.reset(comment.attachments); setEditProblem(null); setEditing(true); requestAnimationFrame(() => setFocus("body")); }} unstyled className={`${menuItemClasses} cursor-pointer`}>

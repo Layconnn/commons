@@ -1,8 +1,9 @@
-import { type WhyChain, type WhyResult, whyForTaskInputSchema, whyLookupInputSchema } from "@repo/validators/why";
+import { whyForTaskInputSchema, whyLookupInputSchema } from "@repo/validators/why";
 
 import { RATES } from "../../../lib/work/limits";
-import { AppError, execute } from "../../errors/app-error";
+import { execute } from "../../errors/app-error";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
+import { whyService } from "../../services/why.service";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 function limited(routeKey: string, limit: number) {
@@ -15,14 +16,9 @@ function limited(routeKey: string, limit: number) {
 
 // "Why is this here?" (work TDD, APIs; FRD FR-56 to FR-58). Budget from
 // NFR-9: why lookup 60 per member per minute. lookup is a query, so a pasted
-// link can live in the address and refetch live.
-// Registered by row 1 with final inputs, budgets and output types; row 8
-// replaces each notBuiltYet() with its service call and removes the helper.
-async function notBuiltYet<T = never>(): Promise<T> {
-  throw new AppError("SERVICE_UNAVAILABLE", "This isn't available yet.");
-}
-
+// link can live in the address and refetch live (github.changed and decision
+// notices, lib/live/rules.ts).
 export const whyRouter = createTRPCRouter({
-  lookup: limited("why.lookup", RATES.whyLookup).input(whyLookupInputSchema).query(() => execute<WhyResult>(notBuiltYet)),
-  forTask: limited("why.forTask", RATES.taskRead).input(whyForTaskInputSchema).query(() => execute<WhyChain>(notBuiltYet)),
+  lookup: limited("why.lookup", RATES.whyLookup).input(whyLookupInputSchema).query(({ ctx, input }) => execute(() => whyService.lookup(ctx.user.id, input))),
+  forTask: limited("why.forTask", RATES.taskRead).input(whyForTaskInputSchema).query(({ ctx, input }) => execute(() => whyService.forTask(ctx.user.id, input))),
 });

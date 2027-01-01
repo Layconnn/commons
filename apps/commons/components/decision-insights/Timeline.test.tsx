@@ -36,6 +36,8 @@ vi.mock("@/lib/trpc/api-client", () => ({
     },
   },
 }));
+// Delivery chips (H5 row 4) have their own tests (components/work/delivery).
+vi.mock("@/components/work/delivery/useDelivery", () => ({ useDeliveryChips: () => new Map() }));
 vi.mock("@/hooks/useDecisionInsights", () => ({
   useDecisionTimeline: (_workspaceId: string, filters: Record<string, unknown>) => {
     mocks.timelineFilters = filters;

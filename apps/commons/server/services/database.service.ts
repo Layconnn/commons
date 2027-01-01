@@ -68,7 +68,7 @@ import { getMembershipRole } from "./workspace.access";
 //   which is its own notice (FR-70).
 
 type Tx = Prisma.TransactionClient;
-type Db = Tx | typeof prisma;
+type Db = Tx;
 
 type CreateDatabaseInput = z.infer<typeof createDatabaseInputSchema>;
 type AddRowInput = z.infer<typeof addDatabaseRowInputSchema>;

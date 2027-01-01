@@ -51,6 +51,8 @@ enum NotificationType {
   TASK_DUE
   DECISION_DELIVERED
   AUTOMATION_NOTIFY
+  // Intelligence (H6 FRD, FR-41, FR-47): counts as "involves me".
+  DECISION_CONFLICT
 }
 
 enum DecisionStatus {
@@ -169,6 +171,10 @@ model User {
   tasksCreated             Task[]                  @relation("TaskCreator")
   taskComments             TaskComment[]           @relation("TaskCommentAuthor")
   projectsLed              Project[]               @relation("ProjectLead")
+  // Intelligence (H6).
+  aiUsage                  AiUsage[]               @relation("AiUsageUser")
+  aiCache                  AiCache[]               @relation("AiCacheUser")
+  aiFeedback               AiFeedback[]            @relation("AiFeedbackUser")
 
   // The daily erasure job finds accounts past their grace period.
   @@index([closedAt])
@@ -227,6 +233,15 @@ model Workspace {
   cycles              Cycle[]
   githubConnections   GitHubConnection[]
   automations         Automation[]
+  // Intelligence (H6 TDD, Data model; FR-2, FR-3). AI is off until a manager
+  // turns it on and accepts the server's current terms version
+  // ("free-2026-12" or "paid-2026-12"); a CHECK keeps the version set while on.
+  aiEnabled           Boolean                 @default(false)
+  aiTermsVersion      String?
+  aiChangedById       String?
+  aiChangedAt         DateTime?
+  aiUsage             AiUsage[]
+  aiCache             AiCache[]
   // Recommended (optional): @@index([createdAt]) for global recent-workspaces feeds.
 
   @@index([ownerId, createdAt])
@@ -373,6 +388,10 @@ model WorkspaceMember {
   conversationMemberships ConversationMember[]
   // Leaving the workspace removes the member as a page editor (H4 FR-6, FR-73).
   pageEditorships         PageEditor[]
+  // Intelligence (H6 FR-17): visits. lastActiveAt is written at most every 5
+  // minutes; catchUpFrom is the start of "since your last visit".
+  lastActiveAt            DateTime?
+  catchUpFrom             DateTime?
   // Recommended (optional): @@index([userId, workspaceId, role]) for permission-heavy joins.
 
   @@unique([workspaceId, userId])
@@ -465,6 +484,14 @@ model Decision {
   tasks                 Task[]
   projects              ProjectDecision[]
   githubLinks           GitHubLink[]
+  // Intelligence (H6 FR-35, FR-37): proposed from an AI draft (set only with a
+  // valid draft token), and the version the last check ran on.
+  aiAssisted            Boolean                @default(false)
+  checkedVersion        Int?
+  checkedAt             DateTime?
+  checkCandidates       Int?
+  checks                DecisionCheck[]        @relation("CheckedDecision")
+  checkedAgainst        DecisionCheck[]        @relation("CheckCandidate")
   assumptions           DecisionAssumption[]
   dissents              DecisionDissent[]
   linksFrom             DecisionLink[]         @relation("LinkFrom")
@@ -758,6 +785,9 @@ enum ActivityKind {
   GITHUB_DISCONNECTED
   AUTOMATION_CREATED
   AUTOMATION_DISABLED
+  // Intelligence (H6 FRD, FR-49): the workspace switch only; AI use is never activity.
+  AI_ENABLED
+  AI_DISABLED
 }
 
 enum ActivitySubjectType {
@@ -965,6 +995,9 @@ model UserPreference {
   // Work (H5 FR-20): suggestions dismissed with "Not now", such as
   // "followups:<decisionId>"; the latest 200 are kept.
   dismissedKeys      String[]           @default([])
+  // Intelligence (H6 FR-4): show AI features, and "In brief" in the digest.
+  aiFeatures         Boolean            @default(true)
+  aiDigest           Boolean            @default(true)
   updatedAt          DateTime           @updatedAt
   user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   defaultWorkspace   Workspace?         @relation("PreferenceDefaultWorkspace", fields: [defaultWorkspaceId], references: [id], onDelete: SetNull)
@@ -2363,4 +2396,143 @@ model WorkEvent {
   createdAt   DateTime      @default(now())
 
   @@index([workspaceId, id])
+}
+
+// ─── Intelligence (H6 TDD, Data model) ───────────────────────────────────────
+
+enum AiFeature {
+  CATCH_UP
+  ASK
+  DRAFT
+  CHECK
+  DIGEST
+}
+
+enum AiOutcome {
+  OK
+  NOT_FOUND
+  CACHED
+  LIMITED
+  BUSY
+  UNAVAILABLE
+  INVALID
+  ERROR
+}
+
+enum AiRating {
+  HELPFUL
+  NOT_HELPFUL
+}
+
+enum AiFeedbackReason {
+  WRONG
+  MISSING_SOURCE
+  NOT_USEFUL
+  OTHER
+}
+
+enum DecisionCheckVerdict {
+  DUPLICATE
+  CONTRADICTS
+  RELATED
+  UNRELATED
+}
+
+// One row per AI request (FR-7): made, refused, cached or failed. Never a
+// question, prompt, source text or output. userId is null for the digest
+// brief and after erasure. Pruned after 90 days (server/ai/cache.ts pruneAi).
+model AiUsage {
+  id           BigInt       @id @default(autoincrement())
+  workspaceId  String
+  userId       String?
+  feature      AiFeature
+  model        String
+  inputTokens  Int          @default(0)
+  outputTokens Int          @default(0)
+  sourceCount  Int          @default(0)
+  outcome      AiOutcome
+  latencyMs    Int          @default(0)
+  createdAt    DateTime     @default(now())
+  workspace    Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user         User?        @relation("AiUsageUser", fields: [userId], references: [id], onDelete: SetNull)
+  feedback     AiFeedback[]
+
+  @@index([workspaceId, createdAt])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+// Validated model output (FR-16), keyed by a hash of the feature, the viewer
+// (or "shared"), the scope, the normalized input and the source refs with
+// their update times. Citations are stored as source ids and re-checked for
+// readability whenever the output is shown again.
+model AiCache {
+  id          String    @id @default(cuid())
+  key         String    @unique
+  workspaceId String
+  // null: shared by design (the digest brief, checks on decisions).
+  userId      String?
+  feature     AiFeature
+  output      Json
+  // SourceRef[]: { id, type, refId, updatedAt, title, href }
+  sources     Json
+  sourceHash  String
+  usageId     BigInt?
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User?     @relation("AiCacheUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, feature])
+  @@index([userId, workspaceId])
+  @@index([expiresAt])
+}
+
+// Helpful / Not helpful on one AI output (FR-9), at most once per member and
+// output (changeable). Never text.
+model AiFeedback {
+  id          String            @id @default(cuid())
+  usageId     BigInt
+  userId      String?
+  workspaceId String
+  feature     AiFeature
+  rating      AiRating
+  reason      AiFeedbackReason?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  usage       AiUsage           @relation(fields: [usageId], references: [id], onDelete: Cascade)
+  user        User?             @relation("AiFeedbackUser", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([usageId, userId])
+  @@index([workspaceId, createdAt])
+}
+
+// A duplicate or contradiction check of one decision version against one
+// candidate (FR-37 to FR-41). reason quotes both decisions, which every
+// member can read. CHECKs in migration 20270103_intelligence: the two
+// decisions differ and reason is at most 240 characters.
+model DecisionCheck {
+  id               String               @id @default(cuid())
+  workspaceId      String
+  decisionId       String
+  candidateId      String
+  verdict          DecisionCheckVerdict
+  reason           String
+  // Source ids resolved to { decisionId } pairs.
+  citations        Json
+  decisionVersion  Int
+  candidateVersion Int
+  acknowledgedAt   DateTime?
+  acknowledgedById String?
+  dismissedAt      DateTime?
+  dismissedById    String?
+  notifiedAt       DateTime?
+  usageId          BigInt?
+  createdAt        DateTime             @default(now())
+  decision         Decision             @relation("CheckedDecision", fields: [decisionId], references: [id], onDelete: Cascade)
+  candidate        Decision             @relation("CheckCandidate", fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@unique([decisionId, candidateId])
+  @@index([candidateId])
+  @@index([workspaceId, createdAt])
 }

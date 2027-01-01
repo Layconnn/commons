@@ -44,6 +44,8 @@ vi.mock("@/hooks/useAttachments", async (importOriginal) => ({
   useUploader: () => ({ items: [], notice: null, add: () => {}, remove: () => {}, retry: () => {}, reset: () => {}, attachmentIds: [], uploading: false, failed: false }),
 }));
 vi.mock("@/components/common/SaveButton", () => ({ SaveButton: () => null }));
+// AI availability has its own tests (components/intelligence).
+vi.mock("@/components/intelligence/useAiState", () => ({ useAiState: () => ({ data: undefined }) }));
 vi.mock("next/navigation", () => ({
   useParams: () => ({ workspaceId: mocks.workspaceId, decisionId: mocks.decisionId }),
   useRouter: () => ({ push: mocks.push, replace: vi.fn() }),
@@ -74,8 +76,20 @@ vi.mock("@/components/decision/DecisionLinks", () => ({ DecisionLinks: () => <p>
 vi.mock("@/components/pages/decisions/DecisionPagesPanel", () => ({ DecisionPagesPanel: () => null }));
 // Follow-ups from meeting notes (H4 row 11) have their own tests.
 vi.mock("@/components/pages/meeting/DecisionFollowUps", () => ({ DecisionFollowUps: () => null }));
+// Decision delivery (H5 row 4) has its own tests (components/work/delivery).
+vi.mock("@/components/work/delivery/DeliveryPanel", () => ({ DeliveryPanel: () => null }));
+vi.mock("@/components/work/delivery/FollowUpBanner", () => ({ FollowUpBanner: () => null }));
+vi.mock("@/components/work/delivery/FollowUpsDialog", () => ({ FollowUpsAction: () => null }));
+vi.mock("@/components/work/delivery/DeliveryChip", () => ({ DeliveryChip: () => null }));
+vi.mock("@/components/work/delivery/useDelivery", () => ({ useDeliveryChips: () => new Map() }));
 vi.mock("@/hooks/useDecisionReviews", () => ({
   useDecisionReviews: () => ({ data: mocks.reviews, error: null, isLoading: false }),
+}));
+// Decision checks (H6 row 6) have their own tests in components/intelligence/checks.
+vi.mock("@/components/intelligence/checks/SimilarDecisions", () => ({ SimilarDecisionsForForm: () => null }));
+vi.mock("@/components/intelligence/checks/DecisionChecks", () => ({ DecisionChecks: () => null }));
+vi.mock("@/components/intelligence/checks/useDecisionCheck", () => ({
+  useDecisionCheck: () => ({ run: async (_draft: unknown, submit: (check?: unknown) => unknown) => { await submit(undefined); }, checking: false, status: null, dialog: null }),
 }));
 vi.mock("@/hooks/useDecision", () => ({
   useDecisionList: (...args: unknown[]) => (mocks.listArgs = args, { data: { pages: [{ items: [mocks.decision] }] }, error: mocks.listError, isLoading: false, hasNextPage: mocks.listNext, isFetchingNextPage: false, isFetching: false, fetchNextPage: mocks.listNextPage, refetch: mocks.refetch }),

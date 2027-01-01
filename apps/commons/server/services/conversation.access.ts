@@ -1,6 +1,5 @@
 import type { ConversationKind, ConversationNotifyLevel, Prisma, WorkspaceRole } from "../../app/generated/prisma/client";
 
-import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 
 // Who may see and post in a conversation (real time TDD, "Shared server
@@ -8,7 +7,7 @@ import { AppError } from "../errors/app-error";
 // requireConversation. A private conversation the caller cannot see answers
 // NOT_FOUND, never FORBIDDEN, which would confirm it exists (NFR-2).
 
-type Db = Prisma.TransactionClient | typeof prisma;
+type Db = Prisma.TransactionClient;
 
 // read: a participant, or any member of the workspace for a public channel.
 // post: a participant of a conversation that is not archived.

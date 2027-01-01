@@ -143,8 +143,8 @@ test("health counts match the data and leave out superseded and deleted decision
   });
 
   const health = await api(f.member.id).decisionInsights.health({ workspaceId: f.workspace.id });
-  assert.deepEqual(health.counts, { overdueRevisits: 2, waitingReviews: 1, failedAssumptions: 1, openQuestions: 2, outcomeReviewsDue: 1, noOwner: 2 });
-  assert.equal(health.total, 9);
+  assert.deepEqual(health.counts, { overdueRevisits: 2, waitingReviews: 1, failedAssumptions: 1, openQuestions: 2, outcomeReviewsDue: 1, noOwner: 2, decidedNoPlan: 7 });
+  assert.equal(health.total, 16);
 
   // Each count is the same filter the decision list opens with (FR-35).
   const list = (filter) => api(f.member.id).decision.listByWorkspace({ workspaceId: f.workspace.id, health: filter, take: 50 });

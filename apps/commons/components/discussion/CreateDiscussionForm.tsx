@@ -19,10 +19,11 @@ import { AttachmentComposer } from "@/components/files/AttachmentComposer";
 import { uploadBlocker, useUploader } from "@/hooks/useAttachments";
 import { Button } from "@/components/ui/Button";
 
-export function CreateDiscussionForm({ workspaceId, onCancel, open = true }: { workspaceId: string; onCancel: () => void; open?: boolean }) {
+// initialTitle: a question from Ask's "Ask the team" (H6 FR-29).
+export function CreateDiscussionForm({ workspaceId, onCancel, open = true, initialTitle = "" }: { workspaceId: string; onCancel: () => void; open?: boolean; initialTitle?: string }) {
   const form = useForm<CreateDiscussionInput>({
     resolver: zodResolver(createDiscussionInputSchema),
-    defaultValues: { workspaceId, title: "", body: "" },
+    defaultValues: { workspaceId, title: initialTitle, body: "" },
     shouldFocusError: true,
   });
   const title = useWatch({ control: form.control, name: "title" });

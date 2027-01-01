@@ -10,15 +10,17 @@ import { Button } from "@/components/ui/Button";
 
 type Candidate = { id: string; question: string; outcome: string | null; sourceDiscussionTitle: string; version: number; decidedAt: Date | null };
 
-export function SupersedeDecisionDialog({ workspaceId, oldDecision, onClose }: {
+export function SupersedeDecisionDialog({ workspaceId, oldDecision, onClose, initialReplacementId }: {
   workspaceId: string;
   oldDecision: { id: string; question: string; version: number };
   onClose: () => void;
+  // Preselected replacement: a decision just finalized as one (H6 FR-39).
+  initialReplacementId?: string;
 }) {
   const router = useRouter();
   const { supersede } = useDecisionActions(workspaceId);
   const candidates = useReplacementCandidates(workspaceId, oldDecision.id, true);
-  const [selectedId, setSelectedId] = useState("");
+  const [selectedId, setSelectedId] = useState(initialReplacementId ?? "");
   const [reason, setReason] = useState("");
   const [confirming, setConfirming] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);

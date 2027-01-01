@@ -11,6 +11,9 @@ import { useCommandDirectory } from "@/hooks/useCommandDirectory";
 import { useSearch } from "@/hooks/useSearch";
 import { useWorkspaceDetail, useWorkspaceSwitcherList } from "@/hooks/useWorkspace";
 import { useUiStore } from "@/stores/ui.store";
+import { whyLinkCommandItem } from "@/components/work/why/WhyCommandItem";
+import { ASK_ABOUT_COMMAND_ID } from "@/components/intelligence/ask/askCommandItems";
+import { useAiState } from "@/components/intelligence/useAiState";
 import { dialogPanelClasses, dialogTitleClasses, palettePanelClasses, scrimClasses } from "@/components/ui/overlay";
 import {
   buildCommands, isMacPlatform, matchCommands, readRecent, recentItems, rememberRecent,
@@ -73,6 +76,8 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   // Channels you can see and people to message (real time FR-29).
   const directory = useCommandDirectory(workspaceId, Boolean(user && workspaceId && workspace.data && !workspace.error), peopleText);
   const { channels, people } = directory;
+  // Intelligence (H6 FR-4): AI entry points are absent when the member hides them.
+  const aiHidden = useAiState(workspace.data && !workspace.error ? workspaceId : undefined).data?.state === "hidden";
 
   const commands = useMemo(() => buildCommands({
     workspace: workspaceId && workspace.data && !workspace.error
@@ -81,7 +86,9 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
     workspaces: (workspaces.data?.pages.flatMap((page) => page.items) ?? []).map((item) => ({ id: item.workspaceId, name: item.name })),
     channels,
     people,
-  }), [workspaceId, workspace.data, workspace.error, workspaces.data, channels, people]);
+    query,
+    aiHidden,
+  }), [workspaceId, workspace.data, workspace.error, workspaces.data, channels, people, query, aiHidden]);
   // Live results follow the typing after a 150 ms pause, so a fast typist
   // sends at most one search request per pause (FR-18).
   const [searchText, setSearchText] = useState("");
@@ -105,7 +112,9 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
     // Channels and people show once you type, so the list starts short.
     if (!query.trim()) return [...recentItems(recent), ...commands.filter((item) => item.group !== "Channels" && item.group !== "People")];
     const results = searchResultItems(hits, (hit) => resultHref({ ...hit, snippet: "", status: null, author: "", updatedAt: new Date() }));
-    return [...matchCommands(commands, query), ...results, ...(query.trim().replace(/\s+/g, "").length >= 2 ? [seeAllResultsItem(query)] : [])];
+    // A pasted GitHub link offers "Why is this here?" for it first (work FRD, F14.1).
+    const pasted = whyLinkCommandItem(query);
+    return [...(pasted ? [pasted] : []), ...matchCommands(commands, query), ...results, ...(query.trim().replace(/\s+/g, "").length >= 2 ? [seeAllResultsItem(query)] : [])];
   }, [commands, query, recent, hits]);
 
   useEffect(() => {
@@ -164,7 +173,11 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
     else if (event.key === "End" && items.length) { event.preventDefault(); setActive(last); }
     else if (event.key === "Enter") { event.preventDefault(); void run(items[active]); }
     else if (event.key === "Escape") { event.preventDefault(); onClose(); }
-    else if (event.key === "Tab") { event.preventDefault(); }
+    else if (event.key === "Tab") {
+      event.preventDefault();
+      // Tab on a typed question asks Commons about it (H6 FR-25).
+      if (!event.shiftKey) void run(commands.find((item) => item.id === ASK_ABOUT_COMMAND_ID));
+    }
   };
 
   return <div className={`${scrimClasses} z-[60] flex items-start justify-center px-3 pt-[12vh] sm:px-4`} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>

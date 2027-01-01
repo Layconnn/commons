@@ -66,6 +66,23 @@ const envSchema = z.object({
   // The .pem contents; real line breaks or \n escapes.
   GITHUB_APP_PRIVATE_KEY: z.string().min(1).optional(),
   GITHUB_WEBHOOK_SECRET: z.string().min(16).optional(),
+  // Intelligence (H6 TDD, Rollout). All optional: without the key every AI
+  // surface says "AI isn't set up on this server" and everything else works
+  // (NFR-3). AI_MODEL_ID overrides the default in server/ai/config.ts;
+  // AI_DATA_TERMS is "paid" only once the key's project is on Google's paid
+  // tier; AI_DAILY_CAP is the app-wide daily request cap (default 500).
+  GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1).optional(),
+  AI_MODEL_ID: z.string().regex(/^[a-z0-9][a-z0-9.-]{1,80}$/, "AI_MODEL_ID is a model id such as gemini-flash-lite-latest").optional(),
+  AI_DATA_TERMS: z.enum(["free", "paid"]).optional(),
+  AI_DAILY_CAP: z.coerce.number().int().min(0).max(100_000).optional(),
+  // Tests and CI only: the deterministic fake model (server/ai/fake-model.ts).
+  // Refused on Vercel Production below.
+  AI_FAKE_MODEL: z.enum(["0", "1"]).optional(),
 });
 
 export const env = envSchema.parse(process.env);
+
+// The fake model answers every AI request without Google: never in production.
+if (env.AI_FAKE_MODEL === "1" && process.env.VERCEL_ENV === "production") {
+  throw new Error("AI_FAKE_MODEL is not allowed in production.");
+}

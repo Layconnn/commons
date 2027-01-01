@@ -1,6 +1,10 @@
 import { templateItems } from "@/components/pages/templates/commands";
+import { decisionNumberItems } from "@/components/work/adr/commands";
 import { projectItems } from "@/components/work/projects/commands";
+import { taskItems } from "@/components/work/tasks/commands";
 import { whyCommandItems } from "@/components/work/why/WhyCommandItem";
+import { askCommandItems } from "@/components/intelligence/ask/askCommandItems";
+import { catchUpCommandItems } from "@/components/intelligence/catch-up/catchUpCommandItems";
 
 // Pure helpers for the command palette: building, matching and remembering items.
 
@@ -33,6 +37,10 @@ export type CommandContext = {
   workspaces: Array<{ id: string; name: string }>;
   channels?: CommandChannel[];
   people?: CommandPerson[];
+  // What is typed (H5): a task key opens its task (row 2).
+  query?: string;
+  // Intelligence (H6 FR-4): the member hides AI features in this workspace.
+  aiHidden?: boolean;
 };
 
 // Channels you can see and people to message in the current workspace
@@ -115,11 +123,15 @@ export function buildCommands(context: CommandContext): CommandItem[] {
   items.push(...templateItems(context));
   // /H4 slots
   // H5 slots (command items): work rows replace their own placeholder with one line.
-  // H5 row 2: items.push(...taskItems(context)); (tasks by key, "New task")
+  items.push(...taskItems(context));
   items.push(...projectItems(context));
   items.push(...whyCommandItems(context));
-  // H5 row 10: items.push(...decisionNumberItems(context)); ("decision 7", "D7")
+  items.push(...decisionNumberItems(context));
   // /H5 slots
+  // H6 slots (command items): intelligence rows fill their own builder's body.
+  items.push(...askCommandItems(context, context.query ?? ""));
+  items.push(...catchUpCommandItems(context));
+  // /H6 slots
   for (const workspace of context.workspaces) {
     if (workspace.id === ws?.id) continue;
     items.push({ id: `workspace-${workspace.id}`, group: "Workspaces", label: workspace.name, hint: "Workspace", keywords: "go to switch", href: `/workspace/${workspace.id}` });

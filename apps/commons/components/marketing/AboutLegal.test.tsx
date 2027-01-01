@@ -24,7 +24,7 @@ describe("About", () => {
 });
 
 describe.each([
-  ["Privacy", Privacy, ["collect", "where", "browser", "keep", "control", "contact"]],
+  ["Privacy", Privacy, ["collect", "where", "ai", "browser", "keep", "control", "contact"]],
   ["Terms", Terms, ["early-access", "account", "content", "use", "privacy", "changes"]],
 ] as const)("%s", (_name, Page, ids) => {
   afterEach(cleanup);
@@ -54,7 +54,21 @@ describe("Privacy", () => {
     expect(screen.getByText(/pages, page comments and databases/)).toBeTruthy();
     expect(screen.getByText(/encrypted with a key for that page/)).toBeTruthy();
     expect(screen.getByText(/your private pages are deleted, and mentions of you in pages read/)).toBeTruthy();
-    expect(screen.getByText(/with your pages in Markdown and your databases as CSV/)).toBeTruthy();
+    expect(screen.getByText(/with your pages in Markdown, your databases as CSV/)).toBeTruthy();
+    // Work (H5 FR-80): tasks are named, what GitHub sends and keeps, and what erasure does to work.
+    expect(screen.getByText(/tasks, task comments, projects and automation rules, reactions/)).toBeTruthy();
+    expect(screen.getByText("GitHub", { selector: "strong" })).toBeTruthy();
+    expect(screen.getByText(/never their description or code/)).toBeTruthy();
+    expect(screen.getByText(/mentions of you in tasks read/)).toBeTruthy();
     expect(screen.getByText(/change your email address, or close your account/)).toBeTruthy();
+    // Intelligence (H6 FR-50, FR-51): what is sent to Google and under which terms, what is kept, what erasure does.
+    expect(screen.getByText("Google’s Gemini API", { selector: "strong" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: /How AI uses your data$/ })).toBeTruthy();
+    expect(screen.getByText(/On Commons’ current terms, never private channels, direct messages or private pages/)).toBeTruthy();
+    expect(screen.getByText(/Google may use what is sent to improve its products, and people at Google may read it/)).toBeTruthy();
+    expect(screen.getByText(/Questions, prompts and answers never go to our logs or error reports/)).toBeTruthy();
+    expect(screen.getByText(/leaving a workspace deletes your saved answers there/)).toBeTruthy();
+    expect(screen.getByText(/Your saved AI answers and visit times are deleted/)).toBeTruthy();
+    expect(screen.getByText(/your AI choices, ratings and monthly usage counts/)).toBeTruthy();
   });
 });

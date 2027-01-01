@@ -43,7 +43,7 @@ import { getMembershipRole } from "./workspace.access";
 // page's notices on its creator's own channel (FR-72, NFR-2).
 
 type Tx = Prisma.TransactionClient;
-type Db = Tx | typeof prisma;
+type Db = Tx;
 
 const WORKSPACE_NOT_FOUND = "Workspace not found.";
 const NOT_IN_TEMPLATE = "Pages can't be added inside a template or a database.";
