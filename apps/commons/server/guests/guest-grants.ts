@@ -47,7 +47,7 @@ export async function resolveGrantTarget(db: Db, workspaceId: string, granterId:
   }
   if (grant.kind === "PAGE") {
     const page = await db.page.findFirst({
-      where: { id: grant.targetId, workspaceId, kind: "PAGE", databaseId: null, isTemplate: false, archivedAt: null },
+      where: { id: grant.targetId, workspaceId, kind: "DOC", databaseId: null, isTemplate: false, archivedAt: null },
       select: { id: true, title: true, access: true },
     });
     if (!page) return null;

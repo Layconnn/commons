@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import type { ConversationDetail } from "@repo/validators/conversation";
+import { useViewerIsGuest } from "@/components/guests/GuestContext";
 import { StatusPill } from "@/components/ui/Canopy";
 
 import { AddPeopleDialog } from "./AddPeopleDialog";
@@ -22,6 +23,7 @@ export type ChannelHeaderProps = {
 };
 
 export function ChannelHeader({ workspaceId, conversation }: ChannelHeaderProps) {
+  const guest = useViewerIsGuest();
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -52,7 +54,7 @@ export function ChannelHeader({ workspaceId, conversation }: ChannelHeaderProps)
     </div>
     <div className="flex shrink-0 items-center gap-1.5">
       {/* H6 slots (channel header actions): intelligence rows fill their own component's body. */}
-      <AskScopeItem workspaceId={workspaceId} kind="channel" id={conversation.id} label={`#${conversation.name ?? "channel"}`} variant="button" />
+      {guest ? null : <AskScopeItem workspaceId={workspaceId} kind="channel" id={conversation.id} label={`#${conversation.name ?? "channel"}`} variant="button" />}
       {/* /H6 slots */}
       <button type="button" onClick={() => setDetails("people")} aria-label={`${participantsLabel(conversation.memberCount)}. Show people`}
         className="inline-flex min-h-9 items-center gap-1.5 rounded-[9px] border border-border-subtle px-2.5 text-[0.8125rem] font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">

@@ -446,7 +446,7 @@ export const guestService = {
       prisma.$queryRaw<{ id: string; title: string; access: string; parentTitle: string | null }[]>`
         SELECT p."id", p."title", p."access"::text AS "access", parent."title" AS "parentTitle"
         FROM "Page" p LEFT JOIN "Page" parent ON parent."id" = p."parentId"
-        WHERE p."workspaceId" = ${input.workspaceId} AND p."kind" = 'PAGE' AND p."databaseId" IS NULL
+        WHERE p."workspaceId" = ${input.workspaceId} AND p."kind" = 'DOC' AND p."databaseId" IS NULL
           AND ${readablePageFilter(userId, {}, "p")}
           ${query ? Prisma.sql`AND p."title" ILIKE ${contains}` : Prisma.empty}
         ORDER BY p."lastEditedAt" DESC NULLS LAST, p."createdAt" DESC LIMIT ${TARGETS_PER_KIND}`,

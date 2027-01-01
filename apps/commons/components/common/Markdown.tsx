@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
+import { MentionGuestLabel } from "@/components/common/GuestLabel";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
@@ -99,6 +100,10 @@ const components: Components = {
     const props = (child as { props?: { className?: string; children?: ReactNode } } | null)?.props;
     const language = props?.className?.match(/language-([\w-]+)/)?.[1] ?? null;
     return <CodeBlock language={language} code={text(props?.children).replace(/\n$/, "")} />;
+  },
+  // A mentioned guest carries the "Guest" label (H7 FR-24).
+  span({ className, children }) {
+    return <><span className={className}>{children}</span>{className === "mention" ? <MentionGuestLabel username={text(children).replace(/^@/, "")} /> : null}</>;
   },
   input({ type, checked }) {
     // Task list boxes are read only.

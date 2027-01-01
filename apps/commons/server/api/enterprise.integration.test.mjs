@@ -123,7 +123,8 @@ test("every procedure refuses a guest exactly as it refuses a stranger (FR-2, NF
   // The person's own account (nothing to do with a workspace), and leaving,
   // which a guest may do.
   const personal = new Set(["auth", "account", "oauth", "connections", "email", "push", "sessions", "twoStep"]);
-  const skipped = new Set(["workspace.leave", "workspace.create"]);
+  // What is shared with a guest is theirs to ask for too (guests.integration.test.mjs).
+  const skipped = new Set(["workspace.leave", "workspace.create", "guest.sharedWithMe", "guest.labels"]);
   const call = async (who, path) => {
     try {
       const procedure = path.split(".").reduce((node, key) => node[key], api(who.id));
@@ -343,7 +344,6 @@ test("the stub procedures answer that they are not available yet, and only to si
   const caller = api(s.owner.id);
   const stubs = [
     ["team.list", () => caller.team.list(ws)], // row 2
-    ["guest.list", () => caller.guest.list(ws)], // row 4
     ["apiToken.listWorkspace", () => caller.apiToken.listWorkspace(ws)], // row 6
     ["importer.list", () => caller.importer.list(ws)], // row 8
     ["sso.get", () => caller.sso.get(ws)], // row 9

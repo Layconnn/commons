@@ -221,8 +221,9 @@ async function resolveMentions(db: Db, conversation: AccessibleConversation, aut
   const mentioned = new Set<string>();
   for (const { user, role } of named) {
     if (user.id === authorId) continue;
-    // A guest outside the conversation is not named, like anyone who is not a member (H7 FR-2).
-    if (role === "GUEST" && !inConversation.has(user.id)) continue;
+    // A guest outside the conversation is not named, like anyone who is not a
+    // member; and a guest who writes reaches only the people in it (H7 FR-2, FR-24).
+    if ((role === "GUEST" || conversation.role === "GUEST") && !inConversation.has(user.id)) continue;
     const person = { id: user.id, label: activityActorLabel(user), username: user.username, avatarKey: user.avatarKey };
     if (inConversation.has(user.id)) mentioned.add(user.id);
     else if (conversation.kind === "PUBLIC_CHANNEL") { mentioned.add(user.id); notices.notInConversation.push(person); }

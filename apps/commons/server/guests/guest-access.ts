@@ -35,7 +35,7 @@ export async function guestPageGrants(db: Db, userId: string, where: { workspace
   const grants = await db.guestGrant.findMany({
     where: {
       userId, kind: "PAGE", ...where, membership: activeGuestWhere(),
-      page: { kind: "PAGE", databaseId: null, isTemplate: false, archivedAt: null },
+      page: { kind: "DOC", databaseId: null, isTemplate: false, archivedAt: null },
     },
     select: { id: true, pageId: true, access: true, grantedById: true, page: { select: { access: true, createdById: true } } },
   });

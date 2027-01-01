@@ -10,6 +10,7 @@ import type { ConversationKind } from "@repo/validators/conversation";
 import { MESSAGE_MAX, type MessageItem as MessageData, type SystemMetadata } from "@repo/validators/message";
 import { Markdown } from "@/components/common/Markdown";
 import { GuestLabel } from "@/components/common/GuestLabel";
+import { useViewerIsGuest } from "@/components/guests/GuestContext";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Attachments } from "@/components/files/Attachments";
 import { menuItemClasses, floatPanelClasses } from "@/components/ui/overlay";
@@ -70,6 +71,8 @@ function SystemLine({ workspaceId, message }: { workspaceId: string; message: Me
 
 export function MessageItem({ workspaceId, conversationKind, message, grouped, viewerId, canManage, participant = false, canPost = false, highlighted = false, onOpenMessage }: MessageItemProps) {
   const store = useConversationStore();
+  // A guest reads, posts, reacts and edits; the rest leads into the workspace (H7 FR-20).
+  const guest = useViewerIsGuest();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -111,7 +114,7 @@ export function MessageItem({ workspaceId, conversationKind, message, grouped, v
   const author = resolveUserIdentity({ name: message.author.label, avatarKey: message.author.avatarKey });
   const canEdit = own && canPost && !deleted && (message.kind === "USER" || message.kind === "ME");
   const canDelete = !deleted && (own || (canManage && isChannel(conversationKind)));
-  const canAct = !deleted && (participant || canManage);
+  const canAct = !deleted && !guest && (participant || canManage);
   const link = () => `${window.location.origin}/workspace/${workspaceId}/c/${message.conversationId}?m=${message.id}`;
 
   const saveEdit = () => {
@@ -202,6 +205,7 @@ export function MessageItem({ workspaceId, conversationKind, message, grouped, v
               <Menu.Item value="copy" onSelect={() => { void navigator.clipboard?.writeText(link()).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }).catch(() => undefined); }} unstyled className={`${menuItemClasses} cursor-pointer`}><Link2 size={15} aria-hidden="true" /> Copy link</Menu.Item>
               {canAct ? <Menu.Item value="promote" onSelect={() => router.push(messagePromoteHref(workspaceId, message.conversationId, message.id), { scroll: false })} unstyled className={`${menuItemClasses} cursor-pointer`}><GitPullRequestArrow size={15} aria-hidden="true" /> Promote to decision</Menu.Item> : null}
               {canAct && store ? <Menu.Item value="move" onSelect={() => setMoving(true)} unstyled className={`${menuItemClasses} cursor-pointer`}><ArrowRightLeft size={15} aria-hidden="true" /> Move to a discussion</Menu.Item> : null}
+              {guest ? null : <>
               {/* H3 slots (message menu): real-time rows replace their own placeholder with one line. */}
               <RemindMeItem workspaceId={workspaceId} target={{ messageId: message.id }} variant="menu" />
               {/* /H3 slots */}
@@ -211,6 +215,7 @@ export function MessageItem({ workspaceId, conversationKind, message, grouped, v
               {/* H6 slots (message menu): intelligence rows fill their own component's body. */}
               <DraftDecisionAction workspaceId={workspaceId} source={{ kind: "message", id: message.id }} variant="menu" />
               {/* /H6 slots */}
+              </>}
               {participant ? <Menu.Item value="unread" onSelect={() => markUnread.mutate({ workspaceId, conversationId: message.conversationId, messageId: message.id })} unstyled className={`${menuItemClasses} cursor-pointer`}><MailWarning size={15} aria-hidden="true" /> Mark unread</Menu.Item> : null}
               {canEdit && store ? <Menu.Item value="edit" onSelect={() => store.setEditingId(message.id)} unstyled className={`${menuItemClasses} cursor-pointer`}><Pencil size={15} aria-hidden="true" /> Edit message</Menu.Item> : null}
               {canDelete ? <Menu.Item value="delete" onSelect={() => { if (window.confirm("Delete this message? Its text and files are removed for everyone.")) remove.mutate({ workspaceId, messageId: message.id }); }} unstyled className={`${menuItemClasses} cursor-pointer !text-danger`}><Trash2 size={15} aria-hidden="true" /> Delete message</Menu.Item> : null}

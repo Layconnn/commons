@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import type { ConversationKind } from "@repo/validators/conversation";
 import { MESSAGE_MAX } from "@repo/validators/message";
 import { MarkdownField } from "@/components/common/MarkdownField";
+import { useViewerIsGuest } from "@/components/guests/GuestContext";
 import { MentionTextarea } from "@/components/common/MentionTextarea";
 import { AttachmentComposer } from "@/components/files/AttachmentComposer";
 import { uploadBlocker, useUploader } from "@/hooks/useAttachments";
@@ -41,6 +42,7 @@ export const conversationDraftKey = (conversationId: string) => `commons-draft:c
 
 export function Composer({ workspaceId, conversationId, kind, label, disabled = false }: ComposerProps) {
   const store = useConversationStore();
+  const guest = useViewerIsGuest();
   const fieldId = useId();
   const form = useForm<{ body: string }>({ defaultValues: { body: "" } });
   const body = form.watch("body");
@@ -157,9 +159,11 @@ export function Composer({ workspaceId, conversationId, kind, label, disabled = 
         </p>
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
           {/* H3 slots (composer): real-time rows replace their own placeholder with one line. */}
+          {guest ? null : <>
           <PollButton workspaceId={workspaceId} conversationId={conversationId} disabled={disabled} />
           <SendLaterButton workspaceId={workspaceId} target={{ conversationId }} body={body} disabled={disabled} onScheduled={clear} />
           <SlashMenu workspaceId={workspaceId} place={kind === "PUBLIC_CHANNEL" || kind === "PRIVATE_CHANNEL" ? "channel" : "direct"} conversationId={conversationId} text={body} onReplace={setBody} onRan={clear} />
+          </>}
           {/* /H3 slots */}
           <button
             type="submit"

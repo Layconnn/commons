@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   revoke: vi.fn(),
   createError: null as null | { message: string },
 }));
+vi.mock("@/components/guests/GuestsTabLink", () => ({ GuestsTabLink: () => null }));
 vi.mock("@/hooks/useInvites", () => ({
   useInvites: () => ({
     list: { data: { items: mocks.items }, isLoading: false, error: null, isFetching: false, refetch: vi.fn() },

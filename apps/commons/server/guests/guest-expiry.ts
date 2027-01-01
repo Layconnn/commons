@@ -77,8 +77,8 @@ async function expire(guest: { workspaceId: string; userId: string; guestExpires
 export const guestExpirySweep: EnterpriseSweepStep = async (now, deadline) => {
   let count = 0;
   let failed = false;
+  // membership: guest-aware
   const due = async (where: { guestExpiresAt: { lte: Date } | { gt: Date; lte: Date }; guestExpiryNotifiedAt?: null }) => prisma.workspaceMember.findMany({
-    // membership: guest-aware
     where: { role: "GUEST", ...where },
     orderBy: [{ guestExpiresAt: "asc" }, { id: "asc" }],
     take: BATCH,

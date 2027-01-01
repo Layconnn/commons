@@ -47,12 +47,15 @@ export function WorkspaceNavigation({
   workspaceId,
   workspaceName,
   workspaces = [],
+  guest: knownGuest = false,
   collapsed = false,
   onNavigate,
 }: {
   workspaceId?: string;
   workspaceName?: string;
   workspaces?: WorkspaceLink[];
+  // The shell knows the viewer is a guest here.
+  guest?: boolean;
   collapsed?: boolean;
   onNavigate?: () => void;
 }) {
@@ -60,8 +63,8 @@ export function WorkspaceNavigation({
   const pathname = usePathname();
   // Intelligence (H6 FR-4): AI entry points are absent when the member hides them.
   // A guest sees only what is shared with them (H7 F4.3).
-  const guest = Boolean(workspaceId && workspaces.some((workspace) => workspace.workspaceId === workspaceId && workspace.guest));
-  const aiHidden = useAiState(workspaceId).data?.state === "hidden";
+  const guest = knownGuest || Boolean(workspaceId && workspaces.some((workspace) => workspace.workspaceId === workspaceId && workspace.guest));
+  const aiHidden = useAiState(guest ? undefined : workspaceId).data?.state === "hidden";
   const primary: NavItem[] = [
     { label: "Home", href: "/workspace", icon: "home", active: pathname === "/workspace" },
     { label: "Saved", href: "/saved", icon: "saved", active: pathname.startsWith("/saved") },
