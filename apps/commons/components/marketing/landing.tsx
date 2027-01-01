@@ -10,6 +10,8 @@ export const eyebrow = "inline-block text-sm font-semibold text-[var(--mk-coral)
 export const label = "text-sm font-semibold text-[var(--mk-faint)]";
 // The page's column: the navbar, every section and the footer share its edges.
 export const wrap = "mx-auto w-full max-w-[1760px] px-[22px] min-[800px]:px-[72px]";
+// The keyboard ring, for boxes that scroll: the browser draws its own there.
+export const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
 export const underlined = "underline decoration-1 underline-offset-[5px] hover:decoration-2";
 export const primary = "mk-press inline-flex min-h-12 items-center gap-2 rounded-sm bg-[var(--mk-ink)] px-5 text-base font-semibold text-[var(--mk-bg)]";
 export const secondary = "mk-press inline-flex min-h-12 items-center rounded-sm border border-control-border bg-[var(--mk-card)] px-5 text-base font-semibold text-[var(--mk-ink)]";
