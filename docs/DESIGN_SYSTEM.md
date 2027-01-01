@@ -99,3 +99,21 @@ the join and unsubscribe cards) are outside these rules.
 The complete frontend architecture and design conventions remain in
 `docs/FRONTEND_CONTEXT.md` on the local machine. That file is currently
 Git-ignored, so this note records the brand decision in version control.
+
+## Logo
+
+The mark is the double arch, drawn by the author. Use `LogoMark`, `Logo` (mark
+and wordmark) and `LogoLink` from `apps/commons/components/brand/`; never paste
+the path.
+
+- One colour: ink on light, cream on dark and forest. Never coral, outlined,
+  rotated or dropped; only the piers of a bridge do that.
+- Clear space on every side is one pier, an eighth of the mark's width.
+- The smallest size is 20 px wide. Below that `LogoMark` draws the single arch.
+- The wordmark is "Commons" in the title serif at 600. A link that holds it is
+  named "Commons home", and a screen reader says it once.
+- Every icon file is drawn from `components/brand/paths.ts` by
+  `pnpm exec tsx scripts/make-icons.mjs` (in `apps/commons`). Raise `VERSION` in
+  `public/sw.js` when an icon changes.
+- Emails use `emailLogo` from `server/services/email/brand.ts`, a PNG, because
+  mail clients drop SVG.

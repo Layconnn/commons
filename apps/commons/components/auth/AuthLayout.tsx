@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import {
   ArrowUpRight,
   Bell,
   CornerDownRight,
   MessageSquareText,
 } from "lucide-react";
+import { LogoLink } from "@/components/brand/Logo";
+import { LogoMark } from "@/components/brand/LogoMark";
 import { TextReveal } from "@/components/marketing/TextReveal";
 
 export function AuthLayout({
@@ -28,15 +29,7 @@ export function AuthLayout({
   return (
     <main className="grid min-h-dvh bg-canvas lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <section className="flex min-w-0 flex-col px-5 pb-8 pt-6 sm:px-10 sm:pt-9 lg:min-h-dvh lg:px-12 xl:px-20">
-        <Link
-          href="/"
-          className="inline-flex w-fit items-center gap-2.5 rounded-sm text-text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring"
-        >
-          <span aria-hidden="true" className="grid size-8 place-items-center rounded-md bg-brand-accent text-sm font-bold text-on-brand-accent">
-            C
-          </span>
-          <span className="text-base font-semibold">Commons<span className="sr-only"> home</span></span>
-        </Link>
+        <LogoLink className="text-text-primary" />
         <div
           className={`mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center ${registering ? "py-10 sm:py-12 lg:py-5" : "py-12 sm:py-16 lg:py-10"}`}
         >
@@ -93,9 +86,7 @@ export function AuthLayout({
           <div className="mt-10 overflow-hidden rounded-md border border-auth-stage-border bg-auth-stage-surface shadow-lg shadow-black/10">
             <div className="flex h-12 items-center justify-between border-b border-auth-stage-border px-4 text-xs text-auth-stage-muted">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="grid size-6 shrink-0 place-items-center rounded-sm bg-auth-stage-avatar font-bold text-auth-stage">
-                  C
-                </span>
+                <LogoMark width={22} className="text-auth-stage-text" />
                 <span className="truncate font-semibold text-auth-stage-text">
                   Commons
                 </span>

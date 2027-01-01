@@ -7,6 +7,8 @@ import { prisma } from "../db/prisma";
 import { env } from "../env";
 import { AppError } from "../errors/app-error";
 import { confirmIdentity } from "./confirm.service";
+import { appBaseUrl } from "./digest/digest.email";
+import { shortEmail } from "./email/brand";
 import { configuredSender, type EmailSender } from "./email/email";
 import { recordSecurityEvent, type Client } from "./session.service";
 
@@ -41,7 +43,7 @@ function codeEmail(code: string) {
   return {
     subject: `${code} is your Commons code`,
     text: `Your code to confirm this email address for Commons is ${code}.\n\nIt works for 15 minutes. If you didn't ask for it, you can ignore this email.\n`,
-    html: `<p>Your code to confirm this email address for Commons is</p><p style="font-size:28px;font-weight:600;letter-spacing:6px;font-family:monospace">${code}</p><p>It works for 15 minutes. If you didn't ask for it, you can ignore this email.</p>`,
+    html: shortEmail(appBaseUrl(), `<p>Your code to confirm this email address for Commons is</p><p style="font-size:28px;font-weight:600;letter-spacing:6px;font-family:monospace">${code}</p><p>It works for 15 minutes. If you didn't ask for it, you can ignore this email.</p>`),
   };
 }
 
@@ -50,7 +52,7 @@ function noticeEmail(newEmail: string) {
   return {
     subject: "Your Commons email address was changed",
     text: `The email address on your Commons account was changed to ${masked}.\n\nIf this wasn't you, sign in and change your password, then sign out your other sessions in Settings → Security.\n`,
-    html: `<p>The email address on your Commons account was changed to <strong>${masked}</strong>.</p><p>If this wasn't you, sign in and change your password, then sign out your other sessions in Settings → Security.</p>`,
+    html: shortEmail(appBaseUrl(), `<p>The email address on your Commons account was changed to <strong>${masked}</strong>.</p><p>If this wasn't you, sign in and change your password, then sign out your other sessions in Settings → Security.</p>`),
   };
 }
 
