@@ -46,6 +46,8 @@ import { emitLive } from "../live/publish";
 import { fullMemberWhere, getAccessRole, type FullRole } from "../enterprise/membership";
 import { bumpCapabilityVersion } from "../enterprise/capabilities";
 import { queueWorkspaceExportFiles } from "../data/export-cleanup";
+import { isHeld } from "../two-step/context";
+import { requireTwoStepOfNextOwner } from "../two-step/locks";
 
 const WORKSPACE_TTL_SECONDS = 120;
 const WORKSPACE_LIST_TTL_SECONDS = 60;
@@ -187,6 +189,13 @@ export async function afterMemberRemoved(workspaceId: string, userId: string): P
   await bumpCapabilityVersion(workspaceId);
 }
 
+// A workspace that waits for the person's two-step sign-in stays in their
+// list, marked, so they can find it (H7 FR-82). Never cached: the rule and
+// their two-step count at once.
+function withTwoStepNeeded<T extends { workspaceId: string }>(userId: string, page: PaginatedResult<T>): PaginatedResult<T & { twoStepNeeded: boolean }> {
+  return { ...page, items: page.items.map((item) => ({ ...item, twoStepNeeded: isHeld(item.workspaceId, userId) })) };
+}
+
 export const workspaceService = {
   async create(userId: string, input: CreateWorkspaceInput, context: RequestContext) {
     try {
@@ -247,7 +256,7 @@ export const workspaceService = {
       PaginatedResult<{ id: string; workspaceId: string; name: string; slug: string; role: WorkspaceRole; guest: boolean; createdAt: Date }>
     >(cacheKey);
     if (cached) {
-      return cached;
+      return withTwoStepNeeded(userId, cached);
     }
 
     // Guest workspaces are listed too, marked, for the switcher (H7 FR-20).
@@ -286,7 +295,7 @@ export const workspaceService = {
     const paginated = toPaginatedResult(flattened, input.take);
     await redisCache.setJSON(cacheKey, paginated, WORKSPACE_LIST_TTL_SECONDS);
 
-    return paginated;
+    return withTwoStepNeeded(userId, paginated);
   },
 
   async getById(userId: string, input: GetWorkspaceByIdInput, context: RequestContext) {
@@ -754,6 +763,9 @@ export const workspaceService = {
     }
 
     await prisma.$transaction(async (tx) => {
+      // An owner can always open their own workspace (H7 FR-86): while it
+      // requires two-step, the next owner needs it on.
+      await requireTwoStepOfNextOwner(tx, input.workspaceId, input.newOwnerUserId);
       await tx.workspaceMember.update({
         where: {
           workspaceId_userId: {

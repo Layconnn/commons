@@ -2,6 +2,7 @@ import { resolveAuthenticatedUser } from "../../../../server/middleware/auth";
 import { captureError } from "../../../../server/observability/sentry";
 import { sameOrigin } from "../../../../server/realtime/same-origin";
 import { presenceService } from "../../../../server/services/presence.service";
+import { runAsViewer } from "../../../../server/two-step/requirement";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -16,7 +17,7 @@ export async function POST(request: Request): Promise<Response> {
   const user = await resolveAuthenticatedUser(request.headers);
   if (!user) return new Response(null, { status: 401 });
   try {
-    await presenceService.set(user.id, { state: "hidden" });
+    await runAsViewer(user, () => presenceService.set(user.id, { state: "hidden" }));
   } catch (error) {
     captureError(error, { route: "realtime/presence" });
   }

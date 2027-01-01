@@ -13,6 +13,7 @@ import { Prisma, type WorkspaceRole } from "../../app/generated/prisma/client";
 import { AppError } from "../errors/app-error";
 import { emitLive } from "../live/publish";
 import { fullMemberWhere } from "../enterprise/membership";
+import { notHeldSql } from "../two-step/context";
 
 // Shared by the decision services (decision, decisionDetails and the H2 rows
 // that write decision revisions): locking, membership, revision snapshots
@@ -43,7 +44,7 @@ export async function requireMutationMember(tx: Tx, workspaceId: string, userId:
   // have a clear order; an already removed member cannot commit a mutation.
   const rows = await tx.$queryRaw<Array<{ role: WorkspaceRole }>>`
     SELECT "role" FROM "WorkspaceMember" -- membership: full
-    WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId} AND "role" <> 'GUEST'
+    WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId} AND "role" <> 'GUEST' AND ${notHeldSql(userId, Prisma.sql`"workspaceId"`)}
     FOR SHARE
   `;
   if (!rows[0]) throw new AppError("NOT_FOUND", "Decision not found.");

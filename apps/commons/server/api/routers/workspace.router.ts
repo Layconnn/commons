@@ -124,7 +124,8 @@ export const workspaceRouter = createTRPCRouter({
     execute(() => workspaceService.removeMember(ctx.user.id, input, { requestId: ctx.requestId })),
   ),
 
-  leave: removeMemberProcedure.input(leaveWorkspaceInputSchema).mutation(({ ctx, input }) =>
+  // A person waiting for two-step sign-in may still leave (H7 FR-82).
+  leave: removeMemberProcedure.meta({ heldWorkspace: "allow" }).input(leaveWorkspaceInputSchema).mutation(({ ctx, input }) =>
     execute(() => workspaceService.leave(ctx.user.id, input, { requestId: ctx.requestId })),
   ),
 

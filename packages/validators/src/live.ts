@@ -75,6 +75,9 @@ export const LIVE_KINDS = [
   "webhook.changed",
   "import.changed",
   "sso.changed",
+  // The two-step rule, or the two-step of someone it concerns: on the
+  // workspace, and on that person's own channel (u).
+  "twostep.changed",
   "data.changed",
   // Public Premises (TDD, Live updates). premise.curator is personal (u only),
   // one for each curator. Linking and answering a notice are decision.edited.

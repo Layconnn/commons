@@ -28,6 +28,7 @@ import { exportEnterprise } from "../enterprise/enterprise-export";
 import { erasePremisesForMember } from "../premises/erase-member";
 import { exportPremises } from "../premises/premises-export";
 import { fullMemberWhere } from "../enterprise/membership";
+import { heldWorkspaces, twoStepNeededMessage } from "../two-step/context";
 
 // Your data (settings PRD, FR-17 to FR-19): download it, close the account
 // with a 30-day grace period, and erase it once that has passed. Erasing keeps
@@ -40,6 +41,19 @@ const DAY = 24 * 60 * 60 * 1000;
 
 type Options = { client?: Client; sessionId?: string };
 
+// Drops every row of these workspaces, however deep it sits.
+function withoutWorkspaces<T>(value: T, leftOut: ReadonlyMap<string, string>): T {
+  if (Array.isArray(value)) {
+    return value
+      .filter((row) => !(row && typeof row === "object" && "workspaceId" in row && leftOut.has(row.workspaceId as string)))
+      .map((row) => withoutWorkspaces(row, leftOut)) as T;
+  }
+  if (value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, withoutWorkspaces(entry, leftOut)])) as T;
+  }
+  return value;
+}
+
 async function endEverySession(userId: string): Promise<void> {
   await invalidateUserSessions(userId, null);
   const open = await prisma.userSession.findMany({ where: { userId, endedAt: null }, select: { id: true } });
@@ -47,7 +61,9 @@ async function endEverySession(userId: string): Promise<void> {
 }
 
 export const accountService = {
-  // FR-17: everything a person put into Commons, as one JSON document.
+  // FR-17: everything a person put into Commons, as one JSON document. What
+  // they wrote in a workspace that waits for their two-step sign-in is left
+  // out and named, until they turn it on (H7 FR-84).
   async exportData(userId: string, options: Options = {}) {
     const [user, memberships, discussions, comments, decisions, reactions, saved, preference, levels, digest, digestOptOuts, connections, views, dissents, questions, revisits, outcomes, links] = await Promise.all([
       prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, email: true, username: true, name: true, createdAt: true, usernameChangedAt: true, totpEnabledAt: true } }),
@@ -117,12 +133,8 @@ export const accountService = {
     const premises = await exportPremises(userId);
     await recordSecurityEvent(userId, "DATA_EXPORTED", options);
     const { statusEmoji, statusText, statusExpiresAt, dndUntil, setAway, ...preferences } = preference ?? {};
-    return {
-      format: "commons-export",
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      profile: { ...user, twoStepSignIn: Boolean(user.totpEnabledAt), totpEnabledAt: undefined },
-      memberships: memberships.map((row) => ({ workspaceId: row.workspace.id, workspace: row.workspace.name, slug: row.workspace.slug, role: row.role, joinedAt: row.createdAt })),
+    const held = heldWorkspaces(userId);
+    const content = withoutWorkspaces({
       discussions,
       replies: comments,
       decisions,
@@ -140,6 +152,15 @@ export const accountService = {
       ...intelligence,
       ...enterprise,
       ...premises,
+    }, held);
+    return {
+      format: "commons-export",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      ...(held.size ? { leftOut: [...held].map(([workspaceId, workspace]) => ({ workspaceId, workspace, reason: twoStepNeededMessage(workspace) })) } : {}),
+      profile: { ...user, twoStepSignIn: Boolean(user.totpEnabledAt), totpEnabledAt: undefined },
+      memberships: memberships.map((row) => ({ workspaceId: row.workspace.id, workspace: row.workspace.name, slug: row.workspace.slug, role: row.role, joinedAt: row.createdAt })),
+      ...content,
       connectedAccounts: connections.map((row) => ({ provider: row.provider === "GOOGLE" ? "google" : "github", email: row.email, connectedAt: row.createdAt })),
       settings: {
         preferences: preference ? preferences : null,

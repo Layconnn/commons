@@ -7,6 +7,7 @@ import { conversationLabel } from "../../lib/realtime/labels";
 import { prisma } from "../db/prisma";
 import { readablePageFilter } from "../pages/page.access";
 import { projectSearchBranch, taskResultDetails, taskSearchBranch } from "./search.work";
+import { notHeldSql } from "../two-step/context";
 
 // Full-text search over discussions, comments, decisions, messages and pages with PostgreSQL.
 // Callers see only types and plain results, so a dedicated search engine can
@@ -200,7 +201,7 @@ export const searchService = {
 
     const scope = (alias: string) =>
       // membership: full
-      Prisma.sql`JOIN "WorkspaceMember" m ON m."workspaceId" = ${Prisma.raw(`${alias}."workspaceId"`)} AND m."userId" = ${userId} AND m."role" <> 'GUEST'
+      Prisma.sql`JOIN "WorkspaceMember" m ON m."workspaceId" = ${Prisma.raw(`${alias}."workspaceId"`)} AND m."userId" = ${userId} AND m."role" <> 'GUEST' AND ${notHeldSql(userId, Prisma.sql`m."workspaceId"`)}
         JOIN "Workspace" w ON w."id" = ${Prisma.raw(`${alias}."workspaceId"`)}`;
     const commonFilters = (alias: string, authorColumn: string) => Prisma.join([
       Prisma.sql`TRUE`,

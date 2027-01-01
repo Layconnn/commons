@@ -8,6 +8,7 @@ import type { FullRole } from "../enterprise/membership";
 import { verifyToken } from "../enterprise/tokens";
 import { checkRateLimit, type RateLimitState } from "../middleware/rateLimit";
 import { RestError } from "./errors";
+import { heldWorkspaces, twoStepNeededMessage } from "../two-step/context";
 
 // Who is calling the REST API, and where they may go (H7 TDD, API; FRD FR-34,
 // FR-36, FR-38). Only personal and workspace tokens are accepted: a session
@@ -63,7 +64,8 @@ export async function requireReach(actor: RestActor, workspaceId: string, item: 
   const reach = await reachOf(actor, workspaceId);
   if (reach.ok) return;
   if (item && !reach.member) throw new RestError("not_found", `${item} not found.`);
-  throw new RestError("forbidden", NO_ACCESS);
+  const waiting = actor.kind === "person" ? heldWorkspaces(actor.userId).get(workspaceId) : undefined;
+  throw new RestError("forbidden", waiting === undefined ? NO_ACCESS : twoStepNeededMessage(waiting));
 }
 
 // The budgets of one request. The headers report whichever is closest to its limit.

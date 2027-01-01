@@ -20,6 +20,7 @@ import { BOUND_TOLERANCE_MS } from "./schedule.service";
 import { requireWorkspaceAction } from "./workspace.access";
 import { WORKSPACE_ACTIONS } from "./workspace.permissions";
 import { hasFullMember } from "../enterprise/membership";
+import { notHeldWhere } from "../two-step/context";
 
 // Reminders (real time FRD, F12, FR-45 to FR-47). Personal: only the owner
 // lists, changes or hears about a reminder (FRD, Permissions). The due runner
@@ -102,7 +103,7 @@ const changed = (userId: string) => emitLive({ k: "reminder.changed", u: userId,
 
 async function own(userId: string, reminderId: string) {
   const row = await prisma.reminder.findFirst({
-    where: { id: reminderId, userId },
+    where: { id: reminderId, userId, ...notHeldWhere(userId) },
     select: { id: true, status: true, note: true, messageId: true, commentId: true, discussionId: true, decisionId: true },
   });
   if (!row) throw new AppError("NOT_FOUND", REMINDER_COPY.notFound);
@@ -211,7 +212,7 @@ export const reminderService = {
   },
 
   async delete(userId: string, input: ReminderRefInput): Promise<{ deleted: true }> {
-    const removed = await prisma.reminder.deleteMany({ where: { id: input.reminderId, userId } });
+    const removed = await prisma.reminder.deleteMany({ where: { id: input.reminderId, userId, ...notHeldWhere(userId) } });
     if (!removed.count) throw new AppError("NOT_FOUND", REMINDER_COPY.notFound);
     await clearReminderNotifications(userId, input.reminderId);
     changed(userId);

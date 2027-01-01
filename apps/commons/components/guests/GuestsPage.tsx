@@ -10,6 +10,7 @@ import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/Button";
 import { SectionLabel, TableFrame, tableClasses } from "@/components/ui/Canopy";
+import { NoTwoStep } from "@/components/two-step/NoTwoStep";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { useGuestActions, useGuestList } from "@/hooks/useGuests";
 
@@ -25,7 +26,7 @@ type Dialog = { kind: "invite" } | { kind: "access" | "ends" | "promote" | "remo
 // Needs Invite guests. Updates live: guest.changed refetches guest.list.
 export function GuestsPage({ workspaceId }: { workspaceId: string }) {
   const list = useGuestList(workspaceId);
-  const { can } = useCapabilities(workspaceId);
+  const { can, role } = useCapabilities(workspaceId);
   const [dialog, setDialog] = useState<Dialog>(null);
   const close = () => setDialog(null);
 
@@ -45,7 +46,7 @@ export function GuestsPage({ workspaceId }: { workspaceId: string }) {
         <Button variant="primary" icon={<UserPlus size={16} aria-hidden="true" />} onClick={() => setDialog({ kind: "invite" })}>Invite a guest</Button>
       </div>
       {guests.length
-        ? <GuestTable guests={guests} canPromote={can("INVITE_MEMBERS")} onOpen={(kind, userId) => setDialog({ kind, userId })} />
+        ? <GuestTable workspaceId={workspaceId} viewerRole={role} guests={guests} canPromote={can("INVITE_MEMBERS")} onOpen={(kind, userId) => setDialog({ kind, userId })} />
         : <p className="mt-4 border-t border-border pt-5 text-sm leading-6 text-text-secondary">No guests. Invite someone from outside to one channel, page or decision.</p>}
     </section>
     {pending.length ? <PendingInvites workspaceId={workspaceId} pending={pending} /> : null}
@@ -62,7 +63,7 @@ export function GuestsPage({ workspaceId }: { workspaceId: string }) {
 const cell = `${tableClasses.td} max-md:flex max-md:gap-3 max-md:px-0 max-md:py-1`;
 const cellName = "w-24 shrink-0 text-xs font-semibold leading-5 text-text-muted md:hidden";
 
-function GuestTable({ guests, canPromote, onOpen }: { guests: GuestView[]; canPromote: boolean; onOpen: (kind: "access" | "ends" | "promote" | "remove", userId: string) => void }) {
+function GuestTable({ workspaceId, viewerRole, guests, canPromote, onOpen }: { workspaceId: string; viewerRole: string | undefined; guests: GuestView[]; canPromote: boolean; onOpen: (kind: "access" | "ends" | "promote" | "remove", userId: string) => void }) {
   return <div className="mt-4 min-w-0"><TableFrame label="Guests">
     <table className={`${tableClasses.table} max-md:block`}>
       <thead className="max-md:sr-only">
@@ -76,6 +77,7 @@ function GuestTable({ guests, canPromote, onOpen }: { guests: GuestView[]; canPr
               <span className="min-w-0">
                 <span className="block wrap-anywhere font-semibold text-text-primary">{guest.label}</span>
                 <span className="block wrap-anywhere text-xs text-text-muted">@{guest.username}{guest.emailDomain ? ` · ${guest.emailDomain}` : ""}</span>
+                <NoTwoStep workspaceId={workspaceId} userId={guest.userId} viewerRole={viewerRole} />
               </span>
             </span>
           </th>
