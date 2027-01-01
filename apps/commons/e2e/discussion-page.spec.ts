@@ -100,7 +100,7 @@ test("the thread reads oldest first: earlier replies load above, a new one lands
   // The same inside a thread.
   const last = thread.locator(":scope > li").nth(24);
   await last.getByRole("button", { name: "Check for replies" }).first().click();
-  const answers = () => last.evaluate((item) => [...item.querySelectorAll("li > article")].map((article) => /Answer \d+\.|Agreed\./.exec(article.textContent ?? "")?.[0]));
+  const answers = () => last.evaluate((item) => [...item.querySelectorAll(":scope li > article")].map((article) => /Answer \d+\.|Agreed\./.exec(article.textContent ?? "")?.[0]));
   await expect.poll(answers).toEqual(words(4, 23, "Answer"));
   const inner = last.getByRole("button", { name: "Show earlier replies" });
   await inner.scrollIntoViewIfNeeded();

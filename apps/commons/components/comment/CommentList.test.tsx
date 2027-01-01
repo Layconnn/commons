@@ -195,11 +195,16 @@ describe("CommentList", () => {
     const fetchNextPage = vi.fn().mockResolvedValue(undefined);
     // Newest page first, as the query gives them.
     const pages = query([], { data: { pages: [{ items: [at("5", "05"), at("4", "04")] }, { items: [at("3", "03")] }] }, hasNextPage: true, fetchNextPage });
-    const { container } = render(<ChakraProvider value={uiSystem}><CommentList discussionId={discussionId} workspaceId={workspaceId} viewer={{ id: "user-2", canAct: true, canManageOthers: false }} query={pages} proposals={[{ id: "d1", question: "Ship it", createdAt: "2026-10-04T12:00:00.000Z" }]} /></ChakraProvider>);
+    const { container, rerender } = render(<ChakraProvider value={uiSystem}><CommentList discussionId={discussionId} workspaceId={workspaceId} viewer={{ id: "user-2", canAct: true, canManageOthers: false }} query={pages} proposals={[{ id: "d1", question: "Ship it", createdAt: "2026-10-04T12:00:00.000Z" }]} /></ChakraProvider>);
     const order = [...container.querySelectorAll("button, article, section")].filter((item) => !item.closest("article") || item.tagName === "ARTICLE").map((item) => /Said on \d+|Show earlier replies|Ship it/.exec(item.textContent ?? "")?.[0]);
     expect(order).toEqual(["Show earlier replies", "Said on 03", "Said on 04", "Ship it", "Said on 05"]);
     await user.click(screen.getByRole("button", { name: "Show earlier replies" }));
     expect(fetchNextPage).toHaveBeenCalledOnce();
+
+    // The button goes with the last page; the focus moves to the reply that was under it.
+    rerender(<ChakraProvider value={uiSystem}><CommentList discussionId={discussionId} workspaceId={workspaceId} viewer={{ id: "user-2", canAct: true, canManageOthers: false }} query={query([], { data: { pages: [...pages.data!.pages, { items: [at("2", "02")] }] } })} /></ChakraProvider>);
+    expect(screen.queryByRole("button", { name: "Show earlier replies" })).toBeNull();
+    expect(document.activeElement?.textContent).toContain("Said on 03");
   });
 
   it("opens at the reply a link names, once the replies are there", async () => {

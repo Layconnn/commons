@@ -3,7 +3,7 @@
 import { Menu, Portal } from "@chakra-ui/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ChevronDown, CornerDownRight, Ellipsis, LoaderCircle, Pencil, Trash2, Pin, PinOff } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import type { inferRouterOutputs } from "@trpc/server";
 
@@ -53,14 +53,17 @@ const oldestFirst = (pages: Array<{ items: CommentItem[] }> | undefined) => (pag
 // Loads the page before the oldest reply shown. The button may go with the last
 // page, so focus moves to the reply that was under it.
 function ShowEarlier({ oldest, query, hold }: { oldest: string | undefined; query: ReturnType<typeof useCommentList>; hold: Hold }) {
-  const load = async () => {
-    await hold(oldest, () => query.fetchNextPage());
-    requestAnimationFrame(() => {
-      if (document.activeElement && document.activeElement !== document.body) return;
-      document.getElementById(`comment-${oldest}`)?.querySelector<HTMLElement>("article")?.focus({ preventScroll: true });
-    });
-  };
-  return <button type="button" onClick={() => { if (!query.isFetchingNextPage) void load(); }} aria-disabled={query.isFetchingNextPage} className={`${tryAgain} aria-disabled:opacity-60`}>
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const underRef = useRef(oldest);
+  useEffect(() => { underRef.current = oldest; });
+  useLayoutEffect(() => {
+    const button = buttonRef.current;
+    return () => {
+      if (!button || document.activeElement !== button) return;
+      document.getElementById(`comment-${underRef.current}`)?.querySelector<HTMLElement>("article")?.focus({ preventScroll: true });
+    };
+  }, []);
+  return <button ref={buttonRef} type="button" onClick={() => { if (!query.isFetchingNextPage) void hold(oldest, () => query.fetchNextPage()); }} aria-disabled={query.isFetchingNextPage} className={`${tryAgain} aria-disabled:opacity-60`}>
     {query.isFetchingNextPage ? "Loading earlier replies..." : "Show earlier replies"}
   </button>;
 }
