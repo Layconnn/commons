@@ -3,6 +3,7 @@ import { env } from "../../../../server/env";
 import { LOCAL_PREFIX } from "../../../../server/live/drivers";
 import { docChannelsFor, liveChannelsFor } from "../../../../server/live/token";
 import { resolveAuthenticatedUser } from "../../../../server/middleware/auth";
+import { runAsViewer } from "../../../../server/two-step/requirement";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -21,8 +22,9 @@ export async function GET(request: Request): Promise<Response> {
   if (!user) return new Response("Sign in first", { status: 401 });
 
   const docs = (new URL(request.url).searchParams.get("docs") ?? "").split(",").filter((id) => CUID.test(id));
-  const docChannels = new Set((await docChannelsFor(user.id, docs)).map((channel) => `${LOCAL_PREFIX}${channel}`));
-  const channels = [...(await liveChannelsFor(user.id)).map((channel) => `${LOCAL_PREFIX}${channel}`), ...docChannels];
+  const [pages, others] = await runAsViewer(user, () => Promise.all([docChannelsFor(user.id, docs), liveChannelsFor(user.id)]));
+  const docChannels = new Set(pages.map((channel) => `${LOCAL_PREFIX}${channel}`));
+  const channels = [...others.map((channel) => `${LOCAL_PREFIX}${channel}`), ...docChannels];
   const revokeChannel = `${LOCAL_PREFIX}revoke`;
   const subscriber = redis.duplicate();
   const encoder = new TextEncoder();

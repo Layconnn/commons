@@ -20,6 +20,7 @@ import { actorLabel } from "./decision-record";
 import { deliverScheduled } from "./realtime-due.service";
 import { requireWorkspaceAction } from "./workspace.access";
 import { WORKSPACE_ACTIONS } from "./workspace.permissions";
+import { notHeldWhere } from "../two-step/context";
 
 // Send later (real time FRD, F11, FR-41 to FR-44). A scheduled message is the
 // author's own: nobody else can list, change or send it (FRD, Permissions).
@@ -123,7 +124,7 @@ const changed = (userId: string) => emitLive({ k: "schedule.changed", u: userId,
 
 // The caller's own scheduled message, or NOT_FOUND (never someone else's).
 async function own(userId: string, scheduledId: string) {
-  const row = await prisma.scheduledMessage.findFirst({ where: { id: scheduledId, authorId: userId }, select: { id: true, status: true, conversationId: true } });
+  const row = await prisma.scheduledMessage.findFirst({ where: { id: scheduledId, authorId: userId, ...notHeldWhere(userId) }, select: { id: true, status: true, conversationId: true } });
   if (!row) throw new AppError("NOT_FOUND", SCHEDULE_COPY.notFound);
   return row;
 }
@@ -173,7 +174,7 @@ export const scheduleService = {
   async list(userId: string, input: ListScheduledInput): Promise<ScheduledItem[]> {
     const statuses = input.status === "ALL" ? (["PENDING", "FAILED"] as const) : [input.status];
     const rows = await prisma.scheduledMessage.findMany({
-      where: { authorId: userId, status: { in: [...statuses] } },
+      where: { authorId: userId, status: { in: [...statuses] }, ...notHeldWhere(userId) },
       orderBy: [{ sendAt: "asc" }, { id: "asc" }],
       take: PENDING_SCHEDULED_MAX * 2,
       select: scheduledSelect,
@@ -227,7 +228,7 @@ export const scheduleService = {
   async count(userId: string): Promise<{ pending: number; failed: number }> {
     const groups = await prisma.scheduledMessage.groupBy({
       by: ["status"],
-      where: { authorId: userId, status: { in: ["PENDING", "FAILED"] } },
+      where: { authorId: userId, status: { in: ["PENDING", "FAILED"] }, ...notHeldWhere(userId) },
       _count: { _all: true },
     });
     const of = (status: string) => groups.find((group) => group.status === status)?._count._all ?? 0;

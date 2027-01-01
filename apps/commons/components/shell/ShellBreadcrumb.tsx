@@ -32,26 +32,28 @@ function DecisionsCrumb({ href }: { href: string }) {
   return <Link href={filters ? `${href}?${filters}` : href} className={crumb}>Decisions</Link>;
 }
 
-export function ShellBreadcrumb({ pathname, workspaceId, workspaceName, guest }: {
+export function ShellBreadcrumb({ pathname, workspaceId, workspaceName, guest, held = false }: {
   pathname: string;
   /** Only a workspace the viewer can open. */
   workspaceId?: string;
   workspaceName: string;
   guest: boolean;
+  /** The workspace waits for the viewer's two-step sign-in (H7 FR-82): only its name is known. */
+  held?: boolean;
 }) {
   const [segment = "", ...deeper] = pathname.split("/").filter(Boolean).slice(2);
   const here = (label: string) => <span aria-current="page">{label}</span>;
   const trail: [key: string, item: ReactNode][] = [];
+  // The underline goes on the box that cuts a long name: it does not reach into one.
+  const cut = "inline-block max-w-56 truncate align-bottom";
 
   if (!workspaceId) {
-    const name = pageName(pathname);
+    const name = held ? workspaceName : pageName(pathname);
     if (name !== "Home") trail.push(["home", <Link key="home" href="/workspace" className={crumb}>Home</Link>]);
-    trail.push(["page", here(name)]);
+    trail.push(["page", held ? <span aria-current="page" className={cut}>{name}</span> : here(name)]);
   } else {
     const home = `/workspace/${workspaceId}`;
     const section = guest ? undefined : SECTIONS[segment];
-    // The underline goes on the box that cuts a long name: it does not reach into one.
-    const cut = "inline-block max-w-56 truncate align-bottom";
     trail.push(["workspace", segment ? <Link href={home} className={`${crumb} ${cut}`}>{workspaceName}</Link> : <span aria-current="page" className={cut}>{workspaceName}</span>]);
     if (guest) trail.push(["shared", segment === "shared" ? here("Shared with you") : <Link href={`${home}/shared`} className={crumb}>Shared with you</Link>]);
     else if (section && !deeper.length) trail.push(["section", here(section)]);

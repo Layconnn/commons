@@ -1,11 +1,12 @@
 import { MAX_PINNED_REPLIES, type PinnedRepliesInput, type SetPinnedReplyInput } from "@repo/validators/discussion";
-import type { WorkspaceRole } from "../../app/generated/prisma/client";
+import { Prisma, type WorkspaceRole } from "../../app/generated/prisma/client";
 
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { activityActorLabel, recordActivity } from "./activity.service";
 import { canManageDecisions } from "./workspace.permissions";
-import { hasFullMember } from "../enterprise/membership";
+import { fullMemberWhere, hasFullMember } from "../enterprise/membership";
+import { notHeldSql } from "../two-step/context";
 
 // Pinned replies (Markdown, reactions, follow and pin PRD, FR-13 to FR-15):
 // the discussion's author or a manager pins up to three replies to the top.
@@ -35,7 +36,7 @@ export const pinService = {
     const discussion = await prisma.discussion.findFirst({
       where: { id: input.discussionId, workspaceId: input.workspaceId, workspace: { members: hasFullMember(userId) } },
       // membership: full (the filter above)
-      select: { authorId: true, workspace: { select: { members: { where: { userId }, select: { role: true } } } } },
+      select: { authorId: true, workspace: { select: { members: { where: fullMemberWhere(undefined, userId), select: { role: true } } } } },
     });
     const role = discussion?.workspace.members[0]?.role; // membership: full
     if (!discussion || !role) throw new AppError("NOT_FOUND", "Discussion not found.");
@@ -67,7 +68,7 @@ export const pinService = {
     const discussionId = await prisma.$transaction(async (tx) => {
       const member = await tx.$queryRaw<Array<{ role: WorkspaceRole }>>`
         SELECT "role" FROM "WorkspaceMember" -- membership: full
-        WHERE "workspaceId" = ${input.workspaceId} AND "userId" = ${userId} AND "role" <> 'GUEST' FOR SHARE
+        WHERE "workspaceId" = ${input.workspaceId} AND "userId" = ${userId} AND "role" <> 'GUEST' AND ${notHeldSql(userId, Prisma.sql`"workspaceId"`)} FOR SHARE
       `;
       if (!member[0]) throw new AppError("NOT_FOUND", "Reply not found.");
       const comment = await tx.comment.findFirst({

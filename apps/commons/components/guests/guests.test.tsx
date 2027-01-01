@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   actions: {} as Record<string, unknown>,
   canPromote: true,
 }));
+vi.mock("@/components/two-step/NoTwoStep", () => ({ NoTwoStep: () => null }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/workspace/w1/shared" }));
 vi.mock("@/hooks/useDebounced", () => ({ useDebounced: (value: string) => value }));
 vi.mock("@/hooks/useCapabilities", () => ({ useCapabilities: () => ({ can: () => mocks.canPromote, canOpen: () => true }) }));

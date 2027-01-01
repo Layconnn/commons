@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   transfer: vi.fn(),
 }));
+vi.mock("@/components/two-step/NoTwoStep", () => ({ NoTwoStep: () => null }));
 vi.mock("@/components/guests/GuestsTabLink", () => ({ GuestsTabLink: () => null }));
 vi.mock("@/components/teams/MemberTeams", () => ({ MemberTeams: () => null }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mocks.user }) }));

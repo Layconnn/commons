@@ -440,6 +440,12 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   ],
   "import.changed": [{ path: "importer.list", match: ws }, { path: "importer.get", match: { jobId: "x" } }],
   "sso.changed": [{ path: "sso.get", match: ws }, { path: "scim.get", match: ws }],
+  // The person it concerns also reconnects, which refreshes everything they see.
+  "twostep.changed": [
+    { path: "workspace.listForUser" }, { path: "workspace.getById", match: ws },
+    { path: "twoStepRule.get", match: ws }, { path: "twoStepRule.people", match: ws },
+    { path: "security.twoStep" },
+  ],
   "data.changed": [{ path: "dataControls.get", match: ws }, { path: "dataControls.exports", match: ws }, { path: "audit.exports", match: ws }],
   // Public Premises (TDD, Live updates).
   "decision.reopened": decision,
