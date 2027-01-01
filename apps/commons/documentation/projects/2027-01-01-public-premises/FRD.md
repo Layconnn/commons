@@ -1,6 +1,6 @@
 # FRD: Public Premises
 
-Status: draft for the author's review, 2027-01-01 · Issue #457. Requirements for `PRD.md`; design in `TDD.md`.
+Status: first release approved for building by the author, 2027-01-01, starting with A1, A3 and A13a; the rest is a draft for review · Issue #457. Requirements for `PRD.md`; design in `TDD.md`.
 
 ## Summary
 
@@ -147,7 +147,7 @@ Words used here:
 | ID | Requirement | PRD goal | Acceptance criteria |
 | --- | --- | --- | --- |
 | FR-50 | `GET /api/premises/v1/premises` and `/premises/P-0031` answer JSON without a key, from any origin, with an ETag, the licence name and link, and the credit line to use | G4 | No draft, curator, finding detail or count of decisions is in it |
-| FR-51 | `/premises` has a block "What we found when we looked": how many projects were read, in how many something was worth acting on, and in how many the fact was already false when the decision was written, with the date and the limits | G5 | The numbers equal the reviewed result file |
+| FR-51 | `/premises` has a block "What we found when we looked": how many projects were read, in how many something was worth acting on, and in how many the fact was already false when the decision was written, with the date and the limits | G5 | The numbers equal the reviewed result file. The line about maintainers changes on the day the first one is contacted |
 | FR-52 | Nothing found in a public project is shown, here or anywhere, before the curator has reviewed it. Each example holds who reviewed it and when | G5 | An example without a review fails the build |
 | FR-53 | An example describes what was found without naming the project, linking to it or quoting it, until its maintainer has agreed in writing. Then it may name it | G5 | |
 | FR-54 | There is no page where a visitor can have a repository checked | G5 | `/premises/check` is a 404 |
@@ -211,11 +211,11 @@ Being a curator gives no access to any workspace.
 | After relying | "No longer true, and relied on anyway. Maya Okafor: the customer's machines only run Node 20." |
 | On a record | "Check before you finalize" |
 | Nothing matches | Nothing is shown |
-| Examples | "We read 20 public projects that write down their decisions. In 6 we found something worth acting on. In 3 of those, a decision relied on software that had already been dropped when it was written. This is our reading, from 1 January 2027. The projects' maintainers have not been asked." |
+| Examples | "We read 20 public projects that write down their decisions. In 6 we found something worth acting on. In 3 of those, a decision relied on software that had already been dropped when it was written. This is our own reading, from 1 January 2027." Then the line that is true that day: "We haven't asked the projects' maintainers." or, once messages are out, "We have written to the projects' maintainers about what we found." |
 
 ## Out of scope
 
-AI matching; private sources; voting; a comment scanner; writing to repositories; messages sent to maintainers by the product or an agent; a self-serve repository check; checking decisions that already exist; notices in discussions, comments and pages before a proposal; reopening by hand; withdrawing a premise; following a premise without a decision; more check kinds; translations.
+AI matching; private sources; voting; a comment scanner; writing to repositories; messages sent to maintainers by the product; a self-serve repository check; checking decisions that already exist; notices in discussions, comments and pages before a proposal; reopening by hand; withdrawing a premise; following a premise without a decision; more check kinds; translations.
 
 ## Traceability
 
