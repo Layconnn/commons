@@ -26,7 +26,7 @@ async function axe(page: Page) {
 }
 
 // Every width and both themes, without sideways scrolling.
-async function expectEverywhere(page: Page, address: string, name: string) {
+async function expectEverywhere(page: Page, address: string) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const width of [360, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -36,8 +36,6 @@ async function expectEverywhere(page: Page, address: string, name: string) {
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
       await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
-      // TEMPORARY, reverted before review: pictures for the pull request.
-      if (width === 390 || width === 1440) await page.screenshot({ path: `review-pictures/${name}-${width}-${colorScheme}.png`, fullPage: true });
       if (width === 390 || width === 1440) expect(await axe(page), `${address} at ${width} ${colorScheme}`).toEqual([]);
     }
   }
@@ -56,7 +54,7 @@ async function publishSome(...args: Parameters<typeof signInCurator>) {
 
 test("with nothing published the page is honest, and nothing links to it or gives a draft away", async ({ page, request }) => {
   await seedRegister({ drafts: DRAFTS });
-  await expectEverywhere(page, "/premises", "empty");
+  await expectEverywhere(page, "/premises");
   await expect(page.getByRole("heading", { name: "The first premises are being checked" })).toBeVisible();
   await expect(page.getByRole("search")).toHaveCount(0);
   await page.goto("/");
@@ -130,17 +128,14 @@ test("other spellings go to one address for good, and a shared link has its own 
   expect([answer.status(), answer.headers()["content-type"]]).toEqual([200, "image/png"]);
   // An answer can change, so the picture is not kept for long.
   expect(answer.headers()["cache-control"]).toContain("max-age=300");
-  const { writeFile, mkdir } = await import("node:fs/promises");
-  await mkdir("review-pictures", { recursive: true });
-  await writeFile("review-pictures/social-P-0031.png", await answer.body());
 });
 
 test("the pages read well at every width, in light and dark", async ({ browser, page }) => {
   await publishSome(browser);
-  await expectEverywhere(page, "/premises", "register");
-  await expectEverywhere(page, "/premises?q=nothing-like-this", "no-match");
-  await expectEverywhere(page, "/premises/P-0031", "fact");
-  await expectEverywhere(page, "/premises/P-0071", "fact-long");
+  await expectEverywhere(page, "/premises");
+  await expectEverywhere(page, "/premises?q=nothing-like-this");
+  await expectEverywhere(page, "/premises/P-0031");
+  await expectEverywhere(page, "/premises/P-0071");
 
   // Seven links in the navbar: they fit where the row shows, and are in the menu below that.
   for (const width of [1100, 1280, 1359, 1360, 1440]) {
@@ -219,7 +214,15 @@ test("Cite it copies the number and the address; Use in a decision keeps the fac
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(`${baseURL}/premises/use?premise=P-0031`, { timeout: 20_000 });
   await expect(page.getByRole("button", { name: "Add as a reason: Where do sessions live?" })).toBeVisible();
-  await expectEverywhere(page, "/premises/use?premise=P-0031", "use");
-  // A draft cannot be found here either.
-  expect((await page.goto("/premises/use?premise=P-0018"))?.status()).toBe(404);
+  await expectEverywhere(page, "/premises/use?premise=P-0031");
+
+  // A draft cannot be found here either. The signed-in shell sends its loading
+  // screen first, so the status is already 200: what counts is that the page is
+  // the one for an unused number, and that nothing of the draft was sent.
+  for (const code of ["P-0018", "P-9998"]) {
+    const sent = await (await page.goto(`/premises/use?premise=${code}`))!.text();
+    await expect(page.getByText("This page could not be found.")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Add as a reason/ })).toHaveCount(0);
+    for (const html of [sent, await page.content()]) expect(html, code).not.toMatch(/Terraform|HashiCorp|Business Source License|No longer true|NO_LONGER|10 August 2023/i);
+  }
 });
