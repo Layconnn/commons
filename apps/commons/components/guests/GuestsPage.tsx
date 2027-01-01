@@ -65,9 +65,9 @@ const cellName = "w-24 shrink-0 text-xs font-semibold leading-5 text-text-muted 
 
 function GuestTable({ workspaceId, viewerRole, guests, canPromote, onOpen }: { workspaceId: string; viewerRole: string | undefined; guests: GuestView[]; canPromote: boolean; onOpen: (kind: "access" | "ends" | "promote" | "remove", userId: string) => void }) {
   return <div className="@container mt-4 min-w-0"><TableFrame label="Guests">
-    <table className={`${tableClasses.table} @max-5xl:block`}>
+    <table className={`${tableClasses.table} wrap-break-word @max-5xl:block`}>
       <thead className="@max-5xl:sr-only">
-        <tr>{["Guest", "Invited by", "Can open", "Ends", "Last active"].map((name) => <th key={name} scope="col" className={tableClasses.th}>{name}</th>)}<th scope="col" className={tableClasses.th}><span className="sr-only">Actions</span></th></tr>
+        <tr>{["Guest", "Invited by", "Can open", "Ends", "Last active"].map((name) => <th key={name} scope="col" className={`${tableClasses.th} whitespace-nowrap`}>{name}</th>)}<th scope="col" className={tableClasses.th}><span className="sr-only">Actions</span></th></tr>
       </thead>
       <tbody className="@max-5xl:block">
         {guests.map((guest) => <tr key={guest.userId} className={`${tableClasses.row} @max-5xl:block @max-5xl:py-3.5`}>

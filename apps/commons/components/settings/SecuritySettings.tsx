@@ -61,7 +61,7 @@ export function SessionsSettings() {
   return <div className="min-w-0">
     <SettingsHeader title="Sessions" intro="Every device signed in to your account. Signing one out ends it at once; signing in again starts a new session." back={{ href: "/settings/security", label: "Security" }} />
     {sessions.data ? <>
-      <ul className="m-0 mt-7 list-none border-y border-border p-0" aria-label="Signed-in sessions">
+      <ul className="m-0 list-none border-b border-border p-0" aria-label="Signed-in sessions">
         {sessions.data.map((session) => {
           const Icon = isPhone(session.device) ? Smartphone : Monitor;
           const place = countryName(session.country);
@@ -146,7 +146,7 @@ export function SecurityLogSettings() {
   return <div className="min-w-0">
     <SettingsHeader title="Security log" intro="What happened to your account in the last 90 days. A sign-in you don't recognise? Change your password and sign out your other sessions." back={{ href: "/settings/security", label: "Security" }} />
     {log.data ? items.length ? <>
-      <ol className="m-0 mt-7 list-none border-y border-border p-0" aria-label="Security events">
+      <ol className="m-0 list-none border-b border-border p-0" aria-label="Security events">
         {items.map((event) => {
           const meta = EVENTS[event.kind as keyof typeof EVENTS] ?? { title: event.kind, Icon: LogIn, warn: false };
           return <li key={event.id} className="flex items-start gap-4 border-t border-border py-3.5 first:border-t-0">

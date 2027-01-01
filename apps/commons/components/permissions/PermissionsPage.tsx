@@ -101,7 +101,7 @@ export function PermissionsPage({ workspaceId }: { workspaceId: string }) {
               // The choice shows at once and settles to the saved value.
               const saving = setLowestRole.isPending && setLowestRole.variables?.capability === row.capability;
               const value = saving ? setLowestRole.variables!.lowestRole : row.lowestRole;
-              return <tr key={row.capability} role="row" className="border-t border-border @max-2xl:block @max-2xl:px-4 @max-2xl:py-4 @max-2xl:first:border-t-0">
+              return <tr key={row.capability} role="row" className="border-t border-border @max-2xl:block @max-2xl:py-4 @max-2xl:first:border-t-0">
                 <th role="rowheader" scope="row" className="px-4 py-3.5 text-left align-top font-normal @max-2xl:block @max-2xl:p-0">
                   <span className="block font-semibold text-text-primary">{row.label}</span>
                   <span className="mt-0.5 block max-w-[46ch] text-xs leading-5 text-text-muted">{row.description}</span>

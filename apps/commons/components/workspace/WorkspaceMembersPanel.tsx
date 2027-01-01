@@ -272,7 +272,7 @@ export function WorkspaceMembersPanel({
         <div className="flex min-w-0 flex-col gap-8 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:gap-0">
           <section
             aria-labelledby="member-directory-heading"
-            className="min-w-0 flex-1 min-[1100px]:pr-10"
+            className="@container min-w-0 flex-1 min-[1100px]:mr-10"
           >
             <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-3">
               <h2 id="member-directory-heading" className="type-card-title m-0">
@@ -336,7 +336,7 @@ export function WorkspaceMembersPanel({
                   return (
                     <li
                       key={member.id}
-                      className="canopy-row flex min-w-0 flex-wrap items-start gap-x-3 gap-y-2 border-t border-border py-3.5 first:border-t-0 hover:bg-surface-hover sm:flex-nowrap sm:items-center sm:gap-4"
+                      className="canopy-row flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-border py-3.5 first:border-t-0 hover:bg-surface-hover @lg:flex-nowrap"
                     >
                       <UserAvatar
                         name={identity.avatarName}
@@ -344,7 +344,7 @@ export function WorkspaceMembersPanel({
                         className="size-9"
                       />
                       {/* H3 slots (member presence): real-time rows replace their own placeholder with one line. */}
-                      <PresenceDot workspaceId={workspaceId} userId={member.userId} label={identity.label} className="-ml-[1.4375rem] translate-y-3 sm:-ml-[1.6875rem]" />
+                      <PresenceDot workspaceId={workspaceId} userId={member.userId} label={identity.label} className="-ml-[1.4375rem] translate-y-3" />
                       {/* /H3 slots */}
                       <div className="min-w-0 flex-1">
                         <p className="wrap-anywhere text-sm font-semibold leading-5 text-text-primary">
@@ -375,7 +375,7 @@ export function WorkspaceMembersPanel({
                           </time>
                         </p>
                       </div>
-                      <div className="flex w-full flex-wrap items-center gap-2 pl-12 sm:w-auto sm:shrink-0 sm:flex-nowrap sm:pl-0">
+                      <div className="flex w-full flex-wrap items-center gap-2 pl-12 @lg:w-auto @lg:shrink-0 @lg:flex-nowrap @lg:pl-0">
                         {/* H3 slots (member actions): real-time rows replace their own placeholder with one line. */}
                         {member.userId !== user?.id ? <MessageButton workspaceId={workspaceId} userId={member.userId} label={identity.label} /> : null}
                         {/* /H3 slots */}

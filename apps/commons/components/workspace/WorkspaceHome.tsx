@@ -148,9 +148,9 @@ function LatestDecisions({ workspaceId }: { workspaceId: string }) {
   const items: DecisionItem[] = (decisions.data?.pages.flatMap((page) => page.items) ?? []).slice(0, 4);
   if (decisions.error || (decisions.data && !items.length)) return null;
   return <section aria-labelledby="latest-decisions-heading" className="min-w-0">
-    <div className="mb-3.5 flex items-center justify-between gap-3">
+    <div className="mb-3.5 flex flex-wrap items-center justify-between gap-x-3">
       <h2 id="latest-decisions-heading" className="type-card-title m-0">Latest decisions</h2>
-      <Link href={`/workspace/${workspaceId}/decisions`} className="inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-brand-link hover:underline">All decisions <ArrowRight size={14} aria-hidden="true" /></Link>
+      <Link href={`/workspace/${workspaceId}/decisions`} className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap text-sm font-medium text-brand-link hover:underline">All decisions <ArrowRight size={14} aria-hidden="true" /></Link>
     </div>
     {decisions.isLoading && !decisions.data ? <div role="status" aria-label="Loading decisions" className="grid gap-3 sm:grid-cols-2">{[1, 2].map((row) => <span key={row} aria-hidden="true" className="block h-20 animate-pulse rounded-sm bg-surface-active" />)}</div> : null}
     {items.length ? <ul className="canopy-stagger m-0 grid list-none gap-x-12 p-0 sm:grid-cols-2">
@@ -263,9 +263,9 @@ export function WorkspaceHome({ workspaceId }: { workspaceId: string }) {
           {week ? <ThisWeek card={week} /> : null}
 
           <section aria-labelledby="recent-discussions-heading" className="min-w-0">
-            <div className="mb-3.5 flex items-center justify-between gap-3">
+            <div className="mb-3.5 flex flex-wrap items-center justify-between gap-x-3">
               <h2 id="recent-discussions-heading" className="type-card-title m-0">Recent discussions</h2>
-              {recent.length > 0 ? <Link href={discussionsHref} className="inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-brand-link hover:underline">View all discussions <ArrowRight size={14} aria-hidden="true" /></Link> : null}
+              {recent.length > 0 ? <Link href={discussionsHref} className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap text-sm font-medium text-brand-link hover:underline">View all discussions <ArrowRight size={14} aria-hidden="true" /></Link> : null}
             </div>
             {discussions.isLoading && !discussions.data ? (
               <div role="status" aria-label="Loading recent discussions" className="border-y border-border">
@@ -332,7 +332,7 @@ export function WorkspaceHome({ workspaceId }: { workspaceId: string }) {
                   <ul className="mt-2 flex flex-col">
                     {memberItems.slice(0, 6).map((member) => <MemberRow key={member.id} member={member} />)}
                   </ul>
-                  <Link href={membersHref} className="mt-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-brand-link hover:underline">View contributors <ArrowRight size={14} aria-hidden="true" /></Link>
+                  <Link href={membersHref} className="mt-2 inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap text-sm font-medium text-brand-link hover:underline">View contributors <ArrowRight size={14} aria-hidden="true" /></Link>
                 </>
               ) : null}
             </section>

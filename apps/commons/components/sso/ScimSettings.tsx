@@ -60,7 +60,7 @@ function Missing({ workspaceId, missing }: { workspaceId: string; missing: ScimV
 }
 
 function TokenRow({ token, now, onRevoke }: { token: ApiTokenView; now: number; onRevoke: () => void }) {
-  return <li className="flex min-w-0 flex-col gap-3 border-t border-border py-4 first:border-t-0 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+  return <li className="flex min-w-0 flex-col gap-3 border-t border-border py-4 first:border-t-0 sm:flex-row sm:items-center sm:justify-between">
     <div className="min-w-0">
       <h3 className="m-0 text-sm font-semibold text-text-primary wrap-anywhere">{token.name}</h3>
       <p className="m-0 mt-1 font-mono text-xs text-text-secondary wrap-anywhere">{token.prefix}{token.lastFour}</p>

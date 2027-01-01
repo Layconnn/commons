@@ -42,6 +42,9 @@ test("landing pictures", async ({ browser }) => {
   await prisma.decisionSupersession.create({ data: { workspaceId: ws.id, previousDecisionId: old.id, replacementDecisionId: moved.id, reason: "Railway's free tier ended; replaced by Vercel Queues.", authorizedById: maya.id, authorizedByLabel: "Maya Okafor", createdAt: ago(3) } });
   const proposal = await record("maya", 4, ago(0, 5), { question: "Use Vercel Queues for emails", outcome: "Vercel Queues, with retries and a dead-letter topic.", rationale: "No extra service; free at our volume; the worker code is shared.", alternatives: "BullMQ on Railway.", status: "PROPOSED" });
   for (const [who, label, state] of [[sam, "Sam Adeyemi", "APPROVED"], [lee, "Lee Chen", "PENDING"]] as const) await prisma.decisionReview.create({ data: { workspaceId: ws.id, decisionId: proposal.id, reviewerId: who.id, reviewerLabel: label, requestedById: maya.id, requestedByLabel: "Maya Okafor", state, createdAt: ago(0, 4), ...(state === "APPROVED" ? { respondedAt: ago(0, 2), respondedVersion: 1 } : {}) } });
+  for (const [decisionId, position, text] of [[old.id, 0, "Railway keeps its free tier"], [proposal.id, 0, "Vercel Queues stays free at our volume"], [moved.id, 0, "We stay on Vercel"]] as const) await prisma.decisionAssumption.create({ data: { workspaceId: ws.id, decisionId, position, text, ...(decisionId === old.id ? { state: "FAILED" as const, note: "It ended in December." } : {}) } });
+  await prisma.decisionDissent.create({ data: { workspaceId: ws.id, decisionId: old.id, authorId: lee.id, authorLabel: "Lee Chen", body: "One worker is one thing that can stop.", createdAt: ago(60) } });
+  for (const [title, position] of [["Runbooks", "a0"], ["Onboarding", "a1"]] as const) await prisma.page.create({ data: { workspaceId: ws.id, position, title, createdById: maya.id, createdByLabel: "Maya Okafor", ownerId: maya.id, lastEditedAt: new Date(), lastEditedById: maya.id, lastEditedLabel: "Maya Okafor" } });
   await prisma.notification.create({ data: { recipientUserId: maya.id, actorUserId: lee.id, workspaceId: ws.id, discussionId: discussion.id, commentId: comment.id, type: "MENTION", message: "Lee Chen mentioned you", dedupeKey: randomUUID(), createdAt: ago(0, 3) } });
   await maya.page.waitForTimeout(61_000);
 
@@ -62,11 +65,17 @@ test("landing pictures", async ({ browser }) => {
       await page.screenshot({ path: `${OUT}/${name}-${colorScheme}.png` });
     }
   };
+  // Brings a heading to just under the top bar, in the window or in the page's own scrolling part.
+  const under = (name: RegExp, room = 96) => (p: Page) => p.getByRole("heading", { name }).first().evaluate((heading, gap) => {
+    let box: Element | null = heading.parentElement;
+    while (box && !(box.scrollHeight > box.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+    (box ?? window).scrollBy({ top: heading.getBoundingClientRect().top - gap, behavior: "instant" });
+  }, room);
   await shot("home", "/workspace");
   await shot("decision", `${base}/decisions/${proposal.id}`);
   await shot("discussion", `${base}/discussions/${discussion.id}`);
-  await shot("replaced", `${base}/decisions/${old.id}`);
-  await shot("revisions", `${base}/decisions/${moved.id}`, (p) => p.getByRole("heading", { name: /Follow-up/i }).first().evaluate((e) => e.scrollIntoView({ block: "start" })));
+  await shot("replaced", `${base}/decisions/${old.id}`, under(/^Use BullMQ/));
+  await shot("revisions", `${base}/decisions/${moved.id}`, under(/^History$/));
   await shot("search", "/search?q=queue");
   await shot("history", `${base}/discussions/${discussion.id}`, (p) => p.getByRole("button", { name: /^Edited/ }).first().click({ timeout: 5_000 }));
   await shot("sessions", "/settings/security/sessions");

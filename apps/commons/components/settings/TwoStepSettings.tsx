@@ -68,7 +68,7 @@ export function RecoveryCodes({ codes, onDone, doneLabel = "Done", busy = false 
     link.click();
     URL.revokeObjectURL(url);
   };
-  return <section aria-labelledby="recovery-codes-title" className={`mt-7 max-w-[48rem] ${card}`}>
+  return <section aria-labelledby="recovery-codes-title" className="mt-7 max-w-[48rem]">
     <h2 id="recovery-codes-title" className="type-card-title m-0">Save your recovery codes</h2>
     <p className="m-0 mt-1.5 max-w-[60ch] text-sm text-text-secondary">If you lose your phone, each of these signs you in once instead of a code. Keep them somewhere safe, like a password manager. This is the only time they’re shown.</p>
     <ol aria-label="Recovery codes" className="m-0 mt-5 grid list-none grid-cols-2 gap-x-6 gap-y-2 rounded-sm bg-surface-subtle p-4 text-sm tabular-nums text-text-primary sm:grid-cols-[repeat(2,max-content)]">
@@ -116,7 +116,7 @@ export function SetUp({ onCancel, onEnabled }: { onCancel: () => void; onEnabled
   if (!begin.data) return <div className="mt-7"><LoadingState label="Preparing your setup key…" /></div>;
   const groupedKey = begin.data.secret.match(/.{1,4}/g)!.join(" ");
 
-  return <form onSubmit={submit} noValidate aria-label="Set up two-step sign-in" className={`mt-7 max-w-[48rem] ${card}`}>
+  return <form onSubmit={submit} noValidate aria-label="Set up two-step sign-in" className="mt-7 max-w-[48rem]">
     <ol className="m-0 list-none space-y-6 p-0">
       <li className="flex flex-wrap gap-5">
         <QrCode value={begin.data.otpauthUrl} label="QR code to add Commons to your authenticator app" />
@@ -234,7 +234,7 @@ export function TwoStepSettings() {
       <RecoveryCodes codes={codes} onDone={() => { setCodes([]); setMode("idle"); setDone(null); }} />
     </> : mode === "setup" ? <SetUp onCancel={() => setMode("idle")} onEnabled={(next) => showCodes(next, "Two-step sign-in is on.")} />
       : data.enabled ? <>
-        <section aria-label="Status" className={`mt-7 flex flex-wrap items-center gap-4 ${card}`}>
+        <section aria-label="Status" className="flex flex-wrap items-center gap-4 pt-6">
           <div className="min-w-0 flex-1">
             <p className="type-card-title m-0 flex flex-wrap items-center gap-2">Authenticator app <StatusPill tone="decided" className="!py-px">On</StatusPill></p>
             <p className="m-0 mt-1 text-sm text-text-secondary">Turned on {data.enabledAt ? fullDate(data.enabledAt) : ""}</p>
@@ -264,7 +264,7 @@ export function TwoStepSettings() {
           </div>
           {mode === "turn-off" && !owned.length ? <TurnOff losing={losing} onOff={() => { setMode("idle"); setDone("Two-step sign-in is off."); void refresh(); }} /> : null}
         </section>
-      </> : <section aria-label="Status" className={`mt-7 max-w-[48rem] ${card}`}>
+      </> : <section aria-label="Status" className="max-w-[48rem] pt-6">
         <div className="flex flex-wrap items-start gap-4">
           <div className="min-w-0 flex-1">
             <p className="type-card-title m-0 flex flex-wrap items-center gap-2">Authenticator app <StatusPill tone="neutral" className="!py-px">Off</StatusPill></p>

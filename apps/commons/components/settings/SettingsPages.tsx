@@ -25,7 +25,7 @@ import { trpc } from "@/lib/trpc/api-client";
 // lists its settings as grouped rows; a row with a chevron opens a deeper page.
 
 export function SettingsWelcome() {
-  return <section aria-labelledby="settings-welcome" className="canopy-rise border-t border-border pt-7">
+  return <section aria-labelledby="settings-welcome" className="canopy-rise pt-1">
     <div className="max-w-[60ch]">
       <h2 id="settings-welcome" className="type-section-title m-0">Pick a category</h2>
       <p className="mt-2 text-text-secondary">Your account, the daily digest and how Commons looks. Search finds a setting by name.</p>
