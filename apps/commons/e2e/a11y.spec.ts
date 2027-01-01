@@ -29,6 +29,8 @@ async function audit(page: Page, path: string, ready?: () => Promise<void>) {
 async function auditHere(page: Page) {
   await page.addScriptTag({ path: axeSource });
   const violations = await page.evaluate(async () => {
+    // Text still fading in has too little contrast.
+    await Promise.all(document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => undefined)));
     const result = await (window as unknown as { axe: { run: (context: Document, options: object) => Promise<{ violations: Violation[] }> } })
       .axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
     return result.violations.map((violation) => ({ id: violation.id, impact: violation.impact, help: violation.help, targets: violation.nodes.slice(0, 3).map((node) => node.target.join(" ")) }));
@@ -160,6 +162,8 @@ test("signature depth screens meet WCAG 2.2 AA in light and dark", async ({ brow
     await page.getByRole("tab", { name: "List" }).click();
     await page.addScriptTag({ path: axeSource });
     const listViolations = await page.evaluate(async () => {
+      // Text still fading in has too little contrast.
+      await Promise.all(document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => undefined)));
       const result = await (window as unknown as { axe: { run: (context: Document, options: object) => Promise<{ violations: Violation[] }> } })
         .axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
       return result.violations.map((violation) => `${violation.id} (${violation.impact}) ${violation.help}`);
