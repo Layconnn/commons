@@ -3,6 +3,7 @@ import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { signInCurator, turnOnTwoStep } from "../helpers/curator";
+import { motionSettled } from "../helpers/motion";
 import { emptyRegister, expireRegister, seedRegister } from "../helpers/register";
 
 // The landing page's premise sections (arch redesign FR-15, FR-38, FR-39, row
@@ -56,6 +57,10 @@ test("published facts are on Home, without JavaScript too, and a draft is not", 
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("/");
+  // The bridge shows its reasons on a day in the past, and says which.
+  const shown = await page.getByRole("button", { name: /^(Heroku|Node 18|Terraform|PostgreSQL)/ }).allInnerTexts();
+  expect(shown).toHaveLength(4);
+  for (const reason of shown) expect(reason).toMatch(/Still true\s+on 1 (November 2022|January 2027)/);
   await expect(page.locator(WRITING)).toContainText("Node 20 no longer gets security fixes. It stopped on 30 April 2026.");
   const table = page.getByRole("table", { name: "Your reasons are not only yours" });
   // The header and the first six.
@@ -63,10 +68,12 @@ test("published facts are on Home, without JavaScript too, and a draft is not", 
   await expect(table.getByRole("row", { name: /Redis is BSD licensed/ })).toContainText("Not since 20 March 2024");
 
   // The filters are CSS, so they work here.
-  await page.getByText("Still true", { exact: true }).click();
+  const filters = page.getByRole("group", { name: "Filter the register" });
+  await filters.getByText("Still true", { exact: true }).click();
+  await expect(filters.getByRole("radio", { name: "Still true" })).toBeChecked();
   await expect(table.getByRole("row")).toHaveCount(2);
   await expect(table.getByRole("row", { name: /Node 24 gets security fixes/ })).toContainText(/Yes, confirmed on \d+ \w+ \d{4}/);
-  await page.getByText("No longer true", { exact: true }).click();
+  await filters.getByText("No longer true", { exact: true }).click();
   await expect(table.getByRole("row")).toHaveCount(7);
   await expect(table.getByRole("row", { name: /Node 24/ })).toHaveCount(0);
 
@@ -99,6 +106,7 @@ test("Home reads well at every width, in light and dark, and by keyboard", async
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
       await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+      await motionSettled(page);
       expect(await axe(page), `at ${width} ${colorScheme}`).toEqual([]);
     }
   }

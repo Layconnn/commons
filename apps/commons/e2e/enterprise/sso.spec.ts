@@ -4,6 +4,7 @@ import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signInAgain, signUp, waitUntilLive } from "../helpers/live";
+import { motionSettled } from "../helpers/motion";
 
 // Domains and single sign-on, row 9 (H7 TDD, test plan; FRD F9, FR-56 to
 // FR-63, FR-76, NFR-6) against the stand-in issuer that playwright.config.ts
@@ -45,9 +46,8 @@ async function axe(page: Page) {
   // Headings fade in; a scan halfway through would read their colour as too faint.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addScriptTag({ path: axeSource });
+  await motionSettled(page);
   return page.evaluate(async () => {
-    // Text still fading in has too little contrast.
-    await Promise.all(document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => undefined)));
     type Result = { violations: Array<{ id: string; help: string; nodes: Array<{ target: string[] }> }> };
     const result = await (window as unknown as { axe: { run: (context: Document, options: object) => Promise<Result> } })
       .axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });

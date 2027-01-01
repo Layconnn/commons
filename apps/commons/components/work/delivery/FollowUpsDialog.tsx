@@ -1,5 +1,6 @@
 "use client";
 
+import { Menu } from "@chakra-ui/react";
 import { ListPlus, LoaderCircle, UserRound } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 
@@ -7,6 +8,7 @@ import { TASK_TITLE_MAX, type FollowUpCandidate } from "@repo/validators/task";
 import { Modal } from "@/components/common/Modal";
 import { DialogLayer } from "@/components/scheduling/DialogLayer";
 import { Button } from "@/components/ui/Button";
+import { menuItemClasses } from "@/components/ui/overlay";
 import { useDecisionDetail } from "@/hooks/useDecision";
 import { trpc } from "@/lib/trpc/api-client";
 
@@ -21,7 +23,7 @@ import { deliveryError, useDeliveryActions, useFollowUpCandidates } from "./useD
 
 type Draft = { line: string; include: boolean; title: string; assigneeId: string; dueOn: string };
 
-const fieldClasses = "w-full min-w-0 rounded-[9px] border border-control-border bg-surface px-2.5 py-1.5 text-sm text-text-primary placeholder:text-text-muted disabled:opacity-60";
+const fieldClasses = "w-full min-w-0 rounded-sm border border-control-border bg-surface px-2.5 py-1.5 text-sm text-text-primary placeholder:text-text-muted disabled:opacity-60";
 
 const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
@@ -140,7 +142,7 @@ export function FollowUpsDialog({ workspaceId, decisionId, onClose, onCreated }:
       </div> : null}
       {attempted && !chosen.length ? <p role="alert" className="mt-3 text-sm text-danger">Choose at least one line.</p> : null}
       {attempted && untitled ? <p role="alert" className="mt-3 text-sm text-danger">Give every chosen task a title.</p> : null}
-      {error ? <p role="alert" className="mt-3 rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
+      {error ? <p role="alert" className="mt-3 rounded-sm border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
       <div className="mt-5 flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
         <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
         <Button type="submit" variant="primary" disabled={busy || !chosen.length} icon={busy ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : <ListPlus size={16} aria-hidden="true" />}>
@@ -151,16 +153,21 @@ export function FollowUpsDialog({ workspaceId, decisionId, onClose, onCreated }:
   </Modal></DialogLayer>;
 }
 
-// The record action (F5.1): shown while the decision has follow-up lines
-// without tasks and is not replaced.
+// The record action (F5.1), in the record's "More" menu: shown while the
+// decision has follow-up lines without tasks and is not replaced.
 export function FollowUpsAction({ workspaceId, decisionId }: { workspaceId: string; decisionId: string }) {
   const decision = useDecisionDetail(workspaceId, decisionId);
   const replaced = decision.data?.status === "SUPERSEDED";
   const candidates = useFollowUpCandidates(workspaceId, decisionId, Boolean(decision.data) && !replaced);
   const [open, setOpen] = useState(false);
-  if (replaced || !candidates.data?.length) return null;
+  const dialog = open ? <FollowUpsDialog workspaceId={workspaceId} decisionId={decisionId} onClose={() => setOpen(false)} /> : null;
+  // The dialog stays put if its lines get tasks elsewhere while it is open.
+  if (replaced || !candidates.data?.length) return dialog;
   return <>
-    <Button variant="secondary" onClick={() => setOpen(true)} icon={<ListPlus size={15} aria-hidden="true" />}>Create tasks from follow-ups</Button>
-    {open ? <FollowUpsDialog workspaceId={workspaceId} decisionId={decisionId} onClose={() => setOpen(false)} /> : null}
+    {/* The menu closes and returns focus to its button first; then the dialog opens. */}
+    <Menu.Item value="follow-ups" onSelect={() => window.setTimeout(() => setOpen(true), 0)} unstyled className={`${menuItemClasses} cursor-pointer`}>
+      <ListPlus size={15} aria-hidden="true" /> Create tasks from follow-ups
+    </Menu.Item>
+    {dialog}
   </>;
 }

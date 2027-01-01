@@ -33,7 +33,7 @@ export function today({ answer, changedOn, seenOn, confirmedOn }: PublicPremiseF
 // keep it a table for screen readers, which some browsers forget for a grid.
 const row = "max-[899px]:grid max-[899px]:grid-cols-[20%_45%_35%]";
 const head = "py-3.5 pr-2 text-left text-[15px] font-semibold min-[900px]:pr-4";
-const cell = "py-4 pr-2 text-left align-baseline min-[900px]:pr-4";
+const cell = "py-4 pr-2 text-left align-middle min-[900px]:pr-4";
 
 function Register({ facts }: { facts: PublicPremiseFact[] }) {
   const lists = FILTERS.map((filter) => new Set(facts.filter(filter.fits).slice(0, SHOWN)));
@@ -60,8 +60,8 @@ function Register({ facts }: { facts: PublicPremiseFact[] }) {
           {rows.map((fact) => <tr key={fact.number} role="row" className={`border-b border-on-mint/35 ${row} ${both ? FILTERS.filter((_, index) => !lists[index]!.has(fact)).map(({ hide }) => hide).join(" ") : ""}`}>
             <td role="cell" className={`${cell} tabular-nums max-[699px]:text-[15px]`}><Link href={premisePath(fact.number)} className={`${underlined} -my-2.5 inline-flex min-h-11 items-center`}>{premiseNumber(fact.number)}</Link></td>
             <th role="rowheader" scope="row" className={`${cell} font-serif text-[22px] leading-[1.25] wrap-anywhere max-[699px]:text-[18px]`}>{fact.answer === "NO_LONGER" ? <s className="decoration-2">{fact.statement}</s> : fact.statement}</th>
-            <td role="cell" className={`${cell} font-semibold max-[699px]:text-[15px]`}>{today(fact)}</td>
-            <td role="cell" className={`${cell} max-[899px]:col-span-2 max-[899px]:col-start-2 max-[899px]:-mt-2 max-[899px]:pt-0 max-[899px]:text-base min-[900px]:pr-0`}><span className="min-[900px]:hidden">Source: </span><SourceLink href={fact.sourceUrl}>{fact.sourceName}</SourceLink></td>
+            <td role="cell" className={`${cell} font-semibold max-[699px]:text-[15px] min-[700px]:max-[899px]:row-span-2`}>{today(fact)}</td>
+            <td role="cell" className={`${cell} max-[699px]:col-span-2 max-[899px]:col-start-2 max-[899px]:-mt-2 max-[899px]:pt-0 max-[899px]:text-base min-[900px]:pr-0`}><span className="min-[900px]:hidden">Source: </span><SourceLink href={fact.sourceUrl}>{fact.sourceName}</SourceLink></td>
           </tr>)}
         </tbody>
       </table>

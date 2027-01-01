@@ -26,6 +26,7 @@ async function shoot(page: Page, name: string, themes = ["light", "dark"] as ("l
     await page.setViewportSize({ width: w, height: h });
     await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
     await page.goto("/");
+    await page.addStyleTag({ content: ".mk-navbar{position:relative!important;transform:none!important}" });
     await page.evaluate(async () => { await document.fonts.ready; for (let y = 0; y < document.documentElement.scrollHeight; y += 500) { scrollTo({ top: y, behavior: "instant" }); await new Promise((done) => setTimeout(done, 80)); } scrollTo({ top: 0, behavior: "instant" }); });
     await page.waitForTimeout(600);
     for (const colorScheme of themes) {

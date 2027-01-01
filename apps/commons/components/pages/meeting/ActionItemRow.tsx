@@ -26,7 +26,7 @@ export function ownerLabel(item: Pick<Item, "assignee">): string {
 
 export function OwnerChip({ item }: { item: Pick<Item, "assignee"> }) {
   const tone = item.assignee?.member ? "neutral" : "attention";
-  return <StatusPill tone={tone} className="!px-1.5 text-[0.6875rem]">
+  return <StatusPill tone={tone} className="!px-1.5 text-xs">
     <UserRound size={11} aria-hidden="true" />
     <span className="sr-only">Owner: </span>{ownerLabel(item)}
   </StatusPill>;
@@ -36,7 +36,7 @@ export function DueChip({ due, today }: { due: Date | string | null; today: Date
   const label = dueLabel(due, today);
   if (!label || !due) return null;
   const state = dueState(due, today);
-  return <StatusPill tone={state === "overdue" || state === "today" ? "attention" : "neutral"} className="!px-1.5 text-[0.6875rem]">
+  return <StatusPill tone={state === "overdue" || state === "today" ? "attention" : "neutral"} className="!px-1.5 text-xs">
     <CalendarDays size={11} aria-hidden="true" />
     <time dateTime={new Date(due).toISOString().slice(0, 10)}>{label}</time>
   </StatusPill>;

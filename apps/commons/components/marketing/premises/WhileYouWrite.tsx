@@ -21,7 +21,7 @@ function Notice({ example: { fact, headline, stoppedOn } }: { example: Example }
       <p className="border border-control-border bg-canvas px-4 py-3">&ldquo;{fact.statement}.&rdquo;</p>
       <div className="border-l-4 border-pier-broken bg-attention-soft px-[18px] py-4 text-[17px]">
         <p className="wrap-anywhere"><strong className="font-semibold">{headline}.</strong> It stopped on {premiseDayText(stoppedOn)}. Source: <SourceLink href={fact.sourceUrl}>{fact.sourceName}</SourceLink>. <Link href={premisePath(fact.number)} className={`${underlined} whitespace-nowrap`}>{premiseNumber(fact.number)}</Link></p>
-        <ul className="m-0 mt-3 flex list-none flex-wrap gap-x-4 gap-y-1 border-t border-pier-broken p-0 pt-3 font-semibold">
+        <ul className="m-0 mt-3 flex list-none flex-wrap gap-x-6 gap-y-1 border-t border-pier-broken p-0 pt-3 font-semibold">
           {ANSWERS.map((answer) => <li key={answer}>{answer}</li>)}
         </ul>
       </div>

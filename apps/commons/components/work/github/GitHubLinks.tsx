@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import type { GitHubLinkView } from "@repo/validators/github";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { recordHeading } from "@/components/decision/recordStyles";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
 import { githubError, useGitHubLinkActions, useGitHubLinks, useGitHubStatus } from "@/hooks/useGitHub";
@@ -38,7 +39,7 @@ export function linkLabel(link: Pick<GitHubLinkView, "title" | "repoFullName" | 
 function Author({ author }: { author: GitHubLinkView["author"] }) {
   if (author.member) {
     return <span className="inline-flex min-w-0 items-center gap-1.5">
-      <UserAvatar name={author.member.label} photo={author.member.avatarKey} className="size-5 text-[9px]" />
+      <UserAvatar name={author.member.label} photo={author.member.avatarKey} className="size-5 text-xs" />
       <span className="min-w-0 truncate">{author.member.label}</span>
     </span>;
   }
@@ -59,9 +60,9 @@ function LinkRow({ link, workspaceId, onRemoved }: { link: GitHubLinkView; works
         <span className="sr-only"> (opens GitHub)</span>
       </a>
       <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
-        <span className="font-mono text-[11px]">{githubRefLabel(link)}</span>
+        <span className="text-xs">{githubRefLabel(link)}</span>
         {link.kind === "COMMIT" ? null : <LinkStateBadge kind={link.kind} state={link.state} reviewRequested={link.reviewRequested} />}
-        {link.closing ? <StatusPill tone="neutral" className="!py-px text-[11px]">Closes this task</StatusPill> : null}
+        {link.closing ? <StatusPill tone="neutral" className="!py-px text-xs">Closes this task</StatusPill> : null}
         <Author author={link.author} />
         {link.origin === "MANUAL" ? <span>Added by hand</span> : <span>Linked by GitHub</span>}
       </div>
@@ -70,12 +71,12 @@ function LinkRow({ link, workspaceId, onRemoved }: { link: GitHubLinkView; works
     <div className="flex shrink-0 items-center gap-1">
       {link.viewer.canRefresh ? <button type="button" onClick={() => { remove.reset(); refreshLink.mutate({ workspaceId, linkId: link.id }); }} disabled={refreshLink.isPending}
         aria-label={`Refresh ${noun.toLowerCase()} ${label}`} title="Refresh from GitHub"
-        className="inline-flex size-9 items-center justify-center rounded-[9px] text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-55">
+        className="inline-flex size-9 items-center justify-center rounded-sm text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-55">
         <RefreshCw size={15} aria-hidden="true" className={refreshLink.isPending ? "animate-spin motion-reduce:animate-none" : ""} />
       </button> : null}
       {link.viewer.canRemove ? <button type="button" onClick={() => { refreshLink.reset(); remove.mutate({ workspaceId, linkId: link.id }, { onSuccess: onRemoved }); }} disabled={remove.isPending}
         aria-label={`Remove link ${label}`} title="Remove link"
-        className="inline-flex size-9 items-center justify-center rounded-[9px] text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-55">
+        className="inline-flex size-9 items-center justify-center rounded-sm text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-55">
         <X size={15} aria-hidden="true" />
       </button> : null}
     </div>
@@ -98,7 +99,7 @@ export function GitHubLinks({ workspaceId, target }: GitHubLinksProps) {
 
   return <section aria-labelledby={headingId} className="min-w-0">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 id={headingId} className="type-canopy-label m-0">{items.length ? `GitHub · ${items.length}` : "GitHub"}</h2>
+      <h2 id={headingId} className={isTask ? "type-canopy-label m-0" : recordHeading}>{items.length ? `GitHub · ${items.length}` : "GitHub"}</h2>
       {links.data ? <Button ref={addButton} variant="secondary" size="sm" icon={<Plus size={14} aria-hidden="true" />} onClick={() => setAdding(true)}>Add link</Button> : null}
     </div>
     {links.isLoading ? <div className="py-4"><LoadingState label="Loading GitHub links…" /></div> : null}
@@ -106,7 +107,7 @@ export function GitHubLinks({ workspaceId, target }: GitHubLinksProps) {
     {links.data && !items.length ? <p className="m-0 mt-2 max-w-[62ch] text-sm leading-6 text-text-secondary">
       {isTask ? "No pull requests, issues or commits yet. Put the task key in a pull request title or branch, or add a link." : "No pull requests, issues or commits link to this decision yet. Paste this decision's link in a pull request description, or add a link."}
     </p> : null}
-    {items.length ? <ul aria-label="GitHub links" className="mt-3 divide-y divide-border-subtle rounded-xl border border-border-subtle bg-surface">
+    {items.length ? <ul aria-label="GitHub links" className="mt-3 divide-y divide-border-subtle rounded-sm border border-border-subtle bg-surface">
       {items.map((link) => <LinkRow key={link.id} link={link} workspaceId={workspaceId} onRemoved={focusAdd} />)}
     </ul> : null}
     {status.data && !configured ? <p className="m-0 mt-2 text-xs leading-5 text-text-muted">{EMPTY_COPY.githubNotSetUp}</p> : null}

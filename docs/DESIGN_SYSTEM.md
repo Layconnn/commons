@@ -257,6 +257,24 @@ Decided by the author on 2026-11-25, for every signed-in page (`/workspace/**`,
 
 Pages that still have a width cap are known debt. Don't copy their layout.
 
+### The decision record
+
+- Two columns from 1080 px: the decision (outcome, notices, what it rests on,
+  why, what was turned down, the work) and, 306 px wide, what is around it (who
+  objected, who agreed, history, details, related decisions). Below that, one
+  column in the same order. Shared classes are in
+  `components/decision/recordStyles.ts`. Sections set no margins of their own;
+  the columns space them.
+- What can be wrong comes right after the outcome: public premise notices first,
+  then reasons that gave way, then the bridge. Commons does not watch or reopen
+  decisions yet, so the bridge has no `band`.
+- A reason you wrote is "Marked as holding", never "Still true". Only a public
+  premise can say that.
+- The top bar keeps Save and the main action; the rest is under "More". They stay
+  on one row at every width. A dialog opened from the menu gives focus back to it.
+- The decision list joins the record from 1600 px. Below that the record has the
+  room, and "Back to decisions" keeps the filters.
+
 ## Accessibility
 
 `apps/commons/e2e/a11y.spec.ts` runs axe (WCAG 2.2 AA) on every page in light and
@@ -266,6 +284,6 @@ shadows are dropped there.
 
 ## Still to come in the redesign
 
-The rail (B5), the decision record (B6) and the discussion page (B8) each land in their own pull request. Until the sweep (B9), pages outside `components/ui` still
+The rail (B5) and the discussion page (B8) each land in their own pull request. Until the sweep (B9), pages outside `components/ui` still
 set some corners, small sizes and capitals by hand. Fix them where you are
 working; don't copy them.

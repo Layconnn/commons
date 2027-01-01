@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive, type Member } from "../helpers/live";
+import { motionSettled } from "../helpers/motion";
 
 // Signature depth, row 6 (H2 FRD, F10, FR-29 to FR-32, FR-43, NFR-4, NFR-5):
 // a steward links two decisions and the other side shows it live; the graph
@@ -34,6 +35,7 @@ async function seed(maya: Member, sam: Member) {
 
 async function axe(page: Page) {
   await page.addScriptTag({ path: axeSource });
+  await motionSettled(page);
   return page.evaluate(async () => {
     type Violation = { id: string; impact: string | null; help: string; nodes: Array<{ target: string[] }> };
     const result = await (window as unknown as { axe: { run: (context: Document, options: object) => Promise<{ violations: Violation[] }> } })
@@ -50,7 +52,7 @@ test("a steward links two decisions; the other side and the graph update live", 
   // Sam reads the decision that will be depended on.
   await sam.page.goto(`/workspace/${workspace.id}/decisions/${postgres.id}`);
   await waitUntilLive(sam.page);
-  await expect(sam.page.getByRole("heading", { name: "Links", exact: true })).toBeVisible();
+  await expect(sam.page.getByRole("heading", { name: "Related decisions", exact: true })).toBeVisible();
   // Sam is a member, not a steward: no link control.
   await expect(sam.page.getByRole("button", { name: "Link a decision" })).toHaveCount(0);
 

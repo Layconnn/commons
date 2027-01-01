@@ -62,7 +62,9 @@ import { CreateDecisionForm, questionFromQuote } from "./CreateDecisionForm";
 import { DecisionBadges } from "./DecisionBadges";
 import { DecisionDetailsPanel } from "./DecisionDetailsPanel";
 import { OptionsMatrixView } from "./OptionsMatrix";
-import { finalizeBlocker, TemplateFieldsView } from "./TemplateFields";
+import { DecisionReasons } from "./DecisionReasons";
+import { finalizeBlocker } from "./TemplateFields";
+import { DecisionAlternatives, DecisionWhy } from "./DecisionWhy";
 
 function form(props: Partial<Parameters<typeof CreateDecisionForm>[0]> = {}) {
   return <CreateDecisionForm workspaceId={mocks.workspaceId} discussionId={mocks.discussionId} discussionTitle="Initial discussion" onCancel={vi.fn()} {...props} />;
@@ -200,8 +202,17 @@ describe("types, badges and the matrix on the record", () => {
   afterEach(cleanup);
 
   it("shows a type's sections in order with its required field even when empty", () => {
-    render(<TemplateFieldsView record={{ type: "PRODUCT", alternatives: "Build it ourselves", templateFields: { bet: "Self-serve onboarding" } }} />);
-    expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual(["Problem", "The bet", "Alternatives considered"]);
+    const product = { type: "PRODUCT", status: "DECIDED", alternatives: "Build it ourselves", templateFields: { bet: "Self-serve onboarding" } } as const;
+    render(<><DecisionWhy record={product} /><DecisionAlternatives record={product} /></>);
+    expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual(["Why we chose it", "Problem", "The bet", "What we turned down"]);
+    expect(screen.getByText("Build it ourselves")).toBeTruthy();
+    expect(screen.getByText("Not recorded yet.")).toBeTruthy();
+  });
+
+  it("gives a lone rationale no second heading, and words a proposal as not chosen yet", () => {
+    const proposal = { type: "GENERAL", status: "PROPOSED", rationale: null, alternatives: "Kafka" } as const;
+    render(<><DecisionWhy record={proposal} /><DecisionAlternatives record={proposal} /></>);
+    expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual(["Why", "What else was considered"]);
     expect(screen.getByText("Not recorded yet.")).toBeTruthy();
   });
 
@@ -274,8 +285,11 @@ describe("decision details panel", () => {
     expect(mocks.setDates).toHaveBeenLastCalledWith(expect.objectContaining({ revisitAt: null }));
   });
 
+  const reasons = (overrides: Partial<Record> = {}, steward = true) =>
+    <DecisionReasons workspaceId={mocks.workspaceId} decisionId="c000000000000000000000002" record={record(overrides)} steward={steward} />;
+
   it("edits assumptions as a full ordered list", () => {
-    render(panel({ assumptions: [{ id: "c000000000000000000000011", text: "Traffic stays flat", state: "HOLDING", note: null, checkedAt: null }] } as Partial<Record>));
+    render(reasons({ assumptions: [{ id: "c000000000000000000000011", text: "Traffic stays flat", state: "HOLDING", note: null, checkedAt: null }] } as Partial<Record>));
     fireEvent.click(screen.getByRole("button", { name: "Edit assumptions" }));
     fireEvent.change(screen.getByLabelText("State of assumption 1"), { target: { value: "FAILED" } });
     fireEvent.click(screen.getByRole("button", { name: /Add assumption/ }));
@@ -290,15 +304,39 @@ describe("decision details panel", () => {
     }, expect.anything());
   });
 
+  it("shows each reason as a pier with its state, and its note when selected", () => {
+    const held = { id: "c000000000000000000000012", text: "We know it", state: "HOLDING", note: null, checkedAt: null };
+    const assumptions = [{ id: "c000000000000000000000011", text: "Traffic stays flat", state: "FAILED", note: "It doubled", checkedAt: null }, held];
+    const view = render(reasons({ assumptions } as Partial<Record>, false));
+    const names = () => within(screen.getByRole("list", { name: "What this rests on" })).getAllByRole("button").map((button) => button.textContent);
+    expect(names()).toEqual(["Traffic stays flat No longer true", "We know it Marked as holding"]);
+    expect(screen.queryByText("It doubled")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Traffic/ }));
+    expect(screen.getByRole("status").textContent).toContain("It doubled");
+    expect(screen.queryByRole("button", { name: /assumptions|Link/ })).toBeNull();
+    // It changes while the record is open.
+    view.rerender(reasons({ assumptions: [assumptions[0], { ...held, state: "FAILED" }] } as Partial<Record>, false));
+    expect(names()[1]).toBe("We know it No longer true");
+    expect(screen.getByText("“We know it” is no longer true.")).toBeTruthy();
+  });
+
+  it("offers a first reason to a steward, and nothing to change on a replaced decision", () => {
+    const view = render(reasons());
+    expect(screen.getByText("Nothing written down yet")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Add a reason" }));
+    expect(screen.getByLabelText("Assumption 1")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    view.rerender(reasons({ status: "SUPERSEDED" }));
+    expect(screen.getByText("Nothing written down yet")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("is read-only for other members and for a replaced decision", () => {
-    const view = render(panel({ confidence: "HIGH", assumptions: [{ id: "c000000000000000000000011", text: "Traffic stays flat", state: "FAILED", note: "It doubled", checkedAt: null }] } as Partial<Record>, false));
+    const view = render(panel({ confidence: "HIGH" }, false));
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.getByText("High confidence")).toBeTruthy();
-    expect(screen.getByText("Failed")).toBeTruthy();
-    expect(screen.getByText("It doubled")).toBeTruthy();
     view.rerender(panel({ status: "SUPERSEDED" }, true));
     expect(screen.queryByRole("combobox")).toBeNull();
-    expect(screen.queryByRole("button", { name: /assumptions/ })).toBeNull();
     expect(screen.getByText("Kept as they were when this decision was replaced.")).toBeTruthy();
   });
 });

@@ -1,6 +1,3 @@
-import type { ReactNode } from "react";
-
-import { Markdown } from "@/components/common/Markdown";
 import { StatusPill } from "@/components/ui/Canopy";
 
 export function DecisionStatus({ status }: { status: "PROPOSED" | "DECIDED" | "SUPERSEDED" }) {
@@ -14,11 +11,10 @@ export function DecisionDate({ value }: { value: Date | string }) {
   return <time dateTime={date.toISOString()}>{new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(date)}</time>;
 }
 
-export function DecisionSection({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="border-t border-border-subtle py-5 sm:py-6">
-    <h2 className="text-xs font-semibold uppercase text-brand-link">{title}</h2>
-    <div className="mt-2 wrap-anywhere text-[0.96rem] leading-7 text-text-primary sm:text-base">{typeof children === "string" ? <Markdown text={children} /> : children}</div>
-  </section>;
+// "12 February 2024", with the time on hover.
+export function DecisionDay({ value }: { value: Date | string }) {
+  const date = new Date(value);
+  return <time dateTime={date.toISOString()} title={date.toLocaleString()}>{new Intl.DateTimeFormat("en-GB", { dateStyle: "long" }).format(date)}</time>;
 }
 
 export function decisionError(error: { data?: { code?: string } | null; message?: string } | null | undefined, fallback: string) {

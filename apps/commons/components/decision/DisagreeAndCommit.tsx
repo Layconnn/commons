@@ -1,8 +1,7 @@
 "use client";
 
-import { Check, GitMerge } from "lucide-react";
-
 import { Markdown } from "@/components/common/Markdown";
+import { rows } from "@/components/decision/recordStyles";
 import { DISSENT_BODY_MAX, DISSENT_BODY_MIN } from "@repo/validators/dissent";
 
 // "Disagree and commit" (signature depth FRD, F3, FR-9, FR-10): a reviewer
@@ -25,26 +24,27 @@ type Position = { reviewerId: string | null; reviewerLabel: string; state: strin
 
 // Who agreed and who disagreed and committed, before and after finalizing
 // (FR-10). Withdrawn and waiting reviewers are in neither list.
-export function ReviewPositions({ reviews }: { reviews: Position[] }) {
+export function ReviewPositions({ reviews, finalized = false }: { reviews: Position[]; finalized?: boolean }) {
   const agreed = reviews.filter((review) => review.state === "APPROVED");
   const disagreed = reviews.filter((review) => review.state === "DISAGREE_COMMIT");
   if (!agreed.length && !disagreed.length) return null;
   const key = (review: Position) => `${review.reviewerId ?? review.reviewerLabel}-${review.createdAt.toString()}`;
-  return <div className="mt-4 grid gap-3 sm:grid-cols-2">
-    <section aria-labelledby="agreed-heading" className="rounded-xl border border-border-subtle bg-surface px-3.5 py-3">
-      <h3 id="agreed-heading" className="flex items-center gap-1.5 text-sm font-medium text-text-primary"><Check size={14} aria-hidden="true" className="text-success" />Agreed <span className="text-text-muted">({agreed.length})</span></h3>
+  return <div className={`${finalized ? "mt-3" : "mt-4"} flex flex-col gap-4`}>
+    <section aria-labelledby="agreed-heading" className="min-w-0">
+      {/* Under "Who agreed", the names need no second heading to see. */}
+      <h3 id="agreed-heading" className={finalized ? "sr-only" : "flex items-center gap-1.5 text-sm font-semibold text-text-primary"}>Agreed <span className="text-text-muted">({agreed.length})</span></h3>
       {agreed.length
-        ? <ul aria-label="Agreed" className="mt-2 flex flex-wrap gap-1.5">{agreed.map((review) => <li key={key(review)} className="rounded-full bg-surface-subtle px-2.5 py-0.5 text-[0.8125rem] text-text-secondary">{review.reviewerLabel}</li>)}</ul>
-        : <p className="mt-1.5 text-[0.8125rem] text-text-muted">Nobody yet.</p>}
+        ? <ul aria-label="Agreed" className={`${finalized ? "" : "mt-1.5"} ${rows}`}>{agreed.map((review) => <li key={key(review)} className="py-2.5 text-base leading-[1.5] text-text-primary">{review.reviewerLabel}</li>)}</ul>
+        : <p className="mt-1.5 text-xs text-text-muted">Nobody yet.</p>}
     </section>
-    <section aria-labelledby="disagreed-heading" className="rounded-xl border border-border-subtle bg-surface px-3.5 py-3">
-      <h3 id="disagreed-heading" className="flex items-center gap-1.5 text-sm font-medium text-text-primary"><GitMerge size={14} aria-hidden="true" className="text-attention-text" />Disagreed and committed <span className="text-text-muted">({disagreed.length})</span></h3>
+    <section aria-labelledby="disagreed-heading" className="min-w-0">
+      <h3 id="disagreed-heading" className="flex items-center gap-1.5 text-sm font-semibold text-text-primary">Disagreed and committed <span className="text-text-muted">({disagreed.length})</span></h3>
       {disagreed.length
         ? <ul aria-label="Disagreed and committed" className="mt-2 space-y-2.5">{disagreed.map((review) => <li key={key(review)} className="text-sm">
-          <p className="font-medium text-text-primary">{review.reviewerLabel}</p>
-          {review.note ? <div className="mt-0.5 wrap-anywhere border-l-2 border-attention/45 pl-3 text-text-secondary"><Markdown text={review.note} /></div> : null}
+          <p className="font-semibold text-text-primary">{review.reviewerLabel}</p>
+          {review.note ? <div className="mt-0.5 wrap-anywhere border-l-2 border-attention pl-3 text-text-secondary"><Markdown text={review.note} /></div> : null}
         </li>)}</ul>
-        : <p className="mt-1.5 text-[0.8125rem] text-text-muted">Nobody.</p>}
+        : <p className="mt-1.5 text-xs text-text-muted">Nobody.</p>}
     </section>
   </div>;
 }

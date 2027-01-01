@@ -23,6 +23,16 @@ describe("Home", () => {
     expect(container.querySelector(how)).toBeTruthy();
   });
 
+  it("dates every reason in the bridge, so none that has ended since reads as true today (FR-21)", async () => {
+    // As sent, which is what stays without JavaScript: the bridge, and the fallen one in <noscript>.
+    const bridge = renderToString(await Home()).split('id="decision"')[0]!.replace(/<[^>]+>/g, "");
+    expect(bridge).toContain("Example, starting on 1 November 2022");
+    const claims = bridge.match(/Still true.{0,20}/g)!;
+    expect(claims).toHaveLength(9);
+    for (const claim of claims) expect(claim).toMatch(/^Still true on 1 (November 2022|January 2027)/);
+    expect(bridge).toContain("No longer true since 20 March 2024");
+  });
+
   it("has its sections in order (arch redesign FR-15)", async () => {
     render(await Home());
     expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
