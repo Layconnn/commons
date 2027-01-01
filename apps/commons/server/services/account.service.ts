@@ -36,6 +36,12 @@ const DAY = 24 * 60 * 60 * 1000;
 
 type Options = { client?: Client; sessionId?: string };
 
+async function endEverySession(userId: string): Promise<void> {
+  await invalidateUserSessions(userId, null);
+  const open = await prisma.userSession.findMany({ where: { userId, endedAt: null }, select: { id: true } });
+  await sessionService.endSessions(userId, open.map((row) => row.id));
+}
+
 export const accountService = {
   // FR-17: everything a person put into Commons, as one JSON document.
   async exportData(userId: string, options: Options = {}) {
@@ -150,10 +156,23 @@ export const accountService = {
     const { count } = await prisma.user.updateMany({ where: { id: userId, closedAt: null }, data: { closedAt: new Date() } });
     if (count !== 1) throw new AppError("CONFLICT", "This account is already closed.");
     await recordSecurityEvent(userId, "ACCOUNT_CLOSED", options);
-    await invalidateUserSessions(userId, null);
-    const open = await prisma.userSession.findMany({ where: { userId, endedAt: null }, select: { id: true } });
-    await sessionService.endSessions(userId, open.map((row) => row.id));
+    await endEverySession(userId);
     return { closed: true as const, eraseAfter: new Date(Date.now() + GRACE_DAYS * DAY) };
+  },
+
+  // Enterprise FR-68: an account a workspace created (SSO or SCIM) closes
+  // when that workspace deactivates it and it belongs to no other, as a guest
+  // or a member. No password: the workspace decides. The usual 30 days follow.
+  async closeManaged(userId: string, workspaceId: string) {
+    const { count } = await prisma.user.updateMany({
+      // membership: guest-aware (a guest still belongs somewhere)
+      where: { id: userId, managedByWorkspaceId: workspaceId, closedAt: null, memberships: { none: {} } },
+      data: { closedAt: new Date() },
+    });
+    if (count !== 1) return false;
+    await recordSecurityEvent(userId, "ACCOUNT_CLOSED");
+    await endEverySession(userId);
+    return true;
   },
 
   // Signing in during the grace period restores the account (FR-18).
