@@ -709,6 +709,8 @@ async function enterpriseWorkspace(olu: Member, sam: Member, gus: Member) {
   await prisma.workspaceMember.create({ data: { ...at, userId: gus.id, role: "GUEST", guestExpiresAt: soon, guestInvitedById: olu.id } });
   const grant = { ...at, userId: gus.id, grantedById: olu.id };
   await prisma.guestGrant.create({ data: { ...grant, kind: "CHANNEL", conversationId: channel.id, access: "PARTICIPATE" } });
+  // Sharing a channel also makes the guest a member of it.
+  await prisma.conversationMember.create({ data: { ...at, conversationId: channel.id, userId: gus.id } });
   await prisma.guestGrant.create({ data: { ...grant, kind: "PAGE", pageId: kit.id, access: "COMMENT" } });
   await prisma.guestGrant.create({ data: { ...grant, kind: "DECISION", decisionId: decision.id, access: "PARTICIPATE" } });
 
