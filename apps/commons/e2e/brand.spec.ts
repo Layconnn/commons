@@ -7,6 +7,7 @@ const TITLES: Record<string, string> = {
   "/features": "Product | Commons",
   "/decisions": "Decisions | Commons",
   "/security": "Security | Commons",
+  "/premises": "Public Premises | Commons",
   "/changelog": "Changelog | Commons",
   "/roadmap": "Roadmap | Commons",
   "/about": "About | Commons",

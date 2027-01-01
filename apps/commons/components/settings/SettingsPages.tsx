@@ -6,6 +6,7 @@ import { useId, useState, type FormEvent } from "react";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { AiSettings } from "@/components/intelligence/AiSettings";
 import { DigestBriefToggle } from "@/components/intelligence/digest/DigestBriefToggle";
+import { AccountId } from "@/components/settings/AccountId";
 import { EmailSettings } from "@/components/settings/EmailSettings";
 import { DigestTimeSettings, hourLabel, KINDS } from "@/components/settings/NotificationPreferences";
 import { cacheAppearance } from "@/components/settings/PreferencesSync";
@@ -41,6 +42,7 @@ export function AccountSettings() {
       <SettingsRow label="Name" description="Shown on your discussions, replies and decisions." value={user?.name?.trim() || "Not set"} href="/settings/account/profile" />
       <SettingsRow label="Username" description="How teammates add and mention you." value={user ? `@${user.username}` : ""} href="/settings/account/profile" />
       <SettingsRow label="Email" description="Where the daily digest goes and what you sign in with. Only you can see it." value={user?.email ?? ""} href="/settings/account/email" />
+      {user ? <AccountId id={user.id} /> : null}
     </SettingsGroup>
     <SettingsGroup label="Security">
       {user?.hasPassword === false

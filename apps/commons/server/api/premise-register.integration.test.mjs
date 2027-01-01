@@ -54,8 +54,7 @@ const decisionOf = (workspace, creator, data = {}) => prisma.decision.create({ d
 // A real file's text, under a number of its own.
 const text = fromFile(premiseFiles.find((file) => file.number === 31));
 async function premise(data = {}) {
-  const { checkTarget: _target, ...columns } = text;
-  const created = await prisma.premise.create({ data: { ...columns, statement: `Redis is BSD licensed ${mark}`, number: number++, status: "PUBLISHED", publishedAt: new Date("2027-01-02T10:00:00Z"), ...data } });
+  const created = await prisma.premise.create({ data: { ...text, checkTarget: undefined, statement: `Redis is BSD licensed ${mark}`, number: number++, status: "PUBLISHED", publishedAt: new Date("2027-01-02T10:00:00Z"), ...data } });
   premiseIds.push(created.id);
   return created;
 }

@@ -332,6 +332,26 @@ test("previews off says who wrote, and nobody is pushed while visible, in do not
   assert.equal(await prisma.notification.count({ where: { recipientUserId: t.ada.id, conversationId: conversation.id } }), 6);
 });
 
+test("a message that belongs to no workspace reaches one person's devices, under the same holds (Public Premises FR-18)", async () => {
+  const t = await team();
+  const phone = await device(t.ada);
+  await device(t.sam);
+  const message = { title: "A public fact may have changed", body: "P-0003 PostgreSQL is open source", url: "/premises/curate/f1", tag: "premise-f1" };
+  await pushService.sendToUser(t.ada.id, message);
+  assert.deepEqual(received.map((item) => item.path), [phone.path]);
+  assert.deepEqual(decrypt(received[0].body, phone.keys), { ...message, notificationId: "" });
+
+  received.length = 0;
+  await redis.set(`presence:${t.ada.id}`, JSON.stringify({ state: "active", visible: true, at: Date.now() }), "EX", 60);
+  await pushService.sendToUser(t.ada.id, message);
+  await redis.del(`presence:${t.ada.id}`);
+  await api(t.ada.id).push.setSettings({ quietStart: 22 * 60, quietEnd: 7 * 60 });
+  await pushService.sendToUser(t.ada.id, message, new Date("2026-12-30T23:30:00Z"));
+  // Nobody with no device, and nobody at all.
+  await pushService.sendToUser(t.owner.id, message);
+  assert.equal(received.length, 0);
+});
+
 test("404 and 410 delete the subscription; other failures are logged and leave it; in-app delivery never fails", async () => {
   const t = await team();
   const gone = await device(t.ada, "/gone");

@@ -85,12 +85,13 @@ const revive = <T>(text: string): T => JSON.parse(text, function (this: unknown,
 const kept = <A extends unknown[]>(read: (...args: A) => Promise<string>, key: string): ((...args: A) => Promise<string>) =>
   process.env.NODE_ENV === "test" ? read : unstable_cache(read, [key], { tags: [PREMISES_TAG], revalidate: 3600 });
 
-type Listed = PublicPremiseRow & { names: string[] };
+// The names are for search only, and go no further.
+type Listed = { fact: PublicPremiseRow; names: string[] };
 const readRegister = kept(async () => {
   const rows = await prisma.premise.findMany({ where: published, orderBy: { number: "asc" }, select: rowSelect });
   return JSON.stringify(rows.flatMap((row): Listed[] => {
     const read = publicRow(row);
-    return read ? [{ ...read.publicFields, names: [...(read.content.match.names ?? []), ...(read.content.match.ids ?? [])] }] : [];
+    return read ? [{ fact: read.publicFields, names: [...(read.content.match.names ?? []), ...(read.content.match.ids ?? [])] }] : [];
   }));
 }, "premises.register");
 const readPremise = kept(async (number: number) => {
@@ -99,11 +100,10 @@ const readPremise = kept(async (number: number) => {
 }, "premises.premise");
 
 const register = async () => revive<Listed[]>(await readRegister());
-const withoutNames = ({ names: _names, ...row }: Listed): PublicPremiseRow => row;
 
 /** Every published premise, by number. */
 export async function publishedPremises(): Promise<PublicPremiseRow[]> {
-  return (await register()).map(withoutNames);
+  return (await register()).map(({ fact }) => fact);
 }
 
 /**
@@ -124,21 +124,21 @@ export async function premisesLive(): Promise<boolean> {
 // The order is the numbers', so the last number shown is the cursor.
 export async function searchPremises(input: SearchPremisesInput): Promise<PublicPremisePage> {
   const words = (input.query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
-  const found = (await register()).filter((row) => {
-    if (input.answer && row.answer !== input.answer) return false;
-    const text = [row.statement, premiseNumber(row.number), String(row.number), ...row.names].join(" ").toLowerCase();
+  const found = (await register()).filter(({ fact, names }) => {
+    if (input.answer && fact.answer !== input.answer) return false;
+    const text = [fact.statement, premiseNumber(fact.number), String(fact.number), ...names].join(" ").toLowerCase();
     return words.every((word) => text.includes(word));
   });
-  const from = input.cursor ? found.findIndex((row) => row.number > input.cursor!) : 0;
+  const from = input.cursor ? found.findIndex(({ fact }) => fact.number > input.cursor!) : 0;
   const items = from < 0 ? [] : found.slice(from, from + input.take);
   const last = items.at(-1);
-  return { items: items.map(withoutNames), total: found.length, nextCursor: last && last !== found.at(-1) ? last.number : null };
+  return { items: items.map(({ fact }) => fact), total: found.length, nextCursor: last && last !== found.at(-1) ? last.fact.number : null };
 }
 
 /** One published premise, or null: for a draft and for a number nobody has used alike. */
 export async function findPremise(number: number): Promise<PublicPremise | null> {
   // The list first, so a guessed number costs no read and leaves nothing in the cache.
-  if (!(await register()).some((row) => row.number === number)) return null;
+  if (!(await register()).some(({ fact }) => fact.number === number)) return null;
   return revive<PublicPremise | null>(await readPremise(number));
 }
 

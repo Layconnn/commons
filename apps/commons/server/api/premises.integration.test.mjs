@@ -6,7 +6,8 @@ import createJiti from "jiti";
 
 // Public Premises, row A4, against a real database: what the migration's
 // constraints hold, who may call the curator's procedures (FR-17), and the
-// stub routers. Later rows change the stub expectations.
+// stub routers. Later rows change the stub expectations. What the curator's
+// procedures do is in premise-curator.integration.test.mjs.
 const databaseUrl = process.env.DECISION_TEST_DATABASE_URL;
 if (!databaseUrl || !new URL(databaseUrl).pathname.endsWith("_decision_test")) {
   throw new Error("Set DECISION_TEST_DATABASE_URL to an isolated database ending in _decision_test.");
@@ -176,9 +177,9 @@ test("only listed accounts with two-step sign-in reach the curator's procedures 
     assert.equal(await call(withoutTwoStep, name), `FORBIDDEN: ${CURATOR_TWO_STEP}`, name);
     assert.match(await call(null, name), /^UNAUTHORIZED/, name);
   }
-  assert.match(await call(curator, "queue"), /^SERVICE_UNAVAILABLE/);
+  assert.equal(await call(curator, "queue"), "OK");
   assert.match(await call(curator, "publish"), /^BAD_REQUEST/);
-  assert.match(await call(curator, "publish", { number: 31, contentHash: "hash" }), /^SERVICE_UNAVAILABLE/);
+  assert.match(await call(curator, "publish", { number: 999_999, contentHash: "hash" }), /^NOT_FOUND: There is no premise/);
 
   // Turned off again: the right goes at once.
   await prisma.user.update({ where: { id: curator.id }, data: { totpSecret: null, totpEnabledAt: null } });

@@ -217,7 +217,34 @@ export const publishPremiseInputSchema = z.object({ number: premiseNumberSchema,
 export const sendBackPremiseInputSchema = z.object({ number: premiseNumberSchema, note: text(1000) });
 export const setPremiseMatchingInputSchema = z.object({ number: premiseNumberSchema, on: z.boolean() });
 
-export type PremiseDraft = { number: number; statement: string; answer: PremiseAnswer; contentHash: string; kind: PremiseKind; sourceUrl: string; sourceName: string; changedOn: Date | null; seenOn: string | null; why: string; evidence: { quote: string; url: string }[]; sentBack: { on: Date; note: string } | null };
+// Everything that becomes public, so the curator reads what they publish.
+export type PremiseDraft = {
+  number: number;
+  statement: string;
+  answer: PremiseAnswer;
+  contentHash: string;
+  // True for a new text of a premise that is already public; changed then names its parts ("the quotes").
+  published: boolean;
+  changed: string[];
+  kind: PremiseKind;
+  notice: string;
+  sourceUrl: string;
+  sourceName: string;
+  changedOn: Date | null;
+  seenOn: string | null;
+  until: string | null;
+  why: string;
+  holdsWhen: string | null;
+  ifYouReliedOnIt: string;
+  instead: string | null;
+  history: { on: string; text: string; sourceUrl: string }[];
+  evidence: { quote: string; url: string }[];
+  sentBack: { on: Date; note: string } | null;
+  // Why it cannot be published yet, or null.
+  blocked: string | null;
+};
+// skipped: numbers whose file has another statement. A new statement needs a new number.
+export type PremiseImportResult = { added: number; updated: number; skipped: number[] };
 export type PremiseFindingRow = { id: string; number: number; statement: string; createdAt: Date };
 // fanOutAt and undoable drive "Decisions reopen at 14:32" and Undo or Correct (FR-23).
 export type PremiseChangeResult = { changeId: string; number: number; answer: PremiseAnswer; fanOutAt: Date; undoable: boolean };
@@ -226,6 +253,9 @@ export type PremiseImpact = { decisions: number; workspaces: number };
 export type PremiseFindingView = PremiseFindingRow & {
   status: "OPEN" | "CONFIRMED" | "REJECTED";
   settledAt: Date | null;
+  rejectReason: PremiseRejectReason | null;
+  // Confirmed, and taken back since.
+  corrected: boolean;
   // One plain sentence, and what to offer in Confirm.
   whatChanged: string;
   before: string;
@@ -241,8 +271,20 @@ export type PremiseFindingView = PremiseFindingRow & {
   details: Record<string, string>;
 };
 export type PremiseQueue = { findings: PremiseFindingRow[]; drafts: number; published: number };
-// No text, name or workspace (FR-72).
-export type CuratedPremise = { number: number; statement: string; answer: PremiseAnswer; matchingOn: boolean; notices: { answered: number; notAbout: number }; lastChange: PremiseChangeResult | null };
+export type CuratedPremise = {
+  number: number;
+  statement: string;
+  answer: PremiseAnswer;
+  changedOn: Date | null;
+  sourceUrl: string;
+  matchingOn: boolean;
+  // Two counts, without text, name or workspace (FR-72). Null until enough were answered.
+  notices: { answered: number; notAbout: number } | null;
+  // The latest change that was not corrected.
+  lastChange: PremiseChangeResult | null;
+  // Why its answer cannot be changed by hand now, or null.
+  blocked: string | null;
+};
 
 export type DecisionReasonInput = z.infer<typeof decisionReasonSchema>;
 export type EditDecisionReasonInput = z.infer<typeof editDecisionReasonSchema>;
