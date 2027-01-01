@@ -86,4 +86,12 @@ test("workspace", async ({ browser }) => {
   const base = `/workspace/${ws.id}`, s = `${base}/settings`;
   for (const [name, url] of [["members", `${base}/members`], ["ws-settings", s], ["guests", `${s}/guests`], ["two-step-rule", `${s}/two-step`], ["overview", base], ["teams", `${base}/teams`], ["team", `${base}/teams/infrastructure`], ["org-teams", `${s}/teams`], ["permissions", `${s}/permissions`], ["audit", `${s}/audit`], ["webhooks", `${s}/webhooks`], ["webhook", `${s}/webhooks/${endpoint.id}`], ["api", `${s}/api`], ["sso", `${s}/sso`], ["scim", `${s}/scim`], ["imports", `${s}/imports`], ["ws-data", `${s}/data`]] as const) await shoot(maya.page, name, url);
   await shoot(gus.page, "shared", `${base}/shared`);
+  // With the rule on: who has none, and the page in its place for them.
+  await prisma.workspace.update({ where: { id: ws.id }, data: { twoStepRequired: true } }).catch((error: Error) => { log.rule = error.message.slice(-300); });
+  await maya.page.waitForTimeout(61_000);
+  await shoot(sam.page, "two-step-gate", base);
+  await prisma.user.update({ where: { id: maya.id }, data: { totpEnabledAt: new Date(), totpSecret: "v1:test" } });
+  await shoot(maya.page, "members-rule", `${base}/members`);
+  await shoot(maya.page, "guests-rule", `${s}/guests`);
+  await shoot(maya.page, "two-step-on", "/settings/security/two-step");
 });

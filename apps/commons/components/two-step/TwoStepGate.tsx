@@ -53,7 +53,7 @@ export function TwoStepGate({ workspaceId, workspaceName, onSettingUp }: {
 
   const alreadyOn = step === "why" && status.data?.enabled;
   return <div className="mx-auto w-full min-w-0 max-w-[44rem] pb-10 pt-2 sm:pt-8">
-    <h1 ref={heading} tabIndex={-1} className="type-canopy-title m-0 wrap-anywhere text-[2rem] !outline-none sm:text-[2.5rem]">
+    <h1 ref={heading} tabIndex={-1} className="type-canopy-title m-0 wrap-anywhere !outline-none">
       {step === "codes" ? "Two-step sign-in is on" : step === "set-up" ? "Set up two-step sign-in" : `${workspaceName} requires two-step sign-in`}
     </h1>
     {step === "why" ? <>
@@ -67,7 +67,7 @@ export function TwoStepGate({ workspaceId, workspaceName, onSettingUp }: {
           : <Button variant="primary" onClick={() => { onSettingUp(true); setStep("set-up"); }}>Set up two-step</Button>}
         <Link href="/workspace" className={buttonClasses()}>Go to Home</Link>
       </div>
-      <p className="m-0 mt-10 border-t border-border-subtle pt-4 text-sm text-text-secondary">
+      <p className="m-0 mt-10 border-t border-border pt-5 text-sm text-text-secondary">
         Don’t need this workspace any more? <button type="button" onClick={() => { leave.reset(); setLeaving(true); }} className="min-h-9 font-semibold text-brand-link underline underline-offset-2 hover:decoration-2 pointer-coarse:min-h-11">Leave {workspaceName}</button>
       </p>
     </> : step === "set-up" ? <>

@@ -12,7 +12,7 @@ const SIZES = [[1440, 900], [1280, 800], [820, 1180], [390, 844]] as const;
 const log: Record<string, unknown> = {};
 const ahead = (days: number) => new Date(Date.now() + days * 86_400_000);
 
-async function shoot(page: Page, name: string, url: string) {
+async function shoot(page: Page, name: string, url: string, prepare?: () => Promise<unknown>) {
   try {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
@@ -20,6 +20,7 @@ async function shoot(page: Page, name: string, url: string) {
     await page.locator("h1").first().waitFor({ timeout: 15_000 });
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(900);
+    await prepare?.();
     for (const [w, h] of SIZES) {
       await page.setViewportSize({ width: w, height: h });
       for (const colorScheme of ["light", "dark"] as const) {
@@ -65,4 +66,5 @@ test("personal and public", async ({ browser, page }) => {
   await prisma.apiToken.create({ data: { id: `p${randomUUID().slice(0, 11)}`, kind: "PERSONAL", name: "Release notes script", userId: maya.id, allWorkspaces: true, scopes: ["decisions:read", "discussions:read"], secretHash: randomUUID(), lastFour: "x7Qk", expiresAt: ahead(30), createdById: maya.id, createdByLabel: "Maya Okafor" } });
   for (const [name, url] of [["login", "/login"], ["login-message", "/login?error=cancelled&provider=google"], ["register", "/register"], ["join-bad", "/join/not-a-real-token"], ["unsubscribe", "/unsubscribe/not-a-real-token"], ["developers", "/developers"], ["offline", "/offline"], ["landing", "/"]] as const) await shoot(page, name, url);
   for (const [name, url] of [["join", `/join/${token}`], ["settings", "/settings"], ["account", "/settings/account"], ["profile", "/settings/account/profile"], ["email-change", "/settings/account/email"], ["password", "/settings/account/password"], ["your-data", "/settings/account/data"], ["security", "/settings/security"], ["sessions", "/settings/security/sessions"], ["two-step", "/settings/security/two-step"], ["security-log", "/settings/security/log"], ["notifications", "/settings/notifications"], ["kinds", "/settings/notifications/kinds"], ["digest", "/settings/notifications/digest"], ["notify-workspaces", "/settings/notifications/workspaces"], ["devices", "/settings/notifications/devices"], ["your-workspaces", "/settings/workspaces"], ["appearance", "/settings/appearance"], ["api-tokens", "/settings/api-tokens"]] as const) await shoot(maya.page, name, url);
+  await shoot(maya.page, "two-step-set-up", "/settings/security/two-step", async () => { await maya.page.getByRole("button", { name: "Set up two-step sign-in" }).click(); await maya.page.getByLabel("Setup key").waitFor(); });
 });

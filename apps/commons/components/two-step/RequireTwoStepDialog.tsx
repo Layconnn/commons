@@ -25,7 +25,7 @@ export function RequireTwoStepDialog({ workspaceName, without, ssoEnabled, busy,
         {ssoEnabled ? <li>People who sign in with this workspace’s SSO don’t need it. Your identity provider handles it for them.</li> : null}
       </ul>
       {error ? <p role="alert" className="m-0 text-sm text-danger">{error}</p> : null}
-      <div className="flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <Button data-cancel="" variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
         <Button variant="primary" onClick={onConfirm} disabled={busy}>{busy ? "Requiring two-step…" : "Require two-step"}</Button>
       </div>

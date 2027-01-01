@@ -9,7 +9,7 @@ import { Modal } from "@/components/common/Modal";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/Button";
-import { SectionLabel, TableFrame, tableClasses } from "@/components/ui/Canopy";
+import { TableFrame, tableClasses } from "@/components/ui/Canopy";
 import { NoTwoStep } from "@/components/two-step/NoTwoStep";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { useGuestActions, useGuestList } from "@/hooks/useGuests";
@@ -42,7 +42,7 @@ export function GuestsPage({ workspaceId }: { workspaceId: string }) {
   return <div className="min-w-0 space-y-10">
     <section aria-labelledby="guests-heading" className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <SectionLabel id="guests-heading">{guests.length === 1 ? "1 guest" : `${guests.length.toLocaleString("en-US")} guests`}</SectionLabel>
+        <h2 id="guests-heading" className="type-card-title m-0">{guests.length === 1 ? "1 guest" : `${guests.length.toLocaleString("en-US")} guests`}</h2>
         <Button variant="primary" icon={<UserPlus size={16} aria-hidden="true" />} onClick={() => setDialog({ kind: "invite" })}>Invite a guest</Button>
       </div>
       {guests.length
@@ -59,19 +59,19 @@ export function GuestsPage({ workspaceId }: { workspaceId: string }) {
   </div>;
 }
 
-// One table; on a phone each guest stacks, with the column names beside the values.
-const cell = `${tableClasses.td} max-md:flex max-md:gap-3 max-md:px-0 max-md:py-1`;
-const cellName = "w-24 shrink-0 text-xs font-semibold leading-5 text-text-muted md:hidden";
+// One table; without the room for six columns each guest stacks, with the column names beside the values.
+const cell = `${tableClasses.td} @max-5xl:flex @max-5xl:gap-3 @max-5xl:px-0 @max-5xl:py-1`;
+const cellName = "w-24 shrink-0 text-xs font-semibold leading-5 text-text-muted @5xl:hidden";
 
 function GuestTable({ workspaceId, viewerRole, guests, canPromote, onOpen }: { workspaceId: string; viewerRole: string | undefined; guests: GuestView[]; canPromote: boolean; onOpen: (kind: "access" | "ends" | "promote" | "remove", userId: string) => void }) {
-  return <div className="mt-4 min-w-0"><TableFrame label="Guests">
-    <table className={`${tableClasses.table} max-md:block`}>
-      <thead className="max-md:sr-only">
+  return <div className="@container mt-4 min-w-0"><TableFrame label="Guests">
+    <table className={`${tableClasses.table} @max-5xl:block`}>
+      <thead className="@max-5xl:sr-only">
         <tr>{["Guest", "Invited by", "Can open", "Ends", "Last active"].map((name) => <th key={name} scope="col" className={tableClasses.th}>{name}</th>)}<th scope="col" className={tableClasses.th}><span className="sr-only">Actions</span></th></tr>
       </thead>
-      <tbody className="max-md:block">
-        {guests.map((guest) => <tr key={guest.userId} className={`${tableClasses.row} max-md:block max-md:py-3.5`}>
-          <th scope="row" className={`${tableClasses.td} text-left font-normal max-md:block max-md:px-0 max-md:py-1`}>
+      <tbody className="@max-5xl:block">
+        {guests.map((guest) => <tr key={guest.userId} className={`${tableClasses.row} @max-5xl:block @max-5xl:py-3.5`}>
+          <th scope="row" className={`${tableClasses.td} text-left font-normal @max-5xl:block @max-5xl:px-0 @max-5xl:py-1`}>
             <span className="flex min-w-0 items-center gap-3">
               <UserAvatar name={guest.label} photo={guest.avatarKey} className="size-9" />
               <span className="min-w-0">
@@ -85,8 +85,8 @@ function GuestTable({ workspaceId, viewerRole, guests, canPromote, onOpen }: { w
           <td className={cell}><span aria-hidden="true" className={cellName}>Can open</span><span className="min-w-0 wrap-anywhere text-text-secondary">{sharedSummary(guest)}</span></td>
           <td className={cell}><span aria-hidden="true" className={cellName}>Ends</span><span className="whitespace-nowrap text-text-secondary">{guest.expiresAt ? dayLabel(guest.expiresAt) : "No end date"}</span></td>
           <td className={cell}><span aria-hidden="true" className={cellName}>Last active</span><span className="whitespace-nowrap text-text-secondary">{guest.lastActiveAt ? timeAgo(guest.lastActiveAt) : "Not yet"}</span></td>
-          <td className={`${tableClasses.td} max-md:block max-md:px-0 max-md:pb-0 max-md:pt-2`}>
-            <span className="flex flex-wrap gap-1 md:justify-end">
+          <td className={`${tableClasses.td} @max-5xl:block @max-5xl:px-0 @max-5xl:pb-0 @max-5xl:pt-2`}>
+            <span className="flex flex-wrap gap-1 @5xl:max-w-64 @5xl:justify-end @7xl:max-w-none @7xl:flex-nowrap">
               <Button size="sm" aria-label={`Edit access for ${guest.label}`} onClick={() => onOpen("access", guest.userId)}>Edit access</Button>
               <Button size="sm" variant="ghost" aria-label={`Change end date for ${guest.label}`} onClick={() => onOpen("ends", guest.userId)}>Change end date</Button>
               {canPromote ? <Button size="sm" variant="ghost" aria-label={`Make member: ${guest.label}`} onClick={() => onOpen("promote", guest.userId)}>Make member</Button> : null}
@@ -111,7 +111,7 @@ function PendingInvites({ workspaceId, pending }: { workspaceId: string; pending
   const { revokeInvite } = useGuestActions(workspaceId);
   const error = guestError(revokeInvite.error, "Could not revoke the invite. Please try again.");
   return <section aria-labelledby="pending-guests-heading" className="min-w-0">
-    <SectionLabel id="pending-guests-heading">Waiting to join</SectionLabel>
+    <h2 id="pending-guests-heading" className="type-card-title m-0">Waiting to join</h2>
     {error ? <p role="alert" className="mt-2 text-sm text-danger">{error}</p> : null}
     <ul className="mt-3 border-t border-border">
       {pending.map((invite) => <li key={invite.inviteId} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border py-3 text-sm">
