@@ -151,11 +151,13 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
   const isGuest = denied && Boolean(shared.data);
   const checkingGuest = denied && shared.isLoading;
   const workspaceUnavailable = denied && !isGuest && !checkingGuest;
-  const offLimits = isGuest && !guestMayOpen(pathname);
+  // A page a guest may open stays mounted while they are asked about: taking
+  // it away and back would lose what was typed or sent in it.
+  const offLimits = (isGuest || checkingGuest) && !guestMayOpen(pathname);
   const router = useRouter();
   useEffect(() => {
-    if (offLimits && workspaceId) router.replace(`/workspace/${workspaceId}/shared`);
-  }, [offLimits, workspaceId, router]);
+    if (isGuest && offLimits && workspaceId) router.replace(`/workspace/${workspaceId}/shared`);
+  }, [isGuest, offLimits, workspaceId, router]);
   const visibleWorkspaceId = workspaceUnavailable ? undefined : workspaceId;
   const workspaces = (workspacesQuery.data?.pages.flatMap((page) => page.items) ?? [])
     .filter((item) => !workspaceUnavailable || item.workspaceId !== workspaceId);
@@ -338,7 +340,7 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
             </div>
           ) : null}
           <GuestDirectoryProvider workspaceId={visibleWorkspaceId} viewerIsGuest={isGuest}>
-            <TopBarSlotProvider slot={slot}>{checkingGuest || offLimits ? <LoadingState label="Loading…" /> : children}</TopBarSlotProvider>
+            <TopBarSlotProvider slot={slot}>{offLimits ? <LoadingState label="Loading…" /> : children}</TopBarSlotProvider>
           </GuestDirectoryProvider>
         </main>
         <CommandPalette />
