@@ -17,8 +17,8 @@
     },
     {
       "on": "2025-12",
-      "text": "The month in which the project said it would stop maintenance releases.",
-      "sourceUrl": "https://github.com/redis-stack/redis-stack",
+      "text": "Maintenance releases stop.",
+      "sourceUrl": "https://hub.docker.com/r/redis/redis-stack",
       "answer": "NO_LONGER"
     }
   ],
@@ -29,6 +29,11 @@
       "type": "NOTICE",
       "quote": "We will stop releasing maintainance releases of Redis Stack (6.2, 7.2, and 7.4) on December 2025.",
       "url": "https://github.com/redis-stack/redis-stack"
+    },
+    {
+      "type": "NOTICE",
+      "quote": "We stopped releasing maintenance updates for Redis Stack (6.2, 7.2, and 7.4) in December 2025.",
+      "url": "https://hub.docker.com/r/redis/redis-stack"
     }
   ],
   "match": {
@@ -61,7 +66,7 @@
   "check": null,
   "review": {
     "writtenBy": "writing agent",
-    "verifiedBy": "PENDING",
+    "verifiedBy": "verifying agent",
     "verifiedOn": "2027-01-01"
   }
 }

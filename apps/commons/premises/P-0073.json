@@ -6,8 +6,8 @@
   "kind": "LICENSE",
   "notice": "Elasticsearch no longer has an open source license",
   "why": "The license decides whether you may host Elasticsearch for others, and has changed twice.",
-  "holdsWhen": "Code in the x-pack folder can be under the Elastic License 2.0 alone.",
-  "ifYouReliedOnIt": "Read which of the three licenses you use it under.",
+  "holdsWhen": "From version 8.16, and before 7.11, where the default was Apache 2.0. Versions 7.11 to 8.15 have no open source license by default. Code in the x-pack folder can be under the Elastic License 2.0 alone.",
+  "ifYouReliedOnIt": "Check your version, and read which of the three licenses you use it under.",
   "instead": null,
   "history": [
     {
@@ -86,7 +86,7 @@
   },
   "review": {
     "writtenBy": "writing agent",
-    "verifiedBy": "PENDING",
+    "verifiedBy": "verifying agent",
     "verifiedOn": "2027-01-01"
   }
 }

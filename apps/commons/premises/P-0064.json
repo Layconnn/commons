@@ -5,9 +5,9 @@
   "changedOn": "2026-07-06",
   "kind": "END_OF_SUPPORT",
   "notice": "MariaDB 10.6 no longer has community support",
-  "why": "The free MariaDB Server gets fixes only while its series has community support.",
-  "holdsWhen": "The policy lists paid enterprise maintenance until 23 August 2028.",
-  "ifYouReliedOnIt": "Check which kind of support you have. The policy lists community maintenance of 10.11 until 16 February 2028 and 11.8 until 4 June 2028.",
+  "why": "After community support ends, the free MariaDB Server gets no more regular fixes in that series.",
+  "holdsWhen": "The policy lists enterprise maintenance until 23 August 2028 and extended maintenance until 23 August 2029.",
+  "ifYouReliedOnIt": "Check which kind of support you have, and run 10.6.28 until you upgrade. The policy lists community maintenance of 10.11 until 16 February 2028 and 11.8 until 4 June 2028.",
   "instead": null,
   "history": [
     {
@@ -21,6 +21,11 @@
       "text": "Community maintenance of MariaDB 10.6 ends.",
       "sourceUrl": "https://mariadb.org/about/maintenance-policy/",
       "answer": "NO_LONGER"
+    },
+    {
+      "on": "2026-08-13",
+      "text": "MariaDB 10.6.28 comes out. Its notes call it the final release in the series.",
+      "sourceUrl": "https://mariadb.com/docs/release-notes/community-server/10.6/10.6.28"
     }
   ],
   "sourceUrl": "https://mariadb.org/about/maintenance-policy/",
@@ -58,7 +63,7 @@
   "check": null,
   "review": {
     "writtenBy": "writing agent",
-    "verifiedBy": "PENDING",
+    "verifiedBy": "verifying agent",
     "verifiedOn": "2027-01-01"
   }
 }

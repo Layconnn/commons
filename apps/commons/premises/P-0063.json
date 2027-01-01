@@ -5,9 +5,9 @@
   "changedOn": "2024-10-31",
   "kind": "END_OF_SUPPORT",
   "notice": "MongoDB 5.0 is no longer supported",
-  "why": "MongoDB fixes bugs and security holes only in supported server versions.",
+  "why": "After its end date, MongoDB no longer promises fixes for a server version.",
   "holdsWhen": null,
-  "ifYouReliedOnIt": "Plan an upgrade. The policy lists MongoDB 7.0 until 31 August 2027 and MongoDB 8.0 until 31 October 2029.",
+  "ifYouReliedOnIt": "Plan an upgrade, and run the newest patch until then: some have come out after the end date. The policy lists MongoDB 7.0 until 31 August 2027 and MongoDB 8.0 until 31 October 2029.",
   "instead": null,
   "history": [
     {
@@ -15,6 +15,11 @@
       "text": "MongoDB 5.0 reaches its end of life date.",
       "sourceUrl": "https://www.mongodb.com/legal/support-policy/lifecycles",
       "answer": "NO_LONGER"
+    },
+    {
+      "on": "2025-12",
+      "text": "MongoDB still fixes one serious security hole in this line, in version 5.0.32.",
+      "sourceUrl": "https://www.cve.org/CVERecord?id=CVE-2025-14847"
     }
   ],
   "sourceUrl": "https://www.mongodb.com/legal/support-policy/lifecycles",
@@ -53,7 +58,7 @@
   "check": null,
   "review": {
     "writtenBy": "writing agent",
-    "verifiedBy": "PENDING",
+    "verifiedBy": "verifying agent",
     "verifiedOn": "2027-01-01"
   }
 }

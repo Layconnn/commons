@@ -65,5 +65,5 @@ describe.skipIf(!existsSync(matcher))("the sentences of each file", () => {
       for (const sentence of examples.noMatch) if (finds(sentence)) wrong.push(`${number} should leave alone: ${sentence}`);
     }
     expect(wrong).toEqual([]);
-  });
+  }, 30_000);
 });

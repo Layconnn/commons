@@ -6,7 +6,7 @@
   "kind": "RETIRED",
   "notice": "Create React App is no longer supported for new apps",
   "why": "It was the usual way to start a React app, so many templates and guides still name it.",
-  "holdsWhen": "Existing apps keep working. The React team says it continues in maintenance mode.",
+  "holdsWhen": "Existing apps keep working. The React team says it continues in maintenance mode, but has no active maintainers.",
   "ifYouReliedOnIt": "Start new apps another way, and plan a move for existing ones.",
   "instead": "The React team suggests a framework, or a build tool such as Vite, Parcel or RSBuild.",
   "history": [
@@ -54,7 +54,7 @@
   "check": null,
   "review": {
     "writtenBy": "writing agent",
-    "verifiedBy": "PENDING",
+    "verifiedBy": "verifying agent",
     "verifiedOn": "2027-01-01"
   }
 }

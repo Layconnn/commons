@@ -6,7 +6,7 @@
   "kind": "LICENSE",
   "notice": "Terraform is no longer open source",
   "why": "Teams built their infrastructure and their own products on Terraform under an open source license.",
-  "holdsWhen": "The Business Source License names version 1.6.0 and later.",
+  "holdsWhen": "Versions before 1.6.0 were released under MPL 2.0.",
   "ifYouReliedOnIt": "Check which version you run and what you do with it. The license limits offering it to others in competition with its owner.",
   "instead": null,
   "history": [
@@ -64,7 +64,7 @@
   "check": null,
   "review": {
     "writtenBy": "writing agent",
-    "verifiedBy": "PENDING",
+    "verifiedBy": "verifying agent",
     "verifiedOn": "2027-01-01"
   }
 }
