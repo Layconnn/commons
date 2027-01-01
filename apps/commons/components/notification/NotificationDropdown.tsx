@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { railCount, railRow } from "@/components/shell/rail";
 import { AppIcon } from "@/components/common/AppIcon";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import {
@@ -229,7 +230,7 @@ function NotificationRow({
           <p className="mt-1 text-[13px] leading-5 text-text-secondary">
             {item.message}
           </p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-4 text-text-muted">
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
             {formattedDate ? (
               <time dateTime={date.toISOString()}>{formattedDate}</time>
             ) : null}
@@ -342,24 +343,23 @@ export function NotificationDropdown({
             type="button"
             aria-label={sidebarLabel}
             title={collapsed ? sidebarLabel : undefined}
-            className={`flex min-h-[34px] w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[0.8125rem] text-sidebar-text transition-colors duration-150 ease-out hover:bg-sidebar-hover hover:text-sidebar-text-strong focus-visible:outline-2 focus-visible:outline-sidebar-live ${collapsed ? "justify-center" : ""} ${open ? "bg-sidebar-hover text-sidebar-text-strong" : ""}`}
+            className={`${railRow({ collapsed })} relative ${open ? "bg-sidebar-hover" : ""}`}
           >
-            <AppIcon name="inbox" />
-            {!collapsed ? <span className="flex-1 truncate">Inbox</span> : null}
-            {showUnread ? <span aria-hidden="true" className={collapsed ? "absolute ml-5 -mt-5 size-2 rounded-full bg-attention" : "rounded-full bg-attention px-[7px] py-px text-[11px] font-semibold text-on-attention"}>{collapsed ? null : badgeLabel}</span> : null}
+            {collapsed ? <AppIcon name="inbox" /> : <span className="truncate">Inbox</span>}
+            {showUnread ? <span aria-hidden="true" className={collapsed ? "absolute ml-5 -mt-5 size-2 rounded-full bg-attention" : railCount}>{collapsed ? null : badgeLabel}</span> : null}
           </button>
         ) : <button
           type="button"
           aria-label={accessibleLabel}
           title={accessibleLabel}
-          className={`relative inline-flex h-10 items-center justify-center gap-2 rounded-md text-sm font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-focus-ring motion-reduce:transition-none ${compact ? "w-10" : "border border-border-subtle bg-surface px-3"}`}
+          className={`relative inline-flex items-center justify-center gap-2 rounded-sm text-sm font-medium transition-colors motion-reduce:transition-none ${compact ? "size-11 text-sidebar-text-strong hover:bg-sidebar-hover" : "h-10 border border-border-subtle bg-surface px-3 text-text-secondary hover:bg-surface-hover hover:text-text-primary"}`}
         >
           <AppIcon name="bell" className="size-[18px]" />
           {!compact ? <span>Notifications</span> : null}
           {showUnread ? (
             <span
               aria-hidden="true"
-              className="absolute -right-1 -top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-brand-action px-1 text-[10px] font-semibold leading-4 text-on-brand-action"
+              className="absolute right-0 top-0.5 grid min-h-[18px] min-w-[18px] place-items-center rounded-full bg-attention px-1 text-xs font-semibold leading-[18px] text-on-attention"
             >
               {badgeLabel}
             </span>

@@ -17,7 +17,7 @@ import { trpc } from "@/lib/trpc/api-client";
 // password and a code.
 
 const field = "mt-1.5 min-h-10 w-full rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary !outline-none";
-const codeField = `${field} font-mono tracking-[0.18em]`;
+const codeField = `${field} tabular-nums tracking-wide`;
 const card = "rounded-sm border border-border-subtle bg-surface p-5 sm:p-6";
 const notice = "rounded-sm border-l-2 px-3 py-2 text-sm";
 
@@ -71,7 +71,7 @@ export function RecoveryCodes({ codes, onDone, doneLabel = "Done", busy = false 
   return <section aria-labelledby="recovery-codes-title" className={`mt-7 ${card}`}>
     <h2 id="recovery-codes-title" className="m-0 text-base font-semibold text-text-primary">Save your recovery codes</h2>
     <p className="m-0 mt-1.5 max-w-[60ch] text-sm text-text-secondary">If you lose your phone, each of these signs you in once instead of a code. Keep them somewhere safe, like a password manager. This is the only time they’re shown.</p>
-    <ol aria-label="Recovery codes" className="m-0 mt-5 grid list-none grid-cols-2 gap-x-6 gap-y-2 rounded-sm bg-surface-subtle p-4 font-mono text-[0.9375rem] tabular-nums text-text-primary sm:grid-cols-[repeat(2,max-content)]">
+    <ol aria-label="Recovery codes" className="m-0 mt-5 grid list-none grid-cols-2 gap-x-6 gap-y-2 rounded-sm bg-surface-subtle p-4 tabular-nums text-[0.9375rem] tabular-nums text-text-primary sm:grid-cols-[repeat(2,max-content)]">
       {codes.map((code) => <li key={code}>{code}</li>)}
     </ol>
     <div className="mt-4 flex flex-wrap gap-2">
@@ -121,18 +121,18 @@ export function SetUp({ onCancel, onEnabled }: { onCancel: () => void; onEnabled
       <li className="flex flex-wrap gap-5">
         <QrCode value={begin.data.otpauthUrl} label="QR code to add Commons to your authenticator app" />
         <div className="min-w-0 flex-1 basis-60">
-          <p className="m-0 text-xs font-semibold uppercase tracking-[0.08em] text-text-muted">Step 1</p>
+          <p className="m-0 text-sm font-semibold text-text-secondary">Step 1</p>
           <h2 className="m-0 mt-1 text-base font-semibold text-text-primary">Scan this with your authenticator app</h2>
           <p className="m-0 mt-1.5 text-sm text-text-secondary">Google Authenticator, Microsoft Authenticator, 1Password, Authy, or any app that shows 6-digit codes.</p>
           <p className="m-0 mt-4 text-sm text-text-secondary">Can’t scan it? Enter this key instead:</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <code aria-label="Setup key" className="rounded-sm bg-surface-subtle px-2.5 py-1.5 font-mono text-sm tracking-[0.06em] text-text-primary [overflow-wrap:anywhere]">{groupedKey}</code>
+            <code aria-label="Setup key" className="rounded-sm bg-surface-subtle px-2.5 py-1.5 text-base tabular-nums tracking-wide text-text-primary [overflow-wrap:anywhere]">{groupedKey}</code>
             <CopyButton text={begin.data.secret} label="Copy key" done="Copied" />
           </div>
         </div>
       </li>
       <li className="border-t border-border-subtle pt-5">
-        <p className="m-0 text-xs font-semibold uppercase tracking-[0.08em] text-text-muted">Step 2</p>
+        <p className="m-0 text-sm font-semibold text-text-secondary">Step 2</p>
         <label htmlFor={ids.code} className="mt-1 block text-base font-semibold text-text-primary">Enter the 6-digit code it shows</label>
         <input id={ids.code} value={code} onChange={(event) => { setCode(event.target.value); setProblem(null); }} inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="123456"
           className={`${codeField} max-w-[12rem]`} aria-describedby={shown ? ids.problem : undefined} aria-invalid={shown ? true : undefined} />

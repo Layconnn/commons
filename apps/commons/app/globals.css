@@ -69,6 +69,9 @@
   --color-sidebar-active: var(--sidebar-active);
   --color-sidebar-active-text: var(--sidebar-active-text);
   --color-sidebar-field: var(--sidebar-field);
+  --color-sidebar-field-text: var(--sidebar-field-text);
+  --color-sidebar-field-line: var(--sidebar-field-line);
+  --color-sidebar-edge: var(--sidebar-edge);
   --color-sidebar-line: var(--sidebar-line);
   --color-sidebar-live: var(--sidebar-live);
   --color-attention: var(--attention);

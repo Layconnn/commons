@@ -283,7 +283,7 @@ Four agents each take a folder: settings and auth; channels, direct messages, se
 | `e2e/smoke.spec.ts` lines 13, 19, 362 to 399 | Landing title, the navbar pill, "Your workspaces" | The first two change |
 | `e2e/performance.spec.ts` | A cap on glass; only transform and opacity move | Cap becomes none; the rest stays |
 | `e2e/a11y.spec.ts` | Path lists | Add new paths |
-| `e2e/intelligence/ask.spec.ts:62`, `catch-up.spec.ts:118`, `e2e/work/cycles.spec.ts:38`, `why.spec.ts:87` | Links in the rail by name | Pass if names stay and "More" is open |
+| `e2e/intelligence/ask.spec.ts:62`, `catch-up.spec.ts:118`, `e2e/work/cycles.spec.ts:38`, `why.spec.ts:87` | Links in the rail by name | The first, second and fourth open "More" first; names stay |
 
 ## Test plan
 

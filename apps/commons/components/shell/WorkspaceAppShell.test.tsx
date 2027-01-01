@@ -1,4 +1,4 @@
-import { useEffect, type ComponentProps } from "react";
+import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
@@ -9,25 +9,13 @@ const mocks = vi.hoisted(() => ({
   workspaceDenied: false,
   twoStep: false,
   pathname: "/workspace/workspace-1",
+  search: "",
   shared: undefined as undefined | { workspace: { id: string; name: string } },
   sharedLoading: false,
   replace: vi.fn(),
 }));
 
-vi.mock("@chakra-ui/react", async () => {
-  const { forwardRef } = await import("react");
-  return {
-    IconButton: forwardRef<HTMLButtonElement, ComponentProps<"button"> & { size?: string; variant?: string }>(
-      function IconButton(props, ref) {
-        const buttonProps = { ...props };
-        delete buttonProps.size;
-        delete buttonProps.variant;
-        return <button ref={ref} {...buttonProps} />;
-      },
-    ),
-  };
-});
-vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname, useRouter: () => ({ replace: mocks.replace }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname, useRouter: () => ({ replace: mocks.replace }), useSearchParams: () => new URLSearchParams(mocks.search) }));
 vi.mock("@/hooks/useGuests", () => ({
   useSharedWithMe: (_workspaceId: string, enabled: boolean) => ({ data: enabled ? mocks.shared : undefined, isLoading: enabled && mocks.sharedLoading }),
   useGuestLabels: () => ({ data: { guests: [] } }),
@@ -86,6 +74,7 @@ describe("WorkspaceAppShell mobile navigation", () => {
     mocks.workspaceDenied = false;
     mocks.twoStep = false;
     mocks.pathname = "/workspace/workspace-1";
+    mocks.search = "";
     mocks.shared = undefined;
     mocks.sharedLoading = false;
     mocks.replace.mockReset();
@@ -95,12 +84,13 @@ describe("WorkspaceAppShell mobile navigation", () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows one Commons identity before the switcher and retains keyboard close", () => {
+  it("names Commons once in the drawer, keeps no keyboard hint there and retains keyboard close", () => {
     render(<WorkspaceAppShell><p>Workspace content</p></WorkspaceAppShell>);
 
     const drawer = screen.getByRole("dialog", { name: "Workspace navigation" });
     expect(within(drawer).getAllByText("Commons")).toHaveLength(1);
     expect(within(drawer).getByTestId("workspace-switcher")).toBeTruthy();
+    expect(within(drawer).getByRole("button", { name: "Search or ask why" })).toBeTruthy();
     const close = within(drawer).getByRole("button", { name: "Close navigation" });
     expect(document.activeElement).toBe(close);
     fireEvent.keyDown(document, { key: "Escape" });
@@ -139,6 +129,25 @@ describe("WorkspaceAppShell mobile navigation", () => {
     mocks.shared = undefined;
     view.rerender(<WorkspaceAppShell><Page /></WorkspaceAppShell>);
     expect(screen.queryByText("Channel")).toBeNull();
+  });
+
+  // Arch redesign FR-24.
+  it("leads from a decision back to the list with the filters it had", () => {
+    mocks.pathname = "/workspace/workspace-1/decisions/decision-1";
+    mocks.search = "status=PROPOSED&focus=title";
+    render(<WorkspaceAppShell><p>Record</p></WorkspaceAppShell>);
+    const crumbs = screen.getByRole("navigation", { name: "Breadcrumb", hidden: true });
+    expect(crumbs.textContent).toBe("Open Atlas / Decisions");
+    expect(within(crumbs).getByRole("link", { name: "Decisions", hidden: true }).getAttribute("href")).toBe("/workspace/workspace-1/decisions?status=PROPOSED");
+  });
+
+  it("names the section a page is in", () => {
+    for (const [path, trail] of [["tasks", "Open Atlas / Tasks"], ["projects/p1", "Open Atlas / Projects"], ["", "Open Atlas"]] as const) {
+      mocks.pathname = `/workspace/workspace-1${path ? `/${path}` : ""}`;
+      const { unmount } = render(<WorkspaceAppShell><p>Page</p></WorkspaceAppShell>);
+      expect(screen.getByRole("navigation", { name: "Breadcrumb", hidden: true }).textContent).toBe(trail);
+      unmount();
+    }
   });
 
   // H7 F4.2, F4.3: a guest is refused the workspace but has what is shared with them.
@@ -184,6 +193,7 @@ describe("WorkspaceAppShell mobile navigation", () => {
     expect(screen.getByText("Open Atlas requires two-step")).toBeTruthy();
     expect(screen.queryByText("Workspace content")).toBeNull();
     expect(screen.queryByText(/no longer have access/)).toBeNull();
+    expect(screen.getByRole("navigation", { name: "Breadcrumb", hidden: true }).textContent).toBe("Home / Open Atlas");
     // Nothing else in the shell asks about the workspace.
     for (const links of screen.getAllByText("Workspace links")) expect(links.getAttribute("data-workspace-id")).toBe("");
     fireEvent.click(screen.getByRole("button", { name: "Set up", hidden: true }));

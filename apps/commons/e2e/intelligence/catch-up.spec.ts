@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { moreLink } from "../helpers/rail";
 
 // Catch me up, row 4 (H6 TDD, test plan; FRD F3, FR-18 to FR-24, FR-46,
 // NFR-6), with the fake model (AI_FAKE_MODEL=1 in the Playwright app): Ada
@@ -115,7 +116,7 @@ test("catch me up: Home card, What changed and the brief, new changes live witho
 
   // The sidebar reaches the page; so does Cmd-K.
   await homeAgain.goto(`/workspace/${workspace.id}`);
-  await homeAgain.getByRole("navigation", { name: "Workspace navigation" }).getByRole("link", { name: "Catch me up", exact: true }).click();
+  await (await moreLink(homeAgain, "Workspace navigation", "Catch me up")).click();
   await expect(homeAgain).toHaveURL(new RegExp(`/workspace/${workspace.id}/catch-up$`));
   await homeAgain.goto(`/workspace/${workspace.id}`);
   const palette = homeAgain.getByRole("dialog", { name: "Command palette" });
