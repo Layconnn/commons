@@ -30,6 +30,8 @@ const { recordAudit } = jiti("../enterprise/audit.ts");
 const { runWithVia } = jiti("../enterprise/actor-context.ts");
 const { bumpCapabilityVersion } = jiti("../enterprise/capabilities.ts");
 const { pruneEnterprise } = jiti("../enterprise/sweep.ts");
+const { auditKeys, countAudit } = jiti("../audit/audit-query.ts");
+const { Prisma } = jiti("../../app/generated/prisma/client.ts");
 const { signAuditExport } = jiti("../audit/export-token.ts");
 const { createMemoryStorage, setStorageForTests } = jiti("../services/files/storage.ts");
 const { GET: download } = jiti("../../app/api/workspaces/[workspaceId]/audit/route.ts");
@@ -249,6 +251,65 @@ test("a page that became private never shows or matches its title; a guest is na
   await assert.rejects(t.list({}, undefined, guest), { code: "FORBIDDEN" });
 });
 
+// The word filter reads trigram indexes (#505). The reference is the condition
+// it had before them, which reads every entry.
+test("the item filter finds exactly what reading every entry finds: wildcards, quotes, accents, case and short words (FR-28)", async () => {
+  const t = await setup();
+  const other = await setup();
+  const titles = ["100% sure", "100 sure", "snake_case", "snakeXcase", "back\\slash", 'Say "yes"', "It's Ada's", "Café Été", "CAFÉ", "cafe", "Ünïcode", "日本語の計画", "Q", "ab", "Databases"];
+  for (const { ws } of [t, other]) {
+    const discussionIds = [];
+    for (const title of titles) discussionIds.push((await prisma.discussion.create({ data: { workspaceId: ws.id, authorId: t.owner.id, title, body: "Body" } })).id);
+    const event = (subjectType, subjectId, summary) => ({ workspaceId: ws.id, actorUserId: t.owner.id, actorLabel: "Seeded", kind: "DISCUSSION_CREATED", subjectType, subjectId, summary });
+    await prisma.activityEvent.createMany({ data: titles.flatMap((title, index) => [
+      event("DISCUSSION", `item-${index}`, { title }),
+      // Words run on from one field to the next, past a missing or empty one.
+      event("DECISION", `item-${index}`, { question: title, member: "Ada", key: "OPS-1" }),
+      event("MEMBER", "Databases", { title: null, name: title, handle: "", member: titles[(index + 1) % titles.length] }),
+      event("COMMENT", `reply-${index}`, { discussionId: discussionIds[index] }),
+      event("QUESTION", `reply-${index}`, { discussionId: discussionIds[index], title }),
+      // Not searched: another field, and another type's discussion.
+      event("DISCUSSION", `other-${index}`, { excerpt: title, discussionId: discussionIds[index] }),
+    ]) });
+    await prisma.auditEvent.createMany({ data: [...titles, null].map((targetLabel, index) => ({
+      workspaceId: ws.id, actorType: "USER", actorUserId: t.owner.id, actorLabel: "Seeded", area: "INTEGRATIONS", action: "API_TOKEN_CREATED", targetType: "TOKEN", targetId: index % 2 ? "Databases" : null, targetLabel,
+    })) });
+  }
+  const reference = async (item) => {
+    const like = `%${item.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
+    const rows = await prisma.$queryRaw`
+      SELECT * FROM (
+        SELECT 'activity' AS "source", e."id", e."createdAt" FROM "ActivityEvent" e WHERE e."workspaceId" = ${t.ws.id} AND (
+          e."subjectId" = ${item}
+          OR (concat_ws(' ', e."summary"->>'title', e."summary"->>'question', e."summary"->>'name', e."summary"->>'handle', e."summary"->>'member', e."summary"->>'key') ILIKE ${like}
+            AND NOT (e."subjectType" = 'PAGE' AND EXISTS (SELECT 1 FROM "Page" p WHERE p."id" = e."subjectId" AND p."access" = 'PRIVATE')))
+          OR (e."subjectType" IN ('COMMENT', 'QUESTION') AND e."summary"->>'discussionId' IN (SELECT d."id" FROM "Discussion" d WHERE d."workspaceId" = ${t.ws.id} AND d."title" ILIKE ${like})))
+        UNION ALL
+        SELECT 'admin' AS "source", e."id", e."createdAt" FROM "AuditEvent" e WHERE e."workspaceId" = ${t.ws.id} AND (e."targetId" = ${item} OR e."targetLabel" ILIKE ${like})
+      ) entries ORDER BY "createdAt" DESC, "id" DESC`;
+    return rows.map(key);
+  };
+  const words = [
+    "%", "_", "\\", "100%", "0% s", "100", "snake_case", "e_c", "back\\slash", '"', '"yes"', "'", "it's ada's", "é", "É", "café", "CAFÉ", "cafe", "CaFe", "été", "ünïcode", "ÜNÏCODE",
+    "計", "日本語", "q", "Q", "ab", "AB", "a", "databases", "DATABASES", "Databases", "item-3", "ITEM-3", "sure Ada", "databases  100%", "ada ops-1", "ada  ops-1", "nothing like it",
+  ];
+  const found = new Map();
+  for (const item of words) {
+    const expected = await reference(item);
+    found.set(item, expected.length);
+    assert.deepEqual((await auditKeys(prisma, t.ws.id, { item }, {}, 1_000)).map(key), expected, `every entry for ${item}`);
+    assert.deepEqual((await everything(t, { item })).map(key), expected, `the pages for ${item}`);
+    assert.deepEqual((await auditKeys(prisma, t.ws.id, { item }, {}, 3)).map(key), expected.slice(0, 3), `a short page for ${item}`);
+    assert.equal(await countAudit(prisma, t.ws.id, { item }, {}, 1_000), expected.length, `the count for ${item}`);
+  }
+  // The wildcards are plain characters, accents count, and case does not.
+  assert.ok(found.get("%") > 0 && found.get("%") < found.get("100"));
+  assert.ok(found.get("snake_case") > 0 && found.get("café") > 0 && found.get("databases  100%") > 0);
+  assert.equal(found.get("café"), found.get("CAFÉ"));
+  assert.notEqual(found.get("café"), found.get("cafe"));
+  assert.equal(found.get("nothing like it"), 0);
+});
+
 test("only people with View the audit log read, count or export it, and no procedure changes an entry (FR-27, FR-30, NFR-7)", async () => {
   const t = await setup();
   const outsider = await user("Out Sider");
@@ -387,6 +448,12 @@ test("200,000 entries: pages under 500 ms at p95, and larger exports wait for th
     context.diagnostic(`${name}: ${time.toFixed(0)} ms p95`);
     assert.ok(time < 500, `${name} took ${time.toFixed(0)} ms at p95`);
   }
+
+  // The word filter reads the trigram indexes (#505). Planned only, so it does
+  // not depend on how fast this machine is.
+  const planner = { $queryRaw: (strings, ...values) => prisma.$queryRaw(Prisma.sql`EXPLAIN ${Prisma.sql(strings, ...values)}`) };
+  const plan = (await auditKeys(planner, t.ws.id, { item: "item 149999" }, {}, 51)).map((row) => row["QUERY PLAN"]).join("\n");
+  for (const index of ["ActivityEvent_words_idx", "AuditEvent_targetLabel_idx"]) assert.ok(plan.includes(index), `${index} is not used:\n${plan}`);
 
   // Past 10,000: without file storage it says so, with it the sweep gets a job.
   const filters = { area: "integrations" };
