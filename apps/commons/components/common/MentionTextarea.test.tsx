@@ -5,11 +5,12 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { activeMentionAt, insertMention } from "./mention-input";
 
-const mocks = vi.hoisted(() => ({ refetch: vi.fn(), members: [
+const mocks = vi.hoisted(() => ({ refetch: vi.fn(), teams: [] as Array<{ id: string; handle: string; name: string; memberCount: number; tooLarge: boolean }>, members: [
   { id: "a", name: "Maya Chen", username: "maya" },
   { id: "b", name: "Lina Rahman", username: "lina" },
 ] }));
 
+vi.mock("@/components/teams/teamMentionItems", () => ({ useTeamMentionItems: (_id: string, query: string, enabled: boolean) => (enabled ? mocks.teams.filter((team) => team.handle.includes(query)) : []), teamMentionHint: () => "Team · 6 people" }));
 vi.mock("@/hooks/useMentionMembers", () => ({
   useMentionMembers: (_workspaceId: string, query: string, enabled: boolean) => ({
     data: enabled ? mocks.members.filter((member) =>
@@ -60,6 +61,7 @@ describe("mention cursor operations", () => {
 describe("MentionTextarea", () => {
   beforeEach(() => {
     mocks.refetch.mockReset();
+    mocks.teams = [];
     mocks.refetch.mockImplementation(async () => ({ data: mocks.members, isError: false }));
     const editorRect = () => ({ top: 120, bottom: 220, left: 16, right: 300, width: 284, height: 100, x: 16, y: 120, toJSON: () => ({}) });
     vi.spyOn(HTMLTextAreaElement.prototype, "getBoundingClientRect").mockImplementation(editorRect);
@@ -70,13 +72,29 @@ describe("MentionTextarea", () => {
     vi.restoreAllMocks();
   });
 
+  it("offers teams after people, with dashes, and says when a team is too large to mention", async () => {
+    const user = userEvent.setup();
+    mocks.teams = [{ id: "t1", handle: "design-ops", name: "Design Ops", memberCount: 6, tooLarge: false }, { id: "t2", handle: "design-all", name: "Everyone", memberCount: 140, tooLarge: true }];
+    render(<Editor />);
+    const editor = screen.getByRole("textbox", { name: "Message" }) as HTMLTextAreaElement;
+    await user.type(editor, "Hi @");
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(3));
+    expect(screen.getAllByRole("option")[2]!.textContent).toContain("Team · 6 people");
+    expect(screen.getByText("@design-all · Teams over 100 people can't be mentioned.")).toBeTruthy();
+    await user.type(editor, "design-o");
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(1));
+    await user.keyboard("{Enter}");
+    expect(editor.value).toBe("Hi @design-ops");
+    expect(mocks.refetch).not.toHaveBeenCalled();
+  });
+
   it("opens at @, filters by display name, and inserts with keyboard without submitting", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
     render(<Editor onSubmit={onSubmit} />);
     const editor = screen.getByRole("textbox", { name: "Message" }) as HTMLTextAreaElement;
     await user.type(editor, "Hello @");
-    expect(await screen.findByRole("listbox", { name: "Workspace members" })).toBeTruthy();
+    expect(await screen.findByRole("listbox", { name: "Workspace members and teams" })).toBeTruthy();
     expect(screen.getAllByRole("option")).toHaveLength(2);
     await user.type(editor, "Chen");
     expect(await screen.findByRole("option", { name: /Maya Chen.*@maya/ })).toBeTruthy();

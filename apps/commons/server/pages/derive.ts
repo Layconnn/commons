@@ -1,10 +1,11 @@
 import * as Y from "yjs";
 
 import type { Prisma } from "../../app/generated/prisma/client";
-import { extractReferences, extractTasks, extractText } from "../../lib/pages/derive";
+import { extractReferences, extractTasks, extractTeamMentions, extractText } from "../../lib/pages/derive";
 import { AUTO_VERSION_MS, COMPACT_BYTES, COMPACT_UPDATES, DERIVE_MIN_MS } from "../../lib/pages/limits";
 import { docFromStored, docToJson } from "../../lib/pages/schema";
-import { prisma } from "../db/prisma";
+import { prisma, prismaTx } from "../db/prisma";
+import { activeTeamHandles } from "../teams/team-mentions";
 import { emitLive, withLiveChanges } from "../live/publish";
 import { captureError } from "../observability/sentry";
 import { notificationService } from "../services/notification.service";
@@ -44,7 +45,7 @@ export async function derivePage(pageId: string, options: { force?: boolean; now
       where: { id: pageId },
       select: {
         id: true, workspaceId: true, access: true, createdById: true, databaseId: true, title: true, createdAt: true,
-        docState: true, docSeq: true, lastSeq: true, derivedSeq: true, pendingEditorIds: true, lastVersionAt: true, lastEditedById: true,
+        docState: true, docSeq: true, lastSeq: true, derivedSeq: true, pendingEditorIds: true, lastVersionAt: true, lastEditedById: true, contentJson: true,
       },
     });
     if (!page) return null;
@@ -81,6 +82,10 @@ export async function derivePage(pageId: string, options: { force?: boolean; now
     const hadMention = new Set(existingRefs.filter((ref) => ref.kind === "MENTION").map((ref) => refKey(ref)));
     const newMentions = insertable.filter((ref) => ref.kind === "MENTION" && !hadMention.has(refKey(ref)) && ref.targetUserId)
       .map((ref) => ({ blockId: ref.blockId, userId: ref.targetUserId! }));
+
+    // Team handles written since the last derive, one per block (H7 FR-10).
+    const hadTeams = new Set(page.contentJson ? extractTeamMentions(page.contentJson as ReturnType<typeof docToJson>).map((item) => `${item.blockId}\n${item.handle}`) : []);
+    const newTeamMentions = extractTeamMentions(json).filter((item) => !hadTeams.has(`${item.blockId}\n${item.handle}`));
 
     // To-dos (FR-67): upserted and removed by block id.
     const existingTasks = await tx.pageTask.findMany({ where: { pageId }, select: { id: true, blockId: true, assigneeId: true, checked: true, notifiedAssigneeId: true, text: true, dueOn: true, decisionId: true } });
@@ -152,6 +157,7 @@ export async function derivePage(pageId: string, options: { force?: boolean; now
       audience: await audienceOf(tx, page),
       actorUserId: page.lastEditedById ?? page.createdById,
       newMentions,
+      newTeamMentions,
       assigned,
       touchedOwners: [...touchedOwners],
     };
@@ -164,8 +170,10 @@ export async function derivePage(pageId: string, options: { force?: boolean; now
   emitPage(audience, "page.content");
   if (outcome.result.versionId) emitPage(audience, "page.versions");
   if (outcome.actorUserId) {
-    if (outcome.newMentions.length) {
-      await notificationService.enqueuePageEvent({ kind: "page_mentions", actorUserId: outcome.actorUserId, workspaceId: audience.workspaceId, pageId, mentions: outcome.newMentions });
+    const handles = new Set(await activeTeamHandles(prismaTx, audience.workspaceId, [...new Set(outcome.newTeamMentions.map((item) => item.handle))]));
+    const teamMentions = outcome.newTeamMentions.filter((item) => handles.has(item.handle));
+    if (outcome.newMentions.length || teamMentions.length) {
+      await notificationService.enqueuePageEvent({ kind: "page_mentions", actorUserId: outcome.actorUserId, workspaceId: audience.workspaceId, pageId, mentions: outcome.newMentions, teamMentions });
     }
     if (outcome.assigned.length) {
       await notificationService.enqueuePageEvent({ kind: "page_tasks_assigned", actorUserId: outcome.actorUserId, workspaceId: audience.workspaceId, pageId, tasks: outcome.assigned });

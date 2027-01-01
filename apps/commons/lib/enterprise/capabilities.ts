@@ -110,7 +110,7 @@ export function sortAuthorities(authorities: readonly Authority[]): Authority[] 
 export type OrganizationPage = "teams" | "permissions" | "guests" | "audit" | "api" | "webhooks" | "imports" | "sso" | "scim" | "data";
 
 export const ORGANIZATION_PAGES: ReadonlyArray<{ key: OrganizationPage; label: string; rule: CapabilityKey | "member" | "owner" | "owner-or-export"; built: boolean }> = [
-  { key: "teams", label: "Teams", rule: "member", built: false },
+  { key: "teams", label: "Teams", rule: "member", built: true },
   { key: "permissions", label: "Permissions", rule: "member", built: true },
   { key: "guests", label: "Guests", rule: "INVITE_GUESTS", built: true },
   { key: "audit", label: "Audit log", rule: "VIEW_AUDIT_LOG", built: true },

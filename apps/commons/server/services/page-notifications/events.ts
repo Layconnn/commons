@@ -13,7 +13,7 @@ export type PageMentionsEvent = {
   pageId: string;
   // New mentions since the last derive, one per block and member (FR-17).
   mentions: { blockId: string; userId: string }[];
-  // New team mentions, one per block and handle (H7 FR-10): row 2's derive
+  // New team mentions, one per block and handle (H7 FR-10): the derive
   // step sends them and planPageMentions expands them to people.
   teamMentions?: { blockId: string; handle: string }[];
   occurredAt: string;

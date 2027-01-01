@@ -218,6 +218,8 @@ export type ChannelMemberItem = ConversationPerson & {
   role: "OWNER" | "ADMIN" | "MEMBER" | "GUEST";
   joinedAt: Date;
   steward: boolean;
+  // The team they joined through, "via @platform" (H7 FR-11); never told to a guest.
+  viaTeam: string | null;
 };
 
 // direct.open: an existing conversation, or a draft created with the first message.

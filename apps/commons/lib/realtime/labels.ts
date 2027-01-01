@@ -63,9 +63,13 @@ export function presenceLabel(state: PresenceStateValue, options: { dndUntil?: D
   return state === "active" ? "Active" : "Away";
 }
 
+const SYSTEM_LINE_NAMES = 10;
+
 // System lines (FRD, States and copy) read names at render time.
 export function systemLineText(metadata: SystemMetadata, actor: string, nameOf: (userId: string) => string): string {
-  const people = list((metadata.userIds ?? []).map(nameOf));
+  const ids = metadata.userIds ?? [];
+  // A whole team can join at once (H7 FR-11): the first few by name.
+  const people = ids.length > SYSTEM_LINE_NAMES ? `${ids.slice(0, 3).map(nameOf).join(", ")} and ${ids.length - 3} others` : list(ids.map(nameOf));
   switch (metadata.action) {
     case "joined": return `${actor} joined.`;
     case "left": return `${actor} left.`;

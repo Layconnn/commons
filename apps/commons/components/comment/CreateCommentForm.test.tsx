@@ -18,6 +18,7 @@ vi.mock("@/hooks/useAttachments", async (importOriginal) => ({
 vi.mock("@/hooks/useComment", () => ({
   useCommentActions: () => ({ create: { mutateAsync: mocks.mutateAsync, isPending: false, get error() { return mocks.error; } } }),
 }));
+vi.mock("@/components/teams/teamMentionItems", () => ({ useTeamMentionItems: () => [], teamMentionHint: () => "" }));
 vi.mock("@/hooks/useMentionMembers", () => ({
   useMentionMembers: () => ({ data: [], isFetching: false, isError: false, refetch: vi.fn() }),
 }));
