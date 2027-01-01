@@ -15,8 +15,8 @@ import { authErrorMessage } from "@/components/auth/authError";
 import { safeNextPath } from "@/lib/safe-next";
 
 
-const submitClass = "flex h-12 w-full items-center justify-center gap-2 rounded-sm bg-brand-action px-5 text-sm font-semibold text-on-brand-action transition-colors hover:bg-brand-action-hover active:bg-brand-action-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-65";
-const alertClass = "rounded-sm border border-danger/30 bg-surface-subtle px-3.5 py-3 text-sm text-danger outline-none focus-visible:ring-2 focus-visible:ring-focus-ring";
+const submitClass = "flex min-h-[54px] w-full items-center justify-center gap-2 rounded-sm bg-brand-action px-5 text-[1.0625rem] font-semibold text-on-brand-action transition-colors hover:bg-brand-action-hover active:bg-brand-action-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-65";
+const alertClass = "rounded-sm border border-danger/30 bg-surface-subtle px-4 py-3 text-base text-danger outline-none focus-visible:ring-2 focus-visible:ring-focus-ring";
 
 const noSubscription = () => () => undefined;
 const closedFromUrl = () => new URLSearchParams(window.location.search).get("closed") === "1";
@@ -72,18 +72,18 @@ export function TwoStepCode({ challengeToken, onRestart, onSignedIn, sendCode }:
   return (
     <form onSubmit={submit} className="space-y-5" noValidate aria-label="Two-step sign-in">
       <div className="space-y-1.5">
-        <p className="m-0 text-[0.95rem] font-semibold text-text-primary">Two-step sign-in</p>
-        <p className="m-0 text-sm text-text-secondary">{recovery
+        <p className="m-0 text-lg font-semibold text-text-primary">Two-step sign-in</p>
+        <p className="m-0 text-base text-text-secondary">{recovery
           ? "Enter one of the recovery codes you saved when you turned two-step sign-in on. Each works once."
           : "Open your authenticator app and enter the 6-digit code for Commons."}</p>
       </div>
       <div className="space-y-2">
-        <label htmlFor={id} className="block text-sm font-semibold text-text-primary">{recovery ? "Recovery code" : "Authentication code"}</label>
+        <label htmlFor={id} className="block text-base font-semibold text-text-primary">{recovery ? "Recovery code" : "Authentication code"}</label>
         <input ref={inputRef} id={id} value={code} onChange={(event) => { setCode(event.target.value); setError(null); }}
           inputMode={recovery ? "text" : "numeric"} autoComplete={recovery ? "off" : "one-time-code"} autoCapitalize="off" spellCheck={false}
           maxLength={recovery ? 24 : 7} placeholder={recovery ? "abcde-fghjk" : "123456"} disabled={busy}
           aria-invalid={error ? true : undefined}
-          className={`h-12 w-full rounded-sm border bg-surface px-3.5 font-mono text-[1.05rem] tracking-[0.2em] text-text-primary !outline-none transition-colors placeholder:text-text-muted hover:border-text-muted focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25 disabled:opacity-60 ${error ? "border-danger" : "border-control-border"}`} />
+          className={`h-[54px] w-full rounded-sm border bg-surface px-4 font-mono text-[1.05rem] tracking-[0.2em] text-text-primary !outline-none transition-colors placeholder:text-text-muted hover:border-text-muted focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25 disabled:opacity-60 ${error ? "border-danger" : "border-control-border"}`} />
       </div>
       {error ? <p ref={errorRef} tabIndex={-1} role="alert" className={alertClass}>{error}</p> : null}
       {busy ? <span role="status" className="sr-only">{done ? "Opening workspace..." : "Checking the code..."}</span> : null}
@@ -91,9 +91,9 @@ export function TwoStepCode({ challengeToken, onRestart, onSignedIn, sendCode }:
         {busy ? <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> : null}
         {done ? "Opening workspace..." : busy ? "Checking..." : "Verify"}
       </button>
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-base">
         <button type="button" disabled={busy} onClick={() => onRestart("")} className="inline-flex items-center gap-1.5 rounded-sm font-medium text-text-secondary hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"><ArrowLeft size={15} aria-hidden="true" />Back</button>
-        <button type="button" disabled={busy} onClick={() => { setRecovery((value) => !value); setCode(""); setError(null); }} className="rounded-sm font-medium text-brand-link underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">
+        <button type="button" disabled={busy} onClick={() => { setRecovery((value) => !value); setCode(""); setError(null); }} className="rounded-sm font-medium text-text-primary underline decoration-1 underline-offset-[5px] hover:decoration-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">
           {recovery ? "Use your authenticator app" : "Use a recovery code"}
         </button>
       </div>
@@ -158,7 +158,7 @@ export function LoginForm() {
 
   return (
     <form onSubmit={onSubmit} onChangeCapture={() => form.clearErrors("root")} className="space-y-5" noValidate>
-      {closed ? <p role="status" className="rounded-sm border border-border-subtle bg-surface-subtle px-3.5 py-3 text-sm text-text-primary">Your account is closed and you’ve been signed out everywhere. Sign in within 30 days to reopen it.</p> : null}
+      {closed ? <p role="status" className="rounded-sm border border-border-subtle bg-surface-subtle px-4 py-3 text-base text-text-primary">Your account is closed and you’ve been signed out everywhere. Sign in within 30 days to reopen it.</p> : null}
       <AuthField id="login-email" label="Email" type="email" autoComplete="email" registration={form.register("email")} error={form.formState.errors.email} disabled={busy} />
       <AuthField id="login-password" label="Password" type="password" autoComplete="current-password" registration={form.register("password")} error={form.formState.errors.password} disabled={busy} />
       {rootError ? <p ref={errorRef} tabIndex={-1} role="alert" className={alertClass}>{rootError}</p> : null}

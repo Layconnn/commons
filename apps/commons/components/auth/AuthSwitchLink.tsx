@@ -12,7 +12,7 @@ import { withNext } from "@/lib/safe-next";
 export function AuthSwitchLink({ href, children }: { href: "/login" | "/register"; children: ReactNode }) {
   const router = useRouter();
   return <Link
-    className="font-semibold text-brand-link underline-offset-4 hover:text-brand-link-hover hover:underline"
+    className="font-semibold underline decoration-1 underline-offset-[5px] hover:decoration-2"
     href={href}
     onClick={(event) => {
       const target = withNext(href, window.location.search);

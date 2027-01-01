@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Accessibility, ArrowRight, Cookie, Download, EyeOff, FileLock2, Fingerprint, GitPullRequest, Gauge, KeyRound, Link2, LogIn, Mail, Power, Quote, ScrollText, ShieldCheck, ShieldAlert, Trash2, Upload, Code2, UserCheck, UserRoundCheck } from "lucide-react";
+import { Accessibility, Cookie, Download, EyeOff, FileLock2, Fingerprint, GitPullRequest, Gauge, KeyRound, Link2, LogIn, Mail, Power, Quote, ScrollText, ShieldCheck, ShieldAlert, Trash2, Upload, Code2, UserCheck, UserRoundCheck } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-import { Band, Card, display, eyebrow, h2, label, primary, secondary, wrap } from "@/components/marketing/landing";
+import { Card, creamButton, label, sectionTitle, underlined, wrap } from "@/components/marketing/landing";
 import { ProductShot } from "@/components/marketing/ProductShot";
+import { Closing, PageHero, room } from "@/components/marketing/PublicPage";
 
 export const metadata: Metadata = {
   title: "Security | Commons",
@@ -68,44 +69,34 @@ const GROUPS: Group[] = [
     items: [
       { icon: Download, title: "Download everything", body: "Your profile, posts, messages, polls, decisions, pages, tasks, projects, AI ratings and usage counts, settings and connected accounts as one JSON file; any page exports as Markdown." },
       { icon: Trash2, title: "Close your account", body: "30 days to change your mind; then your personal data is erased and your posts read \"Former member\"." },
-      { icon: Accessibility, title: "Accessible", body: "Every signed-in page passes WCAG 2.2 AA in light and dark; reduced motion and transparency are respected." },
+      { icon: Accessibility, title: "Accessible", body: "Every signed-in page passes the automated WCAG 2.2 AA checks in light and dark, and movement stops when you ask for less of it." },
     ],
   },
 ];
 
 export default function Security() {
-  return <>
-    <Band top>
-      <section className={`${wrap} pt-16 sm:pt-20`}>
-        <span className={eyebrow}>Security</span>
-        <h1 className={`${display} mt-5 max-w-[15ch] text-[clamp(3rem,7vw,5.5rem)]`}>Your record, <span className="text-[var(--mk-coral)]">protected.</span></h1>
-        <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)] sm:text-[19px]">A decision record is only useful if people trust it. Here is how Commons protects your account, your files and the record itself, in plain words.</p>
-      </section>
-    </Band>
+  return <div className="text-lg leading-[1.5]">
+    <PageHero title="Your record, protected." phrases={["Your record,", "protected."]}>
+      <p>A decision record is only useful if people trust it. Here is how Commons protects your account, your files and the record itself, in plain words.</p>
+    </PageHero>
 
-    <section aria-label="Sessions in Commons" className={`${wrap} mt-14 sm:mt-16`}>
-      <ProductShot name="sessions" eager alt="Settings, Security, Sessions: every device signed in to the account, with the current one marked" />
+    <section aria-label="Sessions in Commons" className={`${wrap} pt-[clamp(52px,6vw,96px)]`}>
+      <ProductShot name="sessions" topOnly eager alt="Settings, Security, Sessions: every device signed in to the account, with the current one marked" />
     </section>
 
-    {GROUPS.map((group) => <section key={group.id} id={group.id} aria-labelledby={`${group.id}-title`} className={`${wrap} mt-24 scroll-mt-24 sm:mt-28`}>
-      <span className={label}>{group.name}</span>
-      <h2 id={`${group.id}-title`} className={`${h2} mt-3.5`}>{group.title}</h2>
-      <div className={`mt-8 grid gap-4 sm:grid-cols-2 ${group.items.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+    {GROUPS.map((group) => <section key={group.id} id={group.id} aria-labelledby={`${group.id}-title`} className={`${wrap} ${room} grid scroll-mt-4 items-start gap-x-16 gap-y-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]`}>
+      <div>
+        <p className={`${label} mb-3`}>{group.name}</p>
+        <h2 id={`${group.id}-title`} className={sectionTitle}>{group.title}</h2>
+      </div>
+      <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
         {group.items.map((item) => <Card key={item.title} compact icon={item.icon} title={item.title}>{item.body}</Card>)}
       </div>
     </section>)}
 
-    <Band>
-      <section className={`${wrap} mt-24 text-center sm:mt-28`}>
-        <div className="glass rounded-[32px] px-6 py-14 sm:px-7 sm:py-16">
-          <h2 className={`${display} text-[clamp(2.25rem,5vw,3.75rem)]`}>Found a security problem?</h2>
-          <p className="mx-auto mt-4 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)]">Please report it privately through GitHub&rsquo;s private vulnerability reporting, not in a public issue, so it can be fixed before anyone else knows.</p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <a href="https://github.com/Layconnn/commons/security/advisories/new" className={primary}>Report a vulnerability<ArrowRight size={17} aria-hidden="true" /></a>
-            <Link href="/privacy" className={secondary}>Read the privacy notice</Link>
-          </div>
-        </div>
-      </section>
-    </Band>
-  </>;
+    <Closing id="report-title" title="Found a security problem?" text={<>Please report it privately through GitHub&rsquo;s private vulnerability reporting, not in a public issue, so it can be fixed before anyone else knows.</>}>
+      <a href="https://github.com/Layconnn/commons/security/advisories/new" className={creamButton}>Report a vulnerability</a>
+      <Link href="/privacy" className={`${underlined} py-3 text-[17px]`}>Read the privacy notice</Link>
+    </Closing>
+  </div>;
 }

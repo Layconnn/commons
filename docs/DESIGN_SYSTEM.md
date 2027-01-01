@@ -125,7 +125,7 @@ Prime and the other alphabets load when a page uses them.
 | `glass-float` | Menus, popovers, composers, action bars: a field with an edge |
 | `glass-sheet` | Dialogs and the command palette |
 | `canopy-scrim` | The layer behind a dialog, `--scrim`, with no blur |
-| `glass` | A flat card on the public pages not rebuilt yet; use `Card` |
+| `glass` | A flat card on the developers page, not rebuilt yet; use `Card` |
 
 The names are from the earlier look. They stay so that 20 files did not have to
 change with the colours. `shadow-card` and `shadow-lift` are empty;
@@ -157,6 +157,10 @@ it stays, with its timing.** Removing or retiming any of it needs their word.
 of these `data-stagger`**, or its items enter all at once. `data-stagger="none"`
 keeps a part of the page out, as the landing page's bridge does.
 
+A section or list enters when 15% of it is on screen, or when it fills 30% of the
+screen. The second rule is for phones, where a long list can be many screens tall
+and never show 15% of itself.
+
 In the app: `canopy-rise`, `canopy-stagger` (40 ms steps), `canopy-lift` (a card
 that opens something: 1 px up and a darker edge), `canopy-zoom`, `canopy-row`,
 `canopy-grow`, `canopy-fade` and `canopy-pop` (anything that opens).
@@ -173,6 +177,28 @@ line saying who and when, the title in Besley, the words themselves, and its
 actions, with a line under it. One row at most is a coral band, and only for what
 is due. Side sections have a `type-card-title` and rows under lines. Rows ask the
 width of their column (`@container`), not of the window.
+
+## Public pages
+
+Build a public page from the same parts as the others. They are in
+`apps/commons/components/marketing/PublicPage.tsx` unless the table says otherwise.
+
+| Part | Use |
+| --- | --- |
+| `PageHero` | The forest hero, in both themes. Give the title in the phrases it arrives in. It stands on `Viaduct`; `foot` replaces the bridge, and `foot={null}` leaves it out |
+| `Opening` | The top of a section: title on the left, a few words on the right |
+| `Closing` | The last call on the page. The footer joins on to it |
+| `Card`, `Ticks`, `Band` (`landing.tsx`) | A hairline with a serif title, a list with checks, a forest section |
+| `Viaduct`, `SpanBridge` (`components/arches`) | Still bridges, hidden from screen readers. In `SpanBridge`, stone is built and dashes are planned |
+| `NoticePage` (`components/common`) | A page that says one thing: an invitation, an unsubscribe link, no network |
+| `AuthLayout` (`components/auth`) | Sign-in and sign-up, with their extra steps |
+
+Rows and columns are separated by lines, not boxes. Coral means that something gave
+way, so no title has a coral word.
+
+Home's figures about public projects come from `apps/commons/premises/examples.json`.
+Change them there, and only after a person has checked them: a test makes sure that
+they add up and that no project is named without its agreement.
 
 ## Building blocks
 
