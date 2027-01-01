@@ -188,7 +188,7 @@ function TurnOff({ losing, onOff }: { losing: string[]; onOff: () => void }) {
     disable.mutate({ password: confirmation.password, code: code.trim() }, { onSuccess: onOff, onError: () => setCode("") });
   };
   const shown = problem ?? problemOf(disable.error, "Could not turn off two-step sign-in. Try again.");
-  return <form onSubmit={submit} noValidate aria-label="Turn off two-step sign-in" className="mt-4 space-y-4">
+  return <form onSubmit={submit} noValidate aria-label="Turn off two-step sign-in" className="mt-4 flex flex-col gap-4">
     {losing.length ? <p role="alert" className={`m-0 ${notice} border-attention bg-surface-subtle text-text-primary wrap-anywhere`}>You won’t be able to open {listNames(losing)} until you turn it on again.</p> : null}
     {confirmation.hasPassword ? null : <ConfirmItsYou action="turn off two-step sign-in" />}
     <div className={`grid gap-4 ${confirmation.hasPassword ? "sm:grid-cols-2" : ""}`}>
