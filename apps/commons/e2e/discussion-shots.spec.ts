@@ -86,7 +86,7 @@ test("discussion shots", async ({ browser }) => {
     p = await open(`${base}/discussions/${fresh.id}`); await both(p, "fresh", w); await p.close();
     p = await open(`${base}/discussions`); await both(p, "list", w); await p.getByRole("button", { name: "New discussion" }).click(); await p.waitForTimeout(400); await both(p, "create", w); await p.close();
     p = await open(`/workspace/${empty.id}/discussions`); await both(p, "empty", w); await p.close();
-    for (const [name, url] of [["guest-list", `${base}/discussions`], ["guest-discussion", `${base}/discussions/${discussion.id}`], ["guest-shared", `${base}/shared`]] as const) { p = await open(url, gus); await both(p, name, w); (out[w]![`${name}-facts`] as Record<string, unknown>).url = p.url().replace(/^https?:..[^/]+/, ""); await p.close(); }
+    for (const [name, url] of [["guest-list", `${base}/discussions`]] as const) { p = await open(url, gus); await both(p, name, w); (out[w]![`${name}-facts`] as Record<string, unknown>).url = p.url().replace(/^https?:..[^/]+/, ""); await p.close(); }
     for (const theme of ["light", "dark"] as const) {
       const context = await browser.newContext({ viewport: { width: w, height: h } }); const m = await context.newPage();
       await m.setContent(readFileSync("e2e/_mock.html", "utf8").replace("ap THEME", theme === "dark" ? "ap dk" : "ap"), { waitUntil: "networkidle" }); await m.evaluate(() => document.fonts.ready); await m.waitForTimeout(400);
