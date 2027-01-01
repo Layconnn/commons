@@ -1,7 +1,4 @@
 import {
-  type CheckDraftResult,
-  type DecisionChecksView,
-  type SimilarDecision,
   checkDecisionInputSchema,
   checkDraftInputSchema,
   dismissCheckInputSchema,
@@ -10,7 +7,8 @@ import {
 } from "@repo/validators/intelligence";
 
 import { RATES } from "../../../lib/ai/limits";
-import { AppError, execute } from "../../errors/app-error";
+import { execute } from "../../errors/app-error";
+import { decisionCheckService } from "../../intelligence/check.service";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
@@ -28,16 +26,15 @@ function limited(routeKey: string, limit: number) {
 // applied by the decision services through afterDecisionChecked
 // (server/intelligence/check-store.ts), not by a procedure here.
 // Budgets from NFR-9: check 10, similar decisions 120 per member per minute.
-// Registered by row 1 with final inputs, budgets and output types; row 6
-// replaces each notBuiltYet() with its service call and removes the helper.
-async function notBuiltYet<T = never>(): Promise<T> {
-  throw new AppError("SERVICE_UNAVAILABLE", "This isn't available yet.");
-}
-
 export const decisionCheckRouter = createTRPCRouter({
-  similar: limited("decisionCheck.similar", RATES.similar).input(similarDecisionsInputSchema).query(() => execute<SimilarDecision[]>(notBuiltYet)),
-  checkDraft: limited("decisionCheck.checkDraft", RATES.check).input(checkDraftInputSchema).mutation(() => execute<CheckDraftResult>(notBuiltYet)),
-  checkDecision: limited("decisionCheck.checkDecision", RATES.check).input(checkDecisionInputSchema).mutation(() => execute<DecisionChecksView>(notBuiltYet)),
-  list: limited("decisionCheck.list", RATES.read).input(listChecksInputSchema).query(() => execute<DecisionChecksView>(notBuiltYet)),
-  dismiss: limited("decisionCheck.dismiss", RATES.check).input(dismissCheckInputSchema).mutation(() => execute<DecisionChecksView>(notBuiltYet)),
+  similar: limited("decisionCheck.similar", RATES.similar).input(similarDecisionsInputSchema).query(({ ctx, input }) =>
+    execute(() => decisionCheckService.similar(ctx.user.id, input))),
+  checkDraft: limited("decisionCheck.checkDraft", RATES.check).input(checkDraftInputSchema).mutation(({ ctx, input }) =>
+    execute(() => decisionCheckService.checkDraft(ctx.user.id, input))),
+  checkDecision: limited("decisionCheck.checkDecision", RATES.check).input(checkDecisionInputSchema).mutation(({ ctx, input }) =>
+    execute(() => decisionCheckService.checkDecision(ctx.user.id, input))),
+  list: limited("decisionCheck.list", RATES.read).input(listChecksInputSchema).query(({ ctx, input }) =>
+    execute(() => decisionCheckService.list(ctx.user.id, input))),
+  dismiss: limited("decisionCheck.dismiss", RATES.check).input(dismissCheckInputSchema).mutation(({ ctx, input }) =>
+    execute(() => decisionCheckService.dismiss(ctx.user.id, input))),
 });

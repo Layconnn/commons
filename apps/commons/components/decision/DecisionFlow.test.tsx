@@ -85,6 +85,12 @@ vi.mock("@/components/work/delivery/useDelivery", () => ({ useDeliveryChips: () 
 vi.mock("@/hooks/useDecisionReviews", () => ({
   useDecisionReviews: () => ({ data: mocks.reviews, error: null, isLoading: false }),
 }));
+// Decision checks (H6 row 6) have their own tests in components/intelligence/checks.
+vi.mock("@/components/intelligence/checks/SimilarDecisions", () => ({ SimilarDecisionsForForm: () => null }));
+vi.mock("@/components/intelligence/checks/DecisionChecks", () => ({ DecisionChecks: () => null }));
+vi.mock("@/components/intelligence/checks/useDecisionCheck", () => ({
+  useDecisionCheck: () => ({ run: async (_draft: unknown, submit: (check?: unknown) => unknown) => { await submit(undefined); }, checking: false, status: null, dialog: null }),
+}));
 vi.mock("@/hooks/useDecision", () => ({
   useDecisionList: (...args: unknown[]) => (mocks.listArgs = args, { data: { pages: [{ items: [mocks.decision] }] }, error: mocks.listError, isLoading: false, hasNextPage: mocks.listNext, isFetchingNextPage: false, isFetching: false, fetchNextPage: mocks.listNextPage, refetch: mocks.refetch }),
   useDecisionDetail: () => ({ data: mocks.decision, error: mocks.decisionError, isLoading: false, isFetching: false, refetch: mocks.refetch }),

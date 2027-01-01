@@ -655,25 +655,15 @@ test("marker strings from sources and questions never reach logs or any table bu
   assert.ok(cache >= 1);
 });
 
-test("the stub routers are registered with their final inputs and answer \"not yet\" until their rows land", async () => {
+test("the intelligence routers validate their final inputs (every row's stub has been replaced)", async () => {
   const t = await team();
   const caller = api(t.ada.id);
   const ws = { workspaceId: t.ws.id };
-  const x = { workspaceId: t.ws.id, decisionId: t.discussion.id };
-  const notYet = [
-    // Row 6.
-    () => caller.decisionCheck.similar({ ...ws, question: "Use Postgres for search?" }),
-    () => caller.decisionCheck.checkDraft({ ...ws, question: "Use Postgres?", type: "GENERAL" }),
-    () => caller.decisionCheck.checkDecision(x),
-    () => caller.decisionCheck.list(x),
-    () => caller.decisionCheck.dismiss({ ...ws, checkId: "c1" }),
-  ];
-  for (const call of notYet) await expectCode(call(), "SERVICE_UNAVAILABLE", /isn't available yet/);
-  // Final inputs are validated now.
   await expectCode(caller.ask.ask({ ...ws, question: "?" }), "BAD_REQUEST");
   await expectCode(caller.intelligence.setEnabled({ ...ws, enabled: true }), "BAD_REQUEST");
   await expectCode(caller.draft.create({ ...ws, source: { kind: "selection", id: t.discussion.id } }), "BAD_REQUEST");
   await expectCode(caller.intelligence.usage({ ...ws, days: 30 }), "BAD_REQUEST");
+  await expectCode(caller.decisionCheck.checkDraft({ ...ws, question: "" }), "BAD_REQUEST");
 });
 
 test("retrieval answers within 400 ms at p95 over 10,000 items (NFR-4)", async () => {
