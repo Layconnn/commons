@@ -139,7 +139,8 @@ test("health, the timeline and Home's health card update live in another session
 
   // Maya deletes the proposal nobody owns.
   await maya.page.goto(`${base}/decisions/${rfcs.id}`);
-  await maya.page.getByRole("button", { name: "Delete proposal" }).click();
+  await maya.page.getByRole("button", { name: "More actions" }).click();
+  await maya.page.getByRole("menuitem", { name: "Delete proposal" }).click();
   await maya.page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
   await expect(maya.page.getByRole("alertdialog")).toBeHidden();
 

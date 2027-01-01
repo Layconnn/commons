@@ -50,7 +50,7 @@ test("a steward links two decisions; the other side and the graph update live", 
   // Sam reads the decision that will be depended on.
   await sam.page.goto(`/workspace/${workspace.id}/decisions/${postgres.id}`);
   await waitUntilLive(sam.page);
-  await expect(sam.page.getByRole("heading", { name: "Links", exact: true })).toBeVisible();
+  await expect(sam.page.getByRole("heading", { name: "Related decisions", exact: true })).toBeVisible();
   // Sam is a member, not a steward: no link control.
   await expect(sam.page.getByRole("button", { name: "Link a decision" })).toHaveCount(0);
 

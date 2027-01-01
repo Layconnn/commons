@@ -61,7 +61,11 @@ test("ADR export: decision numbers, Download as ADR after a live change, Cmd-K a
   await expect(sam.page.getByRole("heading", { level: 1, name: "Which database do we run on?" })).toBeVisible({ timeout: 15_000 });
   await expect(sam.page.getByText("Decision 1", { exact: true })).toBeVisible();
   await waitUntilLive(sam.page);
-  const proposal = await downloaded(sam.page, () => sam.page.getByRole("link", { name: "Download as ADR" }).click());
+  const downloadAdr = () => downloaded(sam.page, async () => {
+    await sam.page.getByRole("button", { name: "More actions" }).click();
+    await sam.page.getByRole("menuitem", { name: "Download as ADR" }).click();
+  });
+  const proposal = await downloadAdr();
   expect(proposal.name).toBe("0001-which-database-do-we-run-on.md");
   expect(proposal.bytes.toString("utf8")).toContain('status: "Proposed"');
 
@@ -73,7 +77,7 @@ test("ADR export: decision numbers, Download as ADR after a live change, Cmd-K a
   await expectLive(sam.page, async () => {
     await expect(sam.page.getByText("Current decision")).toBeVisible({ timeout: LIVE_WITHIN });
   });
-  const accepted = await downloaded(sam.page, () => sam.page.getByRole("link", { name: "Download as ADR" }).click());
+  const accepted = await downloadAdr();
   const markdown = accepted.bytes.toString("utf8");
   expect(markdown).toContain('status: "Accepted"');
   expect(markdown).toContain("# 1. Which database do we run on?");
