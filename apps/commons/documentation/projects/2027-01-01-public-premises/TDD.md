@@ -9,7 +9,10 @@ Code this builds on, all under `apps/commons`:
 | Code | Use |
 | --- | --- |
 | `DecisionAssumption` (H2), `server/services/decision-details.service.ts` `setAssumptions`, `follow-through.service.ts` `recordRevisit` | Reasons. Both write `state` by hand today and must refuse it for linked reasons |
-| `server/services/decision.service.ts` `supersede` | Closes reopenings |
+| `server/services/decision.service.ts` `create`, `supersede` | Every way of making a decision ends in `create`, so the saved check goes there. `supersede` closes reopenings |
+| `components/decision/CreateDecisionForm.tsx`, `decisionFields.tsx` | One form for discussions, comments, messages, pages and AI drafts (and polls by address). It has no reasons today: `createDecisionFieldsSchema` has no such field |
+| `components/poll/ConvertPollDialog.tsx`, `server/services/slash.service.ts`, `meeting.service.ts` | The ways in that do not use that form |
+| `components/intelligence/checks/useDecisionCheck.tsx` (H6) | The AI check on Propose. Ours is separate, runs before it, and works without AI |
 | `server/services/decision-record.ts` | The record's data |
 | `app/api/work/sweep/route.ts`, `server/utils/scheduler-auth.ts`, `.github/workflows/work-sweep.yml` | The sweep pattern: 45 s budget, `done: false`, called up to 8 times every 10 minutes |
 | `recordActivity`, `server/live/fromActivity.ts`, `packages/validators/src/live.ts`, `lib/live/rules.ts` | Activity and live notices. Notices hold ids only |
@@ -36,6 +39,11 @@ Because SPDX reads `NOASSERTION` for the very projects we care about, the licenc
 ## Design overview
 
 ```
+writing: text ─▶ match in the browser ◀── list of published premises (confirmed answers, past their hold)
+                     │ notice: Change it | Rely on it anyway | Not about this
+                     ▼ save
+         server matches the saved text again ─▶ DecisionPremiseNotice, reasons linked
+
 git: premises/P-0031.json ──import──▶ Premise (DRAFT) ──curator publishes──▶ PUBLISHED
                                                                     │
 sweep ─▶ check source ─▶ UNCHANGED | UNREADABLE ─▶ PremiseCheck     │
@@ -53,7 +61,9 @@ sweep ─▶ check source ─▶ UNCHANGED | UNREADABLE ─▶ PremiseCheck     
 | Model of "reopened" | New `DecisionStatus`; **rows plus a date on the decision**; derive from failed reasons | Rows. A new status would touch every status switch and filter, and lose "it was decided". Deriving cannot hold who kept it and why |
 | Where the answer lives | Files; **database**; both | Database. The import never touches answer or history |
 | Fan-out | In the request; **the sweep, after a hold** | The hold makes undo possible, and 1,000 decisions do not fit one request |
-| Shared helper for check and repository check | Two clients; **one fixed-host client** | One place for SSRF safety |
+| Where text is matched | The server, on each pause in typing; **the browser, and the server again on save** | Unsaved text stays with the person, it is instant, and a saved decision can't skip it |
+| How text is matched | AI; fuzzy text search; **fixed rules on names and versions** | Explainable, free, and the same every time. A wrong notice costs more than a missed one |
+| Public repository check | Self-serve page; **a command for the curator and reviewed examples** | Half the raw hits in the test were false |
 
 ## Data model
 
@@ -73,7 +83,7 @@ model Premise {
   status         PremiseStatus      @default(DRAFT)
   answer         PremiseAnswer
   statement      String             // "Redis is BSD licensed"
-  content        Json               // validated: why, holdsWhen, ifYouReliedOnIt, subject, evidence[], history[]
+  content        Json               // validated: why, holdsWhen, ifYouReliedOnIt, match, instead, repository, evidence[], history[]
   contentHash    String
   sourceUrl      String
   checkKind      PremiseCheckKind?
@@ -180,6 +190,32 @@ model DecisionReopening {
 }
 ```
 
+```prisma
+enum NoticeAnswer { RELIED NOT_ABOUT }
+
+model DecisionPremiseNotice {
+  id              String        @id @default(cuid())
+  workspaceId     String
+  decisionId      String
+  premiseId       String
+  field           String        // "reason", "question", "outcome" or a template key
+  matched         String        // the matched words, at most 120 characters
+  answer          NoticeAnswer?
+  note            String?       // for RELIED, 1 to 500
+  answeredById    String?
+  answeredByLabel String?
+  answeredAt      DateTime?
+  createdAt       DateTime      @default(now())
+  decision        Decision      @relation(fields: [workspaceId, decisionId], references: [workspaceId, id], onDelete: Cascade)
+  premise         Premise       @relation(fields: [premiseId], references: [id], onDelete: Restrict)
+  answeredBy      User?         @relation(fields: [answeredById], references: [id], onDelete: SetNull)
+  @@unique([decisionId, premiseId])
+  @@index([premiseId, answer])
+}
+```
+
+`Premise` also gains `matchingOn Boolean @default(true)`.
+
 Changes to existing models: `Decision.reopenedAt DateTime?` (index `[workspaceId, reopenedAt]`), set when the first reopening opens and cleared when the last one closes; `DecisionAssumption.premiseId` (FK, Restrict), `acknowledgedAt`, `failedByChangeId` and `@@unique([decisionId, premiseId])`; `DecisionRevisionAction` gains `REOPEN` and `KEEP`; `NotificationType` gains `DECISION_REOPENED` and `DECISION_REOPENING_CORRECTED`. The back relations on `User` follow.
 
 Raw SQL in the migration: a partial unique index, one OPEN finding per premise (`CREATE UNIQUE INDEX … ON "PremiseFinding"("premiseId") WHERE status = 'OPEN'`), and a check that `acknowledgedAt` and `failedByChangeId` are null while a reason holds.
@@ -196,6 +232,7 @@ PostgreSQL cannot use a new enum value in the transaction that adds it. The migr
   "statement": "Redis is BSD licensed",
   "answer": "NO_LONGER",
   "changedOn": "2024-03-20",
+  "kind": "LICENSE",
   "why": "Teams chose Redis because they could run, change and host it freely.",
   "holdsWhen": "Redis 7.2 and earlier stay under the BSD license.",
   "ifYouReliedOnIt": "Check which version you run. If you are moving to 7.4 or later, the decision needs another look.",
@@ -204,34 +241,104 @@ PostgreSQL cannot use a new enum value in the transaction that adds it. The migr
   ],
   "sourceUrl": "https://redis.io/blog/redis-adopts-dual-source-available-licensing/",
   "evidence": [{ "quote": "Starting with Redis 7.4, Redis will be dual-licensed", "url": "https://redis.io/blog/redis-adopts-dual-source-available-licensing/" }],
-  "subject": { "name": "Redis", "npm": ["redis", "ioredis"], "docker": ["redis"], "words": ["Redis"], "brokenFrom": "7.4" },
+  "match": { "names": ["redis"], "claim": ["bsd", "open source", "open-source"] },
+  "instead": null,
+  "repository": { "npm": ["redis", "ioredis"], "docker": ["redis"], "brokenFrom": "7.4" },
   "check": null,
   "review": { "writtenBy": "agent", "verifiedBy": "a different agent", "verifiedOn": "2027-01-02" }
 }
 ```
 
-- `lib/premises/schema.ts` (Zod) validates every file; a Vitest test loads the folder and fails on: a duplicate or changed number, a name that does not match its number, a missing source or evidence, `HOLDS` without `check`, `NO_LONGER` without `changedOn` unless `knownBy` is given, `writtenBy` equal to `verifiedBy`, or a `holds` premise whose end date has passed.
+- `lib/premises/schema.ts` (Zod) validates every file; a Vitest test loads the folder and fails on: a duplicate or changed number, a name that does not match its number, a missing source or evidence, `HOLDS` without `check`, `NO_LONGER` without `changedOn` unless `knownBy` is given, `writtenBy` equal to `verifiedBy`, or a `holds` premise whose end date has passed. An "archived" premise must also quote a notice, a deprecation or an advisory. Each file lists at least three sentences that must match and three that must not, and the test runs them.
+- `history` entries may carry an `answer`, so a fact that turned and turned back keeps each turn. Elasticsearch: open source until 2021, not until 2024, then again.
+- `kind` is END_OF_SUPPORT, RETIRED, IMAGE or LICENSE. It sets the order of work and the wording of the notice.
 - `changedOn` is used only when a primary source gives the day. Otherwise `knownBy` holds the day we saw it, and the page says "No longer true, seen on 1 January 2027".
-- **Import** (`server/premises/import.ts`) runs at the start of each sweep. The files are bundled through a generated index. New numbers become DRAFT. Changed content on a published premise updates `content` and writes EDITED with the old text, but a changed `statement` or `check` target does not apply: a new statement needs a new number. `answer` is read only when the draft is created.
+- **Import** (`server/premises/import.ts`) runs when the curator presses "Import drafts", and at the start of each sweep once that exists. The files are bundled through a generated index. New numbers become DRAFT. Changed content on a published premise updates `content` and writes EDITED with the old text, but a changed `statement` or `check` target does not apply: a new statement needs a new number. `answer` is read only when the draft is created.
 
-### The first ten
+### The first twenty
 
-| No. | Statement | Answer | Check | Source read for this document |
-| --- | --- | --- | --- | --- |
-| P-0003 | PostgreSQL is open source under the PostgreSQL License | Holds | REPO_LICENSE `postgres/postgres` (`COPYRIGHT`) | The file |
-| P-0009 | Heroku has a free tier | Ended 2022-11-28 | Settled | [Heroku changelog](https://devcenter.heroku.com/changelog-items/2461) |
-| P-0018 | Terraform is open source | Ended 2023-08-10, for future releases | Settled | [HashiCorp](https://www.hashicorp.com/en/blog/hashicorp-adopts-business-source-license) |
-| P-0031 | Redis is BSD licensed | Ended 2024-03-20, from 7.4 | Settled | [Redis](https://redis.io/blog/redis-adopts-dual-source-available-licensing/) |
-| P-0047 | Node 18 gets security fixes | Ended 2025-04-30 | Settled | Node schedule |
-| P-0052 | Node 24 gets security fixes | Holds to 2028-04-30 | END_DATE | Node schedule |
-| P-0053 | Node 22 gets security fixes | Holds to 2027-04-30 | END_DATE | Node schedule |
-| P-0054 | Valkey is BSD licensed | Holds | REPO_LICENSE `valkey-io/valkey` (`COPYING`) | The file; [Linux Foundation](https://www.linuxfoundation.org/press/linux-foundation-launches-open-source-valkey-community) |
-| P-0055 | The npm package `request` is maintained | No longer. The registry marks it deprecated; we found no day for that, so use `knownBy` | Settled | The registry entry |
-| P-0056 | The Atom editor is maintained | Ended 2022-12-15 | Settled | [GitHub](https://github.blog/news-insights/product-news/sunsetting-atom/); `atom/atom` is archived |
+In the order they are written and published. "Read" means I read the source for this document; "from the test" means the test's tester did and the writer must read it again.
+
+| No. | Statement | Answer today | Source |
+| --- | --- | --- | --- |
+| P-0060 | Node 20 gets security fixes | Ended 2026-04-30 | Node schedule, read |
+| P-0047 | Node 18 gets security fixes | Ended 2025-04-30 | Node schedule, read |
+| P-0061 | .NET 8 is supported | Ended 2026-11-10 | [.NET releases index](https://raw.githubusercontent.com/dotnet/core/main/release-notes/releases-index.json), read |
+| P-0062 | ESLint 9 is supported | Ended 2026-08-06 | [ESLint](https://eslint.org/version-support/), from the test |
+| P-0063 | MongoDB 5.0 is supported | Ended 2024-10-31 | [MongoDB](https://www.mongodb.com/legal/support-policy/lifecycles), from the test |
+| P-0064 | MariaDB 10.6 has community support | Ended 2026-07-06 | [MariaDB](https://mariadb.org/about/maintenance-policy/), from the test |
+| P-0065 | Debian 11 gets LTS security updates | Ended 2026-08-31 | [Debian](https://wiki.debian.org/LTS), from the test |
+| P-0066 | `rustls-pemfile` is maintained | No. Archived August 2025; use `rustls-pki-types` | [RUSTSEC-2025-0134](https://rustsec.org/advisories/RUSTSEC-2025-0134.html), read |
+| P-0067 | Earmark is maintained | No, 2026-06-17; its author suggests MDEx | [Hex](https://hex.pm/packages/earmark), read |
+| P-0068 | `numo-tiny_linalg` is developed | No, 2025-10-01; use Numo::Linalg Alternative | [Its README](https://github.com/yoshoku/numo-tiny_linalg), from the test; archive flag read |
+| P-0069 | `serde_yaml` is maintained | No, 2024-03-25 | [Its README](https://github.com/dtolnay/serde-yaml), read |
+| P-0070 | TSLint is maintained | No; use ESLint. No day found, so `knownBy` | npm registry, read |
+| P-0055 | `request` is maintained | No. `knownBy` | npm registry, read |
+| P-0071 | Distroless still publishes Node 22 on Debian 12 | No, 2026-02-27 | [The commit that removed it](https://github.com/GoogleContainerTools/distroless/commit/5cd38c1e6), read |
+| P-0072 | Redis Stack gets maintenance releases | Ended December 2025; Redis 8 replaces it. The day is not given | [Its README](https://github.com/redis-stack/redis-stack), read |
+| P-0009 | Heroku has a free tier | Ended 2022-11-28 | [Heroku](https://devcenter.heroku.com/changelog-items/2461), read |
+| P-0031 | Redis is BSD licensed | Ended 2024-03-20, from 7.4 | [Redis](https://redis.io/blog/redis-adopts-dual-source-available-licensing/), read |
+| P-0018 | Terraform is open source | Ended 2023-08-10, for future releases | [HashiCorp](https://www.hashicorp.com/en/blog/hashicorp-adopts-business-source-license), read |
+| P-0073 | Elasticsearch has an open source license | Yes again since 2024; not from 2021 | [Elastic](https://www.elastic.co/blog/elasticsearch-is-open-source-again), read for the return. Holds, so it waits for daily checks |
+| P-0052, P-0053 | Node 24, Node 22 get security fixes | Hold to 2028-04-30, 2027-04-30. They wait for daily checks | Node schedule, read |
+
+Later: P-0003 PostgreSQL, P-0054 Valkey, P-0056 Atom.
 
 [Redis 8 added AGPLv3 on 1 May 2025](https://redis.io/blog/agplv3/). As the mock-up says, that bears on a different statement, "Redis is open source", with its own number. P-0031 stays false.
 
-PostgreSQL's file holds a year range, so it will open a finding every January. That is correct behaviour and a good first lesson for the curator.
+**Images and bundles.** endoflife.date has no page for distroless or Redis Stack; I searched its list of 489 products. We find these by reading the publishers' own notices, and by going through the images that the test's projects use. No check kind can watch an image that is still published, so such a premise is published only if its publisher gives an end date, or after it has ended. A fifth check kind is on the January list.
+
+PostgreSQL's licence file holds a year range, so it will open a finding every January. The curator answers "Not a real change".
+
+## Checking while you write
+
+`lib/premises/match/text.ts` is pure and runs in the browser and on the server:
+
+```ts
+type Entry = { number: number; statement: string; kind: Kind; answer: "HOLDS" | "NO_LONGER"; since: string | null;
+  until: string | null; notice: string; instead: string | null; sourceUrl: string; sourceName: string; match: Match };
+type Match = { names?: string[]; version?: string; ids?: string[]; context?: string[]; claim?: string[] };
+type Hit = { number: number; field: string; start: number; end: number };
+matchText(field: string, text: string, entries: Entry[]): Hit[];
+```
+
+**What is read.** Reasons, the title, the outcome, and the fields that state the choice: `rationale`, ADR `consequences`, RFC `summary` and `proposal`, PRODUCT `bet`, POLICY `rule`, INCIDENT `fix` and `prevention`. Left out: `alternatives`, `drawbacks`, `openQuestions`, `context`, `problem`, `motivation`, `impact`, `cause`, `scope`, `exceptions`, `successMetric`, `followUp`, the options matrix, and the quoted source. Those hold what was rejected, or how things were.
+
+**Rules, in order:**
+
+1. **Clean.** Remove fenced code, quoted lines and web addresses; keep the words of a link and inline code. Lower case. Positions map back to the original text.
+2. **Split** into sentences and lines. Everything below works inside one sentence.
+3. **Find** the premise by one of:
+   - an exact identifier from `ids`, with no letter, digit or hyphen touching it: `nodejs22-debian12`, `numo-tiny_linalg`;
+   - a name from `names`, as a whole word. If the premise has a `version`, the version must follow the name directly, after a space, `:`, `@` or `-`, and may have a `v`. "Node 20", "node:20-alpine" and "Node v20.11" match version 20; "Node 200" does not. A two-part version matches its patches only: "5.0.8" is 5.0.
+4. **Drop open ranges:** `>=`, `^`, "at least" or "minimum" before the version; `+`, "or later", "and up" after it.
+5. **Require context** when the name is also an ordinary word. Earmark needs "Elixir", "Hex", "Markdown", "package", "library", "dependency" or "mix" in the sentence. So do `request` and Atom, with their own lists.
+6. **Require the claim** for a licence: the sentence must state it. "Redis for sessions" does not match P-0031. "Redis is BSD licensed" does.
+7. **Drop the sentence** if it holds a word of refusal, comparison, replacement or history: not, never, no longer, instead of, rather than, unlike, versus, replace, migrate from, move away from, drop, remove, reject, used to, previously, was, had, measured, benchmark.
+8. **Keep** the first hit for each premise. `NO_LONGER` gives a notice; `HOLDS` gives a "Watch this" line in reasons only.
+
+Rule 7 will miss real cases ("Node 20 is not going away soon"). That is the trade we want. I ran a sketch of rules 1 to 7 on 27 sentences written from the test's true and false hits. The 25 meant to be right were right, and the two written as known misses were missed. That shows the rules fit together, not how often they are right in real use.
+
+The test's other lessons become rules for the register, not for the text: no premise from an archive flag alone; no premise for one bad release of a package; a project that moved is not an ended one; where a system such as Debian supports its own copy, the premise names the upstream ("upstream PHP 8.2"). Same-owner archives and commented-out lines concern only the command.
+
+**The list.** `GET /api/premises/match` returns the entries: published, `matchingOn`, no open finding, and for a change only after `fanOutAt`. It is public data, cached under the `premises` tag, answers with an ETag, and is fetched when a decision form opens and again every 60 s while it is open. If it fails, there are no notices and the form works as today.
+
+**In the form.** `usePremiseNotices(fields)` matches 300 ms after typing stops. `PremiseNotice` sits under the field; the hits are not drawn inside the text. New notices are announced through one polite live region. `ReasonsField` is a new part of `DecisionFields`, used by create and edit, and by `DetailsAssumptions` in `DecisionDetailsPanel`. `ConvertPollDialog` renders the same hook and notice for its own fields. An AI draft sets the form's values, so the hook sees them.
+
+**On save.** `createDecisionFieldsSchema` gains `reasons` (up to 10: `text`, `premise` number, optional `relyNote`) and `premiseAnswers` (`number`, `NOT_ABOUT` or `RELIED`, `note`). `decisionService.create`, `update` and `setAssumptions`:
+
+1. create the reasons. The state comes from the premise, never from the request;
+2. run `matchText` on the saved text with the list from the database;
+3. write a notice for each hit, with the sent answer if there is one. Hits beyond the sent answers stay unanswered. An edit that removes the words deletes an unanswered notice and keeps an answered one;
+4. for RELIED: link or add the reason as FAILED, with `acknowledgedAt` and the note.
+
+This runs in the same transaction, after the decision is written. If matching throws, the error is captured and the decision is still saved. `/decide` and meeting lines need no change of their own, because they call `create`. The fingerprint that makes a retry safe includes the new fields.
+
+`decision.premiseNotices` is part of the record. `decision.answerNotice({ decisionId, number, answer, note, expectedVersion })` answers later; permission is the same as for editing reasons. `decision.recheck` runs when Finalize opens.
+
+**For the curator.** Counts by premise from `DecisionPremiseNotice` (`answer`), shown once 10 are answered. Over 20% "Not about this" puts the premise in a "Check these words" list.
+
+**H7's API.** `POST /workspaces/{id}/decisions` calls `create`, so notices are made. The response gains `premiseNotices: [{ premise, statement, since, source }]`; the field is added by this project if H7's row 6 has merged, else it goes to the January list. H7's importer makes pages, databases and tasks, not decisions.
 
 ## Checks
 
@@ -258,6 +365,7 @@ PostgreSQL's file holds a year range, so it will open a finding every January. T
 - `changeByHand`: the same without a finding.
 - `reject({ findingId, reason, note })`: WORDING and STILL_TRUE set the baseline to what was observed; MISREAD sets `snoozedUntil` to 7 days ahead for that observed value.
 - `correct({ changeId, reason })`: only the latest uncorrected change. Sets `correctedAt`, returns answer, `changedOn` and baseline to what they were (kept in the CONFIRMED event's detail). If `fanOutAt` has not passed, set `fanOutDoneAt` and `correctionDoneAt` in the same transaction, so nothing runs. Undo is this with a fixed reason, "Undone within 10 minutes".
+- `publish` refuses a premise that is still true until the daily checks exist (`CHECKS_LIVE`, a constant A5 turns on), because nobody would be watching it.
 - `impact(premiseId)`: two counts, with an index on `DecisionAssumption.premiseId`.
 - The sentence offered in Confirm comes from a template per check kind, for example "The license file of {repo} changed." For a licence the curator must say what it changed to; a sentence is offered but the field is focused.
 
@@ -301,7 +409,7 @@ will reopen in 10 minutes. You can undo until then.
 
 A change to HOLDS sets reasons back to HOLDING and clears `acknowledgedAt`; open reopenings stay, and the record derives "True again since" from the premise. A corrected change runs the reverse: reasons with `failedByChangeId = change` return to HOLDING; its open reopenings close as CORRECTED; `reopenedAt` is recalculated; notifications go out. `correctionDoneAt` marks the end. If fan-out was half done, the correction handles what was done and step 1 stops the rest.
 
-A reason linked after a confirmation is marked FAILED by the link dialog, with `failedByChangeId` and the reopening's `premiseChangeId` set to the latest change, so step 2 does not see it and a later correction does. If that decision already had a reopening for the same change (unlinked, then linked again), the dialog offers "Link only".
+A reason linked after a confirmation is marked FAILED when it is linked, with `failedByChangeId` and the reopening's `premiseChangeId` set to the latest change, so step 2 does not see it and a later correction does. If that decision already had a reopening for the same change (unlinked, then linked again), the dialog offers "Link only".
 
 **Recipients:** `reopeningRecipients(decision)` gives the owner if still a member, else the creator if still a member, else managers. Needs you uses the same function, so the two cannot differ.
 
@@ -326,7 +434,7 @@ A reason linked after a confirmation is marked FAILED by the link dialog, with `
 | ADR | "Redis is BSD licensed (P-0031, no longer true since 2024-03-20)" and a Reopened section |
 | H6 | Catch me up gets DECISION_REOPENED and DECISION_KEPT sentences; Ask's source text for a decision says it is reopened |
 | Account export and erasure | Reopenings the person closed; erasure sets the label to "Former member". Curator ids in premise events are removed too, leaving "A curator" |
-| H7 | Guests see the band without actions. API and webhooks: see the January list |
+| H7 | Guests see the band and notices without actions. API and webhooks: see the January list |
 
 ## APIs
 
@@ -336,35 +444,38 @@ A reason linked after a confirmation is marked FAILED by the link dialog, with `
 | `premise.useTargets` | Signed in | The person's editable decisions |
 | `decision.linkPremise`, `unlinkPremise` | Can edit assumptions | `{ assumptionId \| text, number, reopen }`, `expectedVersion` |
 | `decision.keep` | See above | |
+| `decision.answerNotice`, `decision.recheck` | Can edit assumptions; can read | See "Checking while you write" |
+| `GET /api/premises/match` | Anyone | The list for the browser |
 | `reasons.list` | Member | Cursor pages |
 | `premiseCurator.*` | Curator | `queue`, `finding`, `confirm`, `reject`, `changeByHand`, `correct`, `drafts`, `publish`, `sendBack` |
 | `GET /api/premises/v1/premises`, `/premises/[id]` | Anyone | `Access-Control-Allow-Origin: *`, GET only, ETag, `license`, `licenseUrl`, `attribution` |
-| `POST /api/premises/check` | Anyone, limited | Repository check |
 | `POST /api/premises/sweep` | Scheduler | Answers `{ done, fannedOut, checked, found }` |
 
 H7 reserves `/api/v1/[...path]`, so the open data sits under `/api/premises/v1`.
 
-## Repository check
+## Reviewed examples and the command
 
-`lib/premises/match/*` is pure: `(files, premises) => results`. `server/premises/repo-check.ts` fetches. `scripts/check-repository.mjs owner/repo` runs both from a terminal.
+There is no route that takes a repository. `scripts/check-repository.mjs owner/repo` is for the curator, from a terminal, with their own `gh` sign-in. It reads the default branch through `api.github.com`, and prints hits marked UNREVIEWED. It writes nothing unless given `--out`.
 
-1. **Parse.** `owner` matches `^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$`, `repo` matches `^[A-Za-z0-9._-]{1,100}$` and is not `.` or `..`. For an address, parse with `URL`, require `https:`, host exactly `github.com` or `www.github.com`, no port or credentials, exactly two path parts, strip `.git`.
-2. **Fetch.** Repository (1 request), tree of the default branch, recursive (1), then up to 30 blobs by sha, six at a time. At most 32 requests, one 8 s `AbortSignal`. If GitHub marks the tree as truncated, use the entries given and say the repository was only partly read.
-3. **Choose files** in this order: root `package.json`, `.nvmrc`, `.node-version`, `.tool-versions`, `Dockerfile*`, `docker-compose*.yml`, `compose*.yml`, `*.tf` at the root, `README.md`; then `docs/adr/**`, `docs/decisions/**`, `adr/**`, `doc/adr/**` (`.md`, newest number first); then `package.json` up to two folders deep.
-4. **Match.**
+`lib/premises/match/repo.ts` holds its rules, carried over from the test:
 
-| Evidence | Rule |
+| Rule | Stops |
 | --- | --- |
-| Names it | An exact major in `.nvmrc`, `.node-version`, `.tool-versions`, `FROM node:18…`, `image: redis:7.4`. Ranges do not count |
-| Depends on it | A package in `dependencies` or `devDependencies` that `subject.npm` lists |
-| Mentions it | A whole word from `subject.words`, in decision files only, outside code blocks and links |
-| Cites it | `\bP-\d{4,}\b` in any file read |
+| Read manifests and workflows with a parser, never by text search | Commented-out lines |
+| Report exact versions. Ignore open lower bounds | `"node": ">=18"` |
+| Report a deprecated package only if every release that satisfies the range is deprecated | One bad release |
+| An archive counts only with a notice, a deprecation or an advisory | Small finished libraries, and projects that moved |
+| Ignore links to the same owner's repositories | Planned merges of their own projects |
+| In a record, run the text rules above, after reading its status and amendments; skip superseded records | Options rejected, replaced, or only cited |
+| For a system's own package, use the system's date | PHP 7.3 on Debian |
+| Licence changes only where a record states the licence | Every Terraform user |
+| Version lists in test matrices are reported last, as "may be on purpose" | Deliberate old versions |
 
-A client library is not the server: `ioredis` gives "package.json depends on a Redis client", never "uses Redis 7.4". Where `brokenFrom` exists and a version is named, versions below it are not reported.
+The 59 hits in the test's `findings.json` become fixtures: path, line and evidence, without repository names.
 
-5. **Cache** the results in Redis for 24 hours by `repo id + commit sha + register version`. Without Redis, no cache and the limits still apply as the limiter does today.
+**Examples.** `premises/examples.json` holds the totals and up to three entries: `{ text, foundOn, reviewedBy, reviewedOn, named: false, agreedBy: null }`. A file test fails on a missing review, a repository address while `named` is false, or totals that do not add up. `reviewedBy` is the curator. Until the author has read the six results, the file is absent and the block is not shown.
 
-Errors: 404 and 403 without a rate header read as private or missing; 403 or 429 with `x-ratelimit-remaining: 0` or `retry-after` opens a breaker until the reset time; 5xx and timeouts read as GitHub down. The app reads its remaining quota from each answer and stops new checks under 500, so the daily checks always have room.
+**Messages to maintainers** are drafted outside this repository, next to the test's report. The author approves each one and sends it.
 
 ## Live updates
 
@@ -372,6 +483,7 @@ Errors: 404 and 403 without a rate header read as private or missing; 403 or 429
 | --- | --- | --- |
 | Reopened, corrected | `decision.reopened` (`w`, `d`) | Record, lists, Home, health, graph, timeline, reasons |
 | Kept, linked | `decision.kept`, `decision.updated` | The same |
+| Notice answered | `decision.updated` | The record |
 | Finding opened or settled | `premise.curator` (`u`), one per curator | Curator queue, Home card |
 | Public page | None: signed-out visitors have no channel | The page asks for its JSON with `If-None-Match` every 60 s while visible |
 
@@ -382,13 +494,14 @@ Notices hold ids only, as today.
 - Curator rights never come from a role, a database field or a request. An empty or malformed `PREMISE_CURATORS` means nobody.
 - Public routes read through one select without drafts, findings' raw values, curators or counts. A test compares the JSON's keys with a fixed list.
 - Premise text is rendered as text. Links must be `https:` and open with `rel="noopener"`.
-- A repository's text is never rendered except the file path and the matched word, both escaped. File contents are not stored or logged.
+- Unsaved text is matched in the browser and sent nowhere. The matched words are saved with the decision, under its permissions, and are not in logs. The curator's counts hold no text.
+- Examples name no project until its maintainer agrees.
 - Fan-out reads across workspaces. It is a system job like the other sweeps; it returns counts only. H7's membership markers apply where it reads members.
 - The client secret is sent only to `api.github.com` and never in an address.
 
 ## Performance
 
-Public pages use `unstable_cache` with the tag `premises` and expire on publish, confirm, correct, import and (once per sweep) new check dates. 100 premises mean about 100 outside requests a day. Fan-out: one transaction of about 8 statements per decision; at 150 ms each, 1,000 decisions take 150 s, four calls. This is an estimate; the integration test records the real time.
+Public pages use `unstable_cache` with the tag `premises` and expire on publish, confirm, correct, import and (once per sweep) new check dates. 100 premises mean about 100 outside requests a day. Matching compiles each entry once; the target is 10 ms for 5,000 characters and 300 entries, and a benchmark test records it. Fan-out: one transaction of about 8 statements per decision; at 150 ms each, 1,000 decisions take 150 s, four calls. This is an estimate; the integration test records the real time.
 
 ## Alternatives considered
 
@@ -396,6 +509,8 @@ Public pages use `unstable_cache` with the tag `premises` and expire on publish,
 - **Scraping announcement pages.** They change without meaning. Left out.
 - **Git history as the audit log.** Shows what an agent merged, not what a person confirmed.
 - **Reopening at once.** No way to take back a slip.
+- **Matching by AI, or the H6 check.** It would catch more and explain less, would need a key, and would send text out. The two stay side by side.
+- **Blocking Finalize until notices are answered.** People would answer without reading.
 - **A wiki with accounts that edit.** Needs moderation we cannot staff.
 
 ## Test plan
@@ -409,7 +524,11 @@ Public pages use `unstable_cache` with the tag `premises` and expire on publish,
 | FR-29 to FR-42 | `server/api/reopening.integration.test.mjs` | Stop the sweep after each decision; proposed, decided, replaced, deleted; kept then corrected; replaced then corrected; true again; stale version on Keep |
 | FR-43 to FR-49 | Same; `home`, `search`, `decision-insights`, `account` suites | Recipients when the owner left; counts unchanged; export |
 | FR-50 | Same | Key list; ETag 304; CORS |
-| FR-51 to FR-56 | Vitest `lib/premises/match/*.test.ts` with 12 fixture repositories | Hostile addresses; `>=18`; Redis below 7.4; truncated tree; breaker |
+| FR-51 to FR-56 | Vitest `lib/premises/match/repo.test.ts`, `examples.test.ts` | The 59 hits: 6 kept, 29 dropped; no name or address in an example; `/premises/check` is a 404 |
+| FR-57 to FR-67 | Vitest `lib/premises/match/text.test.ts`, `PremiseNotice.test.tsx`, `ReasonsField.test.tsx`; Playwright `e2e/premises/writing.spec.ts` | Each file's own sentences; every rule; the 29 false hits written as sentences; the three answers by keyboard; no request while typing; 360 px |
+| FR-60 to FR-62, FR-68 to FR-71 | `server/api/premise-writing.integration.test.mjs` | Create by form, comment, message, page, poll, draft, `/decide` and meeting lines; a sent state is ignored; a matcher that throws; retry; finalize with open notices |
+| FR-63 | The same | Confirm, then undo inside the hold: never in the list |
+| FR-72 | The same | Two numbers; switching off |
 | NFR-1 | Playwright `e2e/premises/reopened.spec.ts` | Confirm in one browser, run the sweep with the clock moved, watch the record, Home and lists change in another; keep it; the marker goes |
 
 `test:premises-api` joins the "horizons-1" shard in `scripts/ci-backend.mjs`. CI never calls GitHub or npm.
@@ -420,9 +539,10 @@ Public pages use `unstable_cache` with the tag `premises` and expire on publish,
 2. **Setup by the author:**
    - Turn on two-step sign-in (Settings > Security).
    - Copy the Account ID from Settings > Account and add `PREMISE_CURATORS` in Vercel, Production, with that value. It is not a secret. Redeploy.
-   - Nothing else. The sweep uses the existing `DIGEST_RUN_SECRET`; GitHub reads use the sign-in client id and secret.
-3. **Release**, on the author's word: `migrate-production.yml` with `20270105_public_premises`, then deploy. Run the sweep workflow once by hand to import the drafts. The author reads and publishes them. `/premises` shows "The first premises are being checked" until one is published, and the landing page links to it only then.
-4. **Backing out:** disable the workflow to stop checks and reopening. Unset `PREMISE_CURATORS` to freeze answers. The migration is additive. Open markers can still be closed with Keep.
+   - For the second release, nothing else. The sweep uses the existing `DIGEST_RUN_SECRET`; GitHub reads use the sign-in client id and secret.
+3. **First release**, on the author's word: `migrate-production.yml` with `20270105_public_premises`, then deploy. The author opens `/premises/curate`, imports the drafts with one press, and publishes those that are no longer true. Notices start with the first one. `/premises` shows "The first premises are being checked" until then, and the landing page links to it only then.
+4. **Second release:** the daily checks and reopening. The sweep's first run sets baselines. Then the author publishes premises that are still true.
+5. **Backing out:** turn `matchingOn` off for a premise, or remove the list route, and notices stop; the form goes on. Disable the workflow to stop checks and reopening. Unset `PREMISE_CURATORS` to freeze answers. The migration is additive. Open markers can still be closed with Keep.
 
 ## Delivery plan
 
@@ -430,31 +550,41 @@ Rows marked **Now** need nothing from H7. "After 456" means after H7's foundatio
 
 | # | Row | Owns | Covers | Starts |
 | --- | --- | --- | --- | --- |
-| A1 | Premise files, schema and the first 30 | `apps/commons/premises/*`, `lib/premises/schema.ts`, `name.ts` (the name), file tests | FR-1, FR-10 | **Now** |
-| A2 | Checks and the HTTP client, pure | `server/premises/http.ts`, `server/premises/checks/*`, unit tests | FR-12, FR-13, NFR-6 | **Now** |
-| A3 | Matching and the terminal script | `lib/premises/match/*`, `scripts/check-repository.mjs`, fixtures. Then run the 20-project test | FR-51 to FR-54 | **Now** |
-| A4 | Foundation: schema, migration, validators, curator guard, live kinds, notification and activity kinds, stub routers, slots | `prisma/*`, `packages/validators/src/premise.ts` and `live.ts`, `server/env.ts`, `server/premises/curator.ts`, stubs | Data model | After 456 |
-| A5 | Import, daily checks, findings, the sweep and its workflow | `server/premises/{import,sweep,findings}.ts`, `app/api/premises/sweep`, `.github/workflows/premises-sweep.yml` | FR-11 to FR-16 | After A1, A2, A4 |
-| A6 | The curator's screen | `server/premises/curator.service.ts`, `app/(workspace)/premises/curate/*`, `components/premises/curate/*`, Account ID line, Home card | FR-17 to FR-28 | After A4 |
-| A7 | Public pages and open data | `app/(marketing)/premises/*`, `app/(workspace)/premises/use`, `app/api/premises/v1/*`, `components/premises/public/*`; `/premises/use` and `/premises/curate` in the `proxy.ts` matcher | FR-2 to FR-9, FR-50 | Layout **now** with the files; data after A4 |
-| A8 | Linking and reopening | `server/premises/fan-out.ts`, `decision-reopening.service.ts`, edits to `decision-details`, `follow-through`, `decision.service`, `ReopenedBand`, `KeepDialog`, `LinkPremise` | FR-29 to FR-42 | After A4 |
+| A1 | Premise files, schema, and the first 30 in the order above | `apps/commons/premises/*`, `lib/premises/schema.ts`, `name.ts` (the name), file tests | FR-1, FR-10 | **Now** |
+| A3 | Matching text, matching a repository, the curator's command | `lib/premises/match/*`, `scripts/check-repository.mjs`, fixtures from the test | FR-55, FR-56, FR-65, FR-66, NFR-12 | **Now** |
+| A13a | The notice and the reasons field, on sample data | `components/premises/writing/*` | FR-58 to FR-60, FR-64, FR-67, NFR-13 | **Now** |
+| A2 | Checks and the HTTP client, pure | `server/premises/http.ts`, `server/premises/checks/*` | FR-12, FR-13, NFR-6 | **Now**. Second release |
+| A4 | Foundation: schema, migration, validators, curator guard, live, notification and activity kinds, stub routers, slots | `prisma/*`, `packages/validators/src/premise.ts`, `decision.ts` (`reasons`, `premiseAnswers`), `live.ts`, `server/env.ts`, `server/premises/curator.ts`, stubs | Data model | After 456 |
+| A6 | The curator's screen: import, publish, change by hand, undo, counts. Findings are a list that stays empty until A5 | `server/premises/{import,curator.service}.ts`, `app/(workspace)/premises/curate/*`, `components/premises/curate/*`, Account ID line | FR-17 to FR-28, FR-72 | After A4 |
+| A13b | Notices in every way of writing a decision | `server/premises/writing.ts`, `app/api/premises/match`, edits to `decision.service`, `decision-details.service`, `CreateDecisionForm`, `decisionFields`, `DecisionDetailsPanel`, `ConvertPollDialog`, the finalize dialog, the record's notice slot; linking and unlinking | FR-29 to FR-32, FR-57 to FR-71 | After A3, A4, A13a. Merges after H7's Permissions row, which edits finalize |
+| A7 | Public pages, and the examples block | `app/(marketing)/premises/*`, `app/(workspace)/premises/use`, `components/premises/public/*`, `premises/examples.json`; `/premises/use` and `/premises/curate` in the `proxy.ts` matcher | FR-2 to FR-9, FR-51 to FR-54 | Layout **now**; data after A4 |
+| A12a | Finish of the first release | axe, two-browser tests, export and erasure of notices, Security and Features copy, changelog, `docs/how-to-do-devops.md` | The rest of release one | After A6, A7, A13b |
+| A5 | Daily checks, findings, the sweep and its workflow | `server/premises/{sweep,findings}.ts`, `app/api/premises/sweep`, `.github/workflows/premises-sweep.yml` | FR-11 to FR-16 | After A2, A4 |
+| A8 | Reopening | `server/premises/fan-out.ts`, `decision-reopening.service.ts`, edits to `follow-through` and `supersede`, `ReopenedBand`, `KeepDialog` | FR-33 to FR-42 | After A5, A13b |
 | A9 | Everywhere else | Home, notifications, lists, search, health, timeline, graph, ADR, catch-up | FR-43 to FR-47 | After A4; merges after A8 |
-| A10 | Reasons page and "What we rely on" | `app/(workspace)/workspace/[workspaceId]/reasons/*`, `server/premises/reasons.service.ts` | FR-48, FR-49 | After A4. Cut first |
-| A11 | Repository check page | `app/(marketing)/premises/check/*`, `app/api/premises/check`, `server/premises/repo-check.ts` | FR-51 to FR-56 | After A3; needs no schema if it reads the files |
-| A12 | Finish | Export and erasure, axe, two-browser tests, Security and Features copy, changelog, `docs/how-to-do-devops.md` | The rest | Last; after H7's finish row for the shared public pages |
+| A10 | Reasons page and "What we rely on" | `app/(workspace)/workspace/[workspaceId]/reasons/*`, `server/premises/reasons.service.ts` | FR-48, FR-49 | After A8 |
+| A11 | Withdrawn: the self-serve repository check. Its number is not reused | | | |
+| A14 | Open data | `app/api/premises/v1/*` | FR-50 | After A4. Cut first |
+| A12b | Finish of the second release | Export and erasure of reopenings, tests, copy | The rest | Last |
 
-**Launchable subset:** A1, A2, A4 to A9, A12. **Cut in this order:** A10, open data in A7, A11.
+**First release, and the launchable subset:** A1, A3, A4, A6, A7, A13a, A13b, A12a. If even that is too much, `/premises` pages (A7) can follow a few days later: notices link to the source, and need no page of ours.
+
+**Second release:** A2, A5, A8, A9, A12b. **Cut in this order:** A14, A10, the examples block.
 
 If the redesign is late, every row uses the current components and tokens; the redesign re-themes them.
 
 ## January list
 
+- A self-serve repository check, only if maintainers' replies to the six messages say that it taught them something.
+- A fifth check kind for images and bundles: is this tag still being published?
+- Check decisions that already exist, once, with the results shown to their owners first.
+- Notices in discussions, comments and pages before anything is proposed.
+- `premiseNotices` in H7's API if its row 6 came later.
 - Reopen by hand, and reopen from a private reason that failed on a revisit.
 - Withdraw a premise; replace one number with another.
 - Check settled premises for "true again".
 - `reopenedAt` and premise numbers in H7's public API; `decision.reopened` and `decision.kept` webhooks.
-- More schedules for end dates (Python, PostgreSQL, Ubuntu); more registries (PyPI, crates.io).
+- More schedules for end dates (Python, PostgreSQL, Ubuntu); more registries (PyPI, crates.io, Hex).
 - Follow a premise by email or feed without a decision.
-- Lockfiles, `go.mod`, `requirements.txt`; GitLab.
 - A public list of curators, when there is more than one and they agree.
 - An own domain.
