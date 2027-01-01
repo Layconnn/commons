@@ -4,6 +4,7 @@ import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { motionSettled } from "../helpers/motion";
 
 // Guests, H7 row 4 (TDD, test plan; FRD F4, FR-20 to FR-26, FR-76): the owner
 // invites someone from outside to one channel, who joins by the link, posts,
@@ -40,6 +41,7 @@ async function audit(page: Page) {
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     await page.addScriptTag({ path: axeSource });
+    await motionSettled(page);
     const violations = await page.evaluate(async () => {
       type Result = { violations: Array<{ id: string; nodes: Array<{ target: string[] }> }> };
       const result = await (window as unknown as { axe: { run: (context: Document, options: object) => Promise<Result> } })

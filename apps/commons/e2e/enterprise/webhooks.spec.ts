@@ -4,6 +4,7 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { motionSettled } from "../helpers/motion";
 
 // Webhooks, row 7 (H7 TDD, test plan; FRD F7, FR-41, FR-46 to FR-48, FR-76,
 // NFR-5, NFR-6): Ada adds an endpoint and sees its secret once while Sam, an
@@ -28,9 +29,9 @@ async function problemsIn(page: Page, where: string): Promise<string[]> {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     // The theme follows the system in a listener: measure once it is applied and painted, never halfway.
     await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+    await motionSettled(page);
     await page.evaluate(async () => {
       for (let frame = 0; frame < 2; frame += 1) await new Promise((resolve) => requestAnimationFrame(resolve));
-      await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
     });
     problems.push(...await page.evaluate(async (label) => {
       type Violation = { id: string; help: string; nodes: { target: string[] }[] };

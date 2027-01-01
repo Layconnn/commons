@@ -34,7 +34,7 @@ export function DecisionsNav({ workspaceId, current }: { workspaceId: string; cu
     const query = serializeFilters(filters, page);
     return query ? `${pagePath(workspaceId, page)}?${query}` : pagePath(workspaceId, page);
   };
-  return <nav aria-label="Decision views" className="canopy-rise -mt-1 mb-6 border-b border-border-subtle">
+  return <nav aria-label="Decision views" className="canopy-rise -mt-1 mb-7 border-b border-border">
     <ul className="-mb-px flex min-w-0 gap-1 overflow-x-auto">
       {VIEWS.map((view) => {
         const active = view.key === current;
@@ -42,7 +42,7 @@ export function DecisionsNav({ workspaceId, current }: { workspaceId: string; cu
           <Link
             href={href(view.page)}
             aria-current={active ? "page" : undefined}
-            className={`inline-flex min-h-10 items-center gap-2 border-b-2 px-3 text-[0.8125rem] transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring ${active ? "border-brand-link font-medium text-text-primary" : "border-transparent text-text-secondary hover:border-border hover:text-text-primary"}`}
+            className={`inline-flex min-h-10 items-center gap-2 border-b-2 px-3 text-sm pointer-coarse:min-h-11 transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring ${active ? "border-brand-link font-semibold text-text-primary" : "border-transparent text-text-secondary hover:border-border hover:text-text-primary"}`}
           >
             {view.icon}{view.label}
           </Link>

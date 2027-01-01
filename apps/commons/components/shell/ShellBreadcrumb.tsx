@@ -50,8 +50,9 @@ export function ShellBreadcrumb({ pathname, workspaceId, workspaceName, guest }:
   } else {
     const home = `/workspace/${workspaceId}`;
     const section = guest ? undefined : SECTIONS[segment];
-    const name = <span className="inline-block max-w-56 truncate align-bottom">{workspaceName}</span>;
-    trail.push(["workspace", segment ? <Link href={home} className={crumb}>{name}</Link> : <span aria-current="page">{name}</span>]);
+    // The underline goes on the box that cuts a long name: it does not reach into one.
+    const cut = "inline-block max-w-56 truncate align-bottom";
+    trail.push(["workspace", segment ? <Link href={home} className={`${crumb} ${cut}`}>{workspaceName}</Link> : <span aria-current="page" className={cut}>{workspaceName}</span>]);
     if (guest) trail.push(["shared", segment === "shared" ? here("Shared with you") : <Link href={`${home}/shared`} className={crumb}>Shared with you</Link>]);
     else if (section && !deeper.length) trail.push(["section", here(section)]);
     else if (segment === "decisions") trail.push(["section", <Suspense key="section" fallback={<Link href={`${home}/decisions`} className={crumb}>Decisions</Link>}><DecisionsCrumb href={`${home}/decisions`} /></Suspense>]);

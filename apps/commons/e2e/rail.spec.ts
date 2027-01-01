@@ -70,6 +70,8 @@ test("the side menu and top bar: sizes, every entry by keyboard, More, and the w
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
 
+  await page.setViewportSize({ width: 1280, height: 800 });
+
   // From inside Decisions, its name leads back to the list as it was filtered.
   await page.goto(`${base}/decisions/timeline?status=DECIDED`);
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Decisions" }).click();

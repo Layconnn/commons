@@ -41,14 +41,14 @@ export function Citations({ cites, sources }: { cites: number[]; sources: Source
   const shown = cites.map((n) => sources.find((source) => source.n === n)).filter((source): source is SourceView => Boolean(source));
   if (!shown.length) return null;
   return <span className="ml-1 inline-flex flex-wrap gap-1 align-baseline">
-    {shown.map((source) => <a key={source.n} href={source.href} target="_blank" rel="noreferrer" aria-label={`Source ${source.n}: ${source.title}`} className="inline-grid min-h-6 min-w-6 place-items-center rounded-md border border-border-subtle bg-surface px-1 font-mono text-[11px] text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">{source.n}</a>)}
+    {shown.map((source) => <a key={source.n} href={source.href} target="_blank" rel="noreferrer" aria-label={`Source ${source.n}: ${source.title}`} className="inline-grid min-h-6 min-w-6 place-items-center rounded-md border border-border-subtle bg-surface px-1 text-xs text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">{source.n}</a>)}
   </span>;
 }
 
 // The reason as the model wrote it: plain text, the AI label, a mint rule.
 export function VerdictReason({ reason, children }: { reason: string; children?: React.ReactNode }) {
   return <p className="m-0 mt-2 border-l-2 border-live pl-3 text-sm leading-6 text-text-primary">
-    <span className="mr-1.5 inline-flex rounded bg-surface-active px-1 py-px align-[1px] font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-text-secondary">AI</span>
+    <span className="mr-1.5 inline-flex rounded bg-surface-active px-1 py-px align-[1px] text-xs font-semibold text-text-secondary">AI</span>
     <span className="wrap-anywhere">{reason}</span>{children}
   </p>;
 }

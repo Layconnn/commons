@@ -48,7 +48,7 @@ export function WorkspaceSwitcher({
 }) {
   const { detailsRef, summaryRef } = useDismissibleDetails();
   const selected = workspaces.find((workspace) => workspace.workspaceId === currentId);
-  const label = currentWorkspace?.name ?? selected?.name ?? (currentId ? "Loading workspace..." : "Your workspaces");
+  const label = currentWorkspace?.name ?? selected?.name ?? (currentId ? "Loading workspace..." : "Workspaces");
   const setCreateWorkspaceOpen = useUiStore((state) => state.setCreateWorkspaceOpen);
   const closeMenu = () => {
     if (detailsRef.current) detailsRef.current.open = false;

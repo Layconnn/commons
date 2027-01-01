@@ -42,7 +42,7 @@ export function DeleteDecisionDialog({ workspaceId, decision, onClose }: {
       event.preventDefault(); (event.shiftKey ? last : first).focus();
     }
   }}>
-    <div ref={dialogRef} tabIndex={-1} role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-description" className={`${dialogPanelClasses} w-full max-w-lg !rounded-2xl p-5 sm:p-7`}>
+    <div ref={dialogRef} tabIndex={-1} role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-description" className={`${dialogPanelClasses} w-full max-w-lg !rounded-sm p-5 sm:p-7`}>
       <h2 id="delete-title" className={dialogTitleClasses}>{decision.status === "PROPOSED" ? "Delete this proposal?" : "Delete this decision?"}</h2>
       <p id="delete-description" className="mt-3 wrap-anywhere text-sm leading-6 text-text-secondary"><strong className="text-text-primary">{decision.question}</strong> will be removed for everyone in this workspace. This cannot be undone from Commons.</p>
       {message ? <p role="alert" className="mt-4 text-sm text-danger">{message}</p> : null}

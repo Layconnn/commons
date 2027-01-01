@@ -153,7 +153,7 @@ export function WorkspaceNavigation({
       )}
       {workspaceId && !guest ? (
         // Stays at the foot of the menu while the rest scrolls, where there is the height for it.
-        <nav aria-label="Manage workspace" className="mt-auto flex flex-col bg-sidebar pt-6 [@media(min-height:780px)]:sticky [@media(min-height:780px)]:bottom-0">
+        <nav aria-label="Manage workspace" className="mt-auto flex flex-col bg-sidebar pt-6 shadow-[inset_-1px_0_0_var(--sidebar-edge)] [@media(min-height:780px)]:sticky [@media(min-height:780px)]:bottom-0">
           {links([section("Members", "members", "members"), section("Teams", "teams", "members"), section("Settings", "settings", "settings")])}
         </nav>
       ) : null}

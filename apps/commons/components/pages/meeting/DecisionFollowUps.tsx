@@ -2,7 +2,7 @@
 
 import { ListChecks } from "lucide-react";
 
-import { SectionLabel } from "@/components/ui/Canopy";
+import { recordHeading } from "@/components/decision/recordStyles";
 
 import { ActionItemRow } from "./ActionItemRow";
 import { useDecisionFollowUps } from "./useMeeting";
@@ -20,12 +20,12 @@ export function DecisionFollowUps({ workspaceId, decisionId }: DecisionFollowUps
   const items = followUps.data ?? [];
   if (!items.length) return null;
   const done = items.filter((item) => item.checked).length;
-  return <section aria-labelledby="decision-follow-ups-heading" className="mt-7">
+  return <section aria-labelledby="decision-follow-ups-heading" className="min-w-0">
     <div className="flex items-center justify-between gap-3">
-      <SectionLabel as="h2" id="decision-follow-ups-heading">Follow-ups · {done} of {items.length} done</SectionLabel>
+      <h2 id="decision-follow-ups-heading" className={recordHeading}>Follow-ups · {done} of {items.length} done</h2>
       <ListChecks size={15} aria-hidden="true" className="text-text-muted" />
     </div>
-    <ul aria-label="Follow-ups" className="mt-2.5 flex list-none flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface p-0">
+    <ul aria-label="Follow-ups" className="mt-2.5 flex list-none flex-col overflow-hidden rounded-sm border border-border-subtle bg-surface p-0">
       {items.map((item) => <li key={item.id} className="border-t border-border-subtle px-4 py-3 first:border-t-0">
         <ActionItemRow item={item} page />
       </li>)}
