@@ -329,6 +329,11 @@
         padding: clamp(5px, var(--p) * 0.0363, 9px) clamp(5px, var(--p) * 0.065 - 7px, 9px);
         font-size: clamp(0.8125rem, var(--p) * 0.0625, 0.96875rem);
       }
+      /* A pier that holds says no state on its plaque, so its reason has a
+         fourth line before it is cut. */
+      .record .pier[data-state="HOLDS"] .text {
+        -webkit-line-clamp: 4;
+      }
       /* On one line, so a broken reason's words end above the ground. */
       .record .state {
         margin-inline: -4px;
