@@ -191,12 +191,15 @@ export const premiseCuratorService = {
     await prisma.$transaction(async (tx) => {
       const premise = await lockPremise(tx, { number: input.number });
       const event = (kind: string, detail: Prisma.InputJsonObject) => tx.premiseEvent.create({ data: { premiseId: premise.id, kind, actorId: actor.id, actorLabel: actor.label, detail } });
+      // The public text of a premise that still holds says that someone watches it.
+      const watched = () => { const problem = unwatched(premise); if (problem) throw new AppError("PRECONDITION_FAILED", problem); };
       const reread = () => { throw new AppError("CONFLICT", `The text of ${premiseNumber(premise.number)} changed after you opened it. Read it again, then publish it.`); };
 
       if (premise.status === "PUBLISHED") {
         const file = files.get(premise.number);
         if (!file || file.statement !== premise.statement || !changedParts(premise, file).length) throw new AppError("CONFLICT", `${premiseNumber(premise.number)} is already published.`);
         if (file.contentHash !== input.contentHash) reread();
+        watched();
         const moved = (await latestUncorrected(tx, premise.id)) !== null;
         const next = { content: json(file.content) as Prisma.InputJsonValue, sourceUrl: file.sourceUrl, contentHash: file.contentHash, changedOn: dayFromFile(premise, file, moved) };
         await event("EDITED", { before: premiseSnapshot(premise), after: premiseSnapshot({ ...premise, ...next, content: file.content }) });
@@ -204,8 +207,7 @@ export const premiseCuratorService = {
         return;
       }
       if (premise.contentHash !== input.contentHash) reread();
-      const problem = unwatched(premise);
-      if (problem) throw new AppError("PRECONDITION_FAILED", problem);
+      watched();
       await tx.premise.update({ where: { id: premise.id }, data: { status: "PUBLISHED", publishedAt: new Date() } });
       await event("PUBLISHED", { before: { status: "DRAFT" }, after: { status: "PUBLISHED", answer: premise.answer, contentHash: premise.contentHash } });
     });

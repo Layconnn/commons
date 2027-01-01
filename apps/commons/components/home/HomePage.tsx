@@ -397,7 +397,8 @@ export function HomePage() {
           title={<span suppressHydrationWarning>{greeting(now.getHours())}{firstName ? `, ${firstName}` : ""}</span>}
           meta={firstRun ? undefined : meta}
         />
-        {firstRun ? <FirstRun username={user?.username ?? ""} /> : <>
+        {/* A curator may have no workspace. */}
+        {firstRun ? <><div className="mt-7 empty:hidden"><FindingsNeed findings={needs.data?.premiseFindings} /></div><FirstRun username={user?.username ?? ""} /></> : <>
           {/* H6 slots (Home top): intelligence rows fill their own component's body. */}
           <CatchUpCards />
           {/* /H6 slots */}

@@ -37,7 +37,7 @@ export function Published({ premises, onMessage }: { premises: CuratedPremise[];
   return <>
     {premises.some((premise) => premise.blocked) ? <p className="mt-2 max-w-[72ch] text-sm text-text-muted">An answer can go back to “Still true” only while a daily check watches it. If a fact here is wrong, switch its notices off.</p> : null}
     <ul aria-label="Published facts" className="m-0 mt-4 list-none border border-border bg-surface p-0">
-      {premises.map((premise) => <li key={premise.number} className="grid min-w-0 gap-x-6 gap-y-3 border-t border-border px-4 py-4 first:border-t-0 sm:px-6 lg:grid-cols-[minmax(0,1fr)_15rem_9.5rem_minmax(11rem,auto)] lg:items-center">
+      {premises.map((premise) => <li key={premise.number} className="grid min-w-0 gap-x-6 gap-y-3 border-t border-border px-4 py-4 first:border-t-0 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center min-[1400px]:grid-cols-[minmax(0,1fr)_15rem_9.5rem_minmax(11rem,auto)]">
         <div className="min-w-0">
           <h3 className="m-0 text-base font-semibold text-text-primary wrap-anywhere">{premise.statement}</h3>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-text-muted">

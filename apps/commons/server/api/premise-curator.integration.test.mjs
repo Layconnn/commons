@@ -146,6 +146,14 @@ test("while the daily checks are off, no premise that is still true can be publi
   await premiseCurator.publish({ number: 31, contentHash: draft.contentHash });
   await assert.rejects(premiseCurator.changeByHand({ number: 31, answer: "HOLDS", changedOn: "2026-12-01", summary: "It is true again.", sourceUrl: "https://redis.io/" }), { code: "PRECONDITION_FAILED" });
   assert.equal((await premise(31)).answer, "NO_LONGER");
+
+  // And so is a new text for one that holds, had one become public.
+  const public_ = await holding();
+  const again = { ...file({}, 52), number: public_.number, statement: public_.statement, why: "Another reason." };
+  const list = filesOf(again);
+  await assert.rejects(service.publish(cleo.id, { number: public_.number, contentHash: list.get(public_.number).contentHash }, list), { code: "PRECONDITION_FAILED" });
+  assert.equal((await premise(public_.number)).content.why, public_.content.why);
+  await prisma.premise.delete({ where: { id: public_.id } });
   assert.equal(await prisma.premise.count({ where: { number: { in: [...numbers] }, status: "PUBLISHED", answer: "HOLDS" } }), 0);
 });
 
