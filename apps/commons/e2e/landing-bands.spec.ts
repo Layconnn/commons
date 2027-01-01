@@ -38,8 +38,9 @@ test("in light mode every hero sits on a forest band that runs up behind the nav
 test("in light mode the navbar reads on a band and on cream, and Terms and Privacy stay plain", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
-  const bar = await page.getByTestId("navbar-bar").evaluate((element) => getComputedStyle(element).backgroundImage);
-  expect(bar).toContain("0.92");
+  // Solid, so what is under it cannot make it harder to read.
+  const bar = await page.getByTestId("navbar-bar").evaluate((element) => getComputedStyle(element).backgroundColor);
+  expect(bar).toBe("rgb(255, 255, 255)");
   for (const path of ["/terms", "/privacy"]) {
     await page.goto(path);
     expect(await page.locator("[data-band]").count(), path).toBe(0);

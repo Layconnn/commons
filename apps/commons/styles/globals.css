@@ -1,17 +1,17 @@
 :root {
   color-scheme: light;
   --brand-primary: #192d20;
-  --canvas: #f3f3ef;
+  --canvas: #f7f7f2;
   --surface: #ffffff;
-  --surface-subtle: #f7f7f4;
-  --surface-hover: #f1f2ee;
-  --surface-active: #e9ebe6;
-  --text-primary: #15201a;
+  --surface-subtle: #f7f7f2;
+  --surface-hover: #eef0e8;
+  --surface-active: #e6e9e1;
+  --text-primary: #192d20;
   --text-secondary: #4b5650;
-  --text-muted: #5f6963;
-  --border: #d9dcd5;
-  --control-border: #868f89;
-  --border-subtle: #e6e8e2;
+  --text-muted: #5a655e;
+  --border: #bfc6bd;
+  --control-border: #7c887f;
+  --border-subtle: #bfc6bd;
   --brand-50: #f0f5f0;
   --brand-100: #e2ece3;
   --brand-200: #bfd3c2;
@@ -30,27 +30,27 @@
   --brand-action: var(--brand-primary);
   --brand-action-hover: #254632;
   --brand-action-active: #101e15;
-  --on-brand-action: #ffffff;
+  --on-brand-action: #eee5d2;
   --danger: #b42318;
   --danger-action: #b42318;
   --on-danger-action: #ffffff;
   --warning: #8a4b08;
-  --success: #167447;
+  --success: #255a3a;
   --info: #175c93;
-  --focus-ring: #2a6140;
+  --focus-ring: #255a3a;
   /* The select arrow, in the muted text colour (#193). */
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6963' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235a655e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --selection: #cce9dc;
   --editorial-forest: var(--brand-primary);
   --editorial-cream: #eee5d2;
   --editorial-stage-muted: #d5d8cb;
   --editorial-stage-border: #455b4b;
   --editorial-stage-surface: #243d2e;
-  --editorial-paper: #f7f7f2;
+  --editorial-paper: var(--canvas);
   --editorial-soft: #e9eee9;
-  --editorial-coral: #cd6055;
-  --editorial-coral-text: #a33e34;
-  --editorial-coral-on-dark: #e89b8d;
+  --editorial-coral: var(--attention);
+  --editorial-coral-text: var(--attention-text);
+  --editorial-coral-on-dark: #eba598;
   --editorial-action: #eee5d2;
   --editorial-action-hover: #fff8e9;
   --on-editorial-action: var(--brand-primary);
@@ -61,56 +61,69 @@
   --auth-stage-muted: var(--editorial-stage-muted);
   --auth-stage-avatar: #b7e4cc;
 
-  /* Canopy (dashboard redesign PRD): the forest sidebar, attention, decision
-     statuses, live dots, glass layers, elevation and motion. */
-  --sidebar: #13231a;
+  /* The bridge (arch redesign TDD): the same object in light and dark, so
+     these do not change with the theme. */
+  --stone: #eee5d2;
+  --plaque: #fff8e9;
+  --pier-broken: #db7a6d;
+  --reveal: #5f7a66;
+  --mint: #9fd3b4;
+  --on-mint: #192d20;
+  --ring-on-coral: #192d20;
+  --ring-on-forest: #9fd3b4;
+
+  /* The forest rail, attention (coral is a fill with dark text, never text),
+     decision statuses, live dots, layers and motion. The --glass-* names are
+     from the earlier look; the layers are solid. Shadows that are off are
+     "0 0 #0000", because "none" inside a list of shadows drops the list. */
+  --sidebar: #192d20;
   --sidebar-text: #c9d3cb;
   --sidebar-text-strong: #f4efe3;
-  --sidebar-muted: #93a398;
+  --sidebar-muted: #a9bbae;
   --sidebar-hover: rgba(238, 229, 210, 0.07);
-  --sidebar-active: rgba(159, 211, 180, 0.14);
-  --sidebar-field: rgba(0, 0, 0, 0.18);
+  --sidebar-active: var(--canvas);
+  --sidebar-active-text: var(--text-primary);
+  --sidebar-field: #12221a;
   --sidebar-line: rgba(238, 229, 210, 0.12);
   --sidebar-live: #9fd3b4;
-  --attention: #b8473c;
-  --on-attention: #ffffff;
-  --attention-soft: #fbedea;
-  --attention-text: #a33e34;
-  --status-proposal: #f4f0e6;
-  --on-status-proposal: #7a5a1e;
-  --status-decided: #e3efe7;
+  --attention: #db7a6d;
+  --on-attention: #192d20;
+  --attention-soft: #f8e4df;
+  --attention-text: #8f3026;
+  --status-proposal: #f6ebcb;
+  --on-status-proposal: #7a5a12;
+  --status-decided: #dcebe0;
   --on-status-decided: #1f5a3a;
-  --status-replaced: #eeeaf6;
-  --on-status-replaced: #4a3f7a;
+  --status-replaced: #eef0e8;
+  --on-status-replaced: #4b5650;
   --live: #2a6140;
   --callout: #eef5f0;
   --callout-line: #c7dccf;
-  --glass-bar: rgba(243, 243, 239, 0.82);
-  --glass-float: rgba(255, 255, 255, 0.86);
-  --glass-sheet: rgba(255, 255, 255, 0.94);
-  --glass-line: rgba(21, 32, 26, 0.08);
-  --glass-highlight: rgba(255, 255, 255, 0.6);
-  --glass-solid: #f3f3ef;
+  --glass-bar: var(--canvas);
+  --glass-float: var(--surface);
+  --glass-sheet: var(--surface);
+  --glass-line: var(--border);
+  --glass-solid: var(--surface);
   --scrim: rgba(12, 20, 16, 0.38);
-  --shadow-card: 0 1px 0 rgba(21, 32, 26, 0.03);
-  --shadow-lift: 0 1px 0 rgba(20, 32, 26, 0.04), 0 8px 24px -12px rgba(20, 32, 26, 0.18);
+  --shadow-card: 0 0 #0000;
+  --shadow-lift: 0 0 #0000;
   --shadow-float: 0 20px 40px -20px rgba(20, 32, 26, 0.35);
   --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #0c110e;
-  --surface: #121a16;
-  --surface-subtle: #161e1a;
-  --surface-hover: #1b2520;
-  --surface-active: #22302a;
-  --text-primary: #e7ede8;
-  --text-secondary: #c9d3cb;
-  --text-muted: #8e9a92;
-  --border: #2a3630;
-  --control-border: #64766b;
-  --border-subtle: #1e2823;
+  --canvas: #0f1b13;
+  --surface: #16251b;
+  --surface-subtle: #16251b;
+  --surface-hover: #1c2e22;
+  --surface-active: #22352a;
+  --text-primary: #eee5d2;
+  --text-secondary: #b9c2b8;
+  --text-muted: #9aa79d;
+  --border: #3a4d40;
+  --control-border: #7f9385;
+  --border-subtle: #3a4d40;
   --brand-50: #0d2a20;
   --brand-100: #113d2d;
   --brand-200: #15543b;
@@ -124,31 +137,27 @@
   --brand-950: #effaf4;
   --brand-accent: var(--brand-700);
   --on-brand-accent: var(--brand-primary);
-  --brand-link: var(--brand-700);
+  --brand-link: #9fd3b4;
   --brand-link-hover: var(--brand-800);
-  --brand-action: var(--brand-700);
-  --brand-action-hover: var(--brand-800);
-  --brand-action-active: var(--brand-600);
-  --on-brand-action: var(--brand-primary);
+  --brand-action: #eee5d2;
+  --brand-action-hover: #fff8e9;
+  --brand-action-active: #dcd2bc;
+  --on-brand-action: #192d20;
   --danger: #ff8b82;
   --danger-action: #b42318;
   --on-danger-action: #ffffff;
   --warning: #f2bb68;
-  --success: #79d49c;
+  --success: #9fd3b4;
   --info: #7ebdf0;
-  --focus-ring: #83d1a7;
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e9a92' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --focus-ring: #9fd3b4;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239aa79d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --selection: #28553e;
   --editorial-forest: var(--brand-primary);
   --editorial-cream: #eee5d2;
   --editorial-stage-muted: #d5d8cb;
   --editorial-stage-border: #455b4b;
   --editorial-stage-surface: #243d2e;
-  --editorial-paper: #1d2721;
   --editorial-soft: #25372b;
-  --editorial-coral: #cd6055;
-  --editorial-coral-text: #e89b8d;
-  --editorial-coral-on-dark: #e89b8d;
   --editorial-action: #eee5d2;
   --editorial-action-hover: #fff8e9;
   --on-editorial-action: var(--brand-primary);
@@ -159,28 +168,20 @@
   --auth-stage-muted: var(--editorial-stage-muted);
   --auth-stage-avatar: #b7e4cc;
 
-  --sidebar: #10201a;
-  --sidebar-field: rgba(0, 0, 0, 0.22);
-  --attention-soft: #2a1c19;
-  --attention-text: #f2b2a8;
+  --sidebar: #192d20;
+  --sidebar-line: var(--border);
+  --attention-soft: #33201c;
+  --attention-text: #eba598;
   --status-proposal: #2a2a1f;
   --on-status-proposal: #e9c98f;
-  --status-decided: #1c2c24;
+  --status-decided: #22352a;
   --on-status-decided: #9fd3b4;
-  --status-replaced: #24232f;
-  --on-status-replaced: #c9bef0;
+  --status-replaced: #22352a;
+  --on-status-replaced: #b9c2b8;
   --live: #9fd3b4;
   --callout: #15221c;
   --callout-line: #2c4a3a;
-  --glass-bar: rgba(12, 17, 14, 0.8);
-  --glass-float: rgba(22, 30, 26, 0.86);
-  --glass-sheet: rgba(22, 30, 26, 0.94);
-  --glass-line: rgba(255, 255, 255, 0.09);
-  --glass-highlight: rgba(255, 255, 255, 0.06);
-  --glass-solid: #121a16;
   --scrim: rgba(0, 0, 0, 0.58);
-  --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.2);
-  --shadow-lift: 0 10px 28px -14px rgba(0, 0, 0, 0.7);
   --shadow-float: 0 20px 40px -20px rgba(0, 0, 0, 0.6);
 }
 
@@ -221,13 +222,27 @@ html.lenis {
   [aria-disabled="true"] {
     cursor: not-allowed;
   }
+  ::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+  /* On a touch screen a field is at least 44 px high (arch redesign FRD,
+     FR-6). A field inside a frame leaves the height to the frame. */
+  @media (pointer: coarse) {
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"], .canopy-inset, .sr-only),
+    select:not(.canopy-inset, .sr-only) {
+      min-height: 2.75rem;
+    }
+  }
 }
 
 body {
   min-height: 100vh;
   background: var(--canvas);
   color: var(--text-primary);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-libre-franklin), "Franklin Gothic Medium", Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.55;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
@@ -237,9 +252,49 @@ body {
   color: var(--text-primary);
 }
 
+/* One ring everywhere (arch redesign FRD, FR-7): 3 px, 2 px away, and at least
+   3:1 against what is behind it. A surface that is not paper names its ring;
+   .on-forest, .on-coral and .on-mint are for bands and cards in those colours. */
 :focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
+}
+.bg-sidebar,
+.bg-auth-stage,
+.on-forest {
+  --focus-ring: var(--ring-on-forest);
+}
+.on-coral {
+  --focus-ring: var(--ring-on-coral);
+}
+.on-mint {
+  --focus-ring: var(--on-mint);
+}
+/* A panel that opens from the rail is paper again. */
+.canopy-panel {
+  --focus-ring: var(--brand-link);
+}
+
+/* The current page's row in the rail takes the page's colour, and what is in
+   it takes the page's text. The row's own ring still sits on the forest. */
+.bg-sidebar-active {
+  --sidebar-text: var(--sidebar-active-text);
+  --sidebar-text-strong: var(--sidebar-active-text);
+  --sidebar-muted: var(--text-muted);
+  --sidebar-hover: var(--surface-active);
+  --sidebar-live: var(--brand-link);
+}
+.bg-sidebar-active:not(:focus-visible) {
+  --focus-ring: var(--brand-link);
+}
+/* Hovering is not "you are here". */
+.hover\:bg-sidebar-active:hover {
+  background-color: color-mix(in srgb, var(--sidebar-text-strong) 14%, var(--sidebar));
+}
+
+/* Coral is 2.8:1 on paper: as text it becomes its readable companion. */
+.text-attention {
+  color: var(--attention-text);
 }
 
 /* Overlay containers take focus only to hand it to their rows (menus) or to
@@ -248,8 +303,8 @@ body {
   outline: none;
 }
 
-/* Form fields (#193): no field draws an outline. Focus stays visible to
-   keyboard users through the field's border and a soft ring instead; a
+/* Form fields (#193): no field draws an outline. Focus stays visible through
+   the field's border and a ring around it, at full strength, 3 px together; a
    field inside a frame (.canopy-inset) lets the frame show it. */
 input,
 textarea,
@@ -257,20 +312,33 @@ select {
   outline: none !important;
 }
 
-:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, select):focus-visible:not(.canopy-inset) {
+/* The hairline is decoration; a control's border is the edge, 3:1 or more. */
+:where(input, textarea, select, .canopy-field-frame):where(.border-border, .border-border-subtle):where(:not([aria-invalid="true"])) {
+  border-color: var(--control-border);
+}
+
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, select):where(:focus-visible:not(.canopy-inset)) {
   border-color: var(--focus-ring);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 22%, transparent);
+  box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
 /* A frame around a .canopy-inset field (search, quick reply, filters) shows
    that field's focus the same way. */
 .canopy-field-frame:focus-within {
   border-color: var(--focus-ring);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 22%, transparent);
+  box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
-:where(input[type="checkbox"], input[type="radio"]):focus-visible {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 35%, transparent);
+/* These have no border to colour, so they get the whole ring. */
+:where(input[type="checkbox"], input[type="radio"], input[type="range"], input[type="file"]):where(:focus-visible) {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--focus-ring);
+}
+
+/* Forced colours drop shadows, so there a field does draw an outline. */
+@media (forced-colors: active) {
+  :where(input, textarea, select):focus-visible {
+    outline: 3px solid Highlight !important;
+  }
 }
 
 /* Selects: one chevron for every select, inset from the right edge by the
@@ -292,93 +360,104 @@ select:not([multiple]):not([size]) {
   outline: none;
 }
 
+/* Type (arch redesign TDD, "Fonts"): Besley for titles, Libre Franklin for
+   everything else, Courier Prime for code. Nothing is under 13 px, at any
+   density. Sizes are rem, so they follow the reader's text size. */
 @layer components {
-  .type-page-title {
-    font-size: 1.875rem;
-    font-weight: 650;
-    line-height: 1.2;
+  /* Besley at 400 looks thin beside Libre Franklin. */
+  .font-serif,
+  .font-display {
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  .type-page-title,
+  .type-canopy-title {
+    font-family: var(--font-besley), Georgia, serif;
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
     color: var(--text-primary);
   }
 
-  .type-section-title {
-    font-size: 1.25rem;
-    font-weight: 600;
-    line-height: 1.4;
+  .type-page-title {
+    font-size: 2.125rem;
+  }
+
+  .type-section-title,
+  .type-card-title {
+    font-family: var(--font-besley), Georgia, serif;
+    font-size: 1.5625rem;
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
     color: var(--text-primary);
   }
 
   .type-card-title {
-    font-size: 1rem;
-    font-weight: 600;
-    line-height: 1.5;
-    color: var(--text-primary);
+    font-size: 1.3125rem;
   }
 
   .type-body {
-    font-size: 0.9375rem;
-    line-height: 1.6;
+    font-size: 1rem;
+    line-height: 1.55;
     color: var(--text-primary);
   }
 
   .type-secondary {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     line-height: 1.5;
     color: var(--text-secondary);
   }
 
-  .type-meta {
-    font-size: 0.75rem;
-    line-height: 1.4;
-    color: var(--text-muted);
-  }
-
-  .type-label {
-    font-size: 0.875rem;
-    font-weight: 550;
-    line-height: 1.4;
-    color: var(--text-secondary);
-  }
-
+  .type-meta,
   .type-helper {
-    font-size: 0.8125rem;
+    font-size: max(13px, 0.8125rem);
     line-height: 1.45;
     color: var(--text-muted);
   }
 
+  .type-label,
+  .type-canopy-label {
+    font-family: var(--font-libre-franklin), "Franklin Gothic Medium", Arial, sans-serif;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text-secondary);
+  }
+
+  /* A link in a label has the label's weight and size, so it is underlined:
+     colour alone would not show it (FR-8). */
+  .type-canopy-label a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+
   .type-navigation {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 500;
     line-height: 1.4;
   }
 
   .type-code {
-    font-family: var(--font-geist-mono), monospace;
-    font-size: 0.8125rem;
+    font-family: var(--font-courier-prime), "Courier New", monospace;
+    font-size: 0.9375rem;
     line-height: 1.5;
   }
 
-  .type-canopy-title {
-    font-family: var(--font-instrument-serif), Georgia, serif;
-    font-weight: 400;
-    line-height: 1.06;
-    letter-spacing: -0.005em;
-    color: var(--text-primary);
-  }
-
-  .type-canopy-label {
-    font-family: var(--font-geist-mono), monospace;
-    font-size: 0.6875rem;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    line-height: 1.4;
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
-
   .type-editorial-display {
-    font-family: var(--font-cormorant-display), Georgia, serif;
-    font-weight: 600;
-    line-height: 1;
+    font-family: var(--font-besley), Georgia, serif;
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+  }
+
+  @media (min-width: 640px) {
+    .type-page-title {
+      font-size: 2.875rem;
+    }
   }
 }
 
@@ -408,7 +487,7 @@ select:not([multiple]):not([size]) {
   }
 }
 
-/* Canopy motion and glass (dashboard redesign PRD). Motion runs only when the
+/* Canopy motion (dashboard redesign PRD). Motion runs only when the
    member has not asked for less; transform and opacity only, 340 ms at most. */
 @media (prefers-reduced-motion: no-preference) {
   .canopy-rise {
@@ -423,11 +502,11 @@ select:not([multiple]):not([size]) {
   .canopy-stagger > :nth-child(5) { animation-delay: 160ms; }
   .canopy-stagger > :nth-child(n + 6) { animation-delay: 200ms; }
   .canopy-lift {
-    transition: transform 180ms ease-out, box-shadow 180ms ease-out, border-color 180ms ease-out;
+    transition: transform 180ms ease-out, border-color 180ms ease-out;
   }
   .canopy-lift:hover {
     transform: translateY(-1px);
-    box-shadow: var(--shadow-lift);
+    border-color: var(--control-border);
   }
   .canopy-zoom {
     transition: transform 200ms ease-out;
@@ -462,46 +541,40 @@ select:not([multiple]):not([size]) {
   to { transform: scaleX(1); }
 }
 
-/* Dashboard glass (landing pages and liquid glass PRD, FR-11): quieter than
-   the landing pages' .glass, with less blur, more opaque fills and no sheen
-   or moving light. Three strengths: the top bar over scrolling content,
-   floating panels (menus, popovers, composers, action bars), and a near-solid
-   sheet for dialogs and the command palette, which sit on a scrim. Solid
-   where blur is missing or the member prefers less transparency. */
-.glass-bar,
-.glass-float,
-.glass-sheet {
-  background: var(--glass-solid);
+/* Layers over a page (arch redesign FRD, FR-4): solid, with an edge. The class
+   names are from the earlier look. The top bar is paper with a hairline;
+   anything that floats (menus, popovers, composers, dialogs, the palette) is a
+   field with a control's border, so it reads on any background. */
+.glass-bar {
+  background: var(--glass-bar);
   border-color: var(--glass-line);
 }
-
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass-bar {
-    background: var(--glass-bar);
-    -webkit-backdrop-filter: blur(12px) saturate(1.2);
-    backdrop-filter: blur(12px) saturate(1.2);
-  }
-  .glass-float,
-  .glass-sheet {
-    -webkit-backdrop-filter: blur(14px) saturate(1.2);
-    backdrop-filter: blur(14px) saturate(1.2);
-    box-shadow: var(--shadow-float), inset 0 1px 0 var(--glass-highlight);
-  }
-  .glass-float { background: var(--glass-float); }
-  .glass-sheet { background: var(--glass-sheet); }
+.glass-float,
+.glass-sheet {
+  background: var(--glass-float);
+  border-color: var(--control-border);
+  box-shadow: var(--shadow-float);
+}
+.glass-sheet {
+  background: var(--glass-sheet);
 }
 
-/* Overlays: a soft scrim behind dialogs and the palette, and a short pop for
+/* A menu is never taller than the room beside its button, which the menu
+   library measures; a long one scrolls. Rows show their ring inside. */
+@layer components {
+  [data-scope="menu"][data-part="content"] {
+    max-height: var(--available-height);
+    overflow-y: auto;
+  }
+}
+[role^="menuitem"]:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Overlays: a plain scrim behind dialogs and the palette, and a short pop for
    anything that opens (menus, popovers, dialogs). */
 .canopy-scrim {
   background: var(--scrim);
-}
-
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .canopy-scrim {
-    -webkit-backdrop-filter: blur(3px);
-    backdrop-filter: blur(3px);
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -521,20 +594,6 @@ select:not([multiple]):not([size]) {
 @keyframes canopy-pop {
   from { opacity: 0; transform: translateY(4px) scale(0.98); }
   to { opacity: 1; transform: none; }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .canopy-scrim {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  .glass-bar,
-  .glass-float,
-  .glass-sheet {
-    background: var(--glass-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
 }
 
 /* "Reduce motion" in Settings → Appearance (settings PRD, FR-16) does what
@@ -599,7 +658,7 @@ select:not([multiple]):not([size]) {
   color: var(--text-primary);
   text-decoration: line-through;
   text-decoration-color: var(--danger);
-  border-radius: 3px;
+  border-radius: 2px;
 }
 .history-added {
   background: color-mix(in srgb, var(--success) 16%, transparent);
@@ -607,77 +666,31 @@ select:not([multiple]):not([size]) {
   text-decoration: underline;
   text-decoration-color: var(--success);
   text-underline-offset: 3px;
-  border-radius: 3px;
+  border-radius: 2px;
 }
 .history-removed + .history-added { margin-inline-start: 0.3em; }
 
-/* Liquid glass for the landing pages (landing pages and liquid glass PRD,
-   FR-3). The dashboard keeps its quieter .glass-bar and .glass-float. Solid
-   with prefers-reduced-transparency or without backdrop-filter. */
+/* The landing pages use the app's colours. --mk-card is the card's fill. */
 :root {
-  --mk-bg: #f4efe3;
-  --mk-ink: #17291f;
-  --mk-muted: #4a5c50;
-  --mk-faint: #5a695f;
-  --mk-coral: #b8493f;
-  --mk-accent: #2e7a52;
-  --mk-line: rgb(23 41 31 / 0.12);
-  --mk-light-1: #9fd3b4;
-  --mk-light-2: #f0b8ae;
-  --lg-fill: linear-gradient(140deg, rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.42) 55%, rgb(255 255 255 / 0.58));
-  --lg-edge: rgb(255 255 255 / 0.85);
-  --lg-highlight: rgb(255 255 255 / 0.95);
-  --lg-sheen: radial-gradient(120% 60% at 15% 0%, rgb(255 255 255 / 0.7), transparent 55%);
-  --lg-shadow: 0 22px 50px -30px rgb(23 41 31 / 0.35);
-  --lg-solid: #fbf8f1;
+  --mk-bg: var(--canvas);
+  --mk-ink: var(--text-primary);
+  --mk-muted: var(--text-secondary);
+  --mk-faint: var(--text-muted);
+  --mk-coral: var(--attention-text);
+  --mk-accent: var(--brand-link);
+  --mk-line: var(--border);
+  --mk-card: var(--surface);
 }
 
-[data-theme="dark"] {
-  --mk-bg: #0f1e17;
-  --mk-ink: #eee5d2;
-  --mk-muted: #b5c2b8;
-  --mk-faint: #8a9a8f;
-  --mk-coral: #e07a6f;
-  --mk-accent: #9fd3b4;
-  --mk-line: rgb(238 229 210 / 0.14);
-  --mk-light-1: #2f7a55;
-  --mk-light-2: #b4574d;
-  --lg-fill: linear-gradient(140deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.035) 55%, rgb(255 255 255 / 0.07));
-  --lg-edge: rgb(255 255 255 / 0.16);
-  --lg-highlight: rgb(255 255 255 / 0.32);
-  --lg-sheen: radial-gradient(120% 60% at 15% 0%, rgb(255 255 255 / 0.16), transparent 55%);
-  --lg-shadow: 0 24px 60px -28px rgb(0 0 0 / 0.7);
-  --lg-solid: #1c3226;
-}
-
-/* In the components layer so utilities (absolute, rounded-*) win. */
+/* A flat card on the landing pages. The name stays until the landing page is
+   rebuilt: MotionRoot finds the grids whose cards enter one after another by
+   it. In the components layer so utilities (absolute, rounded-*) win. */
 @layer components {
-.glass {
-  position: relative;
-  /* Its own stacking context, so the sheen below sits under the content. */
-  isolation: isolate;
-  background: var(--lg-fill);
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
-  backdrop-filter: blur(22px) saturate(170%);
-  border: 1px solid var(--lg-edge);
-  box-shadow: inset 0 1px 0 var(--lg-highlight), var(--lg-shadow);
-}
-.glass::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: var(--lg-sheen);
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass { background: var(--lg-solid); }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--lg-solid); }
-  .glass::after { display: none; }
-}
+  .glass {
+    position: relative;
+    background: var(--mk-card);
+    border: 1px solid var(--mk-line);
+  }
 }
 
 /* Product screenshots ship in both themes; show the one that matches. */
@@ -687,7 +700,7 @@ select:not([multiple]):not([size]) {
 
 /* Forest bands (issue 307): in light mode the heroes and closing calls to
    action sit on the deep green of the earlier landing page, with the dark
-   palette inside, so headings, buttons and glass follow on their own. In dark
+   palette inside, so headings, buttons and cards follow on their own. In dark
    mode a band adds nothing and blends into the page. .mk-forest-top runs a
    band up behind the floating navbar without moving its content. */
 .mk-forest { display: flow-root; }
@@ -696,26 +709,19 @@ select:not([multiple]):not([size]) {
   padding-top: var(--mk-head, 4.75rem);
 }
 [data-theme="light"] .mk-forest {
-  --mk-bg: #192d20;
-  --mk-ink: #eee5d2;
-  --mk-muted: #c2cdc5;
-  --mk-faint: #a3b1a7;
-  --mk-coral: #e58a7f;
-  --mk-accent: #9fd3b4;
-  --mk-line: rgb(238 229 210 / 0.16);
-  --lg-fill: linear-gradient(140deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.035) 55%, rgb(255 255 255 / 0.07));
-  --lg-edge: rgb(255 255 255 / 0.16);
-  --lg-highlight: rgb(255 255 255 / 0.32);
-  --lg-sheen: radial-gradient(120% 60% at 15% 0%, rgb(255 255 255 / 0.16), transparent 55%);
-  --lg-shadow: 0 24px 60px -28px rgb(0 0 0 / 0.7);
-  --lg-solid: #24402f;
+  --mk-bg: var(--brand-primary);
+  --mk-ink: var(--stone);
+  --mk-muted: var(--editorial-stage-muted);
+  --mk-faint: var(--sidebar-muted);
+  --mk-coral: var(--editorial-coral-on-dark);
+  --mk-accent: var(--mint);
+  --mk-line: var(--reveal);
+  --mk-card: var(--editorial-stage-surface);
+  --focus-ring: var(--ring-on-forest);
   color-scheme: dark;
   color: var(--mk-ink);
   padding-bottom: 6rem;
-  background:
-    radial-gradient(55% 75% at 6% 0%, rgb(47 122 85 / 0.45), transparent 70%),
-    radial-gradient(40% 60% at 96% 35%, rgb(180 87 77 / 0.22), transparent 70%),
-    #192d20;
+  background: var(--brand-primary);
 }
 /* The Home screenshot straddles the hero band's bottom edge. */
 [data-theme="light"] .mk-forest-deep { padding-bottom: 8rem; }
@@ -726,28 +732,14 @@ select:not([multiple]):not([size]) {
 }
 [data-theme="light"] .mk-forest .mk-only-dark { display: block; }
 [data-theme="light"] .mk-forest .mk-only-light { display: none; }
-/* Over a band or over cream, the light navbar needs a fuller glass to read. */
-[data-theme="light"] .mk-navbar > .glass {
-  background: linear-gradient(140deg, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.82) 55%, rgb(255 255 255 / 0.88));
+/* The current page's marker on the navbar, which has the same fill. */
+.mk-pill .glass {
+  border-color: transparent;
+  background: var(--surface-active);
 }
 
-/* Two slow lights behind the landing hero; transform only, and still with
-   reduced motion. */
-.mk-light {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(70px);
-  pointer-events: none;
-  will-change: transform;
-  animation: mk-drift 22s ease-in-out infinite alternate;
-}
-@keyframes mk-drift {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(60px, 40px, 0) scale(1.08); }
-  100% { transform: translate3d(-40px, 80px, 0) scale(0.96); }
-}
-/* The navbar's active pill: it slides (transform and width) and stretches like
-   liquid on the way (the inner layer's scale), in about 240 ms. */
+/* The navbar's active pill: it slides (transform and width), in
+   about 240 ms. */
 .mk-pill { transition: transform 240ms cubic-bezier(0.7, 0, 0.2, 1), width 240ms cubic-bezier(0.7, 0, 0.2, 1); }
 
 /* The navbar slides away while reading down and back on the way up (landing
@@ -795,41 +787,6 @@ html:has(.mk-shell) {
       animation-range: cover;
     }
   }
-  /* Screenshots tilt toward the pointer and cards lift with a soft glass
-     highlight under it (FR-5). MotionRoot writes the variables only for a
-     fine pointer that can hover, and only when motion is allowed. */
-  .mk-tilt {
-    transform: perspective(1200px) rotateX(var(--tilt-y, 0deg)) rotateY(var(--tilt-x, 0deg));
-    transition: transform 300ms var(--ease-out-soft);
-  }
-  .mk-glow {
-    overflow: hidden;
-    transition: transform 200ms ease-out, box-shadow 200ms ease-out;
-  }
-  .mk-glow::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0;
-    z-index: -1;
-    width: 280px;
-    height: 280px;
-    margin: -140px 0 0 -140px;
-    border-radius: 50%;
-    background: radial-gradient(circle, var(--lg-highlight) 0%, transparent 70%);
-    opacity: 0;
-    transform: translate(var(--mx, 50%), var(--my, 50%));
-    transition: opacity 200ms ease-out;
-    pointer-events: none;
-  }
-  .mk-glow:hover,
-  .mk-glow:focus-within {
-    transform: translateY(-3px);
-  }
-  .mk-glow:hover::before,
-  .mk-glow:focus-within::before {
-    opacity: 1;
-  }
   /* After a grid has entered, its items answer the pointer without the
      entrance delay. */
   :root.mk-motion:not([data-motion="reduce"]) [data-reveal-stagger].is-done > * {
@@ -844,12 +801,6 @@ html:has(.mk-shell) {
     transform: scale(0.97);
   }
 }
-.mk-pill-liquid { animation: mk-liquid 240ms cubic-bezier(0.7, 0, 0.2, 1); }
-@keyframes mk-liquid {
-  0% { transform: scale(1, 1); }
-  45% { transform: scale(1.35, 0.86); }
-  100% { transform: scale(1, 1); }
-}
 /* Page content fades in on navigation (180 ms). */
 .mk-page-enter { animation: mk-page-in 180ms ease-out both; }
 @keyframes mk-parallax {
@@ -861,10 +812,10 @@ html:has(.mk-shell) {
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mk-light, .mk-pill-liquid, .mk-page-enter { animation: none; }
+  .mk-page-enter { animation: none; }
   .mk-pill, .mk-navbar { transition: none; }
 }
-:root[data-motion="reduce"] .mk-light, :root[data-motion="reduce"] .mk-pill-liquid, :root[data-motion="reduce"] .mk-page-enter { animation: none; }
+:root[data-motion="reduce"] .mk-page-enter { animation: none; }
 :root[data-motion="reduce"] .mk-pill, :root[data-motion="reduce"] .mk-navbar { transition: none; }
 
 /* Google's sign-in button (Google and GitHub sign-in FRD, NFR-5): white with a

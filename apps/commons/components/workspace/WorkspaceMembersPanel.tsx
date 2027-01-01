@@ -552,7 +552,7 @@ export function WorkspaceMembersPanel({
             event.preventDefault();
             closeConfirm();
           }}
-          className="canopy-panel canopy-pop m-auto w-[min(30rem,calc(100vw-2rem))] max-w-none rounded-2xl border border-border bg-surface p-0 text-text-primary shadow-float backdrop:bg-[var(--scrim)] backdrop:backdrop-blur-[3px]"
+          className="canopy-panel canopy-pop m-auto w-[min(30rem,calc(100vw-2rem))] max-w-none rounded-2xl border border-border bg-surface p-0 text-text-primary shadow-float backdrop:bg-[var(--scrim)]"
         >
           <div className="p-5 sm:p-6">
             <div className="flex items-center gap-2 text-brand-link">

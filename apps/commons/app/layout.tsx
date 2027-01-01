@@ -1,33 +1,30 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { Besley, Courier_Prime, Libre_Franklin } from "next/font/google";
 import { themeInitScript } from "@/lib/theme";
 import "./globals.css";
 import Providers from "./providers";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Arch redesign TDD, "Fonts": titles, everything else, code. `subsets` only
+// chooses what is preloaded, two files at most (NFR-5); the other alphabets,
+// Latin Extended among them, are in the CSS and load when a page uses them.
+const besley = Besley({
+  variable: "--font-besley",
   subsets: ["latin"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const libreFranklin = Libre_Franklin({
+  variable: "--font-libre-franklin",
   subsets: ["latin"],
+  display: "swap",
 });
 
-const cormorantDisplay = Cormorant_Garamond({
-  variable: "--font-cormorant-display",
+const courierPrime = Courier_Prime({
+  variable: "--font-courier-prime",
   subsets: ["latin"],
-  weight: "600",
+  weight: ["400", "700"],
   display: "swap",
   preload: false,
-});
-
-// Canopy page titles (dashboard redesign PRD).
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-instrument-serif",
-  subsets: ["latin"],
-  weight: "400",
-  display: "swap",
 });
 
 // H3 slots (app metadata): real-time rows replace their own placeholder with one line.
@@ -61,7 +58,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeInitScript }} /></head>
-      <body className={`${geistSans.variable} ${geistMono.variable} ${cormorantDisplay.variable} ${instrumentSerif.variable} antialiased`}>
+      <body className={`${besley.variable} ${libreFranklin.variable} ${courierPrime.variable} antialiased`}>
         <Providers>{children}</Providers>
       </body>
     </html>

@@ -1,22 +1,23 @@
 import Link from "next/link";
 import { forwardRef, type ButtonHTMLAttributes, type ComponentProps, type ReactNode } from "react";
 
-// Canopy buttons (dashboard redesign PRD, FR-2). Primary is the forest (mint in
-// dark) action, secondary a bordered surface, ghost a quiet text button, danger
-// for destructive actions.
+// Buttons (arch redesign FRD, FR-3, FR-6, FR-7). Primary is the forest action
+// (cream in dark), secondary a field with a control's edge, ghost a quiet text
+// button, danger for destructive actions. 44 px high on a touch screen; with a
+// mouse 40, or 36 in dense rows (sm).
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md";
 
-const base = "inline-flex shrink-0 items-center justify-center gap-2 rounded-[9px] font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:pointer-events-none disabled:opacity-55";
+const base = "inline-flex shrink-0 items-center justify-center gap-2 rounded-sm text-sm font-semibold pointer-coarse:min-h-11 transition-colors duration-150 ease-out focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:pointer-events-none disabled:opacity-55";
 const variants: Record<ButtonVariant, string> = {
   primary: "bg-brand-action text-on-brand-action hover:bg-brand-action-hover active:bg-brand-action-active",
-  secondary: "border border-border bg-surface text-text-primary hover:bg-surface-hover",
+  secondary: "border border-control-border bg-surface text-text-primary hover:bg-surface-hover",
   ghost: "text-text-secondary hover:bg-surface-hover hover:text-text-primary",
   danger: "bg-danger-action text-on-danger-action hover:opacity-90",
 };
 const sizes: Record<ButtonSize, string> = {
-  sm: "min-h-8 px-3 text-xs",
-  md: "min-h-9 px-3.5 text-[0.8125rem]",
+  sm: "min-h-9 px-3",
+  md: "min-h-10 px-4",
 };
 
 export function buttonClasses({ variant = "secondary", size = "md", className = "" }: { variant?: ButtonVariant; size?: ButtonSize; className?: string } = {}) {
