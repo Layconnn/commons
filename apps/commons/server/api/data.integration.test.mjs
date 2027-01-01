@@ -315,7 +315,7 @@ async function furnished() {
   await prisma.page.update({ where: { id: locked.id }, data: { access: "LOCKED" } });
   await prisma.page.updateMany({ where: { id: { in: [hidden.id, mine.id] } }, data: { access: "PRIVATE" } });
   await prisma.page.update({ where: { id: trashed.id }, data: { archivedAt: new Date() } });
-  const content = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "See " }, { type: "pageLink", attrs: { pageId: mine.id } }, { type: "text", text: " and " }, { type: "pageLink", attrs: { pageId: child.id } }] }] };
+  const content = { type: "doc", content: [{ type: "paragraph", attrs: { blockId: "b1" }, content: [{ type: "text", text: "See " }, { type: "pageLink", attrs: { pageId: mine.id } }, { type: "text", text: " and " }, { type: "pageLink", attrs: { pageId: child.id } }] }] };
   const row = await prisma.page.findUniqueOrThrow({ where: { id: handbook.id }, select: { lastSeq: true } });
   await prisma.page.update({ where: { id: handbook.id }, data: { contentJson: content, derivedSeq: row.lastSeq } });
 
