@@ -58,7 +58,7 @@ corners and small type set by hand: add yours when you have swept it.
 | Rail | `bg-sidebar`, `text-sidebar-text`, `text-sidebar-text-strong`, `text-sidebar-muted`, `bg-sidebar-hover`, `border-sidebar-line`; its search field: `bg-sidebar-field`, `text-sidebar-field-text`, `border-sidebar-field-line` |
 | The current page in the rail | `railRow({ active: true })` in `components/shell/rail.ts` |
 | The bridge (`components/arches`) | `bg-stone`, `bg-plaque`, `bg-pier-broken`, `bg-reveal` |
-| Mint bands and cards | `bg-mint` with `text-on-mint` |
+| Mint bands and cards | `bg-mint` with `text-on-mint`, and `text-gone-on-mint` for an answer that is no longer true |
 | Live, callouts | `bg-live`, `bg-callout`, `border-callout-line` |
 | Errors and results | `text-danger`, `bg-danger-action` with `text-on-danger-action`, `text-warning`, `text-success`, `text-info` |
 
@@ -200,6 +200,10 @@ way, so no title has a coral word.
 Home's figures about public projects come from `apps/commons/premises/examples.json`.
 Change them there, and only after a person has checked them: a test makes sure that
 they add up and that no project is named without its agreement.
+
+Home's two sections about Public Premises (`components/marketing/premises/`) show
+published facts only, and are not there while nothing is published. Never write a
+fact, a number or a count into them: they take what `publishedPremises()` gives.
 
 ## Building blocks
 
