@@ -168,7 +168,7 @@ The record builds `piers` from `decision.assumptions` and works before Public Pr
 
 The hero says "When a reason stops being true, the decision comes back to you." Today that happens on the revisit date the team chose, when a person marks a reason as failed. Until Public Premises' second release, the sentence under it is: "Commons keeps the reasons behind your team's decisions, and brings each one back on the day you choose to look again." B4 ships that one. B10 puts the mock-up's line in with the second release. The same holds for the description in the page's metadata (B2).
 
-**The premise sections** are row B10, and read `premisesLive()` (is any premise published). B4 leaves them out. Final copy:
+**The premise sections** are row B10, and sections 1 and 2 read `premisesLive()` (is any premise published). B4 leaves them out. Final copy:
 
 *Section 1, after the story. Live with the first release.*
 
@@ -196,7 +196,7 @@ The hero says "When a reason stops being true, the decision comes back to you." 
 
 With the second release this line joins the first paragraph: "Commons checks the sources every day, and reopens your decision when an answer changes."
 
-*Section 3, before the closing call. Shown when `premises/examples.json` exists, so after the author has reviewed the results.*
+*Section 3, before the closing call. Approved by the author. Shown when `premises/examples.json` exists; it does not wait for the register.*
 
 > **What did you decide that is no longer true?**
 >
@@ -206,7 +206,7 @@ With the second release this line joins the first paragraph: "Commons checks the
 >
 > Start a workspace / Read the register
 
-The last sentence of the second paragraph changes when the messages have gone out. The mock-up's repository box and its sample results are not built.
+The last sentence has two versions, chosen by `maintainersAskedOn` in that file. Before anyone is contacted: the one above. After: "We have written to the projects' maintainers about what we found." "Read the register" appears only once the register is live. The mock-up's repository box and its sample results are not built.
 
 ### Scroll animation
 
@@ -320,7 +320,7 @@ Four agents each take a folder: settings and auth; channels, direct messages, se
 | B6 | Decision record | `decisions/[decisionId]/page.tsx`, `decisions/layout.tsx`, record components | FR-27 | After H7's Permissions row, and Public Premises A8 or with its slot empty |
 | B7 | Home | `components/home/*` | FR-25, FR-26 | After H7's foundation |
 | B8 | Discussion page | The discussion page and `components/discussion/*` | FR-28 | After H7's Teams row |
-| B10 | The landing page's premise sections | `components/marketing/premises/*`, their place in `page.tsx` | FR-15 (the three sections), FR-39 | After Public Premises A7; merges with its first release |
+| B10 | The landing page's premise sections | `components/marketing/premises/*`, `premises/examples.json`, their place in `page.tsx` | FR-15 (the three sections), FR-39 | Section 3 after B4. Sections 1 and 2 after Public Premises A7, with its first release |
 | B9 | Sweep, pictures, tests, the guide's final text | Class names elsewhere; `public/landing/*`; `e2e/a11y.spec.ts` | FR-19, FR-20, FR-29, NFR-1, NFR-2 | Last, after H7's finish row |
 
 **Launchable subset:** B1, B2, B3, B4, B5 and B9. **Cut in this order:** B8, B7, then B6 down to only the bridge in today's record.
