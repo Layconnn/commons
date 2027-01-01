@@ -46,7 +46,7 @@ test("rail shots", async ({ browser }) => {
     const entry: Record<string, unknown> = {};
     for (const [name, who, url] of [["home", maya, "/workspace"], ["list", maya, `${base}/decisions?status=DECIDED`], ["decision", maya, `${base}/decisions/${decision.id}`], ["discussion", maya, `${base}/discussions/${discussion.id}`], ["channel", maya, `${base}/c/${launch.id}`], ["guest", gus, `${base}/shared`]] as const) {
       const p = await open(who.context, url, w, h); await both(p, name, w); await p.waitForTimeout(300);
-      entry[name] = await p.evaluate(measure); entry[`${name}-sideways`] = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      entry[name] = await p.evaluate(measure); entry[`${name}-extra`] = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight); entry[`${name}-sideways`] = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       if (w > 800 && name !== "home" && name !== "list" && name !== "channel" && name !== "discussion") { await p.locator("aside summary").first().click(); await both(p, `${name}-switcher`, w); await p.keyboard.press("Escape"); await p.locator("aside summary").last().click({ timeout: 3000 }).catch(() => undefined); await both(p, `${name}-account`, w); await p.keyboard.press("Escape"); }
       if (w < 801) { await p.getByRole("button", { name: /open navigation/i }).click({ timeout: 5000 }); await p.waitForTimeout(300); await both(p, `${name}-menu`, w); }
       if (w === 1440 && name === "decision") { await p.getByRole("button", { name: "Collapse sidebar" }).click({ timeout: 5000 }); await p.waitForTimeout(400); await both(p, "collapsed", w); await p.getByRole("button", { name: "Expand sidebar" }).click(); }

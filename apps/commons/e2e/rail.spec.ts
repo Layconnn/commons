@@ -34,6 +34,11 @@ test("the side menu and top bar: sizes, every entry by keyboard, More, and the w
     await expect.poll(() => current.evaluate((row) => getComputedStyle(row).backgroundColor === getComputedStyle(document.querySelector("header > div:last-child")!).backgroundColor)).toBe(true);
   }
 
+  // The menu scrolls in itself: it never makes a page longer than its content.
+  await page.goto(`${base}/teams`);
+  await expect(menu.getByRole("link", { name: "Teams", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - Math.max(window.innerHeight, document.querySelector("main")!.getBoundingClientRect().bottom + window.scrollY))).toBeLessThanOrEqual(1);
+
   // Every entry, by Tab alone, from the top of the menu.
   const reached = async (scope: typeof menu) => {
     const names = new Set<string>();

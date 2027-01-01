@@ -57,7 +57,7 @@ function Conversation({ workspaceId, data, focusMessageId }: { workspaceId: stri
   const footer = useKeyboardInset();
 
   return <ConversationContext.Provider value={store}>
-    <div className="flex min-h-[calc(100dvh-141px)] min-[801px]:min-h-[calc(100dvh-81px)] w-full min-w-0 flex-col">
+    <div className="flex min-h-[calc(100dvh-221px)] min-[801px]:min-h-[calc(100dvh-161px)] w-full min-w-0 flex-col">
       <header className="min-w-0 border-b border-border-subtle pb-3">
         {/* H3 slots (conversation header): real-time rows replace their own placeholder with one line. */}
         {data.kind === "PUBLIC_CHANNEL" || data.kind === "PRIVATE_CHANNEL" ? <ChannelHeader workspaceId={workspaceId} conversation={data} /> : null}

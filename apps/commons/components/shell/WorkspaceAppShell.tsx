@@ -108,8 +108,9 @@ function SidebarContent({
 
       {/* As wide as the menu, so the current page's row can run into the page. A
           scrollbar would come between the two; the wheel, touch and the
-          keyboard scroll it, and the line below shows where it ends. */}
-      <div className="-mx-3.5 min-h-0 flex-1 scroll-pb-36 overflow-y-auto pl-3.5 [scrollbar-width:none]">
+          keyboard scroll it, and the line below shows where it ends.
+          Positioned, so its hidden labels scroll in it and do not lengthen the page. */}
+      <div className="relative -mx-3.5 min-h-0 flex-1 scroll-pb-36 overflow-y-auto pl-3.5 [scrollbar-width:none]">
         <WorkspaceNavigation workspaceId={workspaceId} workspaceName={workspaceName} workspaces={workspaces} guest={guest} collapsed={collapsed} onNavigate={onNavigate} />
       </div>
 
