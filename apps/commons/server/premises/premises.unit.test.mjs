@@ -13,7 +13,6 @@ process.env.JWT_SECRET ??= "test-jwt-secret-123456789";
 const jiti = createJiti(import.meta.url, { nativeModules: ["@prisma/client"] });
 const { env } = jiti("../env.ts");
 const { curatorIds, curatorState, emitCuratorChange, parseCurators } = jiti("./curator.ts");
-const { refusePremiseFields } = jiti("./writing.ts");
 const { redis } = jiti("../cache/redis.ts");
 const { setLiveDriverForTests } = jiti("../live/drivers.ts");
 const { withLiveChanges } = jiti("../live/publish.ts");
@@ -120,13 +119,10 @@ test("reasons on an edit keep their ids; a linked assumption is listed once", ()
   assert.ok(!set([{ text: "a", premise: 60 }, { text: "b", premise: 60 }]).success);
 });
 
-test("until they are saved, reasons and answers are refused, never dropped", () => {
-  refusePremiseFields({});
-  refusePremiseFields({ reasons: [], premiseAnswers: [] });
-  refusePremiseFields({ assumptions: [{ premise: null }, {}] });
-  for (const input of [{ reasons: [{ text: "a" }] }, { premiseAnswers: [{ number: 1, answer: "NOT_ABOUT" }] }, { assumptions: [{ premise: 60 }] }]) {
-    assert.throws(() => refusePremiseFields(input), { code: "SERVICE_UNAVAILABLE" });
-  }
+test("a state that is left out can be told from one that is sent (FR-30)", () => {
+  const parse = (assumption) => setAssumptionsInputSchema.parse({ workspaceId: A, decisionId: B, expectedVersion: 1, assumptions: [assumption] }).assumptions[0];
+  assert.ok(!("state" in parse({ text: "a", premise: 60 })));
+  assert.equal(parse({ text: "a", premise: 60, state: "HOLDING" }).state, "HOLDING");
 });
 
 test("the curator's inputs (FR-21, FR-25, FR-27)", () => {

@@ -16,6 +16,7 @@ import {
   type DecisionReversibility,
 } from "@repo/validators/decision";
 import { useDecisionActions } from "@/hooks/useDecision";
+import { sentPremises, type premisePayload } from "@/components/premises/writing/usePremiseNotices";
 import { blankDecisionDraft, createContent, decisionDraftSchema, DecisionFields, withoutHiddenFields, type DecisionDraft } from "./decisionFields";
 import { monthsFromNowInput, REVISIT_QUICK_PICKS, tomorrowInput } from "./decisionDates";
 import { decisionError } from "./decisionUI";
@@ -62,6 +63,8 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
   const form = useForm<DecisionDraft>({ resolver: zodResolver(decisionDraftSchema), defaultValues: blankDecisionDraft, shouldFocusError: true });
   const submission = useRef<{ fingerprint: string; key: string } | null>(null);
   const inFlight = useRef(false);
+  // Public Premises (FR-57, FR-60): the reasons and the answers to notices.
+  const premises = useRef<(() => ReturnType<typeof premisePayload>) | null>(null);
   const [createdId, setCreatedId] = useState<string | null>(null);
   const uploader = useUploader(workspaceId);
   const [blocked, setBlocked] = useState<string | null>(null);
@@ -119,6 +122,7 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
         ...(teamId ? { teamId } : {}),
         ...(source && !pollSource ? { sourceCommentId: source.commentId, ...(source.quote ? { sourceQuote: source.quote } : {}) } : {}),
         attachmentIds: uploader.attachmentIds,
+        ...sentPremises(premises.current?.()),
       };
       // H6 slots (submit): intelligence rows replace their own placeholder with one line.
       if (aiDraft) Object.assign(content, { aiDraftToken: aiDraft.token });
@@ -161,7 +165,7 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
     <DraftBanner draftToken={aiDraft?.token ?? null} />
     {/* /H6 slots */}
     <AttachmentComposer uploader={uploader} disabled={busy}>
-      <DecisionFields prefix="propose-decision" form={form} disabled={busy} />
+      <DecisionFields prefix="propose-decision" form={form} disabled={busy} premisesRef={premises} />
     </AttachmentComposer>
     {/* H6 slots (below the question): intelligence rows replace their own placeholder with one line. */}
     <SimilarDecisionsForForm workspaceId={workspaceId} control={form.control} />{check.dialog}

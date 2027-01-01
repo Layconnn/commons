@@ -7,7 +7,6 @@ import {
 
 import { execute } from "../../errors/app-error";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
-import { refusePremiseFields } from "../../premises/writing";
 import { decisionDetailsService } from "../../services/decision-details.service";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
@@ -23,7 +22,7 @@ function limited(routeKey: string, limit: number) {
 // the service. Edits share the 60 a minute budget (NFR-9).
 export const decisionDetailsRouter = createTRPCRouter({
   setAssumptions: limited("decisionDetails.setAssumptions", 60).input(setAssumptionsInputSchema).mutation(({ ctx, input }) =>
-    execute(async () => { refusePremiseFields(input); return decisionDetailsService.setAssumptions(ctx.user.id, input); }),
+    execute(() => decisionDetailsService.setAssumptions(ctx.user.id, input)),
   ),
   setOwner: limited("decisionDetails.setOwner", 60).input(setOwnerInputSchema).mutation(({ ctx, input }) =>
     execute(() => decisionDetailsService.setOwner(ctx.user.id, input)),

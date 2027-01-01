@@ -8,6 +8,11 @@ import { SAMPLE_ENTRIES, sampleMatch } from "./sample";
 import type { Reason } from "./types";
 import { MATCH_DELAY_MS, premisePayload, reasonFields, usePremiseNotices } from "./usePremiseNotices";
 
+const release = vi.hoisted(() => ({ checks: true }));
+vi.mock("@/lib/premises/release", () => ({ get CHECKS_LIVE() { return release.checks; } }));
+const search = vi.hoisted(() => ({ items: [] as unknown[], total: 0 }));
+vi.mock("@/hooks/usePremiseActions", () => ({ usePremiseSearch: () => ({ data: { items: search.items, total: search.total }, error: null, isLoading: false }) }));
+
 const payload = vi.fn();
 const submit = vi.fn();
 
@@ -28,7 +33,7 @@ const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("butto
 const sent = () => payload.mock.lastCall?.[0];
 const reason = (key: string, text: string, premise: number | null = null): Reason => ({ key, text, premise });
 
-beforeEach(() => { vi.useFakeTimers(); payload.mockReset(); submit.mockReset(); });
+beforeEach(() => { vi.useFakeTimers(); payload.mockReset(); submit.mockReset(); release.checks = true; });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("ReasonsField", () => {
@@ -76,6 +81,36 @@ describe("ReasonsField", () => {
     expect(document.activeElement).toBe(stop);
     fireEvent.click(stop);
     expect(sent().reasons).toEqual([{ text: "Node 24 gets security fixes" }]);
+  });
+
+  it("until the daily checks run, offers no watching and never says it", () => {
+    release.checks = false;
+    const { container } = render(<Form initial={[reason("1", "Node 24 gets security fixes"), reason("2", "Node 24 is fast", 52)]} />);
+    settle();
+    expect(container.textContent).not.toMatch(/watch/i);
+    expect(screen.getByText("Linked to P-0052, true until 30 April 2028")).toBeTruthy();
+    press("Unlink P-0052");
+    expect(sent().reasons).toEqual([{ text: "Node 24 gets security fixes" }, { text: "Node 24 is fast" }]);
+  });
+
+  it("links a reason from the picker, and adds one from a premise", () => {
+    search.items = [{ number: 60, statement: "Node 20 gets security fixes", answer: "NO_LONGER", changedOn: "2026-04-30T00:00:00.000Z", seenOn: null }, { number: 52, statement: "Node 24 gets security fixes", answer: "HOLDS", changedOn: null, seenOn: null }];
+    search.total = 2;
+    render(<Form initial={[reason("1", "We know it well")]} />);
+    settle();
+    press("Link a public premise to reason 1");
+    act(() => { vi.runOnlyPendingTimers(); });
+    expect(document.activeElement).toBe(screen.getByLabelText("Search public premises"));
+    fireEvent.keyDown(document.activeElement!, { key: "Enter" });
+    expect(submit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /P-0060 · No longer true since 30 April 2026/ }));
+    settle();
+    expect(sent().reasons).toEqual([{ text: "We know it well", premise: 60 }]);
+    expect(screen.getByText(/Node 20 no longer gets/, { selector: "strong" })).toBeTruthy();
+    press("Add a reason from a public premise");
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: /P-0060 · Already linked/ }).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: /P-0052 · Still true/ }));
+    expect(sent().reasons).toEqual([{ text: "We know it well", premise: 60 }, { text: "Node 24 gets security fixes", premise: 52 }]);
   });
 
   it("does not offer a premise that another reason is linked to", () => {

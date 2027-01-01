@@ -4,8 +4,11 @@ import { LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
 
+import { FieldNotices, PremiseAnnouncer } from "@/components/premises/writing/FieldNotices";
+import { premisePayload, sentPremises, usePremiseNotices } from "@/components/premises/writing/usePremiseNotices";
 import { Button } from "@/components/ui/Button";
 import { usePollConvertDraft } from "@/hooks/usePoll";
+import { usePremiseList } from "@/hooks/usePremiseList";
 import { DECISION_QUESTION_MAX } from "@/lib/poll/results";
 import { trpc } from "@/lib/trpc/api-client";
 import { PollModal, pollFieldClasses } from "./PollModal";
@@ -49,6 +52,11 @@ export function ConvertPollDialog({ workspaceId, pollId, privateSource, onClose,
   const filled = useRef(false);
   const key = useRef<{ fingerprint: string; value: string } | null>(null);
   const busy = create.isPending || create.isSuccess;
+  // Public Premises (FR-58): the alternatives are not read, they were not chosen.
+  const premises = usePremiseNotices({
+    fields: [{ id: `${id}-question`, field: "question", text: question }, { id: `${id}-outcome`, field: "outcome", text: outcome }],
+    ...usePremiseList(),
+  });
 
   useEffect(() => {
     if (!draft.data || filled.current) return;
@@ -63,7 +71,7 @@ export function ConvertPollDialog({ workspaceId, pollId, privateSource, onClose,
     event.stopPropagation();
     if (busy) return;
     if (!question.trim()) { setMissing(true); document.getElementById(`${id}-question`)?.focus(); return; }
-    const content = { workspaceId, sourcePollId: pollId, question: question.trim(), ...(outcome.trim() ? { outcome: outcome.trim() } : {}), ...(alternatives.trim() ? { alternatives: alternatives.trim() } : {}) };
+    const content = { workspaceId, sourcePollId: pollId, question: question.trim(), ...(outcome.trim() ? { outcome: outcome.trim() } : {}), ...(alternatives.trim() ? { alternatives: alternatives.trim() } : {}), ...sentPremises(premisePayload([], id, premises.answers)) };
     const fingerprint = JSON.stringify(content);
     if (key.current?.fingerprint !== fingerprint) key.current = { fingerprint, value: crypto.randomUUID() };
     try {
@@ -94,17 +102,20 @@ export function ConvertPollDialog({ workspaceId, pollId, privateSource, onClose,
         <input id={`${id}-question`} data-autofocus type="text" value={question} maxLength={DECISION_QUESTION_MAX} disabled={busy} onChange={(event) => { setQuestion(event.target.value); setMissing(false); }}
           aria-invalid={missing} aria-describedby={missing ? `${id}-question-error` : undefined} className={`${pollFieldClasses} mt-2 min-h-10`} />
         {missing ? <p id={`${id}-question-error`} role="alert" className="mt-1 text-sm text-danger">Write the decision&apos;s question.</p> : null}
+        <FieldNotices premises={premises} fieldId={`${id}-question`} />
       </div>
       <div>
         <label htmlFor={`${id}-outcome`} className="block text-sm font-medium text-text-primary">Proposed outcome</label>
         <p id={`${id}-outcome-help`} className="mt-1 text-xs text-text-muted">The leading option, or the tie. Change it if the team settled elsewhere.</p>
         <textarea id={`${id}-outcome`} value={outcome} rows={2} maxLength={5000} disabled={busy} onChange={(event) => setOutcome(event.target.value)} aria-describedby={`${id}-outcome-help`} className={`${pollFieldClasses} mt-2 resize-y leading-6`} />
+        <FieldNotices premises={premises} fieldId={`${id}-outcome`} />
       </div>
       <div>
         <label htmlFor={`${id}-alternatives`} className="block text-sm font-medium text-text-primary">Alternatives considered</label>
         <textarea id={`${id}-alternatives`} value={alternatives} rows={4} maxLength={5000} disabled={busy} onChange={(event) => setAlternatives(event.target.value)} className={`${pollFieldClasses} mt-2 resize-y font-mono text-[0.8125rem] leading-6`} />
       </div>
       {create.error ? <p role="alert" className="rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{proposeError(create.error)}</p> : null}
+      <PremiseAnnouncer premises={premises} />
     </form> : null}
   </PollModal>;
 }
