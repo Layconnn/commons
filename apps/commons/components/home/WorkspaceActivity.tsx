@@ -4,8 +4,8 @@ import Link from "next/link";
 
 import { timeAgo } from "@/components/activity/RecentActivity";
 import { ErrorState } from "@/components/common/StateNotice";
+import { waiting } from "@/components/home/styles";
 import { useWorkspacePulse } from "@/hooks/useHome";
-import { workspaceInitials } from "@/lib/workspace-identity";
 
 export type PulseCard = {
   id: string;
@@ -43,7 +43,7 @@ function Bars({ daily, max }: { daily: number[]; max: number }) {
     {daily.map((events, index) => <span
       key={index}
       title={dayPhrase(daily, index)}
-      className={`w-1 rounded-[1px] ${index === daily.length - 1 && events ? "bg-live" : "bg-border"}`}
+      className={`w-1 ${index === daily.length - 1 && events ? "bg-text-primary" : "bg-control-border"}`}
       style={{ height: events ? `${Math.max(15, Math.round((events / max) * 100))}%` : "2px" }}
     />)}
   </span>;
@@ -52,11 +52,10 @@ function Bars({ daily, max }: { daily: number[]; max: number }) {
 function Row({ card, max }: { card: PulseCard; max: number }) {
   const total = card.daily.reduce((sum, events) => sum + events, 0);
   const quiet = isQuiet(card);
-  return <li className="canopy-row relative -mx-2.5 flex min-w-0 items-center gap-2.5 rounded-[10px] px-2.5 py-2.5 focus-within:outline-2 focus-within:outline-focus-ring hover:bg-surface-hover">
-    <span aria-hidden="true" className="grid size-[22px] shrink-0 place-items-center rounded-md bg-editorial-cream text-[9px] font-bold text-brand-primary">{workspaceInitials(card.name)}</span>
+  return <li className="canopy-row relative flex min-h-12 min-w-0 items-center gap-3 border-t border-border py-2.5 hover:bg-surface-hover">
     <span className="min-w-0 flex-1">
       {/* The link covers the row; its name stays the workspace name. */}
-      <Link href={`/workspace/${card.id}`} className="block truncate text-text-primary outline-none after:absolute after:inset-0 after:content-['']">{card.name}</Link>
+      <Link href={`/workspace/${card.id}`} className="block truncate text-text-primary after:absolute after:inset-0 after:content-['']">{card.name}</Link>
       <span className="sr-only">
         {quiet ? "Quiet this week." : `${plural(total, "event")} this week. ${dailySummary(card.daily)}.`}
         {card.openProposals ? ` ${plural(card.openProposals, "open proposal")}.` : ""}
@@ -65,23 +64,23 @@ function Row({ card, max }: { card: PulseCard; max: number }) {
       </span>
     </span>
     {quiet
-      ? <span aria-hidden="true" className="shrink-0 text-xs text-text-muted">Quiet this week</span>
+      ? <span aria-hidden="true" className="shrink-0 text-sm text-text-secondary">Quiet this week</span>
       : <>
         <Bars daily={card.daily} max={max} />
-        <span aria-hidden="true" className="w-9 shrink-0 text-right tabular-nums text-text-muted">{total}</span>
+        <span aria-hidden="true" className="shrink-0 text-right text-sm tabular-nums text-text-secondary">{plural(total, "update")}</span>
       </>}
   </li>;
 }
 
-// Home's right rail (dashboard redesign, Home v2): every workspace in one
+// Home's side column: every workspace in one
 // line with its last seven days, most active first.
 export function WorkspaceActivity() {
   const pulse = useWorkspacePulse();
   const cards: PulseCard[] = pulse.data?.workspaces ?? [];
 
   if (pulse.isLoading) {
-    return <div role="status" aria-label="Loading workspaces" className="space-y-2">
-      {[1, 2, 3].map((item) => <span key={item} aria-hidden="true" className="block h-9 animate-pulse rounded-[10px] bg-surface-active" />)}
+    return <div role="status" aria-label="Loading workspaces" className="m-0">
+      {[1, 2, 3].map((item) => <span key={item} aria-hidden="true" className="flex min-h-12 items-center border-t border-border"><span className={`${waiting} h-5 w-2/3`} /></span>)}
     </div>;
   }
   if (pulse.error) {
@@ -89,7 +88,7 @@ export function WorkspaceActivity() {
   }
 
   const max = Math.max(1, ...cards.flatMap((card) => card.daily));
-  return <ul aria-label="Your workspaces" className="flex flex-col">
+  return <ul aria-label="Your workspaces" className="m-0 list-none p-0">
     {cards.map((card) => <Row key={card.id} card={card} max={max} />)}
   </ul>;
 }

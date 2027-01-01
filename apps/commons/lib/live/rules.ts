@@ -84,6 +84,7 @@ const decision: LiveTarget[] = [
   { path: "discussion.listByWorkspace", match: ws },
   { path: "home.needsYou" },
   { path: "home.recentDecisions" },
+  { path: "home.reasons" },
   { path: "search.query" },
   { path: "saved.list" },
   // Signature depth (H2 TDD, Live updates): the reads around a decision.
@@ -299,6 +300,7 @@ const workspace: LiveTarget[] = [
   { path: "workspace.getById", match: ws },
   { path: "home.needsYou" },
   { path: "home.recentDecisions" },
+  { path: "home.reasons" },
   { path: "preferences.get" },
   // Who can create channels (H3 FR-9) is a workspace setting.
   { path: "channel.creationPolicy", match: ws },

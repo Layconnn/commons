@@ -24,14 +24,14 @@ describe("FollowThroughNeed", () => {
   it("renders a due revisit with its action, not by colour alone", () => {
     render(<FollowThroughNeed item={item()} />);
     expect(screen.getByRole("link", { name: "Use PostgreSQL" }).getAttribute("href")).toBe("/workspace/w1/decisions/d1");
-    expect(screen.getByText("Due")).toBeTruthy();
+    expect(screen.getByText("Time to revisit · due Jan 4, 2027 · Platform")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Revisit" })).toBeTruthy();
   });
 
   it("quotes an open question and offers to open it", () => {
     render(<FollowThroughNeed item={item({ kind: "QUESTION", title: "Storage", decisionId: null, discussionId: "q1", replyToCommentId: "c1", excerpt: "Which region?" })} />);
-    expect(screen.getByText("Which region?")).toBeTruthy();
+    expect(screen.getByText("“Which region?”")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open question" }).getAttribute("href")).toBe("/workspace/w1/discussions/q1#comment-c1");
-    expect(screen.queryByText("Due")).toBeNull();
+    expect(screen.queryByText(/due/)).toBeNull();
   });
 });
