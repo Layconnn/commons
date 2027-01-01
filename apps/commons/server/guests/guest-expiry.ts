@@ -59,7 +59,7 @@ async function expire(guest: { workspaceId: string; userId: string; guestExpires
       const { label } = await removeMemberCore(tx, guest.workspaceId, guest.userId, { userId: null, label: "Commons" }, { previousRole: "GUEST", reason: "Access ended" });
       await recordAudit(tx, {
         workspaceId: guest.workspaceId, actor: "system", action: "GUEST_REMOVED",
-        target: { type: "guest", id: guest.userId, label }, details: { reason: "Access ended", expiresAt: guest.guestExpiresAt.toISOString() },
+        target: { type: "GUEST", id: guest.userId, label }, details: { reason: "Access ended", expiresAt: guest.guestExpiresAt.toISOString() },
       });
       return true;
     }).catch((error: unknown) => {

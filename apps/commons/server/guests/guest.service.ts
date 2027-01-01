@@ -220,7 +220,7 @@ export const guestService = {
       });
       await recordAudit(tx, {
         workspaceId: input.workspaceId, actor: { type: "USER", userId }, action: "GUEST_INVITED",
-        target: { type: "invite", id: invite.id, label },
+        target: { type: "INVITE", id: invite.id, label },
         details: { items: targets.map(auditLabelOf), expiresAt: input.expiresAt?.toISOString() ?? null }, client: context.client,
       });
       return { ...invite, targets };
@@ -258,7 +258,7 @@ export const guestService = {
       if (!count) return;
       await recordAudit(tx, {
         workspaceId: input.workspaceId, actor: { type: "USER", userId }, action: "INVITE_REVOKED",
-        target: { type: "invite", id: invite.id, label: invite.email ?? invite.name ?? "a guest" }, client: context.client,
+        target: { type: "INVITE", id: invite.id, label: invite.email ?? invite.name ?? "a guest" }, client: context.client,
       });
     });
     emitLive({ k: "guest.changed", w: input.workspaceId, by: userId });
@@ -276,7 +276,7 @@ export const guestService = {
       const applied = await applyGrant(tx, { workspaceId: input.workspaceId, guestId: input.userId, grant: input.grant, target, grantedById: userId, line: { actor, action: "added" } });
       await recordAudit(tx, {
         workspaceId: input.workspaceId, actor: { type: "USER", userId, label: actor.label }, action: "GUEST_GRANT_ADDED",
-        target: { type: "guest", id: input.userId, label: await memberLabel(tx, input.userId) },
+        target: { type: "GUEST", id: input.userId, label: await memberLabel(tx, input.userId) },
         details: { itemLabel: auditLabelOf(target), kind: input.grant.kind, access: input.grant.access }, client: context.client,
       });
       return applied.id;
@@ -301,7 +301,7 @@ export const guestService = {
       await revokeGrant(tx, { grant, actor });
       await recordAudit(tx, {
         workspaceId: input.workspaceId, actor: { type: "USER", userId, label: actor.label }, action: "GUEST_GRANT_REMOVED",
-        target: { type: "guest", id: grant.userId, label: await memberLabel(tx, grant.userId) }, details: { itemLabel: label, kind: grant.kind }, client: context.client,
+        target: { type: "GUEST", id: grant.userId, label: await memberLabel(tx, grant.userId) }, details: { itemLabel: label, kind: grant.kind }, client: context.client,
       });
       return grant;
     });
@@ -320,7 +320,7 @@ export const guestService = {
       await tx.workspaceMember.update({ where: { workspaceId_userId: { workspaceId: input.workspaceId, userId: input.userId } }, data: { guestExpiresAt: input.expiresAt, guestExpiryNotifiedAt: null } });
       await recordAudit(tx, {
         workspaceId: input.workspaceId, actor: { type: "USER", userId }, action: "GUEST_EXTENDED",
-        target: { type: "guest", id: input.userId, label: await memberLabel(tx, input.userId) },
+        target: { type: "GUEST", id: input.userId, label: await memberLabel(tx, input.userId) },
         details: { before: before.guestExpiresAt?.toISOString() ?? null, after: input.expiresAt?.toISOString() ?? null }, client: context.client,
       });
     });
@@ -347,7 +347,7 @@ export const guestService = {
         workspaceId: input.workspaceId, actorUserId: userId, kind: "MEMBER_ROLE_CHANGED", subjectType: "MEMBER", subjectId: input.userId,
         summary: { member: label, previousRole: "GUEST", role: "MEMBER" },
       });
-      await recordAudit(tx, { workspaceId: input.workspaceId, actor: { type: "USER", userId }, action: "GUEST_PROMOTED", target: { type: "guest", id: input.userId, label }, client: context.client });
+      await recordAudit(tx, { workspaceId: input.workspaceId, actor: { type: "USER", userId }, action: "GUEST_PROMOTED", target: { type: "GUEST", id: input.userId, label }, client: context.client });
     });
     await bumpCapabilityVersion(input.workspaceId);
     await afterChange(input.workspaceId, input.userId, userId);
@@ -361,7 +361,7 @@ export const guestService = {
       await lockGuest(tx, input.workspaceId, input.userId);
       const actor = { userId, label: await memberLabel(tx, userId) };
       const { label } = await removeMemberCore(tx, input.workspaceId, input.userId, actor, { previousRole: "GUEST" });
-      await recordAudit(tx, { workspaceId: input.workspaceId, actor: { type: "USER", userId, label: actor.label }, action: "GUEST_REMOVED", target: { type: "guest", id: input.userId, label }, client: context.client });
+      await recordAudit(tx, { workspaceId: input.workspaceId, actor: { type: "USER", userId, label: actor.label }, action: "GUEST_REMOVED", target: { type: "GUEST", id: input.userId, label }, client: context.client });
     });
     await afterMemberRemoved(input.workspaceId, input.userId);
     emitGuestChanged(input.workspaceId, input.userId, userId);
