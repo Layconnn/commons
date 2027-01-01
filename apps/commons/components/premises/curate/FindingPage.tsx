@@ -98,7 +98,7 @@ function Finding({ finding }: { finding: PremiseFindingView }) {
     </div>
 
     <details className="mt-7 max-w-[72ch] text-sm">
-      <summary className="inline-flex min-h-9 cursor-pointer items-center rounded-sm text-text-secondary pointer-coarse:min-h-11">Technical details</summary>
+      <summary className="inline-flex min-h-9 cursor-pointer items-center rounded-sm text-text-secondary underline decoration-1 underline-offset-4 hover:decoration-2 pointer-coarse:min-h-11">Technical details</summary>
       <dl className="mt-2 grid gap-2">{Object.entries(finding.details).map(([name, value]) => <div key={name}><dt className="text-text-muted">{name}</dt><dd className="text-text-secondary wrap-anywhere">{value}</dd></div>)}</dl>
     </details>
 

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 
 import { CuratorPage } from "@/components/premises/curate/CuratorPage";
 import { TwoStepNeeded } from "@/components/premises/curate/TwoStepNeeded";
@@ -10,9 +9,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return (await curatorForPage()) === "none" ? {} : { title: "Facts to publish | Commons" };
 }
 
-// The curator's screen (Public Premises FR-17 to FR-28).
+// The curator's screen (Public Premises FR-17 to FR-28). The layout has turned
+// everyone else away.
 export default async function CurateRoute() {
-  const state = await curatorForPage();
-  if (state === "none") notFound();
-  return state === "needs_two_step" ? <TwoStepNeeded /> : <CuratorPage />;
+  return (await curatorForPage()) === "needs_two_step" ? <TwoStepNeeded /> : <CuratorPage />;
 }
