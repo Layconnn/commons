@@ -11,7 +11,7 @@ import { signUp } from "./helpers/live";
 
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.2.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` } });
 
-const LANDING = ["/", "/features", "/decisions", "/security", "/changelog", "/roadmap", "/about", "/terms", "/privacy"];
+const LANDING = ["/", "/features", "/decisions", "/security", "/changelog", "/roadmap", "/about", "/terms", "/privacy", "/premises"];
 
 // Visible clickable controls whose cursor is wrong. Elements that set their
 // own cursor with a utility (cursor-text, cursor-grab, …) are left alone.
