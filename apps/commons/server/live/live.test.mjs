@@ -352,3 +352,20 @@ test("enterprise kinds validate; team, import and guest activity maps to them; t
   await withLiveChanges(async () => { await emitPersonalChange("apiToken.createPersonal", "u1"); });
   assert.deepEqual(fake.sent.map((batch) => [batch.channel, batch.notices.map((notice) => notice.k)]), [["user:u1", ["apitoken.changed"]]]);
 });
+
+test("every activity event and admin event moves the audit log's count, and never its open list (H7 FR-31)", async () => {
+  const { noticesFromActivity } = jiti("./fromActivity.ts");
+  const { affects, LIVE_RULES } = jiti("../../lib/live/rules.ts");
+  const { ActivityKind } = jiti("../../app/generated/prisma/enums.ts");
+  const { ACTIVITY_AREA } = jiti("../../lib/enterprise/audit-labels.ts");
+  const queryKey = (path, workspaceId) => [path.split("."), { input: { workspaceId, filters: {} }, type: "query" }];
+  const counts = (notices, workspaceId = "w") => notices.some((notice) => affects({ ...notice, at: 1 })(queryKey("audit.newCount", workspaceId)));
+  for (const kind of Object.keys(ActivityKind)) {
+    assert.ok(ACTIVITY_AREA[kind], `${kind} has an audit log area`);
+    const notices = noticesFromActivity({ workspaceId: "w", actorUserId: "a", kind, subjectType: "WORKSPACE", subjectId: "w", summary: {} });
+    assert.ok(counts(notices), `${kind} reaches the count`);
+    assert.ok(!counts(notices, "other"), `${kind} stays in its workspace`);
+  }
+  assert.ok(counts([{ k: "audit.appended", w: "w" }]));
+  for (const [kind, rule] of Object.entries(LIVE_RULES)) if (Array.isArray(rule)) assert.ok(!rule.some((target) => target.path === "audit.list"), kind);
+});

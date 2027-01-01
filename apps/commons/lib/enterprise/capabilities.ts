@@ -113,7 +113,7 @@ export const ORGANIZATION_PAGES: ReadonlyArray<{ key: OrganizationPage; label: s
   { key: "teams", label: "Teams", rule: "member", built: false },
   { key: "permissions", label: "Permissions", rule: "member", built: true },
   { key: "guests", label: "Guests", rule: "INVITE_GUESTS", built: false },
-  { key: "audit", label: "Audit log", rule: "VIEW_AUDIT_LOG", built: false },
+  { key: "audit", label: "Audit log", rule: "VIEW_AUDIT_LOG", built: true },
   { key: "api", label: "API", rule: "MANAGE_INTEGRATIONS", built: false },
   { key: "webhooks", label: "Webhooks", rule: "MANAGE_INTEGRATIONS", built: true },
   { key: "imports", label: "Imports", rule: "IMPORT_DATA", built: false },

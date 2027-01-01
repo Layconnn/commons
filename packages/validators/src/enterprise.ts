@@ -270,7 +270,12 @@ export type AuditFilters = z.infer<typeof auditFiltersSchema>;
 
 export const listAuditInputSchema = z.object({ workspaceId: id, filters: auditFiltersSchema, cursor });
 export const auditFilterOptionsInputSchema = workspaceInput;
-export const exportAuditInputSchema = z.object({ workspaceId: id, filters: auditFiltersSchema, format: z.enum(["csv", "jsonl"]) });
+// How many entries matching the filters are newer than `since` (a page's `head`, FR-31).
+export const auditNewCountInputSchema = z.object({ workspaceId: id, filters: auditFiltersSchema, since: z.string().min(1).max(200) });
+export const AUDIT_EXPORT_FORMATS = ["csv", "jsonl"] as const;
+export type AuditExportFormat = (typeof AUDIT_EXPORT_FORMATS)[number];
+export const exportAuditInputSchema = z.object({ workspaceId: id, filters: auditFiltersSchema, format: z.enum(AUDIT_EXPORT_FORMATS) });
+export const auditExportsInputSchema = workspaceInput;
 
 export type AuditEntry = {
   id: string;
@@ -284,20 +289,30 @@ export type AuditEntry = {
     roleNow: string | null;
     teams: Array<{ id: string; handle: string }>;
     guest: boolean;
+    // A guest's email domain (FR-23).
+    emailDomain: string | null;
+    avatarKey: string | null;
   };
   via: { kind: ActionVia; label: string | null };
   area: AuditLogAreaKey;
   action: string;
+  // What happened, after the actor's name: "granted Finalize decisions to @architecture".
   sentence: string;
   target: { type: string; id: string | null; label: string | null; href: string | null };
   // Admin events only: changed values, IP and device.
   details?: { values: Record<string, unknown> | null; ip: string | null; device: string | null };
 };
 
-export type AuditPage = { entries: AuditEntry[]; nextCursor: string | null };
+// head: where the newest entry of this page stands (the time of the answer
+// when nothing matches), for newCount.
+export type AuditPage = { entries: AuditEntry[]; nextCursor: string | null; head: string };
+
+// Counted up to 100; the page shows "99+ new events" beyond that.
+export type AuditNewCount = { count: number };
 
 export type AuditFilterOptions = {
-  people: Array<{ id: string; label: string }>;
+  // Members, guests, and people who left but still have entries.
+  people: Array<{ id: string; label: string; status: "member" | "guest" | "left" }>;
   teams: Array<{ id: string; handle: string; name: string }>;
   actions: Record<AuditLogAreaKey, string[]>;
 };
