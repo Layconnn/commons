@@ -171,6 +171,8 @@ export const createDecisionFieldsSchema = z.object({
   // source), and the choice made in the check dialog.
   aiDraftToken: aiDraftTokenSchema.optional(),
   check: decisionCheckChoiceSchema.optional(),
+  // Enterprise (H7 FR-12): the owning team, an active team of the workspace.
+  teamId: id.optional(),
 });
 
 // How many sources a create names; exactly one is allowed.
@@ -207,6 +209,8 @@ export const decisionFiltersSchema = z.object({
   status: z.enum(DECISION_STATUSES).optional(),
   confidence: decisionConfidenceSchema.optional(),
   health: z.enum(DECISION_HEALTH_FILTERS).optional(),
+  // Enterprise (H7 FR-12): a team's id, or "none" for decisions no team owns.
+  team: z.union([id, z.literal("none")]).optional(),
 });
 export type DecisionFilters = z.infer<typeof decisionFiltersSchema>;
 
@@ -221,6 +225,7 @@ export const listDecisionsInputSchema = decisionFiltersSchema.extend({
 const EDITABLE_FIELDS = [
   "question", "outcome", "rationale", "alternatives", "followUp", "attachmentIds",
   "type", "templateFields", "optionsMatrix", "confidence", "reversibility", "ownerId", "revisitAt", "outcomeReviewAt",
+  "teamId",
 ] as const;
 
 export const editDecisionInputSchema = decisionByIdInputSchema.extend({
@@ -243,6 +248,8 @@ export const editDecisionInputSchema = decisionByIdInputSchema.extend({
   ownerId: id.optional(),
   revisitAt: dateOnlySchema.nullable().optional(),
   outcomeReviewAt: dateOnlySchema.nullable().optional(),
+  // Enterprise (H7 FR-12): the owning team; null clears it.
+  teamId: id.nullable().optional(),
 }).refine((value) => EDITABLE_FIELDS.some((field) => value[field] !== undefined), {
   message: "Provide at least one field to edit.",
 }).superRefine((value, ctx) => {

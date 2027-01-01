@@ -2,6 +2,7 @@ import type { AiTerms, SourceType } from "@repo/validators/intelligence";
 import { Prisma } from "../../app/generated/prisma/client";
 
 import { readablePageFilter, readablePageWhere } from "../pages/page.access";
+import { hasFullMember } from "../enterprise/membership";
 
 // Eligible sources (H6 TDD, AI core; FRD FR-13, NFR-7, NFR-13). Readable by
 // the member today under H1 to H4 rules and, on free terms, not in a private
@@ -62,7 +63,7 @@ export function digestEligiblePageSql(alias = "pg"): Prisma.Sql {
 
 // The same rules as Prisma conditions.
 export function eligibleConversationWhere(userId: string, terms: AiTerms): Prisma.ConversationWhereInput {
-  const member: Prisma.ConversationWhereInput = { workspace: { members: { some: { userId } } } };
+  const member: Prisma.ConversationWhereInput = { workspace: { members: hasFullMember(userId) } };
   if (terms === "free") return { ...member, kind: "PUBLIC_CHANNEL" };
   return { ...member, OR: [{ kind: "PUBLIC_CHANNEL" }, { members: { some: { userId } } }] };
 }

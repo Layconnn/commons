@@ -11,6 +11,7 @@ import { formatKey } from "../../lib/work/keys";
 import { ACTOR_SYSTEM, ERROR_COPY, ruleActorLabel } from "../../lib/work/labels";
 import { FAILURE_STREAK_OFF, HOURLY_ACTIONS, MAX_DEPTH } from "../../lib/work/limits";
 import { prisma } from "../db/prisma";
+import { runWithVia } from "../enterprise/actor-context";
 import { AppError } from "../errors/app-error";
 import { emitLive, withLiveChanges } from "../live/publish";
 import { captureError } from "../observability/sentry";
@@ -21,6 +22,7 @@ import type { WorkEventRecord } from "../work/events";
 import { TASK_WRITE_SELECT } from "../work/task-write";
 import { RuleActionError, runAction, type PendingNotify, type RuleActor, type RuleDecision, type RuleSubject } from "./actions";
 import { firstUnmet, statusChangeMatches, unmetReason, type ConditionState } from "./conditions";
+import { fullMemberWhere } from "../enterprise/membership";
 
 type Tx = Prisma.TransactionClient;
 
@@ -216,7 +218,7 @@ async function runInTransaction(tx: Tx, loaded: RuleRow, event: WorkEventRecord,
 }
 
 async function managerIds(workspaceId: string): Promise<string[]> {
-  const members = await prisma.workspaceMember.findMany({ where: { workspaceId }, select: { userId: true, role: true } });
+  const members = await prisma.workspaceMember.findMany({ where: fullMemberWhere(workspaceId), select: { userId: true, role: true } });
   return members.filter((member) => canManageDecisions(member.role)).map((member) => member.userId);
 }
 
@@ -274,7 +276,8 @@ export async function runRule(rule: RuleRow, event: WorkEventRecord, subjectId: 
   let result: RunResult;
   try {
     result = await withLiveChanges(
-      () => prisma.$transaction((tx) => runInTransaction(tx, rule, event, kind, subjectId, label), { maxWait: 10_000, timeout: 30_000 }),
+      // H7 FR-3: the rule's actions are recorded "via Automation" with the rule.
+      () => runWithVia({ via: "AUTOMATION", viaRef: rule.id, viaLabel: rule.name }, () => prisma.$transaction((tx) => runInTransaction(tx, rule, event, kind, subjectId, label), { maxWait: 10_000, timeout: 30_000 })),
       (outcome) => outcome.kind === "done" || outcome.kind === "skipped",
     );
   } catch (error) {

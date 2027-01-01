@@ -1,5 +1,6 @@
 import type { WorkspaceRole } from "../../app/generated/prisma/client";
 
+import type { CapabilityKey } from "../../lib/enterprise/capabilities";
 import { AppError } from "../errors/app-error";
 
 export const WORKSPACE_ACTIONS = {
@@ -18,9 +19,43 @@ export const WORKSPACE_ACTIONS = {
   UPDATE_MEMBER_ROLE: "update_member_role",
   REMOVE_MEMBER: "remove_member",
   TRANSFER_OWNERSHIP: "transfer_ownership",
+  // Enterprise (H7 TDD, Foundation): the remaining capabilities as actions.
+  // requireWorkspaceAction checks every action in ACTION_CAPABILITY through
+  // the workspace's policy and grants (server/enterprise/capabilities.ts);
+  // the matrix below is their default, which equals the policy with no rows.
+  FINALIZE_DECISION: "finalize_decision",
+  CREATE_CHANNEL: "create_channel",
+  CREATE_PAGE: "create_page",
+  INVITE_GUESTS: "invite_guests",
+  MANAGE_TEAMS: "manage_teams",
+  USE_API: "use_api",
+  VIEW_AUDIT_LOG: "view_audit_log",
+  MANAGE_INTEGRATIONS: "manage_integrations",
+  IMPORT_DATA: "import_data",
+  EXPORT_WORKSPACE: "export_workspace",
+  // Owner only, never a capability: the policy and grants, domains, SSO, SCIM, retention.
+  MANAGE_SECURITY: "manage_security",
 } as const;
 
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[keyof typeof WORKSPACE_ACTIONS];
+
+// Actions backed by a capability (H7 FR-17). ADD_MEMBER covers invite links
+// too; CREATE_CHANNEL follows the workspace's channel setting.
+export const ACTION_CAPABILITY: Partial<Record<WorkspaceAction, CapabilityKey>> = {
+  [WORKSPACE_ACTIONS.CREATE_DISCUSSION]: "CREATE_DISCUSSION",
+  [WORKSPACE_ACTIONS.CREATE_DECISION]: "PROPOSE_DECISION",
+  [WORKSPACE_ACTIONS.ADD_MEMBER]: "INVITE_MEMBERS",
+  [WORKSPACE_ACTIONS.FINALIZE_DECISION]: "FINALIZE_DECISION",
+  [WORKSPACE_ACTIONS.CREATE_CHANNEL]: "CREATE_CHANNEL",
+  [WORKSPACE_ACTIONS.CREATE_PAGE]: "CREATE_PAGE",
+  [WORKSPACE_ACTIONS.INVITE_GUESTS]: "INVITE_GUESTS",
+  [WORKSPACE_ACTIONS.MANAGE_TEAMS]: "MANAGE_TEAMS",
+  [WORKSPACE_ACTIONS.USE_API]: "USE_API",
+  [WORKSPACE_ACTIONS.VIEW_AUDIT_LOG]: "VIEW_AUDIT_LOG",
+  [WORKSPACE_ACTIONS.MANAGE_INTEGRATIONS]: "MANAGE_INTEGRATIONS",
+  [WORKSPACE_ACTIONS.IMPORT_DATA]: "IMPORT_DATA",
+  [WORKSPACE_ACTIONS.EXPORT_WORKSPACE]: "EXPORT_WORKSPACE",
+};
 
 export const WORKSPACE_PERMISSIONS: Record<WorkspaceRole, ReadonlyArray<WorkspaceAction>> = {
   MEMBER: [
@@ -30,6 +65,9 @@ export const WORKSPACE_PERMISSIONS: Record<WorkspaceRole, ReadonlyArray<Workspac
     WORKSPACE_ACTIONS.CREATE_COMMENT,
     WORKSPACE_ACTIONS.DELETE_COMMENT,
     WORKSPACE_ACTIONS.CREATE_DECISION,
+    WORKSPACE_ACTIONS.CREATE_CHANNEL,
+    WORKSPACE_ACTIONS.CREATE_PAGE,
+    WORKSPACE_ACTIONS.USE_API,
   ],
   ADMIN: [
     WORKSPACE_ACTIONS.READ,
@@ -45,6 +83,15 @@ export const WORKSPACE_PERMISSIONS: Record<WorkspaceRole, ReadonlyArray<Workspac
     WORKSPACE_ACTIONS.LIST_MEMBERS,
     WORKSPACE_ACTIONS.ADD_MEMBER,
     WORKSPACE_ACTIONS.REMOVE_MEMBER,
+    WORKSPACE_ACTIONS.FINALIZE_DECISION,
+    WORKSPACE_ACTIONS.CREATE_CHANNEL,
+    WORKSPACE_ACTIONS.CREATE_PAGE,
+    WORKSPACE_ACTIONS.INVITE_GUESTS,
+    WORKSPACE_ACTIONS.MANAGE_TEAMS,
+    WORKSPACE_ACTIONS.USE_API,
+    WORKSPACE_ACTIONS.VIEW_AUDIT_LOG,
+    WORKSPACE_ACTIONS.MANAGE_INTEGRATIONS,
+    WORKSPACE_ACTIONS.IMPORT_DATA,
   ],
   OWNER: [
     WORKSPACE_ACTIONS.READ,
@@ -62,7 +109,20 @@ export const WORKSPACE_PERMISSIONS: Record<WorkspaceRole, ReadonlyArray<Workspac
     WORKSPACE_ACTIONS.UPDATE_MEMBER_ROLE,
     WORKSPACE_ACTIONS.REMOVE_MEMBER,
     WORKSPACE_ACTIONS.TRANSFER_OWNERSHIP,
+    WORKSPACE_ACTIONS.FINALIZE_DECISION,
+    WORKSPACE_ACTIONS.CREATE_CHANNEL,
+    WORKSPACE_ACTIONS.CREATE_PAGE,
+    WORKSPACE_ACTIONS.INVITE_GUESTS,
+    WORKSPACE_ACTIONS.MANAGE_TEAMS,
+    WORKSPACE_ACTIONS.USE_API,
+    WORKSPACE_ACTIONS.VIEW_AUDIT_LOG,
+    WORKSPACE_ACTIONS.MANAGE_INTEGRATIONS,
+    WORKSPACE_ACTIONS.IMPORT_DATA,
+    WORKSPACE_ACTIONS.EXPORT_WORKSPACE,
+    WORKSPACE_ACTIONS.MANAGE_SECURITY,
   ],
+  // Guests hold no action (H7 FR-2, FR-24); guest-aware places check grants instead.
+  GUEST: [],
 };
 
 export function canPerformWorkspaceAction(role: WorkspaceRole, action: WorkspaceAction): boolean {

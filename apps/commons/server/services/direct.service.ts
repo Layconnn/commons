@@ -18,6 +18,7 @@ import type { Tx } from "./decision-record";
 import { messageService } from "./message.service";
 import { requireWorkspaceAction } from "./workspace.access";
 import { WORKSPACE_ACTIONS } from "./workspace.permissions";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Direct and group messages (real time FRD, F4, FR-11 to FR-15; TDD, APIs).
 // One conversation per set of people in a workspace, keyed by the sorted
@@ -59,7 +60,7 @@ async function otherPeople(workspaceId: string, userId: string, userIds: string[
   const others = [...new Set(userIds)].filter((id) => id !== userId);
   if (!others.length) return [];
   const rows = await prisma.workspaceMember.findMany({
-    where: { workspaceId, userId: { in: others } },
+    where: { ...fullMemberWhere(workspaceId), userId: { in: others } },
     select: { user: { select: personSelect } },
   });
   if (rows.length !== others.length) throw new AppError("NOT_FOUND", PERSON_NOT_IN_WORKSPACE);

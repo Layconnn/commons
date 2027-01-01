@@ -29,6 +29,7 @@ import { readablePageFilter, readablePageWhere, requirePage, type AccessiblePage
 import { emitPage, type PageAudience } from "../pages/page-live";
 import { activityActorLabel, memberLabel, recordActivity } from "./activity.service";
 import { getMembershipRole } from "./workspace.access";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Pages (knowledge FRD, F1 to F4, FR-1 to FR-11; TDD, APIs). A workspace's
 // pages form one tree (parentId, fractional position); private pages form
@@ -519,7 +520,7 @@ export const pageService = {
       const page = await requirePage(tx, userId, input.pageId, "manage");
       if (page.databaseId) throw new AppError("BAD_REQUEST", "A row follows its database's page editors.");
       if (page.access !== "LOCKED") throw new AppError("BAD_REQUEST", "Page editors apply to Locked pages.");
-      const members = await tx.workspaceMember.findMany({ where: { workspaceId: page.workspaceId, userId: { in: input.userIds } }, select: { userId: true } });
+      const members = await tx.workspaceMember.findMany({ where: { ...fullMemberWhere(page.workspaceId), userId: { in: input.userIds } }, select: { userId: true } });
       if (members.length !== input.userIds.length) throw new AppError("BAD_REQUEST", "Only members of this workspace can be page editors.");
       await tx.pageEditor.deleteMany({ where: { pageId: page.id, userId: { notIn: input.userIds } } });
       if (input.userIds.length) {
@@ -539,7 +540,7 @@ export const pageService = {
     const page = await requirePage(prisma, userId, input.pageId, "manage");
     if (page.access === "PRIVATE") throw new AppError("BAD_REQUEST", "A private page belongs to its creator.");
     if (page.databaseId) throw new AppError("BAD_REQUEST", "A row's owner is its database's owner.");
-    const member = await prisma.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId: page.workspaceId, userId: input.ownerId } }, select: { userId: true } });
+    const member = await prisma.workspaceMember.findFirst({ where: fullMemberWhere(page.workspaceId, input.ownerId), select: { userId: true } });
     if (!member) throw new AppError("BAD_REQUEST", "Only members of this workspace can own a page.");
     if (page.ownerId !== input.ownerId) await prisma.page.update({ where: { id: page.id }, data: { ownerId: input.ownerId } });
     emitPage(audienceOf(page), "page.changed", { by: userId });

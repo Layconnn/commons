@@ -17,6 +17,10 @@ enum WorkspaceRole {
   OWNER
   ADMIN
   MEMBER
+  // Enterprise (H7 FR-2, FR-20): per-item access only. getMembershipRole
+  // answers null for a guest, so every check that is not guest-aware refuses
+  // them (server/enterprise/membership.ts).
+  GUEST
 }
 
 enum NotificationType {
@@ -53,6 +57,12 @@ enum NotificationType {
   AUTOMATION_NOTIFY
   // Intelligence (H6 FRD, FR-41, FR-47): counts as "involves me".
   DECISION_CONFLICT
+  // Enterprise (H7 FRD, FR-77): TEAM_ADDED, EXPORT_READY and IMPORT_FINISHED count as "involves me".
+  TEAM_ADDED
+  GUEST_EXPIRING
+  WEBHOOK_DISABLED
+  EXPORT_READY
+  IMPORT_FINISHED
 }
 
 enum DecisionStatus {
@@ -120,7 +130,7 @@ model User {
   erasedAt                 DateTime?
   createdAt                DateTime                @default(now())
   updatedAt                DateTime                @updatedAt
-  ownedSpaces              Workspace[]
+  ownedSpaces              Workspace[]             @relation("WorkspaceOwner")
   memberships              WorkspaceMember[]
   discussions              Discussion[]
   comments                 Comment[]
@@ -175,6 +185,15 @@ model User {
   aiUsage                  AiUsage[]               @relation("AiUsageUser")
   aiCache                  AiCache[]               @relation("AiCacheUser")
   aiFeedback               AiFeedback[]            @relation("AiFeedbackUser")
+  // Enterprise (H7). managedByWorkspaceId is set when SSO or SCIM created the
+  // account (FR-61, FR-67); it is cleared when that workspace is deleted.
+  managedByWorkspaceId     String?
+  managedByWorkspace       Workspace?              @relation("ManagedAccounts", fields: [managedByWorkspaceId], references: [id], onDelete: SetNull)
+  apiTokens                ApiToken[]              @relation("ApiTokenOwner")
+  ssoIdentities            SsoIdentity[]
+  scimIdentities           ScimIdentity[]
+  auditEvents              AuditEvent[]            @relation("AuditActor")
+  capabilityGrants         CapabilityGrant[]       @relation("CapabilityGrantUser")
 
   // The daily erasure job finds accounts past their grace period.
   @@index([closedAt])
@@ -189,7 +208,7 @@ model Workspace {
   updatedAt           DateTime                @updatedAt
   // Restrict: deleting a user must not silently delete the workspaces they own.
   // Transfer ownership or delete the workspace first.
-  owner               User                    @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  owner               User                    @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   members             WorkspaceMember[]
   discussions         Discussion[]
   comments            Comment[]
@@ -242,6 +261,33 @@ model Workspace {
   aiChangedAt         DateTime?
   aiUsage             AiUsage[]
   aiCache             AiCache[]
+  // Enterprise (H7 TDD, Data model). Message retention: null keeps messages
+  // forever, otherwise 30, 90, 365 or 730 days, starting 7 days after a
+  // shortening change (FR-70, FR-71). Admin events are kept 365 or 730 days
+  // (FR-73). SSO can be required only while it is on (FR-62). CHECKs in the
+  // migration.
+  messageRetentionDays Int?
+  retentionStartsAt    DateTime?
+  retentionRunAt       DateTime?
+  auditRetentionDays   Int                    @default(365)
+  ssoEnabled           Boolean                @default(false)
+  ssoRequired          Boolean                @default(false)
+  teams                Team[]
+  capabilityPolicies   CapabilityPolicy[]
+  capabilityGrants     CapabilityGrant[]
+  guestGrants          GuestGrant[]
+  auditEvents          AuditEvent[]
+  apiTokens            ApiToken[]
+  apiTokenBlocks       ApiTokenBlock[]
+  webhookEndpoints     WebhookEndpoint[]
+  webhookEvents        WebhookEvent[]
+  importJobs           ImportJob[]
+  domains              WorkspaceDomain[]
+  ssoConnection        SsoConnection?
+  ssoIdentities        SsoIdentity[]
+  scimIdentities       ScimIdentity[]
+  exports              WorkspaceExport[]
+  managedAccounts      User[]                 @relation("ManagedAccounts")
   // Recommended (optional): @@index([createdAt]) for global recent-workspaces feeds.
 
   @@index([ownerId, createdAt])
@@ -272,6 +318,8 @@ model Discussion {
   editCount   Int                  @default(0)
   revisions   DiscussionRevision[]
   questions   CommentQuestion[]
+  // Enterprise (H7 FR-3, FR-39): how it was created; null reads as APP.
+  createdVia  ActionVia?
   // Recommended (optional): @@index([workspaceId, updatedAt]) for active-discussion sort views.
 
   @@unique([workspaceId, id])
@@ -317,6 +365,8 @@ model Comment {
   answersTo         CommentQuestion[] @relation("QuestionAnswerComment")
   // Real time (H3 FRD, FR-40): a poll posted as this reply.
   poll              Poll?
+  // Enterprise (H7 FR-3, FR-39): how it was created; null reads as APP.
+  createdVia        ActionVia?
   // Recommended (optional): @@index([discussionId, createdAt]) for chronological thread views.
 
   @@index([searchVector], type: Gin)
@@ -392,6 +442,13 @@ model WorkspaceMember {
   // minutes; catchUpFrom is the start of "since your last visit".
   lastActiveAt            DateTime?
   catchUpFrom             DateTime?
+  // Enterprise (H7 FR-25): a guest's end date, who invited them and when the
+  // expiry reminder went out (CHECK: only guests have an end date).
+  guestExpiresAt          DateTime?
+  guestInvitedById        String?
+  guestExpiryNotifiedAt   DateTime?
+  teamMemberships         TeamMember[]
+  guestGrants             GuestGrant[]
   // Recommended (optional): @@index([userId, workspaceId, role]) for permission-heavy joins.
 
   @@unique([workspaceId, userId])
@@ -490,6 +547,13 @@ model Decision {
   checkedVersion        Int?
   checkedAt             DateTime?
   checkCandidates       Int?
+  // Enterprise (H7 FR-12, FR-18, FR-39): the owning team, how the finalize
+  // was allowed ("role:ADMIN", "grant:team:<id>", "grant:person") and how the
+  // proposal was made (null reads as APP).
+  teamId                String?
+  finalizedAuthority    String?
+  createdVia            ActionVia?
+  team                  Team?                  @relation(fields: [teamId], references: [id], onDelete: SetNull)
   checks                DecisionCheck[]        @relation("CheckedDecision")
   checkedAgainst        DecisionCheck[]        @relation("CheckCandidate")
   assumptions           DecisionAssumption[]
@@ -499,6 +563,7 @@ model Decision {
   revisits              DecisionRevisit[]
   outcomes              DecisionOutcome[]
   answeredQuestions     CommentQuestion[]      @relation("QuestionAnswerDecision")
+  guestGrants           GuestGrant[]
 
   // Full-text search vector, generated by PostgreSQL (migrations 20261123_search_indexes
   // and 20261230_signature_depth, which adds templateText at weight B).
@@ -518,6 +583,7 @@ model Decision {
   @@index([sourceCommentId])
   @@index([sourceMessageId])
   @@index([sourcePageId])
+  @@index([workspaceId, teamId])
 }
 
 model DecisionRevision {
@@ -788,6 +854,16 @@ enum ActivityKind {
   // Intelligence (H6 FRD, FR-49): the workspace switch only; AI use is never activity.
   AI_ENABLED
   AI_DISABLED
+  // Enterprise (H7 FRD, FR-78): teams and imports. Guests reuse MEMBER_ADDED
+  // and MEMBER_REMOVED with role GUEST; tokens, webhooks, SSO, SCIM,
+  // retention and exports are admin events (AuditEvent), never activity.
+  TEAM_CREATED
+  TEAM_UPDATED
+  TEAM_ARCHIVED
+  TEAM_RESTORED
+  TEAM_MEMBERS_CHANGED
+  IMPORT_COMPLETED
+  IMPORT_UNDONE
 }
 
 enum ActivitySubjectType {
@@ -809,6 +885,9 @@ enum ActivitySubjectType {
   CYCLE
   INTEGRATION
   AUTOMATION
+  // Enterprise (H7): a team and an import job.
+  TEAM
+  IMPORT
 }
 
 // Append-only record of what happened in a workspace, written in the same
@@ -825,12 +904,20 @@ model ActivityEvent {
   // A small snapshot such as a title or roles; never full bodies.
   summary     Json?
   createdAt   DateTime            @default(now())
+  // Enterprise (H7 FR-3): how the action was made, from the actor context
+  // (server/enterprise/actor-context.ts); null on rows written before H7
+  // (read as APP). viaRef is the token, import or rule id; viaLabel its name.
+  via         ActionVia?
+  viaRef      String?
+  viaLabel    String?
   workspace   Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   actor       User?               @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
 
   @@index([workspaceId, createdAt(sort: Desc), id(sort: Desc)])
   @@index([subjectType, subjectId])
   @@index([actorUserId])
+  // The audit log filters by person (H7 FR-28).
+  @@index([workspaceId, actorUserId, createdAt(sort: Desc)])
 }
 
 enum AttachmentStatus {
@@ -904,6 +991,12 @@ model WorkspaceInvite {
   expiresAt   DateTime
   revokedAt   DateTime?
   createdAt   DateTime             @default(now())
+  // Enterprise (H7 FR-21): a guest invite (role GUEST, single use) carries
+  // the address it was sent to, the grants applied on join
+  // ([{ kind, targetId, access }]) and the guest's end date.
+  email          String?
+  guestGrants    Json?
+  guestExpiresAt DateTime?
   workspace   Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   createdBy   User?                @relation(fields: [createdById], references: [id], onDelete: SetNull)
   joins       WorkspaceInviteUse[]
@@ -1034,6 +1127,8 @@ model UserSession {
   country    String?
   // How the session was signed in (Google and GitHub sign-in FRD, FR-22).
   signInMethod SignInMethod?
+  // Enterprise (H7 FR-68): the workspace whose SSO signed this session in.
+  ssoWorkspaceId String?
   createdAt  DateTime  @default(now())
   lastSeenAt DateTime  @default(now())
   endedAt    DateTime?
@@ -1063,6 +1158,8 @@ enum SecurityEventKind {
   PROVIDER_CONNECTED
   PROVIDER_DISCONNECTED
   PASSWORD_ADDED
+  // Enterprise (H7 FR-61): single sign-on connected to the account.
+  SSO_LINKED
 }
 
 // Single-use codes for when the authenticator is lost (settings PRD, FR-12).
@@ -1103,6 +1200,8 @@ enum SignInMethod {
   PASSWORD
   GOOGLE
   GITHUB
+  // Enterprise (H7 FR-59 to FR-61): a workspace's OpenID Connect connection.
+  SSO
 }
 
 // A provider identity connected to an account (FRD FR-11, FR-12). Identity
@@ -1403,6 +1502,9 @@ model Conversation {
   polls          Poll[]
   scheduled      ScheduledMessage[]
   notifications  Notification[]
+  // Enterprise (H7 FR-11, FR-22): teams added to the channel, guest grants.
+  teams          ConversationTeam[]
+  guestGrants    GuestGrant[]
 
   @@unique([workspaceId, id])
   @@unique([workspaceId, name])
@@ -1421,6 +1523,8 @@ model ConversationMember {
   notifyLevel    ConversationNotifyLevel?
   // "Close" in the sidebar; cleared by a newer message (FR-14).
   hiddenAt       DateTime?
+  // Enterprise (H7 FR-11): joined only through this team (partial index in the migration).
+  viaTeamId      String?
   conversation   Conversation             @relation(fields: [workspaceId, conversationId], references: [workspaceId, id], onDelete: Cascade)
   // Leaving the workspace removes every conversation membership with it (FR-67).
   membership     WorkspaceMember          @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
@@ -1746,6 +1850,10 @@ model Page {
   attachments             Attachment[]
   savedItems              SavedItem[]
   notifications           Notification[]
+  // Enterprise (H7 FR-22, FR-54): guest grants, and the import that created it
+  // (partial index in the migration).
+  guestGrants             GuestGrant[]
+  importJobId             String?
   // Full-text search (FR-12): title at weight A, text at weight B, generated by PostgreSQL.
   searchVector            Unsupported("tsvector")? @default(dbgenerated())
 
@@ -2080,6 +2188,11 @@ model Task {
   githubLinks          GitHubLink[]
   notifications        Notification[]
   pageTask             PageTask?
+  // Enterprise (H7 FR-12, FR-54): the owning team, and the import that
+  // created it (partial index in the migration).
+  teamId               String?
+  importJobId          String?
+  team                 Team?           @relation(fields: [teamId], references: [id], onDelete: SetNull)
 
   // Title at weight A, description at weight B ('simple', as elsewhere).
   searchVector Unsupported("tsvector")? @default(dbgenerated())
@@ -2094,6 +2207,7 @@ model Task {
   @@index([sourcePageId, sourcePageBlockId])
   @@index([createdById])
   @@index([searchVector], type: Gin)
+  @@index([workspaceId, teamId])
 }
 
 // A comment on a task (FR-15): 1 to 4,000 characters of Markdown, "" once
@@ -2535,4 +2649,564 @@ model DecisionCheck {
   @@unique([decisionId, candidateId])
   @@index([candidateId])
   @@index([workspaceId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Enterprise (H7 TDD, Data model). One additive migration, 20270104_enterprise.
+// CHECKs, partial unique indexes and partial indexes are in the migration
+// because Prisma cannot express them. With no policy rows, teams, guests,
+// tokens, endpoints or connections nothing behaves differently (NFR-1).
+// ---------------------------------------------------------------------------
+
+// The thirteen capabilities (FRD, Capabilities; lib/enterprise/capabilities.ts).
+enum Capability {
+  CREATE_DISCUSSION
+  PROPOSE_DECISION
+  FINALIZE_DECISION
+  CREATE_CHANNEL
+  CREATE_PAGE
+  INVITE_MEMBERS
+  INVITE_GUESTS
+  MANAGE_TEAMS
+  USE_API
+  VIEW_AUDIT_LOG
+  MANAGE_INTEGRATIONS
+  IMPORT_DATA
+  EXPORT_WORKSPACE
+}
+
+// A capability's lowest role; NOBODY only for USE_API (FR-15).
+enum CapabilityRole {
+  MEMBER
+  ADMIN
+  OWNER
+  NOBODY
+}
+
+// TEAM_OWN: a FINALIZE_DECISION team grant for the team's own decisions only (FR-16).
+enum GrantScope {
+  ALL
+  TEAM_OWN
+}
+
+enum GuestGrantKind {
+  CHANNEL
+  PAGE
+  DECISION
+}
+
+// Channel: PARTICIPATE; page: READ or COMMENT; decision: PARTICIPATE (FR-20).
+enum GuestAccess {
+  READ
+  COMMENT
+  PARTICIPATE
+}
+
+// How an action was made (FR-3).
+enum ActionVia {
+  APP
+  API
+  SCIM
+  IMPORT
+  AUTOMATION
+  SYSTEM
+}
+
+enum AuditActorType {
+  USER
+  API_TOKEN
+  SCIM
+  SYSTEM
+}
+
+// The audit log's admin areas (FRD, Admin events).
+enum AuditArea {
+  ACCESS
+  INTEGRATIONS
+  SECURITY
+  DATA
+}
+
+enum AuditAction {
+  POLICY_CHANGED
+  CAPABILITY_GRANTED
+  CAPABILITY_REVOKED
+  INVITE_CREATED
+  INVITE_REVOKED
+  GUEST_INVITED
+  GUEST_GRANT_ADDED
+  GUEST_GRANT_REMOVED
+  GUEST_EXTENDED
+  GUEST_PROMOTED
+  GUEST_REMOVED
+  API_TOKEN_CREATED
+  API_TOKEN_REVOKED
+  WEBHOOK_CREATED
+  WEBHOOK_UPDATED
+  WEBHOOK_DELETED
+  WEBHOOK_SECRET_ROTATED
+  WEBHOOK_DISABLED
+  IMPORT_STARTED
+  IMPORT_UNDONE
+  DOMAIN_ADDED
+  DOMAIN_VERIFIED
+  DOMAIN_REMOVED
+  SSO_CONFIGURED
+  SSO_TESTED
+  SSO_ENABLED
+  SSO_DISABLED
+  SSO_ENFORCED
+  SSO_SIGN_IN
+  SSO_SIGN_IN_FAILED
+  SCIM_TOKEN_CREATED
+  SCIM_TOKEN_REVOKED
+  SCIM_USER_CREATED
+  SCIM_USER_UPDATED
+  SCIM_USER_DEACTIVATED
+  SCIM_USER_REACTIVATED
+  RETENTION_CHANGED
+  RETENTION_RUN
+  WORKSPACE_EXPORTED
+  AUDIT_EXPORTED
+}
+
+enum ApiTokenKind {
+  PERSONAL
+  WORKSPACE
+  SCIM
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  DELIVERED
+  FAILED
+}
+
+enum ImportKind {
+  MARKDOWN
+  CSV_DATABASE
+  CSV_TASKS
+  NOTION
+}
+
+enum ImportStatus {
+  RUNNING
+  COMPLETED
+  CANCELLED
+  UNDONE
+}
+
+enum ExportKind {
+  WORKSPACE
+  AUDIT
+}
+
+enum ExportStatus {
+  QUEUED
+  BUILDING
+  READY
+  FAILED
+  EXPIRED
+}
+
+// A named group of full members (FR-7 to FR-13). Archived, never deleted;
+// CHECKs on the name (1 to 60) and the handle (2 to 30 of a-z 0-9 - _).
+model Team {
+  id             String             @id @default(cuid())
+  workspaceId    String
+  name           String
+  // Lower-case, unique among the workspace's teams.
+  handle         String
+  description    String?
+  archivedAt     DateTime?
+  createdById    String?
+  createdByLabel String
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  workspace      Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  members        TeamMember[]
+  conversations  ConversationTeam[]
+  grants         CapabilityGrant[]
+  decisions      Decision[]
+  tasks          Task[]
+
+  @@unique([workspaceId, handle])
+  @@unique([workspaceId, id])
+  @@index([workspaceId, archivedAt])
+}
+
+// Leaving or being removed from the workspace removes the row (cascade from
+// the membership, FR-8).
+model TeamMember {
+  teamId      String
+  workspaceId String
+  userId      String
+  isLead      Boolean         @default(false)
+  addedById   String?
+  createdAt   DateTime        @default(now())
+  team        Team            @relation(fields: [workspaceId, teamId], references: [workspaceId, id], onDelete: Cascade)
+  membership  WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@id([teamId, userId])
+  @@index([workspaceId, userId])
+}
+
+// A team added to a channel (FR-11).
+model ConversationTeam {
+  conversationId String
+  teamId         String
+  workspaceId    String
+  addedById      String?
+  createdAt      DateTime     @default(now())
+  team           Team         @relation(fields: [workspaceId, teamId], references: [workspaceId, id], onDelete: Cascade)
+  conversation   Conversation @relation(fields: [workspaceId, conversationId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@id([conversationId, teamId])
+  @@index([teamId])
+}
+
+// A capability's lowest role when it differs from the default (FR-15). No
+// row: the default applies.
+model CapabilityPolicy {
+  workspaceId String
+  capability  Capability
+  lowestRole  CapabilityRole
+  updatedById String?
+  updatedAt   DateTime       @updatedAt
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, capability])
+}
+
+// A capability given to a team or a person beyond their role (FR-16).
+// CHECKs: exactly one of teamId and userId; TEAM_OWN only on a
+// FINALIZE_DECISION team grant. Partial unique indexes keep one grant per
+// target. A person's grants are deleted when they leave the workspace
+// (removeMemberCore) and when their account goes (cascade).
+model CapabilityGrant {
+  id          String     @id @default(cuid())
+  workspaceId String
+  capability  Capability
+  teamId      String?
+  userId      String?
+  scope       GrantScope @default(ALL)
+  createdById String?
+  createdAt   DateTime   @default(now())
+  workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  team        Team?      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user        User?      @relation("CapabilityGrantUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, capability])
+  @@index([teamId])
+  @@index([userId])
+}
+
+// One guest's access to one channel, page or decision (FR-20 to FR-22).
+// CHECKs: exactly one target matching kind, and the access allowed per kind.
+model GuestGrant {
+  id             String          @id @default(cuid())
+  workspaceId    String
+  userId         String
+  kind           GuestGrantKind
+  conversationId String?
+  pageId         String?
+  decisionId     String?
+  access         GuestAccess
+  grantedById    String?
+  createdAt      DateTime        @default(now())
+  membership     WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+  workspace      Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  conversation   Conversation?   @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  page           Page?           @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  decision       Decision?       @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, conversationId])
+  @@unique([userId, pageId])
+  @@unique([userId, decisionId])
+  @@index([workspaceId, userId])
+  @@index([conversationId])
+  @@index([pageId])
+  @@index([decisionId])
+}
+
+// An admin event (FR-4): admin-only, append-only, written in the same
+// transaction as the change by recordAudit (server/enterprise/audit.ts).
+// details never holds secrets or bodies. Pruned past the workspace's audit
+// retention (FR-30).
+model AuditEvent {
+  id          String         @id @default(cuid())
+  workspaceId String
+  actorType   AuditActorType
+  actorUserId String?
+  actorLabel  String
+  actorRole   WorkspaceRole?
+  via         ActionVia      @default(APP)
+  viaRef      String?
+  viaLabel    String?
+  area        AuditArea
+  action      AuditAction
+  // "TEAM" | "MEMBER" | "TOKEN" | "WEBHOOK" | "DOMAIN" | "SSO" | "IMPORT" | "EXPORT" | "WORKSPACE" | ...
+  targetType  String
+  targetId    String?
+  targetLabel String?
+  details     Json?
+  ip          String?
+  device      String?
+  createdAt   DateTime       @default(now())
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  actor       User?          @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([workspaceId, action, createdAt(sort: Desc)])
+  @@index([workspaceId, actorUserId, createdAt(sort: Desc)])
+  @@index([createdAt])
+  @@index([actorUserId])
+}
+
+// A bearer token (FR-32 to FR-34, FR-64). id is the public part of
+// "cmns_<pat|ws|scim>_<id>_<secret>"; only a SHA-256 hash of the secret is
+// kept (server/enterprise/tokens.ts). CHECK: a PERSONAL token has an owner
+// and no workspace; WORKSPACE and SCIM tokens have a workspace.
+model ApiToken {
+  id             String          @id
+  kind           ApiTokenKind
+  name           String
+  userId         String?
+  workspaceId    String?
+  allWorkspaces  Boolean         @default(false)
+  workspaceIds   String[]        @default([])
+  scopes         String[]
+  secretHash     String
+  lastFour       String
+  expiresAt      DateTime?
+  lastUsedAt     DateTime?
+  revokedAt      DateTime?
+  revokedById    String?
+  createdById    String?
+  createdByLabel String
+  createdAt      DateTime        @default(now())
+  user           User?           @relation("ApiTokenOwner", fields: [userId], references: [id], onDelete: Cascade)
+  workspace      Workspace?      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  blocks         ApiTokenBlock[]
+
+  @@index([userId, revokedAt])
+  @@index([workspaceId, kind, revokedAt])
+}
+
+// An admin revoked a member's personal token for one workspace (FR-33).
+model ApiTokenBlock {
+  tokenId     String
+  workspaceId String
+  blockedById String?
+  createdAt   DateTime  @default(now())
+  token       ApiToken  @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([tokenId, workspaceId])
+  @@index([workspaceId])
+}
+
+// A webhook receiver (FR-41 to FR-48). Secrets are sealed
+// (server/enterprise/seal.ts) and never returned after creation.
+model WebhookEndpoint {
+  id                   String            @id @default(cuid())
+  workspaceId          String
+  url                  String
+  description          String?
+  // Empty: all events.
+  events               String[]          @default([])
+  secretSealed         String
+  previousSecretSealed String?
+  previousSecretUntil  DateTime?
+  enabled              Boolean           @default(true)
+  disabledAt           DateTime?
+  // "failing" | "manual"
+  disabledReason       String?
+  failingSince         DateTime?
+  consecutiveFailures  Int               @default(0)
+  createdById          String?
+  createdByLabel       String
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+  workspace            Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deliveries           WebhookDelivery[]
+
+  @@index([workspaceId, enabled])
+}
+
+// The outbox (NFR-13): written in the same transaction as its activity event.
+model WebhookEvent {
+  // "evt_" + 24 url-safe characters (Commons-Delivery).
+  id              String            @id
+  workspaceId     String
+  type            String
+  payload         Json
+  activityEventId String?
+  createdAt       DateTime          @default(now())
+  workspace       Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deliveries      WebhookDelivery[]
+
+  @@index([workspaceId, createdAt])
+  @@index([createdAt])
+}
+
+model WebhookDelivery {
+  id             String                @id @default(cuid())
+  endpointId     String
+  eventId        String
+  status         WebhookDeliveryStatus @default(PENDING)
+  attempts       Int                   @default(0)
+  nextAttemptAt  DateTime?
+  lastStatusCode Int?
+  lastDurationMs Int?
+  // A code: "timeout" | "refused_address" | "redirect" | "tls" | "network" | "http"
+  lastError      String?
+  // { headers, body: first 512 characters }
+  lastResponse   Json?
+  deliveredAt    DateTime?
+  createdAt      DateTime              @default(now())
+  endpoint       WebhookEndpoint       @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  event          WebhookEvent          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAttemptAt])
+  @@index([endpointId, createdAt(sort: Desc)])
+  @@index([eventId])
+  @@index([createdAt])
+}
+
+// An import (FR-49 to FR-55). Items are parsed on the device and sent in batches.
+model ImportJob {
+  id             String       @id @default(cuid())
+  workspaceId    String
+  kind           ImportKind
+  // The uploaded file's name.
+  name           String
+  status         ImportStatus @default(RUNNING)
+  parentPageId   String?
+  // { pages, databases, rows, tasks }
+  expected       Json
+  created        Json         @default("{}")
+  warnings       Json         @default("[]")
+  lastBatch      Int          @default(0)
+  createdById    String?
+  createdByLabel String
+  createdAt      DateTime     @default(now())
+  completedAt    DateTime?
+  undoneAt       DateTime?
+  workspace      Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  items          ImportItem[]
+
+  @@index([workspaceId, createdAt(sort: Desc)])
+  @@index([status, createdAt])
+}
+
+// Source path to created item, for idempotent batches, link rewriting and
+// undo; pruned 8 days after completion.
+model ImportItem {
+  jobId     String
+  // Normalized path inside the upload, or "row:<n>".
+  sourceKey String
+  // "page" | "database" | "row" | "task"
+  kind      String
+  refId     String
+  createdAt DateTime  @default(now())
+  job       ImportJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@id([jobId, sourceKey])
+}
+
+// An email domain a workspace proves through DNS (FR-56). A partial unique
+// index lets one workspace at most verify a domain; CHECK on the format.
+model WorkspaceDomain {
+  id            String    @id @default(cuid())
+  workspaceId   String
+  // Lower-case, IDNA ASCII.
+  domain        String
+  token         String
+  verifiedAt    DateTime?
+  lastCheckedAt DateTime?
+  checkUntil    DateTime
+  createdAt     DateTime  @default(now())
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, domain])
+  @@index([domain])
+}
+
+// The workspace's OpenID Connect connection (FR-57); the client secret is sealed.
+model SsoConnection {
+  workspaceId        String    @id
+  issuer             String
+  clientId           String
+  clientSecretSealed String
+  jitEnabled         Boolean   @default(true)
+  testedAt           DateTime?
+  testedById         String?
+  testedEmail        String?
+  configuredById     String?
+  configuredAt       DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  workspace          Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+// An SSO identity linked to an account (FR-61), matched on issuer and subject.
+model SsoIdentity {
+  id           String    @id @default(cuid())
+  workspaceId  String
+  userId       String
+  issuer       String
+  subject      String
+  email        String
+  createdAt    DateTime  @default(now())
+  lastSignInAt DateTime?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([issuer, subject])
+  @@unique([workspaceId, userId])
+}
+
+// A SCIM User resource (FR-66 to FR-68); id is the SCIM id.
+model ScimIdentity {
+  id          String    @id @default(cuid())
+  workspaceId String
+  userId      String
+  externalId  String?
+  // The email, lower-case.
+  userName    String
+  givenName   String?
+  familyName  String?
+  displayName String?
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@unique([workspaceId, externalId])
+  @@unique([workspaceId, userName])
+  @@index([userId])
+}
+
+// A workspace or large audit export built by the sweep into file storage (FR-29, FR-74).
+model WorkspaceExport {
+  id               String       @id @default(cuid())
+  workspaceId      String
+  kind             ExportKind
+  status           ExportStatus @default(QUEUED)
+  // Audit exports: the filters.
+  filters          Json?
+  requestedById    String?
+  requestedByLabel String
+  storageKey       String?
+  sizeBytes        Int?
+  error            String?
+  expiresAt        DateTime?
+  createdAt        DateTime     @default(now())
+  completedAt      DateTime?
+  workspace        Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt(sort: Desc)])
+  @@index([status])
 }

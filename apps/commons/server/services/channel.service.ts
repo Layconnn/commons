@@ -25,6 +25,7 @@ import { CONVERSATION_NOT_FOUND, isChannelSteward, requireConversation, type Acc
 import { actorLabel, type Tx } from "./decision-record";
 import { notificationService } from "./notification.service";
 import { canPerformWorkspaceAction, WORKSPACE_ACTIONS } from "./workspace.permissions";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Channels (real time FRD, F1 to F3, FR-1 to FR-10; TDD, APIs). Public
 // channels are found in Browse and read by any member; private channels exist
@@ -73,7 +74,7 @@ async function lockMember(tx: Tx, workspaceId: string, userId: string): Promise<
 }
 
 async function memberRole(workspaceId: string, userId: string): Promise<WorkspaceRole> {
-  const member = await prisma.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId } }, select: { role: true } });
+  const member = await prisma.workspaceMember.findFirst({ where: fullMemberWhere(workspaceId, userId), select: { role: true } });
   if (!member) throw new AppError("FORBIDDEN", NOT_A_MEMBER);
   return member.role;
 }
@@ -234,7 +235,7 @@ export const channelService = {
       const { actor, channel } = await lockedChannel(tx, userId, input);
       refuseArchived(channel, userId);
       if (!channel.participant) throw new AppError("FORBIDDEN", "Join the channel to add people.");
-      const members = await tx.workspaceMember.findMany({ where: { workspaceId: channel.workspaceId, userId: { in: input.userIds } }, select: { userId: true } });
+      const members = await tx.workspaceMember.findMany({ where: { ...fullMemberWhere(channel.workspaceId), userId: { in: input.userIds } }, select: { userId: true } });
       if (members.length !== input.userIds.length) throw new AppError("BAD_REQUEST", NOT_MEMBERS);
       const existing = await tx.conversationMember.findMany({ where: { conversationId: channel.id, userId: { in: input.userIds } }, select: { userId: true } });
       const already = new Set(existing.map((row) => row.userId));

@@ -1,6 +1,7 @@
 import { prisma } from "../db/prisma";
 import type { NeedItem, NeedProvider } from "./home.service";
 import { describeReminderTargets, firstLine, reminderTitle } from "./reminder.targets";
+import { hasFullMember } from "../enterprise/membership";
 
 // "Needs you" items for reminders (real time FRD, F12, FR-46): fired, not done
 // reminders as REMINDER items with reminderId set, until Done or Snooze. The
@@ -10,7 +11,7 @@ const LIMIT = 100;
 
 export const reminderNeeds: NeedProvider = async ({ userId }) => {
   const rows = await prisma.reminder.findMany({
-    where: { userId, status: "FIRED", workspace: { members: { some: { userId } } } },
+    where: { userId, status: "FIRED", workspace: { members: hasFullMember(userId) } },
     orderBy: { firedAt: "desc" },
     take: LIMIT,
     select: {

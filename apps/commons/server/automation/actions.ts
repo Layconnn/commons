@@ -12,6 +12,7 @@ import { taskCommentService } from "../services/task-comment.service";
 import type { WorkActor } from "../work/actor";
 import type { WorkEventRecord } from "../work/events";
 import { applyTaskChanges, type TaskChanges, type WritableTask } from "../work/task-write";
+import { fullMemberWhere } from "../enterprise/membership";
 
 type Tx = Prisma.TransactionClient;
 export type RuleActor = Extract<WorkActor, { kind: "rule" }>;
@@ -101,7 +102,7 @@ async function changeTask(context: RuleRunContext, changes: TaskChanges, doneNot
 }
 
 async function isMember(tx: Tx, workspaceId: string, userId: string): Promise<boolean> {
-  const member = await tx.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId } }, select: { id: true } });
+  const member = await tx.workspaceMember.findFirst({ where: fullMemberWhere(workspaceId, userId), select: { id: true } });
   return Boolean(member);
 }
 

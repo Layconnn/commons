@@ -19,6 +19,7 @@ import { describeReminderTargets } from "./reminder.targets";
 import { BOUND_TOLERANCE_MS } from "./schedule.service";
 import { requireWorkspaceAction } from "./workspace.access";
 import { WORKSPACE_ACTIONS } from "./workspace.permissions";
+import { hasFullMember } from "../enterprise/membership";
 
 // Reminders (real time FRD, F12, FR-45 to FR-47). Personal: only the owner
 // lists, changes or hears about a reminder (FRD, Permissions). The due runner
@@ -149,7 +150,7 @@ export const reminderService = {
   async list(userId: string, input: ListRemindersInput): Promise<ReminderItem[]> {
     const statuses = input.state === "UPCOMING" ? (["PENDING"] as const) : input.state === "FIRED" ? (["FIRED"] as const) : (["PENDING", "FIRED"] as const);
     const rows = await prisma.reminder.findMany({
-      where: { userId, status: { in: [...statuses] }, workspace: { members: { some: { userId } } } },
+      where: { userId, status: { in: [...statuses] }, workspace: { members: hasFullMember(userId) } },
       orderBy: [{ remindAt: "asc" }, { id: "asc" }],
       take: PENDING_REMINDERS_MAX,
       select: reminderSelect,

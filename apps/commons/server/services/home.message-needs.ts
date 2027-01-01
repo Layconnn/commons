@@ -2,6 +2,7 @@ import { conversationLabel } from "../../lib/realtime/labels";
 import { prisma } from "../db/prisma";
 import { activityActorLabel } from "./activity.service";
 import type { NeedItem, NeedProvider } from "./home.service";
+import { hasFullMember } from "../enterprise/membership";
 
 // "Needs you" items for messages (real time TDD; FRD FR-24, FR-65): unread
 // direct messages and mentions in conversations, as DIRECT_MESSAGE and
@@ -35,7 +36,7 @@ export const messageNeeds: NeedProvider = async ({ userId }) => {
       readAt: null,
       type: { in: ["DIRECT_MESSAGE", "MENTION"] },
       conversationId: { not: null },
-      workspace: { members: { some: { userId } } },
+      workspace: { members: hasFullMember(userId) },
       conversation: { OR: [{ kind: "PUBLIC_CHANNEL" }, { members: { some: { userId } } }] },
     },
     orderBy: { id: "desc" },

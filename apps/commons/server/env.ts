@@ -78,6 +78,10 @@ const envSchema = z.object({
   // Tests and CI only: the deterministic fake model (server/ai/fake-model.ts).
   // Refused on Vercel Production below.
   AI_FAKE_MODEL: z.enum(["0", "1"]).optional(),
+  // Enterprise (H7 TDD, Foundation; FR-5). Seals SSO client secrets and
+  // webhook signing secrets (server/enterprise/seal.ts). Optional: without it
+  // the key is derived from JWT_SECRET, so set it before rotating JWT_SECRET.
+  SECRETS_ENCRYPTION_KEY: z.string().min(32).optional(),
 });
 
 export const env = envSchema.parse(process.env);

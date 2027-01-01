@@ -29,6 +29,7 @@ import { emitLive } from "../live/publish";
 import { isPrivateConversation } from "./conversation.access";
 import { actorLabel, readTemplateFields } from "./decision-record";
 import { requireManager, requireWorkMember } from "../work/work.access";
+import { hasFullMember } from "../enterprise/membership";
 
 // ADR export (work FRD, F16, FR-71 to FR-75; TDD, ADR export): one decision
 // as Markdown, a streamed zip of many, and the same files published to a
@@ -253,7 +254,7 @@ export const adrService = {
 
   // The download route knows only the decision: its workspace, for a member.
   async fileByDecision(userId: string, input: { decisionId: string; names: boolean; origin: string }): Promise<AdrPreview> {
-    const decision = await prisma.decision.findFirst({ where: { id: input.decisionId, deletedAt: null, workspace: { members: { some: { userId } } } }, select: { workspaceId: true } });
+    const decision = await prisma.decision.findFirst({ where: { id: input.decisionId, deletedAt: null, workspace: { members: hasFullMember(userId) } }, select: { workspaceId: true } });
     if (!decision) throw new AppError("NOT_FOUND", "Decision not found.");
     return this.file(userId, { ...input, workspaceId: decision.workspaceId });
   },

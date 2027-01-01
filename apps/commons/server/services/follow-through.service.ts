@@ -20,6 +20,7 @@ import {
 } from "./decision-record";
 import { decisionService } from "./decision.service";
 import { canRecordFollowThrough } from "./workspace.permissions";
+import { hasFullMember } from "../enterprise/membership";
 
 // Revisits and outcome reviews (signature depth FRD, F8, F9, FR-24, FR-25,
 // FR-28). The owner or a manager records them. Each one updates the decision
@@ -186,7 +187,7 @@ export const followThroughService = {
   // member who can read the decision.
   async history(userId: string, input: FollowThroughHistoryInput) {
     const decision = await prisma.decision.findFirst({
-      where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null, workspace: { members: { some: { userId } } } },
+      where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null, workspace: { members: hasFullMember(userId) } },
       select: { id: true },
     });
     if (!decision) throw new AppError("NOT_FOUND", "Decision not found.");

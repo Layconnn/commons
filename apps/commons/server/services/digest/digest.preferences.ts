@@ -1,6 +1,7 @@
 import { prisma } from "../../db/prisma";
 import { AppError } from "../../errors/app-error";
 import { readUnsubscribeToken } from "./digest.tokens";
+import { fullMemberWhere } from "../../enterprise/membership";
 
 // Who wants the daily digest and from which workspaces (daily digest PRD,
 // FR-9 to FR-12). No preference row means on; opt-outs are per workspace.
@@ -39,7 +40,7 @@ export const digestPreferences = {
   async get(userId: string) {
     const [settings, memberships] = await Promise.all([
       digestSettingsFor(userId),
-      prisma.workspaceMember.findMany({ where: { userId }, select: { workspace: { select: { id: true, name: true } } }, orderBy: { workspace: { name: "asc" } } }),
+      prisma.workspaceMember.findMany({ where: fullMemberWhere(undefined, userId), select: { workspace: { select: { id: true, name: true } } }, orderBy: { workspace: { name: "asc" } } }),
     ]);
     const excluded = new Set(settings.excludedWorkspaceIds);
     return {
@@ -54,7 +55,7 @@ export const digestPreferences = {
   },
 
   async setWorkspace(userId: string, workspaceId: string, included: boolean) {
-    const member = await prisma.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId } }, select: { id: true } });
+    const member = await prisma.workspaceMember.findFirst({ where: fullMemberWhere(workspaceId, userId), select: { id: true } });
     if (!member) throw new AppError("NOT_FOUND", "Workspace not found.");
     await setWorkspace(userId, workspaceId, included);
     return this.get(userId);

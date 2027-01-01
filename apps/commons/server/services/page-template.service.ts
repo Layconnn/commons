@@ -24,6 +24,7 @@ import { checkDocument, editPageDoc, loadDoc } from "../pages/doc-store";
 import { requirePage } from "../pages/page.access";
 import { emitPage } from "../pages/page-live";
 import { activityActorLabel, recordActivity } from "./activity.service";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Templates (knowledge FRD, F6, FR-23 to FR-26; TDD, APIs). Six built-ins
 // live in code (lib/pages/templates); workspace templates are pages marked
@@ -49,8 +50,8 @@ const CANT_NEST_HERE = "Pages can't be added here.";
 type ResolvedTemplate = { key: string; name: string; icon: string | null; title: string; content: PageJson };
 
 async function membership(userId: string, workspaceId: string): Promise<{ role: WorkspaceRole; filler: TemplateFiller; label: string }> {
-  const member = await prisma.workspaceMember.findUnique({
-    where: { workspaceId_userId: { workspaceId, userId } },
+  const member = await prisma.workspaceMember.findFirst({
+    where: fullMemberWhere(workspaceId, userId),
     select: { role: true, user: { select: { name: true, username: true, preference: { select: { timeZone: true } } } } },
   });
   if (!member) throw new AppError("FORBIDDEN", NOT_A_MEMBER);

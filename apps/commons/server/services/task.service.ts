@@ -151,6 +151,7 @@ function toChanges(input: Omit<UpdateTaskInput, "workspaceId" | "taskId" | "expe
   if (input.decisionId !== undefined) changes.decisionId = input.decisionId;
   if (input.projectId !== undefined) changes.projectId = input.projectId;
   if (input.cycleId !== undefined) changes.cycleId = input.cycleId;
+  if (input.teamId !== undefined) changes.teamId = input.teamId;
   return changes;
 }
 
@@ -299,6 +300,7 @@ export const taskService = {
       projectId: input.projectId ?? null,
       cycleId: input.cycleId ?? null,
       estimate: input.estimate ?? null,
+      teamId: input.teamId ?? null,
     };
     const result = await prisma.$transaction(async (tx) => {
       const actor = await memberActor(tx, userId);
@@ -310,7 +312,7 @@ export const taskService = {
         data: {
           workspaceId: input.workspaceId, number, title: input.title, description: input.description ?? "", status, priority: input.priority ?? "NONE",
           estimate: fields.estimate, position, assigneeId: fields.assigneeId, dueOn: fields.dueOn, decisionId: fields.decisionId,
-          projectId: fields.projectId, cycleId: fields.cycleId, addedToCycleAt: fields.cycleId ? now : null,
+          projectId: fields.projectId, cycleId: fields.cycleId, addedToCycleAt: fields.cycleId ? now : null, teamId: fields.teamId,
           createdById: userId, createdByLabel: actor.label, idempotencyKey, ...source,
           ...statusTimestamps({ status: "TODO", startedAt: null, completedAt: null, canceledAt: null }, status, now),
         },

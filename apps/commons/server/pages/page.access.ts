@@ -3,6 +3,7 @@ import type { PageViewer } from "@repo/validators/page";
 import { Prisma, type PageAccess, type PageKind, type WorkspaceRole } from "../../app/generated/prisma/client";
 import { pagePermissions } from "../../lib/pages/permissions";
 import { AppError } from "../errors/app-error";
+import { hasFullMember } from "../enterprise/membership";
 
 // Who may read, comment on, edit, manage and verify a page (knowledge TDD,
 // "Access"; FRD Permissions, FR-5, NFR-7). Every H4 service goes through
@@ -161,7 +162,7 @@ export function readablePageWhere(userId: string, options: ReadableOptions = {})
     ...extra,
   });
   return {
-    workspace: { members: { some: { userId } } },
+    workspace: { members: hasFullMember(userId) },
     AND: [
       notPrivateOfOthers(),
       { OR: [{ databaseId: null }, { database: notPrivateOfOthers(options.trashed ? {} : { archivedAt: null }) }] },

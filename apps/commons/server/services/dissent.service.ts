@@ -13,6 +13,7 @@ import { recordActivity } from "./activity.service";
 import { actorLabel, lockDecision, requireMutationMember, type Tx } from "./decision-record";
 import { notificationService } from "./notification.service";
 import { canChangeDissent } from "./workspace.permissions";
+import { hasFullMember } from "../enterprise/membership";
 
 // Dissent notes (signature depth FRD, F4, FR-11, FR-12): after a decision is
 // finalized, any member can put their disagreement on the record. One note
@@ -41,7 +42,7 @@ const noteSelect = { ...visibleSelect, withdrawnAt: true } as const;
 // The decision, for a reader who is a member of its workspace.
 async function readableDecision(userId: string, input: { workspaceId: string; decisionId: string }) {
   const decision = await prisma.decision.findFirst({
-    where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null, workspace: { members: { some: { userId } } } },
+    where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null, workspace: { members: hasFullMember(userId) } },
     select: { id: true, status: true },
   });
   if (!decision) throw new AppError("NOT_FOUND", "Decision not found.");

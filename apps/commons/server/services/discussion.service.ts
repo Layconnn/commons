@@ -11,6 +11,7 @@ import { Prisma } from "../../app/generated/prisma/client";
 import { redis } from "../cache/redis";
 import { redisCache } from "../cache/redis";
 import { prisma } from "../db/prisma";
+import { currentVia } from "../enterprise/actor-context";
 import { AppError } from "../errors/app-error";
 import {
   recordDiscussionAudit,
@@ -291,6 +292,8 @@ export const discussionService = {
             authorId: userId,
             title: input.title,
             body: input.body,
+            // How it was made (H7 FR-3, FR-39): "via API" on the record.
+            createdVia: currentVia().via,
           },
           select: {
             id: true,

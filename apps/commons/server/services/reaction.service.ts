@@ -5,6 +5,7 @@ import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { activityActorLabel } from "./activity.service";
 import { emitLive } from "../live/publish";
+import { fullMemberWhere, hasFullMember } from "../enterprise/membership";
 
 // Reactions on discussions and replies (Markdown, reactions, follow and pin
 // PRD, FR-6 to FR-8). Members react for themselves; everyone in the workspace
@@ -39,7 +40,7 @@ function summarize(rows: Row[], viewerId: string): ReactionSummary[] {
 const rowSelect = { emoji: true, userId: true, discussionId: true, commentId: true, user: { select: { name: true, username: true } } } as const;
 
 async function requireMember(workspaceId: string, userId: string) {
-  const member = await prisma.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId } }, select: { id: true } });
+  const member = await prisma.workspaceMember.findFirst({ where: fullMemberWhere(workspaceId, userId), select: { id: true } });
   if (!member) throw new AppError("NOT_FOUND", "Discussion not found.");
 }
 
@@ -49,7 +50,7 @@ export const reactionService = {
   async forDiscussion(userId: string, input: DiscussionReactionsInput) {
     await requireMember(input.workspaceId, userId);
     const discussion = await prisma.discussion.findFirst({
-      where: { id: input.discussionId, workspaceId: input.workspaceId, workspace: { members: { some: { userId } } } },
+      where: { id: input.discussionId, workspaceId: input.workspaceId, workspace: { members: hasFullMember(userId) } },
       select: { id: true },
     });
     if (!discussion) throw new AppError("NOT_FOUND", "Discussion not found.");

@@ -12,6 +12,7 @@ import type { WorkActor } from "../work/actor";
 import { applyTaskChanges, emitTaskChanged, type TaskChanges } from "../work/task-write";
 import { requireTask, requireWorkMember } from "../work/work.access";
 import { memberLabel } from "./activity.service";
+import { fullMemberWhere } from "../enterprise/membership";
 
 type Tx = Prisma.TransactionClient;
 
@@ -93,7 +94,7 @@ export async function toCards(db: Pick<Tx, "gitHubLink" | "workspaceMember">, pr
   const [prs, members] = await Promise.all([
     pullRequests(db, rows.map((row) => row.id)),
     workspaceId && assigneeIds.length
-      ? db.workspaceMember.findMany({ where: { workspaceId, userId: { in: assigneeIds } }, select: { userId: true } })
+      ? db.workspaceMember.findMany({ where: { ...fullMemberWhere(workspaceId), userId: { in: assigneeIds } }, select: { userId: true } })
       : [],
   ]);
   const current = new Set(members.map((member) => member.userId));
@@ -126,7 +127,7 @@ export const taskBoardService = {
       prisma.workspace.findUniqueOrThrow({ where: { id: input.workspaceId }, select: { taskPrefix: true } }),
       prisma.task.findMany({ where, select: TASK_CARD_SELECT, orderBy: [{ position: "asc" }, { id: "asc" }], take: MAX_BOARD + 1 }),
       input.group === "assignee"
-        ? prisma.workspaceMember.findMany({ where: { workspaceId: input.workspaceId }, select: { user: { select: { id: true, name: true, username: true, avatarKey: true } } } })
+        ? prisma.workspaceMember.findMany({ where: fullMemberWhere(input.workspaceId), select: { user: { select: { id: true, name: true, username: true, avatarKey: true } } } })
         : [],
     ]);
     const truncated = rows.length > MAX_BOARD;

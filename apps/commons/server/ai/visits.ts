@@ -3,6 +3,7 @@ import type { Prisma } from "../../app/generated/prisma/client";
 import { VISIT_FALLBACK_DAYS, VISIT_GAP_MS, VISIT_WRITE_MS } from "../../lib/ai/limits";
 import { AppError } from "../errors/app-error";
 import { emitLive } from "../live/publish";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Visits (H6 TDD, AI core; FRD FR-17). A visit ends after 2 hours without
 // activity. One conditional UPDATE, written at most every 5 minutes: when
@@ -36,7 +37,7 @@ export async function touchVisit(db: Db, userId: string, workspaceId: string, no
   const row = rows[0];
   if (!row) {
     // Not written: throttled, or not a member at all.
-    const member = await db.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId } }, select: { catchUpFrom: true } });
+    const member = await db.workspaceMember.findFirst({ where: fullMemberWhere(workspaceId, userId), select: { catchUpFrom: true } });
     if (!member) throw new AppError("NOT_FOUND", "Workspace not found.");
     return { written: false, moved: false, catchUpFrom: member.catchUpFrom };
   }

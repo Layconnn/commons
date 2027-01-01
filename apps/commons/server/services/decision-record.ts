@@ -12,6 +12,7 @@ import { Prisma, type WorkspaceRole } from "../../app/generated/prisma/client";
 
 import { AppError } from "../errors/app-error";
 import { emitLive } from "../live/publish";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Shared by the decision services (decision, decisionDetails and the H2 rows
 // that write decision revisions): locking, membership, revision snapshots
@@ -51,8 +52,8 @@ export async function requireMutationMember(tx: Tx, workspaceId: string, userId:
 
 // A member who can own a decision: in the workspace now (FR-20).
 export async function requireOwnerCandidate(tx: Tx, workspaceId: string, ownerId: string) {
-  const member = await tx.workspaceMember.findUnique({
-    where: { workspaceId_userId: { workspaceId, userId: ownerId } },
+  const member = await tx.workspaceMember.findFirst({
+    where: fullMemberWhere(workspaceId, ownerId),
     select: { id: true },
   });
   if (!member) throw new AppError("BAD_REQUEST", "The owner must be a member of this workspace.");

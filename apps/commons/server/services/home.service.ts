@@ -9,6 +9,7 @@ import { pageTaskNeeds } from "./home.page-tasks";
 import { verificationNeeds } from "./home.page-verification";
 import { reminderNeeds } from "./home.reminder-needs";
 import { taskNeeds } from "./home.task-needs";
+import { hasFullMember } from "../enterprise/membership";
 
 // "Needs you": what is waiting on a member across all their workspaces.
 // Each provider returns items of one kind; the Home combines and orders them.
@@ -118,7 +119,7 @@ function unreadNotifications(userId: string, type: "MENTION" | "COMMENT_CREATED"
       recipientUserId: userId,
       type,
       readAt: null,
-      workspace: { members: { some: { userId } } },
+      workspace: { members: hasFullMember(userId) },
       discussionId: { not: null },
       ...(discussionAuthorId ? { discussion: { authorId: discussionAuthorId } } : {}),
     },
@@ -179,7 +180,7 @@ const reviewRequests: Provider = async ({ userId }) =>
       reviewerId: userId,
       state: "PENDING",
       decision: { status: "PROPOSED", deletedAt: null },
-      workspace: { members: { some: { userId } } },
+      workspace: { members: hasFullMember(userId) },
     },
     orderBy: { updatedAt: "asc" },
     take: PROVIDER_LIMIT,
@@ -215,7 +216,7 @@ const proposalsWaiting: Provider = async ({ userId }) =>
 
 const ownProposals: Provider = async ({ userId }) =>
   (await prisma.decision.findMany({
-    where: { status: "PROPOSED", deletedAt: null, createdById: userId, workspace: { members: { some: { userId } } } },
+    where: { status: "PROPOSED", deletedAt: null, createdById: userId, workspace: { members: hasFullMember(userId) } },
     orderBy: { createdAt: "asc" },
     take: PROVIDER_LIMIT,
     select: { id: true, question: true, createdAt: true, createdByLabel: true, ...proposalDetail, workspace: { select: { id: true, name: true } } },
@@ -237,7 +238,7 @@ const revisitsDue: Provider = async ({ userId, today }) =>
   (await prisma.decision.findMany({
     where: {
       ownerId: userId, deletedAt: null, status: { in: ["PROPOSED", "DECIDED"] }, revisitAt: { lte: today },
-      workspace: { members: { some: { userId } } },
+      workspace: { members: hasFullMember(userId) },
     },
     orderBy: { revisitAt: "asc" },
     take: PROVIDER_LIMIT,
@@ -252,7 +253,7 @@ const outcomeReviewsDue: Provider = async ({ userId, today }) =>
   (await prisma.decision.findMany({
     where: {
       ownerId: userId, deletedAt: null, status: "DECIDED", outcomeReviewAt: { lte: today },
-      workspace: { members: { some: { userId } } },
+      workspace: { members: hasFullMember(userId) },
     },
     orderBy: { outcomeReviewAt: "asc" },
     take: PROVIDER_LIMIT,
@@ -272,7 +273,7 @@ const openQuestions: Provider = async ({ userId, now }) =>
     where: {
       askerId: userId, answeredAt: null, createdAt: { lt: new Date(now.getTime() - QUESTION_NUDGE_MS) },
       comment: { replies: { some: {} } },
-      discussion: { workspace: { members: { some: { userId } } } },
+      discussion: { workspace: { members: hasFullMember(userId) } },
     },
     orderBy: { createdAt: "asc" },
     take: PROVIDER_LIMIT,
@@ -436,12 +437,12 @@ export async function workspacePulse(userId: string, now = new Date()): Promise<
       GROUP BY 1, 2`,
     prisma.decision.groupBy({
       by: ["workspaceId"],
-      where: { status: "PROPOSED", deletedAt: null, workspace: { members: { some: { userId } } } },
+      where: { status: "PROPOSED", deletedAt: null, workspace: { members: hasFullMember(userId) } },
       _count: { _all: true },
     }),
     prisma.commentQuestion.groupBy({
       by: ["workspaceId"],
-      where: { answeredAt: null, discussion: { workspace: { members: { some: { userId } } } } },
+      where: { answeredAt: null, discussion: { workspace: { members: hasFullMember(userId) } } },
       _count: { _all: true },
     }),
   ]);
@@ -504,7 +505,7 @@ export async function recentDecisions(userId: string, now = new Date(), windowMs
     where: {
       kind: { in: ["DECISION_FINALIZED", "DECISION_SUPERSEDED"] },
       createdAt: { gt: since, lte: now },
-      workspace: { members: { some: { userId } } },
+      workspace: { members: hasFullMember(userId) },
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: 50,

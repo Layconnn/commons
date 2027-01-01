@@ -5,6 +5,7 @@ import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { activityActorLabel, recordActivity } from "./activity.service";
 import { canManageDecisions } from "./workspace.permissions";
+import { hasFullMember } from "../enterprise/membership";
 
 // Pinned replies (Markdown, reactions, follow and pin PRD, FR-13 to FR-15):
 // the discussion's author or a manager pins up to three replies to the top.
@@ -32,7 +33,7 @@ const canPin = (role: WorkspaceRole, isDiscussionAuthor: boolean) => isDiscussio
 export const pinService = {
   async list(userId: string, input: PinnedRepliesInput) {
     const discussion = await prisma.discussion.findFirst({
-      where: { id: input.discussionId, workspaceId: input.workspaceId, workspace: { members: { some: { userId } } } },
+      where: { id: input.discussionId, workspaceId: input.workspaceId, workspace: { members: hasFullMember(userId) } },
       select: { authorId: true, workspace: { select: { members: { where: { userId }, select: { role: true } } } } },
     });
     const role = discussion?.workspace.members[0]?.role;

@@ -24,6 +24,7 @@ import { prismaTx } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { emitLive } from "../live/publish";
 import { BRIEF_SYSTEM, briefPrompt } from "./prompts/brief";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Catch me up (H6 TDD, Catch me up; FRD FR-17 to FR-24). What changed in a
 // workspace since the member's last visit (or a preset window), the Home
@@ -61,8 +62,8 @@ type StoredBrief = BriefOutput & { catchUp?: BriefMeta };
 type MemberWindow = { catchUpFrom: Date | null; createdAt: Date };
 
 async function membership(db: Db, userId: string, workspaceId: string): Promise<MemberWindow> {
-  const member = await db.workspaceMember.findUnique({
-    where: { workspaceId_userId: { workspaceId, userId } },
+  const member = await db.workspaceMember.findFirst({
+    where: fullMemberWhere(workspaceId, userId),
     select: { catchUpFrom: true, createdAt: true },
   });
   if (!member) throw new AppError("NOT_FOUND", WORKSPACE_NOT_FOUND);
@@ -123,7 +124,7 @@ export const catchUpService = {
   // visit. Counts only, no text, no AI.
   async homeCards(userId: string, db: Db = prismaTx, now = new Date()): Promise<CatchUpHomeCard[]> {
     const memberships = await db.workspaceMember.findMany({
-      where: { userId },
+      where: fullMemberWhere(undefined, userId),
       select: { workspaceId: true, catchUpFrom: true, createdAt: true, workspace: { select: { name: true } } },
       orderBy: [{ lastActiveAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
       take: HOME_CARDS_MAX,

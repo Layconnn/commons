@@ -19,7 +19,8 @@ import {
 import { saveRepositories } from "../github/repositories";
 import { signInstallState, signPickTicket, verifyInstallState, verifyPickTicket, type PickChoice } from "../github/state";
 import { activityActorLabel, recordActivity } from "./activity.service";
-import { requireManager, requireTask, requireWorkMember } from "../work/work.access";
+import { requireIntegrationManager, requireTask, requireWorkMember } from "../work/work.access";
+import { capabilityAuthority } from "../enterprise/capabilities";
 import type { WorkActor } from "../work/actor";
 
 // GitHub for a workspace (work TDD, GitHub integration; FRD FR-47 to FR-54):
@@ -45,7 +46,7 @@ async function memberActor(userId: string): Promise<WorkActor & { kind: "member"
 // "Connect GitHub" and "Use an existing installation": GitHub URLs carrying
 // a signed state bound to this manager and workspace.
 async function connectUrl(userId: string, workspaceId: string): Promise<GitHubConnectUrl & { existingUrl: string }> {
-  await requireManager(prisma, userId, workspaceId, "Only a workspace owner or admin can connect GitHub.");
+  await requireIntegrationManager(prisma, userId, workspaceId, "Only a workspace owner or admin can connect GitHub.");
   if (!githubAppConfig()) throw notSetUp();
   const state = signInstallState({ workspaceId, userId }, env.JWT_SECRET);
   return { url: installUrl(state)!, existingUrl: authorizeUrl(state)! };
@@ -115,7 +116,7 @@ async function completeSetup(input: SetupInput): Promise<SetupOutcome> {
   if (!config || !client) return failed(state.w, "not-set-up");
   if (!input.userId || input.userId !== state.u || !input.code) return failed(state.w);
   try {
-    await requireManager(prisma, input.userId, state.w);
+    await requireIntegrationManager(prisma, input.userId, state.w);
   } catch {
     return failed(state.w);
   }
@@ -146,7 +147,7 @@ async function completeSetup(input: SetupInput): Promise<SetupOutcome> {
 
 async function connect(client: GitHubClient, workspaceId: string, userId: string, info: GitHubInstallationInfo): Promise<SetupOutcome> {
   try {
-    await requireManager(prisma, userId, workspaceId);
+    await requireIntegrationManager(prisma, userId, workspaceId);
   } catch {
     return { kind: "failed", workspaceId, code: "confirm" };
   }
@@ -209,7 +210,7 @@ async function connection(userId: string, workspaceId: string): Promise<GitHubCo
   });
   return {
     configured: Boolean(githubAppConfig()),
-    canManage: role === "OWNER" || role === "ADMIN",
+    canManage: Boolean(role) && Boolean(await capabilityAuthority(prisma, workspaceId, userId, "MANAGE_INTEGRATIONS")),
     connections: rows.map((row) => ({
       id: row.id,
       accountLogin: row.installation.accountLogin,
@@ -226,7 +227,7 @@ async function connection(userId: string, workspaceId: string): Promise<GitHubCo
 }
 
 async function requireConnection(userId: string, workspaceId: string, connectionId: string) {
-  await requireManager(prisma, userId, workspaceId, "Only a workspace owner or admin can change the GitHub connection.");
+  await requireIntegrationManager(prisma, userId, workspaceId, "Only a workspace owner or admin can change the GitHub connection.");
   const row = await prisma.gitHubConnection.findFirst({ where: { id: connectionId, workspaceId }, select: { id: true, installation: { select: { accountLogin: true } } } });
   if (!row) throw new AppError("NOT_FOUND", "This GitHub connection was removed.");
   return row;

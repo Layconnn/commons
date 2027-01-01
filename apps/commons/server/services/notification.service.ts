@@ -33,6 +33,7 @@ import { planDecisionDelivered } from "./work-notifications/delivered";
 import { planAutomationNotify } from "./work-notifications/automation";
 import type { IntelligenceNotificationEvent } from "./intelligence-notifications/events";
 import { planDecisionConflict } from "./intelligence-notifications/conflict";
+import { fullMemberWhere } from "../enterprise/membership";
 
 type RequestContext = {
   requestId: string;
@@ -278,7 +279,7 @@ async function planEventDeliveries(event: NotificationEvent): Promise<Notificati
   if (event.kind === "decision_review") {
     // Only people who are still members, never the person who acted.
     const members = await prisma.workspaceMember.findMany({
-      where: { workspaceId: event.workspaceId, userId: { in: event.recipientUserIds.filter((id) => id !== event.actorUserId) } },
+      where: { ...fullMemberWhere(event.workspaceId), userId: { in: event.recipientUserIds.filter((id) => id !== event.actorUserId) } },
       select: { userId: true },
     });
     return members.map(({ userId }) => ({
@@ -296,8 +297,8 @@ async function planEventDeliveries(event: NotificationEvent): Promise<Notificati
   if (event.kind === "invite_accepted") {
     // Only if the creator is still a member, and never for joining your own link.
     if (event.recipientUserId === event.actorUserId) return [];
-    const member = await prisma.workspaceMember.findUnique({
-      where: { workspaceId_userId: { workspaceId: event.workspaceId, userId: event.recipientUserId } },
+    const member = await prisma.workspaceMember.findFirst({
+      where: fullMemberWhere(event.workspaceId, event.recipientUserId),
       select: { userId: true },
     });
     if (!member) return [];
@@ -316,8 +317,8 @@ async function planEventDeliveries(event: NotificationEvent): Promise<Notificati
   if (event.kind === "question_answered") {
     // Only if the asker is still a member, and never for answering your own.
     if (event.recipientUserId === event.actorUserId) return [];
-    const member = await prisma.workspaceMember.findUnique({
-      where: { workspaceId_userId: { workspaceId: event.workspaceId, userId: event.recipientUserId } },
+    const member = await prisma.workspaceMember.findFirst({
+      where: fullMemberWhere(event.workspaceId, event.recipientUserId),
       select: { userId: true },
     });
     if (!member) return [];
@@ -336,7 +337,7 @@ async function planEventDeliveries(event: NotificationEvent): Promise<Notificati
   if (event.kind === "direct") {
     // Only people who are still members of the workspace.
     const members = await prisma.workspaceMember.findMany({
-      where: { workspaceId: event.workspaceId, userId: { in: [...new Set(event.recipientUserIds)] } },
+      where: { ...fullMemberWhere(event.workspaceId), userId: { in: [...new Set(event.recipientUserIds)] } },
       select: { userId: true },
     });
     return members.map(({ userId }) => ({

@@ -3,6 +3,7 @@ import { prisma } from "../../db/prisma";
 import type { NotificationJobData } from "../../queue/notification.queue";
 import type { AutomationNotifyEvent } from "./events";
 import { notifiedTask } from "./task-ref";
+import { fullMemberWhere } from "../../enterprise/membership";
 
 // AUTOMATION_NOTIFY from a rule's notify action, or to managers when a rule
 // is turned off or the hourly limit is reached (work FRD, FR-65, FR-67);
@@ -14,7 +15,7 @@ import { notifiedTask } from "./task-ref";
 export async function planAutomationNotify(event: AutomationNotifyEvent): Promise<NotificationJobData[]> {
   const ids = [...new Set(event.recipientUserIds)];
   if (!ids.length) return [];
-  const members = await prisma.workspaceMember.findMany({ where: { workspaceId: event.workspaceId, userId: { in: ids } }, select: { userId: true } });
+  const members = await prisma.workspaceMember.findMany({ where: { ...fullMemberWhere(event.workspaceId), userId: { in: ids } }, select: { userId: true } });
   if (!members.length) return [];
   const task = event.taskId ? await notifiedTask(event.taskId, event.workspaceId) : null;
   const decision = event.decisionId

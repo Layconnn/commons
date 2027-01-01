@@ -13,6 +13,7 @@ import { recordActivity } from "./activity.service";
 import { actorLabel, type Tx } from "./decision-record";
 import { notificationService } from "./notification.service";
 import { canAnswerQuestion, canMarkQuestion, canReopenQuestion } from "./workspace.permissions";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Open questions (signature depth FRD, F2, FR-4 to FR-8). A question is a
 // comment marked by its author or a manager; one CommentQuestion row per
@@ -45,8 +46,8 @@ async function requireMutationMember(tx: Tx, workspaceId: string, userId: string
 }
 
 async function requireMember(workspaceId: string, userId: string): Promise<WorkspaceRole> {
-  const member = await prisma.workspaceMember.findUnique({
-    where: { workspaceId_userId: { workspaceId, userId } },
+  const member = await prisma.workspaceMember.findFirst({
+    where: fullMemberWhere(workspaceId, userId),
     select: { role: true },
   });
   if (!member) throw new AppError("NOT_FOUND", "Discussion not found.");

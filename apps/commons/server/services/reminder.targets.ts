@@ -1,6 +1,7 @@
 import type { ReminderTarget } from "@repo/validators/scheduling";
 
 import { prisma } from "../db/prisma";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // What a reminder is about, and whether its owner can still see it (real time
 // FRD, F12, FR-45, FR-46). Shared by the reminders list, "Needs you" and the
@@ -45,7 +46,7 @@ export async function describeReminderTargets(userId: string, reminders: Reminde
     [...new Set(reminders.map((reminder) => reminder[key]).filter((id): id is string => Boolean(id)))];
   const workspaceIds = [...new Set(reminders.map((reminder) => reminder.workspaceId))];
   const [memberships, messages, comments, discussions, decisions] = await Promise.all([
-    prisma.workspaceMember.findMany({ where: { userId, workspaceId: { in: workspaceIds } }, select: { workspaceId: true } }),
+    prisma.workspaceMember.findMany({ where: { ...fullMemberWhere(undefined, userId), workspaceId: { in: workspaceIds } }, select: { workspaceId: true } }),
     ids("messageId").length
       ? prisma.message.findMany({
         where: { id: { in: ids("messageId") } },

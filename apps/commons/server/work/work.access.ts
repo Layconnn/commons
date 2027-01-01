@@ -2,6 +2,8 @@ import type { Prisma, WorkspaceRole } from "../../app/generated/prisma/client";
 
 import { ERROR_COPY } from "../../lib/work/labels";
 import { parseKey } from "../../lib/work/keys";
+import { capabilityAuthority } from "../enterprise/capabilities";
+import { fullMemberWhere } from "../enterprise/membership";
 import { AppError } from "../errors/app-error";
 import { canManageDecisions } from "../services/workspace.permissions";
 import { TASK_WRITE_SELECT, type WritableTask } from "./task-write";
@@ -15,8 +17,9 @@ type Db = Prisma.TransactionClient;
 // another workspace reveals nothing.
 
 export async function requireWorkMember(db: Db, userId: string, workspaceId: string): Promise<WorkspaceRole> {
-  const member = await db.workspaceMember.findUnique({
-    where: { workspaceId_userId: { workspaceId, userId } },
+  // Full members only: a guest is refused like a non-member (H7 FR-2).
+  const member = await db.workspaceMember.findFirst({
+    where: fullMemberWhere(workspaceId, userId),
     select: { role: true },
   });
   if (!member) throw new AppError("NOT_FOUND", "Workspace not found.");
@@ -30,6 +33,14 @@ export function isManager(role: WorkspaceRole): boolean {
 export async function requireManager(db: Db, userId: string, workspaceId: string, message = "Only a workspace owner or admin can change this."): Promise<WorkspaceRole> {
   const role = await requireWorkMember(db, userId, workspaceId);
   if (!isManager(role)) throw new AppError("FORBIDDEN", message);
+  return role;
+}
+
+// The GitHub connection and its settings need MANAGE_INTEGRATIONS (H7 FR-17);
+// with no policy rows that is an owner or admin, as before.
+export async function requireIntegrationManager(db: Db, userId: string, workspaceId: string, message = "Only a workspace owner or admin can change this."): Promise<WorkspaceRole> {
+  const role = await requireWorkMember(db, userId, workspaceId);
+  if (!(await capabilityAuthority(db, workspaceId, userId, "MANAGE_INTEGRATIONS"))) throw new AppError("FORBIDDEN", message);
   return role;
 }
 
@@ -58,7 +69,7 @@ export async function requireTask(db: Db, userId: string, ref: TaskRef): Promise
   }
   if (!ref.key) throw new AppError("BAD_REQUEST", "Name the task by its id or its key.");
   const memberships = await db.workspaceMember.findMany({
-    where: { userId, ...(ref.workspaceId ? { workspaceId: ref.workspaceId } : {}) },
+    where: fullMemberWhere(ref.workspaceId, userId),
     select: { role: true, workspace: { select: { id: true, taskPrefix: true, taskPrefixAliases: true } } },
   });
   // Current prefixes first, then aliases.

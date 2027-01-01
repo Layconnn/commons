@@ -2,6 +2,7 @@ import { pageTitleOrUntitled } from "../../lib/pages/labels";
 import { addDaysTo, REVIEW_WINDOW_DAYS, reviewLine } from "../../lib/pages/verification";
 import { prisma } from "../db/prisma";
 import type { NeedItem, NeedProvider } from "./home.service";
+import { hasFullMember } from "../enterprise/membership";
 
 // "Needs you" items for verified pages (knowledge FRD, FR-60): pages the
 // member owns whose verification runs out within 7 days or has run out, as
@@ -23,7 +24,7 @@ export const verificationNeeds: NeedProvider = async ({ userId, today }) => {
       archivedAt: null,
       isTemplate: false,
       access: { not: "PRIVATE" },
-      workspace: { members: { some: { userId } } },
+      workspace: { members: hasFullMember(userId) },
     },
     orderBy: [{ verifiedUntil: "asc" }, { id: "asc" }],
     take: LIMIT,

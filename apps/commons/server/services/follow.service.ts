@@ -4,6 +4,7 @@ import type { Prisma } from "../../app/generated/prisma/client";
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { emitLive } from "../live/publish";
+import { hasFullMember, isFullMemberOf } from "../enterprise/membership";
 
 // Following and muting discussions (Markdown, reactions, follow and pin PRD,
 // FR-9 to FR-12). Followers hear about new replies; muted members do not.
@@ -23,7 +24,7 @@ export async function followOnParticipation(tx: Tx, input: { workspaceId: string
 // Members who follow a discussion, for reply notifications.
 export async function discussionFollowerIds(workspaceId: string, discussionId: string): Promise<Set<string>> {
   const rows = await prisma.discussionFollow.findMany({
-    where: { workspaceId, discussionId, state: "FOLLOWING", user: { memberships: { some: { workspaceId } } } },
+    where: { workspaceId, discussionId, state: "FOLLOWING", user: { memberships: isFullMemberOf(workspaceId) } },
     select: { userId: true },
   });
   return new Set(rows.map((row) => row.userId));
@@ -31,7 +32,7 @@ export async function discussionFollowerIds(workspaceId: string, discussionId: s
 
 async function requireDiscussion(userId: string, input: DiscussionFollowInput) {
   const discussion = await prisma.discussion.findFirst({
-    where: { id: input.discussionId, workspaceId: input.workspaceId, workspace: { members: { some: { userId } } } },
+    where: { id: input.discussionId, workspaceId: input.workspaceId, workspace: { members: hasFullMember(userId) } },
     select: { id: true },
   });
   if (!discussion) throw new AppError("NOT_FOUND", "Discussion not found.");

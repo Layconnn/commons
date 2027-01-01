@@ -44,6 +44,8 @@ export function taskWhere(workspaceId: string, tab: TaskTab, filters: TaskFilter
   if (filters.due === "overdue") and.push({ dueOn: { lt: viewer.today }, status: { in: [...OPEN_STATUSES] } });
   if (filters.due === "week") and.push({ dueOn: { gte: viewer.today, lt: addDays(viewer.today, 7) } });
   if (filters.due === "none") and.push({ dueOn: null });
+  // The owning team (H7 FR-12).
+  if (filters.team) and.push({ teamId: filters.team === "none" ? null : filters.team });
   const query = filters.query?.trim().slice(0, QUERY_MAX);
   if (query) and.push({ title: { contains: query, mode: "insensitive" } });
   return { AND: and };

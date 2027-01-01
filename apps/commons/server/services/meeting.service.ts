@@ -18,6 +18,7 @@ import { activityActorLabel } from "./activity.service";
 import { decisionService } from "./decision.service";
 import { decisionReviewService } from "./decision-review.service";
 import { TASK_GONE, taskSelect, toActionItems } from "./page-task.service";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Meeting notes to decisions (knowledge FRD, F14; FR-64 to FR-68). The
 // "From these notes" panel reads a page's decision lines (lib/pages/meeting.ts),
@@ -80,7 +81,7 @@ async function memberAttendees(workspaceId: string, content: PageJson) {
   const mentioned = findAttendees(content);
   if (!mentioned.length) return [];
   const members = await prisma.workspaceMember.findMany({
-    where: { workspaceId, userId: { in: mentioned.map((attendee) => attendee.id) } },
+    where: { ...fullMemberWhere(workspaceId), userId: { in: mentioned.map((attendee) => attendee.id) } },
     select: { userId: true, user: { select: { name: true, username: true } } },
   });
   const byId = new Map(members.map((member) => [member.userId, activityActorLabel(member.user)]));
