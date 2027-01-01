@@ -95,6 +95,8 @@ describe("HeroBridge", () => {
     const plain = /<noscript>(.*)<\/noscript>/.exec(html)![1]!;
     expect(plain).toContain("[data-hero-bridge]{display:none}");
     expect(plain).toContain("since 20 March 2024");
+    expect(plain).toContain("needs another look.");
+    expect(plain).not.toContain("Select any pier");
     expect(html.replace(plain, "")).not.toContain("No longer true");
   });
 });

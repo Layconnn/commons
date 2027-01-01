@@ -148,7 +148,7 @@ export function MarketingShell({ children }: { children: ReactNode }) {
     <a href="#main-content" className="sr-only z-50 rounded bg-surface px-3 py-2 text-sm font-medium text-text-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
     <header ref={headerRef} data-hidden={hidden ? "true" : "false"} className="mk-navbar sticky top-0 z-30">
       <div data-testid="navbar-bar" className="relative bg-sidebar text-stone">
-        <div className={`${wrap} flex h-20 items-center gap-6`}>
+        <div className={`${wrap} flex h-20 items-center gap-6 min-[1100px]:gap-[30px]`}>
           <LogoLink width={36} className="mr-auto text-[1.0625rem]" />
           <nav aria-label="Site"><NavLinks pathname={pathname} /></nav>
           <Link href="/login" className="flex min-h-11 items-center whitespace-nowrap text-base underline decoration-1 underline-offset-[5px] hover:decoration-2">Sign in</Link>
@@ -161,7 +161,7 @@ export function MarketingShell({ children }: { children: ReactNode }) {
     <MotionRoot pathname={pathname} />
     <footer className={`relative bg-sidebar text-stone ${home ? "" : "mt-28"}`}>
       <div className={`${wrap} pb-20 sm:pb-11`}>
-        <div className={`flex flex-wrap justify-between gap-x-10 gap-y-[18px] text-base text-[var(--editorial-stage-muted)] ${home ? "border-t border-reveal pt-9" : "pt-11"}`}>
+        <div className={`flex flex-wrap items-center justify-between gap-x-10 gap-y-[18px] text-base text-[var(--editorial-stage-muted)] ${home ? "border-t border-reveal pt-9" : "pt-11"}`}>
           <p>Open source under the MIT license. Made in Lagos.</p>
           <nav aria-label="Footer">
             <ul className="m-0 flex list-none flex-wrap gap-x-7 gap-y-1 p-0">

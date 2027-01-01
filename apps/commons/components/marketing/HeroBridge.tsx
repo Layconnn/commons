@@ -30,11 +30,15 @@ export const WAIT_MS = 1_500;
 
 const INTRO = "Each arch is a decision. Each pier is a reason it rests on. Select a pier to see what happens when it gives way.";
 
+const whatFollows = (say: string) => `${say} Every decision that rests on it needs another look.`;
+// Without JavaScript there is nothing to select.
+const PLAIN = whatFollows(REASONS.find((reason) => reason.id === FIRST)!.until!.say);
+
 function statusFor(last: string | null) {
   const reason = REASONS.find((item) => item.id === last);
   if (!reason) return INTRO;
   if (!reason.until) return "PostgreSQL is still open source, so nothing moves. Select another pier.";
-  return `${reason.until.say} Every decision that rests on it needs another look. Select any pier to test it.`;
+  return `${whatFollows(reason.until.say)} Select any pier to test it.`;
 }
 
 function piersFor(down: readonly string[]): Pier[] {
@@ -43,8 +47,8 @@ function piersFor(down: readonly string[]): Pier[] {
     : { id, text, state: "HOLDS", note: `on ${until ? AS_OF : CHECKED}` });
 }
 
-function Bridge({ down, last, onPress }: { down: readonly string[]; last: string | null; onPress: (id: string) => void }) {
-  return <HeroArches piers={piersFor(down)} decisions={DECISIONS} onPress={onPress} status={statusFor(last)} statusClassName={`${wrap} pb-[22px] text-[var(--editorial-stage-muted)]`} gaveWayLabel="Time to revisit" />;
+function Bridge({ down, status, onPress }: { down: readonly string[]; status: string; onPress: (id: string) => void }) {
+  return <HeroArches piers={piersFor(down)} decisions={DECISIONS} onPress={onPress} status={status} statusClassName={`${wrap} pb-[22px] text-[var(--editorial-stage-muted)]`} gaveWayLabel="Time to revisit" />;
 }
 
 const nothing = () => undefined;
@@ -93,11 +97,11 @@ export function HeroBridge() {
   // MotionRoot leaves the list alone: the bridge has its own movement.
   return <div data-stagger="none">
     <p className={`${wrap} pt-[30px] font-semibold`}>Example, starting on {AS_OF}</p>
-    <div ref={ref} data-hero-bridge=""><Bridge down={now.down} last={now.last} onPress={press} /></div>
+    <div ref={ref} data-hero-bridge=""><Bridge down={now.down} status={statusFor(now.last)} onPress={press} /></div>
     {/* Without JavaScript nothing can fall, so the fallen bridge is in the page instead. */}
     <noscript>
       <style>{"[data-hero-bridge]{display:none}"}</style>
-      <Bridge down={[FIRST]} last={FIRST} onPress={nothing} />
+      <Bridge down={[FIRST]} status={PLAIN} onPress={nothing} />
     </noscript>
   </div>;
 }
