@@ -23,7 +23,7 @@ export type StatusMenuProps = {
   onDone?: () => void;
 };
 
-const fieldClasses = "w-full rounded-[10px] border border-control-border bg-surface px-3 py-2 text-sm text-text-primary !outline-none focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25";
+const fieldClasses = "w-full rounded-sm border border-control-border bg-surface px-3 py-2 text-sm text-text-primary !outline-none focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25";
 
 export const EMOJI_PICKS = ["💬", "📅", "🎧", "🤒", "🌴", "🏠", "🚗", "🍽️"] as const;
 
@@ -103,7 +103,7 @@ export function StatusMenu({ onDone }: StatusMenuProps) {
     <p className={`${overlayLabelClasses} px-2 pb-1`}>Status</p>
     {text ? <div className="flex min-h-9 items-center gap-2 rounded-lg px-2.5">
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[0.8125rem] text-text-primary" title={text}>{text}</span>
+        <span className="block truncate text-sm text-text-primary" title={text}>{text}</span>
         <span className="block text-xs text-text-muted">{expires ? `Clears ${shortTime(expires, now)}` : "Doesn't clear"}</span>
       </span>
       <button type="button" onClick={(event) => openDialog("status", event.currentTarget)} className="min-h-6 rounded-md px-1.5 text-xs font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">Edit</button>
@@ -111,7 +111,7 @@ export function StatusMenu({ onDone }: StatusMenuProps) {
     </div>
       : <button type="button" onClick={(event) => openDialog("status", event.currentTarget)} className={menuItemClasses}><Smile size={16} aria-hidden="true" />Set a status</button>}
 
-    {dndUntil ? <div className="flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-[0.8125rem] text-text-primary">
+    {dndUntil ? <div className="flex min-h-9 items-center gap-2.5 rounded-sm px-2.5 text-sm text-text-primary">
       <BellOff size={16} aria-hidden="true" className="shrink-0 text-danger" />
       <span className="min-w-0 flex-1 truncate">Do not disturb until {shortTime(dndUntil, now)}</span>
       <button type="button" onClick={() => setDnd.mutate({ until: null })} disabled={setDnd.isPending} aria-label="End do not disturb" className="min-h-6 rounded-md px-1.5 text-xs font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-55">End</button>

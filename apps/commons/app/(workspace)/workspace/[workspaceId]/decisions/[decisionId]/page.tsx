@@ -211,7 +211,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
     <TopBarActions>
       <SaveButton workspaceId={workspaceId} target={{ decisionId }} label="decision" />
       {!editing && canEdit ? <Button ref={editButton} variant="secondary" className={editInMore ? "max-lg:hidden" : ""} onClick={startEdit}>Edit proposal</Button> : null}
-      {!editing && canFinalize ? <Button ref={finalizeButton} variant="primary" onClick={() => { finalize.reset(); setOverrideReason(""); setConfirming(true); }} disabled={Boolean(blocker)} title={blocker ?? undefined}>Finalize decision</Button> : null}
+      {!editing && canFinalize ? <Button ref={finalizeButton} variant="primary" onClick={() => { finalize.reset(); setOverrideReason(""); setConfirming(true); }} disabled={Boolean(blocker)} title={blocker ?? undefined}><span>Finalize<span className="max-sm:sr-only"> decision</span></span></Button> : null}
       {canSupersede ? <Button ref={supersedeButton} variant="secondary" onClick={() => setSuperseding(true)}><span>Supersede<span className="max-sm:sr-only"> decision</span></span></Button> : null}
       <DecisionMoreMenu ref={moreButton}>
         {editInMore ? <Menu.Item value="edit" onSelect={() => window.setTimeout(startEdit, 0)} unstyled className={`${menuItemClasses} cursor-pointer lg:hidden`}><Pencil size={15} aria-hidden="true" /> Edit proposal</Menu.Item> : null}

@@ -1,11 +1,12 @@
 "use client";
 
-import { FileText, Library, Plus } from "lucide-react";
+import { FileText, Plus } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useState } from "react";
 
 import type { PageTreeNode } from "@repo/validators/page";
+import { railHeading, railHeadingButton, railLabel, railNote, railRow, railWaiting } from "@/components/shell/rail";
 import { usePageActions, usePageTree } from "@/hooks/usePage";
 import { EMPTY_COPY } from "@/lib/pages/labels";
 
@@ -42,10 +43,6 @@ function writeExpanded(workspaceId: string, ids: string[]) {
     // Storage can be unavailable (private windows); expand state is a convenience.
   }
 }
-
-const headingClasses = "m-0 truncate px-2.5 font-mono text-[11px] uppercase tracking-[0.08em] text-sidebar-muted";
-const addButton = "grid size-7 shrink-0 place-items-center rounded-md text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-text-strong focus-visible:outline-2 focus-visible:outline-sidebar-live";
-const linkRow = (active: boolean) => `flex min-h-[32px] items-center gap-2 rounded-lg px-2.5 text-[0.8125rem] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-sidebar-live ${active ? "bg-sidebar-active font-medium text-sidebar-text-strong" : "text-sidebar-text hover:bg-sidebar-hover hover:text-sidebar-text-strong"}`;
 
 export function PagesNav({ workspaceId, collapsed = false, onNavigate }: PagesNavProps) {
   const pathname = usePathname();
@@ -89,7 +86,7 @@ export function PagesNav({ workspaceId, collapsed = false, onNavigate }: PagesNa
 
   if (!workspaceId) return null;
   if (collapsed) {
-    return <Link href={base} aria-label="Pages" title="Pages" onClick={onNavigate} className={`${linkRow(pathname.startsWith(base))} justify-center`}>
+    return <Link href={base} aria-label="Pages" title="Pages" onClick={onNavigate} className={railRow({ active: pathname.startsWith(base), collapsed: true })}>
       <FileText aria-hidden="true" className="size-4" strokeWidth={1.8} />
     </Link>;
   }
@@ -99,33 +96,32 @@ export function PagesNav({ workspaceId, collapsed = false, onNavigate }: PagesNa
   const shared = { workspaceId, activePageId, expanded, onToggle, onMove, onMoveTo, onTrash, onNavigate };
   const loading = tree.isLoading && !tree.data;
 
-  return <div className="flex flex-col gap-4">
+  return <div>
     <div>
-      <div className="mb-1.5 flex items-center justify-between gap-2 pr-1">
-        <p id="pages-heading" className={headingClasses}>Pages</p>
-        <NewPageMenu workspaceId={workspaceId} trigger={<button type="button" aria-label="New page" title="New page" className={addButton}><Plus size={15} aria-hidden="true" /></button>} />
+      <div className={railHeading}>
+        <p id="pages-heading" className={railLabel}>Pages</p>
+        <NewPageMenu workspaceId={workspaceId} trigger={<button type="button" aria-label="New page" title="New page" className={railHeadingButton}><Plus size={15} aria-hidden="true" /></button>} />
       </div>
-      {loading ? <div role="status" aria-label="Loading pages" className="space-y-1 px-1">
-        {[1, 2, 3].map((row) => <span key={row} aria-hidden="true" className="block h-[30px] animate-pulse rounded-lg bg-sidebar-hover" />)}
+      {loading ? <div role="status" aria-label="Loading pages">
+        {[1, 2, 3].map((row) => <span key={row} aria-hidden="true" className={railWaiting} />)}
       </div> : null}
-      <nav aria-labelledby="pages-heading" className="flex min-w-0 flex-col gap-px">
+      <nav aria-labelledby="pages-heading" className="flex min-w-0 flex-col">
         {tree.data?.workspace.length ? <PageTree {...shared} label="Pages" nodes={tree.data.workspace} /> : null}
-        {tree.data && !tree.data.workspace.length ? <p className="px-2.5 pb-1 text-xs leading-5 text-sidebar-muted">{EMPTY_COPY.pages}</p> : null}
-        <Link href={base} onClick={onNavigate} aria-current={pathname === base ? "page" : undefined} className={linkRow(pathname === base)}>
-          <Library aria-hidden="true" className="size-4 shrink-0 opacity-80" strokeWidth={1.8} />
+        {tree.data && !tree.data.workspace.length ? <p className={railNote}>{EMPTY_COPY.pages}</p> : null}
+        <Link href={base} onClick={onNavigate} aria-current={pathname === base ? "page" : undefined} className={railRow({ active: pathname === base })}>
           <span className="truncate">All pages</span>
         </Link>
       </nav>
     </div>
     <div>
-      <div className="mb-1.5 flex items-center justify-between gap-2 pr-1">
-        <p id="private-pages-heading" className={headingClasses}>Private</p>
-        <NewPageMenu workspaceId={workspaceId} private trigger={<button type="button" aria-label="New private page" title="New private page" className={addButton}><Plus size={15} aria-hidden="true" /></button>} />
+      <div className={railHeading}>
+        <p id="private-pages-heading" className={railLabel}>Private</p>
+        <NewPageMenu workspaceId={workspaceId} private trigger={<button type="button" aria-label="New private page" title="New private page" className={railHeadingButton}><Plus size={15} aria-hidden="true" /></button>} />
       </div>
       {tree.data?.private.length ? <nav aria-labelledby="private-pages-heading"><PageTree {...shared} label="Private pages" nodes={tree.data.private} /></nav> : null}
-      {tree.data && !tree.data.private.length ? <p className="px-2.5 text-xs leading-5 text-sidebar-muted">Pages only you can see.</p> : null}
+      {tree.data && !tree.data.private.length ? <p className={railNote}>Pages only you can see.</p> : null}
     </div>
-    {error ? <p role="alert" className="px-2.5 text-xs leading-5 text-sidebar-text-strong">{error}</p> : null}
+    {error ? <p role="alert" className={railNote}>{error}</p> : null}
     <p role="status" className="sr-only">{status}</p>
     {moving ? <MoveDialog page={moving} onClose={() => setMoving(null)} onMoved={() => setStatus("Moved.")} /> : null}
   </div>;

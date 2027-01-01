@@ -235,7 +235,7 @@ describe("the focus ring", () => {
       [".on-coral", "--attention"],
       [".on-mint", "--mint"],
       [".canopy-panel", FIELD],
-      [".bg-sidebar-active:not(:focus-visible)", "--sidebar-active"],
+      [".rail-current", "--sidebar-active"],
     ];
     for (const [selector, background] of surfaces) {
       const ring = given(selector, "--focus-ring")?.slice(4, -1);

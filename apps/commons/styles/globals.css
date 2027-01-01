@@ -79,13 +79,16 @@
      "0 0 #0000", because "none" inside a list of shadows drops the list. */
   --sidebar: #192d20;
   --sidebar-text: #c9d3cb;
-  --sidebar-text-strong: #f4efe3;
+  --sidebar-text-strong: #eee5d2;
   --sidebar-muted: #a9bbae;
-  --sidebar-hover: rgba(238, 229, 210, 0.07);
+  --sidebar-hover: rgba(238, 229, 210, 0.1);
   --sidebar-active: var(--canvas);
   --sidebar-active-text: var(--text-primary);
   --sidebar-field: #12221a;
+  --sidebar-field-text: #d5d8cb;
+  --sidebar-field-line: #5f7a66;
   --sidebar-line: rgba(238, 229, 210, 0.12);
+  --sidebar-edge: transparent;
   --sidebar-live: #9fd3b4;
   --attention: #db7a6d;
   --on-attention: #192d20;
@@ -171,6 +174,7 @@
 
   --sidebar: #192d20;
   --sidebar-line: var(--border);
+  --sidebar-edge: var(--border);
   --attention-soft: #33201c;
   --attention-text: #eba598;
   --status-proposal: #2a2a1f;
@@ -276,21 +280,18 @@ body {
   --focus-ring: var(--brand-link);
 }
 
-/* The current page's row in the rail takes the page's colour, and what is in
-   it takes the page's text. The row's own ring still sits on the forest. */
-.bg-sidebar-active {
-  --sidebar-text: var(--sidebar-active-text);
-  --sidebar-text-strong: var(--sidebar-active-text);
-  --sidebar-muted: var(--text-muted);
-  --sidebar-hover: var(--surface-active);
-  --sidebar-live: var(--brand-link);
+/* A row of the side menu ends at the menu's edge, so its ring is drawn inside
+   it. The current page's row is paper, and so is its ring. */
+.rail-row:focus-visible,
+.rail-item:focus-visible > .rail-row {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -3px;
 }
-.bg-sidebar-active:not(:focus-visible) {
+.rail-item:focus-visible {
+  outline: none;
+}
+.rail-current {
   --focus-ring: var(--brand-link);
-}
-/* Hovering is not "you are here". */
-.hover\:bg-sidebar-active:hover {
-  background-color: color-mix(in srgb, var(--sidebar-text-strong) 14%, var(--sidebar));
 }
 
 /* Coral is 2.8:1 on paper: as text it becomes its readable companion. */
