@@ -1,6 +1,6 @@
 # TDD: Public Premises
 
-Status: draft for the author's review, 2027-01-01 · Issue #457. Implements `FRD.md`. Checked against `dev` at cf18104.
+Status: first release approved for building by the author, 2027-01-01, starting with A1, A3 and A13a; the rest is a draft for review · Issue #457. Implements `FRD.md`. Checked against `dev` at cf18104.
 
 ## Context
 
@@ -448,7 +448,7 @@ A reason linked after a confirmation is marked FAILED when it is linked, with `f
 | `GET /api/premises/match` | Anyone | The list for the browser |
 | `reasons.list` | Member | Cursor pages |
 | `premiseCurator.*` | Curator | `queue`, `finding`, `confirm`, `reject`, `changeByHand`, `correct`, `drafts`, `publish`, `sendBack` |
-| `GET /api/premises/v1/premises`, `/premises/[id]` | Anyone | `Access-Control-Allow-Origin: *`, GET only, ETag, `license`, `licenseUrl`, `attribution` |
+| `GET /api/premises/v1/premises`, `/premises/[id]` | Anyone | `Access-Control-Allow-Origin: *`, GET only, ETag, `license` (`CC-BY-4.0`), `licenseUrl`, `attribution` |
 | `POST /api/premises/sweep` | Scheduler | Answers `{ done, fannedOut, checked, found }` |
 
 H7 reserves `/api/v1/[...path]`, so the open data sits under `/api/premises/v1`.
@@ -473,9 +473,9 @@ There is no route that takes a repository. `scripts/check-repository.mjs owner/r
 
 The 59 hits in the test's `findings.json` become fixtures: path, line and evidence, without repository names.
 
-**Examples.** `premises/examples.json` holds the totals and up to three entries: `{ text, foundOn, reviewedBy, reviewedOn, named: false, agreedBy: null }`. A file test fails on a missing review, a repository address while `named` is false, or totals that do not add up. `reviewedBy` is the curator. Until the author has read the six results, the file is absent and the block is not shown.
+**Examples.** `premises/examples.json` holds the totals, `maintainersAskedOn` (null until the first message is posted) and up to three entries: `{ text, foundOn, reviewedBy, reviewedOn, named: false, agreedBy: null }`. A file test fails on a missing review, a repository address while `named` is false, or totals that do not add up. `reviewedBy` is the curator. The author approved showing the totals, without project names, on 2027-01-01. The three entries stay empty until the curator has reviewed each one. The line about maintainers is chosen by `maintainersAskedOn`; a test covers both. **Whoever posts the first message sets the date in the same hour**, or the page says something untrue.
 
-**Messages to maintainers** are drafted outside this repository, next to the test's report. The author approves each one and sends it.
+**Messages to maintainers** are drafted outside this repository, next to the test's report. The author approved posting them on 2027-01-01; the coordinating session does so after a duplicate check. No other agent contacts anyone.
 
 ## Live updates
 
@@ -557,7 +557,7 @@ Rows marked **Now** need nothing from H7. "After 456" means after H7's foundatio
 | A4 | Foundation: schema, migration, validators, curator guard, live, notification and activity kinds, stub routers, slots | `prisma/*`, `packages/validators/src/premise.ts`, `decision.ts` (`reasons`, `premiseAnswers`), `live.ts`, `server/env.ts`, `server/premises/curator.ts`, stubs | Data model | After 456 |
 | A6 | The curator's screen: import, publish, change by hand, undo, counts. Findings are a list that stays empty until A5 | `server/premises/{import,curator.service}.ts`, `app/(workspace)/premises/curate/*`, `components/premises/curate/*`, Account ID line | FR-17 to FR-28, FR-72 | After A4 |
 | A13b | Notices in every way of writing a decision | `server/premises/writing.ts`, `app/api/premises/match`, edits to `decision.service`, `decision-details.service`, `CreateDecisionForm`, `decisionFields`, `DecisionDetailsPanel`, `ConvertPollDialog`, the finalize dialog, the record's notice slot; linking and unlinking | FR-29 to FR-32, FR-57 to FR-71 | After A3, A4, A13a. Merges after H7's Permissions row, which edits finalize |
-| A7 | Public pages, and the examples block | `app/(marketing)/premises/*`, `app/(workspace)/premises/use`, `components/premises/public/*`, `premises/examples.json`; `/premises/use` and `/premises/curate` in the `proxy.ts` matcher | FR-2 to FR-9, FR-51 to FR-54 | Layout **now**; data after A4 |
+| A7 | Public pages, and the examples block | `app/(marketing)/premises/*`, `app/(workspace)/premises/use`, `components/premises/public/*`; `/premises/use` and `/premises/curate` in the `proxy.ts` matcher | FR-2 to FR-9, FR-51 to FR-54 | Layout **now**; data after A4 |
 | A12a | Finish of the first release | axe, two-browser tests, export and erasure of notices, Security and Features copy, changelog, `docs/how-to-do-devops.md` | The rest of release one | After A6, A7, A13b |
 | A5 | Daily checks, findings, the sweep and its workflow | `server/premises/{sweep,findings}.ts`, `app/api/premises/sweep`, `.github/workflows/premises-sweep.yml` | FR-11 to FR-16 | After A2, A4 |
 | A8 | Reopening | `server/premises/fan-out.ts`, `decision-reopening.service.ts`, edits to `follow-through` and `supersede`, `ReopenedBand`, `KeepDialog` | FR-33 to FR-42 | After A5, A13b |
