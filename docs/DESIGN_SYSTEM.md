@@ -200,6 +200,10 @@ Home's figures about public projects come from `apps/commons/premises/examples.j
 Change them there, and only after a person has checked them: a test makes sure that
 they add up and that no project is named without its agreement.
 
+Home's two sections about Public Premises (`components/marketing/premises/`) show
+published facts only, and are not there while nothing is published. Never write a
+fact, a number or a count into them: they take what `publishedPremises()` gives.
+
 ## Building blocks
 
 In `apps/commons/components/ui/`: `Button` and `ButtonLink` (primary, secondary,
