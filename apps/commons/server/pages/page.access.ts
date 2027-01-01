@@ -4,7 +4,7 @@ import { Prisma, type PageAccess, type PageKind, type WorkspaceRole } from "../.
 import { NO_ACCESS, pagePermissions } from "../../lib/pages/permissions";
 import { AppError } from "../errors/app-error";
 import { fullMemberSql, hasFullMember } from "../enterprise/membership";
-import { guestPageAccess, guestPageGrantSql, guestPageWhere, type GuestPageAccess } from "../guests/guest-access";
+import { guestPageAccess, type GuestPageAccess } from "../guests/guest-access";
 
 // Who may read, comment on, edit, manage and verify a page (knowledge TDD,
 // "Access"; FRD Permissions, FR-5, NFR-7). Every H4 service goes through
@@ -67,7 +67,12 @@ function guestPageViewer(grant: GuestPageAccess | null): PageViewer {
 }
 
 // The page with the caller's permissions, or NOT_FOUND / FORBIDDEN.
-export async function requirePage(db: Db, userId: string, pageId: string, mode: PageAccessMode, options: { workspaceId?: string } = {}): Promise<AccessiblePage> {
+export async function requirePage(db: Db, userId: string, pageId: string, mode: PageAccessMode, options: {
+  workspaceId?: string;
+  // This caller answers guests too (H7 FR-20). Left out, a guest is refused
+  // like a non-member, so a new caller is closed until it says so.
+  guests?: boolean;
+} = {}): Promise<AccessiblePage> {
   const page = await db.page.findUnique({
     where: { id: pageId },
     select: {
@@ -84,9 +89,9 @@ export async function requirePage(db: Db, userId: string, pageId: string, mode: 
   // A row answers to its database.
   const governing = page.database ?? page;
   const archived = Boolean(page.archivedAt || page.database?.archivedAt);
-  // H7 slot (guest hook, row 4): a guest reads, or reads and comments on, a
-  // page shared with them; everything else answers NOT_FOUND (FR-20).
-  const viewer = role === "GUEST" ? guestPageViewer(archived ? null : await guestPageAccess(db, userId, page.id)) : pagePermissions({
+  // A guest reads, or reads and comments on, a page shared with them;
+  // everything else answers NOT_FOUND (H7 FR-20).
+  const viewer = role === "GUEST" ? guestPageViewer(archived || !options.guests ? null : await guestPageAccess(db, userId, page.id)) : pagePermissions({
     access: governing.access,
     createdById: governing.createdById,
     ownerId: governing.ownerId,
@@ -119,9 +124,9 @@ export async function requirePage(db: Db, userId: string, pageId: string, mode: 
 }
 
 // Whether the caller may read it, without throwing (tokens, notifications, links).
-export async function canReadPage(db: Db, userId: string, pageId: string): Promise<boolean> {
+export async function canReadPage(db: Db, userId: string, pageId: string, options: { guests?: boolean } = {}): Promise<boolean> {
   try {
-    await requirePage(db, userId, pageId, "read");
+    await requirePage(db, userId, pageId, "read", options);
     return true;
   } catch (error) {
     if (error instanceof AppError && error.code === "NOT_FOUND") return false;
@@ -129,11 +134,12 @@ export async function canReadPage(db: Db, userId: string, pageId: string): Promi
   }
 }
 
-// Of these users, the ones who can read the page (notification recipients, FR-71).
+// Of these users, the ones who can read the page, guests it is shared with
+// included (notification recipients, FR-71).
 export async function readersAmong(db: Db, pageId: string, userIds: readonly string[]): Promise<string[]> {
   const readers: string[] = [];
   for (const userId of new Set(userIds)) {
-    if (await canReadPage(db, userId, pageId)) readers.push(userId);
+    if (await canReadPage(db, userId, pageId, { guests: true })) readers.push(userId);
   }
   return readers;
 }
@@ -148,7 +154,7 @@ export type ReadableOptions = {
 // The SQL condition every raw read of pages uses (NFR-7): the caller is a
 // member of the page's workspace, the page is not someone else's private
 // page, a row's database is not either, and, unless asked, no templates and
-// nothing in the trash. alias is the Page table's alias in the query.
+// nothing in the trash. Guests are in none of these lists (H7 FR-20). alias is the Page table's alias in the query.
 export function readablePageFilter(userId: string, options: ReadableOptions = {}, alias = "p"): Prisma.Sql {
   const p = Prisma.raw(`"${alias.replace(/"/g, "")}"`);
   const parts: Prisma.Sql[] = [
@@ -162,8 +168,7 @@ export function readablePageFilter(userId: string, options: ReadableOptions = {}
   ];
   if (!options.templates) parts.push(Prisma.sql`NOT ${p}."isTemplate"`);
   if (!options.trashed) parts.push(Prisma.sql`${p}."archivedAt" IS NULL`);
-  // H7 slot (guest hook, row 4): pages shared with a guest (never templates or trash).
-  return Prisma.sql`((${Prisma.join(parts, " AND ")}) OR (${guestPageGrantSql(userId, alias)} AND NOT ${p}."isTemplate" AND ${p}."archivedAt" IS NULL))`;
+  return Prisma.sql`(${Prisma.join(parts, " AND ")})`;
 }
 
 // The same condition for Prisma queries.
@@ -172,7 +177,7 @@ export function readablePageWhere(userId: string, options: ReadableOptions = {})
     OR: [{ access: { not: "PRIVATE" } }, { createdById: userId }],
     ...extra,
   });
-  const member: Prisma.PageWhereInput = {
+  return {
     workspace: { members: hasFullMember(userId) },
     AND: [
       notPrivateOfOthers(),
@@ -181,7 +186,4 @@ export function readablePageWhere(userId: string, options: ReadableOptions = {})
     ...(options.templates ? {} : { isTemplate: false }),
     ...(options.trashed ? {} : { archivedAt: null }),
   };
-  // H7 slot (guest hook, row 4): the same as readablePageFilter. Nested in AND,
-  // so a caller that spreads this beside its own conditions keeps both.
-  return { AND: [{ OR: [member, { ...guestPageWhere(userId), isTemplate: false, archivedAt: null }] }] };
 }

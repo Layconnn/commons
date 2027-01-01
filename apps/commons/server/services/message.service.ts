@@ -25,6 +25,7 @@ import { BROADCAST_MAX } from "../../lib/realtime/limits";
 import { redis } from "../cache/redis";
 import { prisma, prismaTx } from "../db/prisma";
 import { AppError } from "../errors/app-error";
+import { guestDecisionAccess, guestIdsAmong } from "../guests/guest-access";
 import { emitConversation } from "../realtime/audience";
 import { extractMentions } from "../utils/mentions";
 import { activityActorLabel } from "./activity.service";
@@ -87,7 +88,8 @@ const messageSelect = {
 
 type MessageRow = Prisma.MessageGetPayload<{ select: typeof messageSelect }>;
 
-export function summarizeReactions(rows: Array<{ emoji: string; userId: string; user: { name: string | null; username: string } }>, viewerId: string): MessageReaction[] {
+// guests: who is a guest of the workspace, named "(Guest)" in the list (H7 FR-24).
+export function summarizeReactions(rows: Array<{ emoji: string; userId: string; user: { name: string | null; username: string } }>, viewerId: string, guests: ReadonlySet<string> = new Set()): MessageReaction[] {
   return REACTION_EMOJI.flatMap((emoji) => {
     const matching = rows.filter((row) => row.emoji === emoji);
     if (!matching.length) return [];
@@ -96,7 +98,7 @@ export function summarizeReactions(rows: Array<{ emoji: string; userId: string; 
       emoji,
       count: matching.length,
       mine: matching.some((row) => row.userId === viewerId),
-      people: ordered.slice(0, PEOPLE_SHOWN).map((row) => (row.userId === viewerId ? "You" : activityActorLabel(row.user))),
+      people: ordered.slice(0, PEOPLE_SHOWN).map((row) => (row.userId === viewerId ? "You" : `${activityActorLabel(row.user)}${guests.has(row.userId) ? " (Guest)" : ""}`)),
     }];
   });
 }
@@ -107,7 +109,7 @@ export function quotePreview(body: string, length = QUOTE_PREVIEW_MAX): string {
   return plain.length > length ? `${plain.slice(0, length - 1).trimEnd()}…` : plain;
 }
 
-function toItem(row: MessageRow, viewerId: string): MessageItem {
+function toItem(row: MessageRow, viewerId: string, guests: ReadonlySet<string>): MessageItem {
   const deleted = Boolean(row.deletedAt);
   return {
     id: row.id,
@@ -126,7 +128,7 @@ function toItem(row: MessageRow, viewerId: string): MessageItem {
       preview: row.replyTo.deletedAt ? "" : quotePreview(row.replyTo.body),
       deleted: Boolean(row.replyTo.deletedAt),
     } : null,
-    reactions: deleted ? [] : summarizeReactions(row.reactions, viewerId),
+    reactions: deleted ? [] : summarizeReactions(row.reactions, viewerId, guests),
     attachments: deleted ? [] : row.attachments,
     pollId: row.poll?.id ?? null,
     promotedDecision: row.promotedDecisions[0] ?? null,
@@ -142,7 +144,16 @@ function toItem(row: MessageRow, viewerId: string): MessageItem {
 // so names stay current (FRD, States and copy): the body of a SYSTEM item is
 // its sentence ("Ada added Sam and Lin.").
 async function toItems(db: Db, rows: MessageRow[], viewerId: string): Promise<MessageItem[]> {
-  const items = rows.map((row) => toItem(row, viewerId));
+  const first = rows[0];
+  if (!first) return [];
+  const guests = await guestIdsAmong(db, first.workspaceId, [viewerId, ...rows.flatMap((row) => row.reactions.map((reaction) => reaction.userId))]);
+  const items = rows.map((row) => toItem(row, viewerId, guests));
+  // A guest sees the decision a message became only when it is shared with them (H7 FR-20).
+  if (guests.has(viewerId)) {
+    for (const item of items) {
+      if (item.promotedDecision && !(await guestDecisionAccess(db, viewerId, item.promotedDecision.id))) item.promotedDecision = null;
+    }
+  }
   const system = items.filter((item) => item.kind === "SYSTEM" && item.metadata && "action" in item.metadata);
   if (!system.length) return items;
   const ids = [...new Set(system.flatMap((item) => (item.metadata as SystemMetadata).userIds ?? []))];
@@ -236,14 +247,14 @@ async function readItem(db: Db, messageId: string, viewerId: string): Promise<Me
 
 // A message and its conversation, checked for the caller; hidden ones answer
 // NOT_FOUND like the conversation itself.
-async function requireMessage(userId: string, input: MessageRefInput, mode: "read" | "post" = "read") {
+async function requireMessage(userId: string, input: MessageRefInput, mode: "read" | "post" = "read", guests = true) {
   const row = await prisma.message.findFirst({
     where: { id: input.messageId, workspaceId: input.workspaceId },
     select: { id: true, conversationId: true, authorId: true, kind: true, body: true, createdAt: true, deletedAt: true, editedAt: true, authorLabel: true },
   });
   if (!row) throw new AppError("NOT_FOUND", MESSAGE_NOT_FOUND);
   try {
-    const conversation = await requireConversation(prisma, userId, row.conversationId, mode, { workspaceId: input.workspaceId });
+    const conversation = await requireConversation(prisma, userId, row.conversationId, mode, { workspaceId: input.workspaceId, guests });
     return { message: row, conversation };
   } catch (error) {
     if (error instanceof AppError && error.code === "NOT_FOUND") throw new AppError("NOT_FOUND", MESSAGE_NOT_FOUND);
@@ -284,7 +295,7 @@ export const messageService = {
   // The newest page first, then older pages by cursor (FR-17). Items come
   // oldest to newest within the page; nextCursor points further back.
   async list(userId: string, input: ListMessagesInput): Promise<MessagePage> {
-    const conversation = await requireConversation(prisma, userId, input.conversationId, "read", { workspaceId: input.workspaceId });
+    const conversation = await requireConversation(prisma, userId, input.conversationId, "read", { workspaceId: input.workspaceId, guests: true });
     const take = input.take ?? MESSAGE_PAGE;
     const cursor = input.cursor ? decodeMessageCursor(input.cursor) : null;
     if (input.cursor && !cursor) throw new AppError("BAD_REQUEST", "That page link is not valid.");
@@ -309,7 +320,7 @@ export const messageService = {
   // first, up to MESSAGE_SINCE_MAX, plus a short look back so a message that
   // committed late with an earlier time still arrives. The view merges by id.
   async since(userId: string, input: MessagesSinceInput): Promise<MessageItem[]> {
-    const conversation = await requireConversation(prisma, userId, input.conversationId, "read", { workspaceId: input.workspaceId });
+    const conversation = await requireConversation(prisma, userId, input.conversationId, "read", { workspaceId: input.workspaceId, guests: true });
     const anchor = await prisma.message.findFirst({ where: { id: input.afterId, conversationId: conversation.id }, select: { id: true, createdAt: true } });
     if (!anchor) throw new AppError("NOT_FOUND", MESSAGE_NOT_FOUND);
     const [newer, recent] = await Promise.all([
@@ -352,7 +363,7 @@ export const messageService = {
     const earlier = await replay();
     if (earlier) return earlier;
 
-    const conversation = await requireConversation(db, userId, input.conversationId, "post", { workspaceId: input.workspaceId });
+    const conversation = await requireConversation(db, userId, input.conversationId, "post", { workspaceId: input.workspaceId, guests: true });
     if (input.replyToId) {
       const original = await db.message.findFirst({ where: { id: input.replyToId, conversationId: conversation.id }, select: { id: true } });
       if (!original) throw new AppError("BAD_REQUEST", "You can only reply to a message in this conversation.");
@@ -493,14 +504,15 @@ export const messageService = {
     }
     await emitConversation(conversation, { k: "message.updated", c: message.id, by: userId });
     const rows = await prisma.reaction.findMany({ where: { messageId: message.id }, select: { emoji: true, userId: true, user: { select: { name: true, username: true } } }, orderBy: { createdAt: "asc" } });
-    return { messageId: message.id, reactions: summarizeReactions(rows, userId) };
+    return { messageId: message.id, reactions: summarizeReactions(rows, userId, await guestIdsAmong(prisma, conversation.workspaceId, rows.map((row) => row.userId))) };
   },
 
   // Move to a discussion (FR-27): a participant (or a manager who can read
   // it) starts a discussion quoting the message and up to 20 following ones
   // from the same conversation; a system line links to it.
   async moveToDiscussion(userId: string, input: MoveToDiscussionInput, context: { requestId: string }): Promise<{ discussionId: string }> {
-    const { message, conversation } = await requireMessage(userId, input);
+    // Discussions belong to the workspace's members, so a guest can't start one (H7 FR-20).
+    const { message, conversation } = await requireMessage(userId, input, "read", false);
     if (!conversation.participant && !isManager(conversation)) throw new AppError("FORBIDDEN", "Join the channel first.");
     if (conversation.archivedAt) throw new AppError("FORBIDDEN", ERROR_COPY.archived);
     if (message.deletedAt || message.kind === "SYSTEM") throw new AppError("BAD_REQUEST", "This message can't be moved.");

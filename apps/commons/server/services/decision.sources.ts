@@ -151,7 +151,7 @@ export async function pageSourceFor(
   record: { sourcePageId: string | null; sourcePageBlockId: string | null; sourceDiscussionTitle: string; sourceQuote: string | null },
 ) {
   if (!record.sourcePageId) return null;
-  const visible = await canReadPage(db, userId, record.sourcePageId);
+  const visible = await canReadPage(db, userId, record.sourcePageId, { guests: true });
   return {
     visible,
     pageId: visible ? record.sourcePageId : null,
@@ -171,7 +171,7 @@ export async function conversationSourceFor(
   record: { sourceConversationId: string | null; sourceMessageId: string | null; sourceDiscussionTitle: string; sourceQuote: string | null },
 ) {
   if (!record.sourceConversationId) return null;
-  const visible = await canReadConversation(db, userId, record.sourceConversationId);
+  const visible = await canReadConversation(db, userId, record.sourceConversationId, { guests: true });
   return {
     visible,
     conversationId: visible ? record.sourceConversationId : null,

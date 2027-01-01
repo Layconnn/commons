@@ -42,7 +42,7 @@ const isChannel = (kind: ConversationKind) => kind === "PUBLIC_CHANNEL" || kind 
 // Unread = others' non-deleted messages after the read point (system lines do
 // not count); mentions = those naming the reader, including @channel and
 // @here. Both stop at UNREAD_CAP, shown as "99+" (FR-24, TDD Performance).
-async function countsFor(userId: string, conversationIds: string[]): Promise<Map<string, Counts>> {
+export async function countsFor(userId: string, conversationIds: string[]): Promise<Map<string, Counts>> {
   if (!conversationIds.length) return new Map();
   const rows = await prisma.$queryRaw<Counts[]>`
     SELECT cm."conversationId",
@@ -120,6 +120,10 @@ export function permissionsFor(conversation: AccessibleConversation, userId: str
   const channel = isChannel(conversation.kind);
   const open = !conversation.archivedAt;
   const steward = channel && isChannelSteward(conversation, userId);
+  // A guest reads and posts in a channel shared with them, and nothing else (H7 FR-20).
+  if (conversation.role === "GUEST") {
+    return { post: conversation.participant && open, join: false, leave: false, addPeople: false, removePeople: false, rename: false, editTopic: false, archive: false };
+  }
   return {
     post: conversation.participant && open,
     join: !conversation.participant && conversation.kind === "PUBLIC_CHANNEL" && open,
@@ -138,7 +142,7 @@ function emitRead(conversation: { id: string; workspaceId: string }, userId: str
 }
 
 async function requireParticipant(userId: string, input: { workspaceId: string; conversationId: string }) {
-  const conversation = await requireConversation(prisma, userId, input.conversationId, "read", { workspaceId: input.workspaceId });
+  const conversation = await requireConversation(prisma, userId, input.conversationId, "read", { workspaceId: input.workspaceId, guests: true });
   if (!conversation.participant) throw new AppError("FORBIDDEN", "Join the channel first.");
   return conversation;
 }
@@ -174,7 +178,7 @@ export const conversationService = {
   // The conversation page (F2 to F5): a public channel is readable by every
   // member; anything else only by participants.
   async get(userId: string, input: GetConversationInput): Promise<ConversationDetail> {
-    const access = await requireConversation(prisma, userId, input.conversationId, "read", { workspaceId: input.workspaceId });
+    const access = await requireConversation(prisma, userId, input.conversationId, "read", { workspaceId: input.workspaceId, guests: true });
     const [viewer, row, counts] = await Promise.all([
       viewerOf(userId),
       prisma.conversation.findUniqueOrThrow({
@@ -201,7 +205,7 @@ export const conversationService = {
   // and mark that conversation's message notifications read (FR-24, FR-65).
   // Every tab and device of the reader hears it through conversation.read.
   async markRead(userId: string, input: MarkConversationReadInput): Promise<{ lastReadAt: Date | null }> {
-    const conversation = await requireConversation(prisma, userId, input.conversationId, "read", { workspaceId: input.workspaceId });
+    const conversation = await requireConversation(prisma, userId, input.conversationId, "read", { workspaceId: input.workspaceId, guests: true });
     // Reading a public channel you have not joined keeps no read point.
     if (!conversation.participant || !conversation.membership) return { lastReadAt: null };
     let readTo = new Date();
