@@ -167,9 +167,10 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
   return (
     <li className="min-w-0" id={`comment-${comment.id}`} data-live-id={comment.id}>
       <article ref={articleRef} tabIndex={-1} aria-label={`Comment by ${authorName}`} className={`min-w-0 border-t border-border ${comment.depth ? "pb-3 pt-4" : "pb-4 pt-6"}`}>
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="mb-1.5 flex min-w-0 flex-wrap items-baseline gap-x-3.5 gap-y-1 text-sm leading-[1.6] text-text-secondary">
+        <div className="relative min-w-0">
+          <div className="min-w-0">
+            {/* Room for the menu in the corner; the words below take the full width. */}
+            <div className="mb-1.5 flex min-w-0 flex-wrap items-baseline pr-11 gap-x-3.5 gap-y-1 text-sm leading-[1.6] text-text-secondary">
               <span className="max-w-full truncate text-base font-semibold leading-[1.5] text-text-primary">{authorName}</span>
               {/* H7 slots (author): enterprise rows fill their own component's body. */}
               <GuestLabel workspaceId={workspaceId} member={comment.author} />
@@ -249,7 +250,7 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
           {viewer.canAct && viewer.id && !editing ? (
             <Menu.Root positioning={{ placement: "bottom-end", strategy: "fixed" }}>
               <Menu.Trigger asChild>
-                <button ref={menuTriggerRef} type="button" aria-label={`Actions for comment by ${authorName}`} title="Comment actions" disabled={remove.isPending} className="-mt-1.5 grid size-9 shrink-0 place-items-center rounded-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary pointer-coarse:size-11 disabled:opacity-60">
+                <button ref={menuTriggerRef} type="button" aria-label={`Actions for comment by ${authorName}`} title="Comment actions" disabled={remove.isPending} className="absolute -top-1.5 right-0 grid size-9 shrink-0 pointer-coarse:-top-3.5 place-items-center rounded-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary pointer-coarse:size-11 disabled:opacity-60">
                   {remove.isPending ? <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> : <Ellipsis size={18} aria-hidden="true" />}
                 </button>
               </Menu.Trigger>

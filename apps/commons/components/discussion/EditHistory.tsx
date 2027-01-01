@@ -74,7 +74,7 @@ function HistoryDialog({ title, query, onClose }: {
       {query.isLoading && !data ? <LoadingState label="Loading the history..." /> : null}
       {query.error && !data ? <ErrorState title="Could not load the history" description="Please try again in a moment." onRetry={() => void query.refetch()} retrying={query.isFetching} /> : null}
       {data ? <>
-        <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-secondary" aria-hidden="true">
+        <p className="m-0 mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-secondary" aria-hidden="true">
           <span><del className="history-removed">Struck through</del> removed by the next edit</span>
           <span><ins className="history-added">Highlighted</ins> added by it</span>
         </p>

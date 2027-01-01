@@ -119,7 +119,7 @@ export function CreateCommentForm({ discussionId, workspaceId, parentCommentId, 
         </>}>
           <div className="px-[18px] pt-3.5">
             {/* Floated, so Write and Preview share its line. */}
-            <label htmlFor={fieldId} className="float-left mr-4 flex min-h-8 items-center font-semibold text-text-primary pointer-coarse:min-h-11">
+            <label htmlFor={fieldId} className={`${parentCommentId ? "sm:float-left" : "float-left"} mr-4 flex min-h-8 items-center font-semibold text-text-primary pointer-coarse:min-h-11`}>
               {parentCommentId ? "Your reply in this thread" : "Your reply"}
             </label>
             <MarkdownField>
