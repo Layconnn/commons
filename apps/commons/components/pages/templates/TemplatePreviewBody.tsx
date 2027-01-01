@@ -44,9 +44,9 @@ function renderInline(nodes: Node[] | undefined): ReactNode[] {
 }
 
 const HEADING_CLASSES: Record<number, string> = {
-  1: "mt-5 text-xl font-semibold text-text-primary",
-  2: "mt-5 text-[1.0625rem] font-semibold text-text-primary",
-  3: "mt-4 text-[0.95rem] font-semibold text-text-primary",
+  1: "type-section-title mt-6",
+  2: "type-card-title mt-6",
+  3: "mt-5 text-base font-semibold text-text-primary",
 };
 
 function Empty() {
@@ -112,5 +112,5 @@ export function TemplatePreviewBody({ content, headingBase = 2 }: { content: unk
   const json = content && typeof content === "object" ? (content as Node) : null;
   const blocks = json?.type === "doc" ? json.content ?? [] : [];
   if (!blocks.length) return <p className="m-0 text-sm text-text-muted">This template starts with an empty page.</p>;
-  return <div className="text-sm text-text-secondary [&>*:first-child]:mt-0">{blocks.map((block, index) => renderBlock(block, index, headingBase))}</div>;
+  return <div className="text-base text-text-secondary [&>*:first-child]:mt-0">{blocks.map((block, index) => renderBlock(block, index, headingBase))}</div>;
 }

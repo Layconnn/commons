@@ -24,7 +24,7 @@ function SavedRow({ item }: { item: Item }) {
   const { label, Icon } = TYPE[item.type];
   return <li className="canopy-row flex min-w-0 items-start gap-5 border-t border-border py-5 first:border-t-0">
     <div className="min-w-0 flex-1">
-      <p className="m-0 flex flex-wrap items-center gap-x-1.5 text-sm text-text-secondary"><Icon size={14} aria-hidden="true" className="shrink-0 text-text-muted" /><span>{label} · {item.workspace.name} · saved <time dateTime={new Date(item.savedAt).toISOString()}>{timeAgo(item.savedAt)}</time></span></p>
+      <p className="m-0 flex items-start gap-x-1.5 text-sm text-text-secondary"><Icon size={14} aria-hidden="true" className="mt-[0.2rem] shrink-0 text-text-muted" /><span className="min-w-0">{label} · {item.workspace.name} · saved <time dateTime={new Date(item.savedAt).toISOString()}>{timeAgo(item.savedAt)}</time></span></p>
       <Link href={item.href} className="mt-1 block wrap-anywhere type-card-title underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{item.type === "REPLY" ? `Reply in ${item.title}` : item.title}</Link>
       {item.excerpt ? <p className="m-0 mt-1.5 line-clamp-2 max-w-[72ch] wrap-anywhere text-text-secondary">{item.type === "REPLY" ? <><span className="font-medium">{item.by}:</span> {item.excerpt}</> : item.excerpt}</p> : null}
     </div>

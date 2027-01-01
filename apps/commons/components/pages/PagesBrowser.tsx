@@ -59,18 +59,18 @@ function PageRow({ item }: { item: PageListItem }) {
         <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center text-lg leading-none">{item.icon ?? <Icon size={14} className="text-text-muted" />}</span>
         <div className="min-w-0">
           <Link href={pageHref(item.workspaceId, item.id)} className={`block truncate font-medium hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring ${item.title.trim() ? "text-text-primary" : "italic text-text-secondary"}`}>{title}</Link>
-          <p className="mt-0.5 truncate text-xs text-text-muted md:hidden">{[item.location ? `in ${item.location}` : null, ACCESS_LABELS[item.access], item.lastEditedAt ? `edited ${timeAgo(item.lastEditedAt)}` : null].filter(Boolean).join(" · ")}</p>
+          <p className="mt-0.5 truncate text-xs text-text-muted @2xl:hidden">{[item.location ? `in ${item.location}` : null, ACCESS_LABELS[item.access], item.lastEditedAt ? `edited ${timeAgo(item.lastEditedAt)}` : null].filter(Boolean).join(" · ")}</p>
         </div>
       </div>
     </td>
-    <td className={`${tableClasses.td} hidden max-w-[14rem] truncate text-text-secondary md:table-cell`}>{item.location ?? <span className="text-text-muted">Top level</span>}</td>
-    <td className={`${tableClasses.td} hidden text-text-secondary lg:table-cell`}>{item.owner?.label ?? <span className="text-text-muted">—</span>}</td>
-    <td className={`${tableClasses.td} hidden whitespace-nowrap text-text-secondary md:table-cell`}>
+    <td className={`${tableClasses.td} hidden max-w-[14rem] truncate text-text-secondary @2xl:table-cell`}>{item.location ?? <span className="text-text-muted">Top level</span>}</td>
+    <td className={`${tableClasses.td} hidden text-text-secondary @4xl:table-cell`}>{item.owner?.label ?? <span className="text-text-muted">—</span>}</td>
+    <td className={`${tableClasses.td} hidden whitespace-nowrap text-text-secondary @2xl:table-cell`}>
       {item.lastEditedAt ? <><time dateTime={new Date(item.lastEditedAt).toISOString()}>{timeAgo(item.lastEditedAt)}</time>{item.lastEditedLabel ? <span className="block text-xs text-text-muted">by {item.lastEditedLabel}</span> : null}</>
         : <span className="text-text-muted">Not edited</span>}
     </td>
-    <td className={`${tableClasses.td} hidden md:table-cell`}><StatusPill tone="neutral">{item.isTemplate ? BADGE_COPY.template : ACCESS_LABELS[item.access]}</StatusPill></td>
-    <td className={`${tableClasses.td} hidden xl:table-cell`}><Verification item={item} /></td>
+    <td className={`${tableClasses.td} hidden @2xl:table-cell`}><StatusPill tone="neutral">{item.isTemplate ? BADGE_COPY.template : ACCESS_LABELS[item.access]}</StatusPill></td>
+    <td className={`${tableClasses.td} hidden @4xl:table-cell`}><Verification item={item} /></td>
   </tr>;
 }
 
@@ -129,10 +129,10 @@ export function PagesBrowser({ workspaceId }: { workspaceId: string }) {
     {creating.isPending ? <p role="status" className="mt-4 text-sm text-text-secondary">Creating a page…</p> : null}
     {creating.error ? <p role="alert" className="mt-4 text-sm text-danger">{pageError(creating.error, "Could not create the page. Please try again.")}</p> : null}
 
-    <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <div className="mt-6 flex flex-col items-start gap-3 2xl:flex-row 2xl:items-center 2xl:justify-between">
       <SegmentedControl label="Filter pages" value={filter} onChange={(value) => update({ filter: value === "all" ? null : value })}
         options={PAGE_LIST_FILTERS.map((value) => ({ value, label: FILTER_LABELS[value] }))} />
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
         <div className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-sm border border-control-border bg-surface px-2.5 canopy-field-frame sm:w-64 sm:flex-none">
           <Search size={15} aria-hidden="true" className="shrink-0 text-text-muted" />
           <label htmlFor={searchId} className="sr-only">Filter by title</label>
@@ -159,23 +159,23 @@ export function PagesBrowser({ workspaceId }: { workspaceId: string }) {
 
       {list.data && !items.length ? <div className="border-y border-border py-10">
         <h2 className="type-section-title m-0">{query ? `No pages match “${query}”` : EMPTY[filter].title}</h2>
-        <p className="mt-1 text-sm leading-6 text-text-secondary">{query ? "Try another word from the title." : EMPTY[filter].description}</p>
+        <p className="m-0 mt-2 text-text-secondary">{query ? "Try another word from the title." : EMPTY[filter].description}</p>
       </div> : null}
 
       {items.length && filter === "trash" ? <TrashList items={items} /> : null}
       {items.length && filter !== "trash" ? <>
         <p role="status" className="mb-2 text-xs text-text-muted">{items.length}{list.hasNextPage ? "+" : ""} {items.length === 1 ? "page" : "pages"}</p>
-        <div className="canopy-rise border-y border-border">
+        <div className="canopy-rise @container border-y border-border">
           <TableFrame label={`${filterLabel} pages`}>
             <table className={`${tableClasses.table} table-fixed`}>
               <thead>
                 <tr>
-                  <th scope="col" className={`${tableClasses.th} w-full md:w-[34%]`}>Title</th>
-                  <th scope="col" className={`${tableClasses.th} hidden w-[16%] md:table-cell`}>Location</th>
-                  <th scope="col" className={`${tableClasses.th} hidden w-[14%] lg:table-cell`}>Owner</th>
-                  <th scope="col" className={`${tableClasses.th} hidden w-[16%] md:table-cell`}>Last edited</th>
-                  <th scope="col" className={`${tableClasses.th} hidden w-[12%] md:table-cell`}>Access</th>
-                  <th scope="col" className={`${tableClasses.th} hidden w-[18%] xl:table-cell`}>Verification</th>
+                  <th scope="col" className={`${tableClasses.th} w-full @2xl:w-[30%]`}>Title</th>
+                  <th scope="col" className={`${tableClasses.th} hidden w-[14%] @2xl:table-cell`}>Location</th>
+                  <th scope="col" className={`${tableClasses.th} hidden w-[14%] @4xl:table-cell`}>Owner</th>
+                  <th scope="col" className={`${tableClasses.th} hidden w-[15%] @2xl:table-cell`}>Last edited</th>
+                  <th scope="col" className={`${tableClasses.th} hidden w-[13%] @2xl:table-cell`}>Access</th>
+                  <th scope="col" className={`${tableClasses.th} hidden w-[14%] @4xl:table-cell`}>Verification</th>
                 </tr>
               </thead>
               <tbody>{items.map((item) => <PageRow key={item.id} item={item} />)}</tbody>

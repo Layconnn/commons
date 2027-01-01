@@ -34,7 +34,7 @@ test("sweep shots", async ({ browser }) => {
   const move = await project("Session move", "🔑", "ACTIVE"), books = await project("Runbooks for every service we run on call", null, "ACTIVE", { leadId: sam.id, targetDate: dayAt(-3) });
   await project("Queue per service", null, "PLANNED", { leadId: null, targetDate: null, startedAt: null });
   await prisma.projectDecision.createMany({ data: [redis, restart, queue].map((d) => ({ projectId: move.id, decisionId: d.id, workspaceId: ws.id })).concat([{ projectId: books.id, decisionId: restart.id, workspaceId: ws.id }]) });
-  const past = await prisma.cycle.create({ data: { workspaceId: ws.id, number: 1, startsAt: at(-20), endsAt: at(-6), startedAt: at(-20), scopeAtStart: 3, completedAt: null } });
+  const past = await prisma.cycle.create({ data: { workspaceId: ws.id, number: 1, startsAt: at(-20), endsAt: at(-6), startedAt: at(-20), scopeAtStart: 3, completedAt: at(-6) } });
   const current = await prisma.cycle.create({ data: { workspaceId: ws.id, number: 2, startsAt: at(-6), endsAt: at(8), startedAt: at(-6), scopeAtStart: 6 } });
   await prisma.cycle.create({ data: { workspaceId: ws.id, number: 3, startsAt: at(8), endsAt: at(22) } });
   for (let d = 0; d <= 6; d++) await prisma.cycleSnapshot.create({ data: { cycleId: current.id, day: dayAt(d - 6), scope: d < 3 ? 6 : 8, started: Math.min(4, d), done: Math.floor(d / 2), decisionsDelivered: d > 4 ? 1 : 0 } });
@@ -103,7 +103,7 @@ test("sweep shots", async ({ browser }) => {
     ["pages", `${base}/pages`], ["page-templates", `${base}/pages/templates`], ["database", `${base}/pages/${table.id}`], ["database-board", `${base}/pages/${table.id}`, (page) => page.getByText("Progress", { exact: true }).first().click()],
     ["saved", "/saved"], ["overview", base], ["cycles", `${base}/cycles`], ["cycle", `${base}/cycles/2`], ["cycle-report", `${base}/cycles/2?view=report`],
     ["automations", `${base}/automations?rule=${follow.id}`], ["automation-form", `${base}/automations`, (page) => page.getByRole("button", { name: "New rule" }).first().click()], ["health", `${base}/decisions/health`], ["timeline", `${base}/decisions/timeline`], ["graph", `${base}/decisions/graph`],
-    ["why", `/why?url=${encodeURIComponent(pull)}`], ["github", `${base}/settings/github`], ["data", `${base}/settings/data`],
+    ["why", `/why?q=${encodeURIComponent(pull)}`], ["github", `${base}/settings/github`], ["data", `${base}/settings/data`],
   ];
   const page = maya.page;
   for (const [w, height] of SIZES) {

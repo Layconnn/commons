@@ -79,7 +79,7 @@ export function TaskRow({ task, onChange, disabled = false, focusable }: {
         {task.title}
       </Link>
     </div>
-    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 pl-8 @3xl:shrink-0 @3xl:flex-nowrap @3xl:pl-0">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 pl-8 @3xl:shrink-0 @3xl:flex-nowrap @3xl:pl-0">
       {task.decision ? <Link href={`/workspace/${task.workspaceId}/decisions/${task.decision.id}`} tabIndex={-1} title={task.decision.question} className={`${chip} underline-offset-4 hover:text-text-primary hover:underline`}>
         <Scale size={12} aria-hidden="true" /><span className="sr-only">Decision: </span><span className="truncate">{task.decision.number ? `D${task.decision.number}` : "Decision"}</span>
       </Link> : null}

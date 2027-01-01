@@ -59,8 +59,8 @@ export function TaskActivity({ workspaceId, taskId }: TaskActivityProps) {
         onClick={() => setCommentsOnly((value) => !value)}
         className="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-2 rounded-sm px-2 text-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
       >
-        <span aria-hidden="true" className={`relative inline-block h-4 w-7 rounded-full transition-colors duration-150 ${commentsOnly ? "bg-brand-action" : "bg-surface-active"}`}>
-          <span className={`absolute top-0.5 size-3 rounded-full bg-surface shadow-sm transition-transform duration-150 ${commentsOnly ? "translate-x-3.5" : "translate-x-0.5"}`} />
+        <span aria-hidden="true" className={`relative inline-block h-4 w-7 rounded-full transition-colors duration-150 ${commentsOnly ? "bg-brand-action" : "bg-control-border"}`}>
+          <span className={`absolute left-0 top-0.5 size-3 rounded-full bg-surface shadow-sm transition-transform duration-150 ${commentsOnly ? "translate-x-3.5" : "translate-x-0.5"}`} />
         </span>
         Comments only
       </button>

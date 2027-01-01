@@ -39,8 +39,8 @@ const BAR_STATUSES = TASK_STATUSES.filter((status) => status !== "CANCELED");
 const BAR_COLOURS: Record<string, string> = {
   BACKLOG: "bg-border",
   TODO: "bg-text-muted",
-  IN_PROGRESS: "bg-status-proposal",
-  IN_REVIEW: "bg-status-replaced",
+  IN_PROGRESS: "bg-on-status-proposal",
+  IN_REVIEW: "bg-live",
   DONE: "bg-brand-action",
 };
 
@@ -122,7 +122,7 @@ function ProjectView({ workspaceId, project }: { workspaceId: string; project: P
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor={`${id}-status`} className="sr-only">Project status</label>
-        <select id={`${id}-status`} value={project.status} disabled={update.isPending} onChange={(event) => changeStatus(event.target.value as ProjectStatusValue)} className={`${fieldClasses} w-auto min-w-32`}>
+        <select id={`${id}-status`} value={project.status} disabled={update.isPending} onChange={(event) => changeStatus(event.target.value as ProjectStatusValue)} className={`${fieldClasses} !w-auto min-w-32`}>
           {(Object.keys(PROJECT_STATUS_LABELS) as ProjectStatusValue[]).map((status) => <option key={status} value={status}>{PROJECT_STATUS_LABELS[status]}</option>)}
         </select>
         {project.status !== "COMPLETED" ? <Button icon={<CheckCircle2 size={15} aria-hidden="true" />} onClick={() => setCompleting(true)}>Complete</Button> : null}
@@ -136,7 +136,7 @@ function ProjectView({ workspaceId, project }: { workspaceId: string; project: P
       <SegmentedControl<Tab> label="Project sections" value={tab} onChange={setTab} options={[{ value: "overview", label: "Overview" }, { value: "tasks", label: "Tasks", count: taskCount }]} />
       {tab === "tasks" ? <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-sm text-text-secondary">Group by
-          <select value={group} onChange={(event) => setGroup(event.target.value as BoardGroup)} className={`${fieldClasses} w-auto`}>
+          <select value={group} onChange={(event) => setGroup(event.target.value as BoardGroup)} className={`${fieldClasses} !w-auto`}>
             <option value="status">Status</option>
             <option value="assignee">Assignee</option>
             <option value="priority">Priority</option>

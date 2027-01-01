@@ -35,14 +35,14 @@ const STATE: Record<CycleState, { label: string; tone: StatusTone }> = {
 };
 
 function TaskTable({ workspaceId, tasks }: { workspaceId: string; tasks: CycleTaskItem[] }) {
-  return <div className="border-y border-border"><TableFrame label="Tasks in this cycle">
+  return <div className="@container border-y border-border"><TableFrame label="Tasks in this cycle">
     <table className={tableClasses.table}>
       <thead><tr>
         <th scope="col" className={`${tableClasses.th} !pl-0`}>Task</th>
         <th scope="col" className={tableClasses.th}>Status</th>
-        <th scope="col" className={`${tableClasses.th} hidden md:table-cell`}>Priority</th>
-        <th scope="col" className={`${tableClasses.th} hidden lg:table-cell`}>Decision</th>
-        <th scope="col" className={`${tableClasses.th} hidden sm:table-cell`}>Assignee</th>
+        <th scope="col" className={`${tableClasses.th} hidden @xl:table-cell`}>Priority</th>
+        <th scope="col" className={`${tableClasses.th} hidden @4xl:table-cell`}>Decision</th>
+        <th scope="col" className={`${tableClasses.th} hidden @2xl:table-cell`}>Assignee</th>
       </tr></thead>
       <tbody>{tasks.map((task) => <tr key={task.id} className={`${tableClasses.row} ${task.status === "CANCELED" ? "text-text-muted" : ""}`}>
         <th scope="row" className={`${tableClasses.td} min-w-[14rem] text-left font-normal !pl-0`}>
@@ -52,13 +52,13 @@ function TaskTable({ workspaceId, tasks }: { workspaceId: string; tasks: CycleTa
           </Link>
         </th>
         <td className={`${tableClasses.td} whitespace-nowrap text-text-secondary`}>{STATUS_LABELS[task.status]}</td>
-        <td className={`${tableClasses.td} hidden whitespace-nowrap text-text-secondary md:table-cell`}>{PRIORITY_LABELS[task.priority]}</td>
-        <td className={`${tableClasses.td} hidden max-w-[22rem] lg:table-cell`}>
+        <td className={`${tableClasses.td} hidden whitespace-nowrap text-text-secondary @xl:table-cell`}>{PRIORITY_LABELS[task.priority]}</td>
+        <td className={`${tableClasses.td} hidden max-w-[22rem] @4xl:table-cell`}>
           {task.decision
             ? <Link href={`/workspace/${workspaceId}/decisions/${task.decision.id}`} className="line-clamp-1 text-text-secondary underline-offset-4 hover:text-brand-link hover:underline">{task.decision.question}</Link>
             : <span className="text-text-muted">No decision</span>}
         </td>
-        <td className={`${tableClasses.td} hidden sm:table-cell`}>
+        <td className={`${tableClasses.td} hidden @2xl:table-cell`}>
           {task.assignee
             ? <span className="flex min-w-0 items-center gap-2"><UserAvatar name={task.assignee.label} photo={task.assignee.avatarKey} className="size-6" /><span className="truncate">{task.assignee.label}</span></span>
             : <span className="text-text-muted">No one</span>}

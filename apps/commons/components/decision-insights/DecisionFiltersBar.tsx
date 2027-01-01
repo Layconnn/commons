@@ -53,7 +53,7 @@ export function DecisionFiltersBar({ workspaceId, page, state, compact = false, 
     : null;
 
   return <section aria-label="Decision filters" className={compact ? "mt-4" : "canopy-rise"}>
-    <div className={compact ? "grid max-w-5xl grid-cols-[repeat(auto-fit,minmax(min(10rem,calc(50%_-_4px)),1fr))] gap-2" : "grid grid-cols-2 gap-3 md:grid-cols-4 xl:flex xl:flex-wrap xl:items-end"}>
+    <div className={compact ? "grid max-w-5xl grid-cols-[repeat(auto-fit,minmax(min(10rem,calc(50%_-_4px)),1fr))] gap-2" : "grid grid-cols-2 gap-3 min-[1080px]:grid-cols-4 xl:flex xl:flex-wrap xl:items-end"}>
       {!compact ? <p className="col-span-full m-0 inline-flex items-center gap-2 text-xs font-medium text-text-muted xl:col-auto xl:mr-2 xl:min-h-9">
         <SlidersHorizontal size={14} aria-hidden="true" />Filters
       </p> : null}

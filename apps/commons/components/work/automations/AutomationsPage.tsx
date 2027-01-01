@@ -170,7 +170,7 @@ function RuleDetail({ rule, workspaceId, canManage, onEdit, onDelete }: { rule: 
 
     <p className="m-0 max-w-[72ch] text-text-primary">{rule.summary}</p>
 
-    <SegmentedControl<DetailTab> label="Rule view" value={tab} onChange={setTab} options={[{ value: "rule", label: "Rule" }, { value: "log", label: "Log" }]} />
+    <div className="self-start"><SegmentedControl<DetailTab> label="Rule view" value={tab} onChange={setTab} options={[{ value: "rule", label: "Rule" }, { value: "log", label: "Log" }]} /></div>
     {tab === "rule" ? <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-[5rem_minmax(0,1fr)]">
       <dt className="type-canopy-label pt-0.5">When</dt>
       <dd className="m-0 text-text-primary">{capital(when)}</dd>

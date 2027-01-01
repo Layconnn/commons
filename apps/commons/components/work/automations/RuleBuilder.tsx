@@ -202,7 +202,7 @@ export function RuleBuilder({ workspaceId, rule, template, onClose, onSaved }: R
       </fieldset>
 
       <section aria-labelledby={`${id}-summary-label`} className="border-y border-border py-4">
-        <h3 id={`${id}-summary-label`} className="type-card-title m-0 text-xs">In plain words</h3>
+        <h3 id={`${id}-summary-label`} className="type-canopy-label m-0">In plain words</h3>
         <p aria-live="polite" className="m-0 mt-1.5 text-text-primary">{summary}</p>
       </section>
 

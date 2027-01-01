@@ -81,8 +81,8 @@ function Node({ node, base }: { node: Json; base: string }): ReactNode {
     case "heading": {
       const level = Number(node.attrs?.level ?? 1);
       const inline = (node.content ?? []).map((child, index) => <Inline key={index} node={child} base={base} />);
-      if (level === 1) return <h3 className="mb-2 mt-6 text-[1.5rem] font-semibold leading-tight text-text-primary">{inline}</h3>;
-      if (level === 2) return <h4 className="mb-2 mt-5 text-[1.25rem] font-semibold leading-snug text-text-primary">{inline}</h4>;
+      if (level === 1) return <h3 className="type-section-title mb-2 mt-6">{inline}</h3>;
+      if (level === 2) return <h4 className="type-card-title mb-2 mt-5">{inline}</h4>;
       return <h5 className="mb-1.5 mt-4 text-[1.0625rem] font-semibold text-text-primary">{inline}</h5>;
     }
     case "bulletList": return <ul className="my-2 list-disc pl-6">{kids}</ul>;

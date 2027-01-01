@@ -50,7 +50,7 @@ export function IconPicker({ icon, onChange, disabled = false, pageTitle }: Icon
     <Popover.Trigger asChild>
       {icon
         ? <button type="button" aria-label={`Change the icon of ${pageTitle}`} title="Change icon" className="grid size-14 place-items-center rounded-xl text-[2.75rem] leading-none transition-colors duration-150 ease-out hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">{icon}</button>
-        : <button type="button" className="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm text-text-muted transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"><SmilePlus size={15} aria-hidden="true" />Add icon</button>}
+        : <button type="button" className="-ml-2 inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm text-text-muted transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"><SmilePlus size={15} aria-hidden="true" />Add icon</button>}
     </Popover.Trigger>
     <Portal>
       <Popover.Positioner className="z-50">

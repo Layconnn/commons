@@ -93,7 +93,7 @@ function PageLayout({ workspaceId, page }: { workspaceId: string; page: PageMeta
               {isDatabase ? <DatabaseView page={page} /> : null}
               {/* /H4 slots */}
             </div>
-            {guest ? null : <div className={`mt-12 flex min-w-0 flex-col gap-10 ${beside ? "min-[1360px]:mt-8 min-[1360px]:border-l min-[1360px]:border-border min-[1360px]:pl-8" : isDatabase ? "" : "max-w-[47.5rem]"}`}>
+            {guest ? null : <div className={`mt-12 flex min-w-0 flex-col gap-10 ${beside ? "min-[1360px]:mt-8 min-[1360px]:[&>section:first-child]:border-t-0 min-[1360px]:[&>section:first-child]:pt-0 min-[1360px]:border-l min-[1360px]:border-border min-[1360px]:pl-8" : isDatabase ? "" : "max-w-[47.5rem]"}`}>
               {/* H4 slots (after body): knowledge rows replace their own placeholder with one line. */}
               <PageDecisions page={page} />
               <Backlinks page={page} />
