@@ -68,8 +68,8 @@ test("pictures of messages, Inbox, Search, Ask and Catch me up", async ({ browse
   await say(direct.id, maya, 25, "Yes. I have one question about the client library: does it need a new version, or only a new address?");
   await say(direct.id, sam, 0.2, "Only the address. I will add that to the proposal.");
   await say(group.id, lee, 5, "Shall the four of us meet on Thursday?");
-  const decide = (question: string, more: object) => prisma.decision.create({ data: { workspaceId: ws.id, sourceWorkspaceId: ws.id, sourceDiscussionTitle: "Sessions", createdById: sam.id, createdByLabel: sam.name, question, outcome: "Yes.", rationale: "Session reads happen on every request, so they have to be quick.", ownerId: maya.id, idempotencyKey: randomUUID(), ...more } as never });
-  const redis = await decide("Sessions live in Redis", { status: "DECIDED", decidedAt: ago(30), number: 1 });
+  const decide = (question: string, more: object) => prisma.decision.create({ data: { workspaceId: ws.id, sourceDiscussionTitle: "Sessions", createdById: sam.id, createdByLabel: sam.name, question, outcome: "Yes.", rationale: "Session reads happen on every request, so they have to be quick.", ownerId: maya.id, idempotencyKey: randomUUID(), ...more } as never });
+  const redis = await decide("Sessions live in Redis", { status: "DECIDED", decidedAt: ago(30) });
   await decide("Move sessions to Valkey", { createdAt: ago(20) });
   for (const title of ["Where do sessions go after Redis?", "Release checklist for the session move"]) {
     const d = await prisma.discussion.create({ data: { workspaceId: ws.id, authorId: ada.id, title, body: "Our license reason broke overnight, so sessions are open again. We run 7.2, so nothing is urgent.", createdAt: ago(18) } });
