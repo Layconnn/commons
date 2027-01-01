@@ -11,6 +11,7 @@ import { GitHubMark, GoogleMark, PROVIDER_LABEL, ProviderButtons } from "@/compo
 import { CONNECTED_KEY } from "@/components/auth/ProviderConnectedNotice";
 import { useDebounced } from "@/hooks/useDebounced";
 import { trpc } from "@/lib/trpc/api-client";
+import { storeCsrfToken } from "@/lib/trpc/csrf";
 
 // The steps after Google or GitHub that still need the person (Google and
 // GitHub sign-in FRD): Choose your username (F1, FR-3 to FR-5), You already
@@ -45,8 +46,8 @@ function useSignedIn() {
   const utils = trpc.useUtils();
   const router = useRouter();
   return async (result: { csrfToken: string; next: string; connected?: string | null }) => {
+    storeCsrfToken(result.csrfToken);
     try {
-      sessionStorage.setItem("csrf_token", result.csrfToken);
       if (result.connected) sessionStorage.setItem(CONNECTED_KEY, result.connected);
     } catch { /* no storage */ }
     await utils.notification.listForUser.reset();

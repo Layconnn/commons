@@ -1,6 +1,7 @@
 "use client";
 
 import { trpc } from "@/lib/trpc/api-client";
+import { clearCsrfToken, storeCsrfToken } from "@/lib/trpc/csrf";
 
 export function useAuth() {
   const utils = trpc.useUtils();
@@ -9,28 +10,28 @@ export function useAuth() {
     onSuccess: async (result) => {
       // With two-step on, the code step signs in (verifyTwoStep).
       if (result.twoStep) return;
-      sessionStorage.setItem("csrf_token", result.csrfToken);
+      storeCsrfToken(result.csrfToken);
       await utils.notification.listForUser.reset();
       await utils.auth.me.invalidate();
     },
   });
   const verifyTwoStep = trpc.auth.verifyTwoStep.useMutation({
     onSuccess: async (result) => {
-      sessionStorage.setItem("csrf_token", result.csrfToken);
+      storeCsrfToken(result.csrfToken);
       await utils.notification.listForUser.reset();
       await utils.auth.me.invalidate();
     },
   });
   const register = trpc.auth.register.useMutation({
     onSuccess: async (result) => {
-      sessionStorage.setItem("csrf_token", result.csrfToken);
+      storeCsrfToken(result.csrfToken);
       await utils.notification.listForUser.reset();
       await utils.auth.me.invalidate();
     },
   });
   const logout = trpc.auth.logout.useMutation({
     onSuccess: async () => {
-      sessionStorage.removeItem("csrf_token");
+      clearCsrfToken();
       await utils.notification.listForUser.reset();
       await utils.auth.me.invalidate();
     },

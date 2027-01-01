@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test, { beforeEach } from "node:test";
 
+import { TRPCError } from "@trpc/server";
+import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import createJiti from "jiti";
 import jwt from "jsonwebtoken";
 
@@ -10,7 +12,7 @@ process.env.REDIS_URL ??= "redis://localhost:6379";
 process.env.JWT_SECRET ??= "test-jwt-secret-123456789";
 
 const jiti = createJiti(import.meta.url);
-const { createTRPCContext, createTRPCRouter, protectedProcedure } = jiti("./trpc.ts");
+const { createTRPCContext, createTRPCRouter, protectedProcedure, publicProcedure } = jiti("./trpc.ts");
 const { redis } = jiti("../cache/redis.ts");
 const { setRateLimitStore } = jiti("../middleware/rateLimit.ts");
 // Limits count through redis.incr, which this suite replaces, as before Upstash.
@@ -122,6 +124,28 @@ test("a cookie-authenticated mutation with a mismatched CSRF token is FORBIDDEN,
 
   const matched = await call(new Headers({ cookie, "x-csrf-token": "expected" }), "POST");
   assert.equal(await matched.caller.touch(), userId);
+});
+
+// What the browser reads to decide whether a batch may be sent again (#530).
+test("over HTTP, each call says whether it was refused for its CSRF token", async () => {
+  await persistSession("session-token-6", userId, "sid-6", 60);
+  const wire = createTRPCRouter({
+    touch: protectedProcedure.mutation(() => "ran"),
+    open: publicProcedure.mutation(() => "ran"),
+    forbidden: protectedProcedure.mutation(() => { throw new TRPCError({ code: "FORBIDDEN", message: "Not yours." }); }),
+  });
+  const send = async (paths, token) => {
+    const headers = new Headers({ "content-type": "application/json", cookie: "session_token=session-token-6; csrf_token=expected" });
+    if (token) headers.set("x-csrf-token", token);
+    const req = new Request(`http://localhost/api/trpc/${paths.join(",")}?batch=1`, { method: "POST", headers, body: "{}" });
+    const response = await fetchRequestHandler({ endpoint: "/api/trpc", req, router: wire, createContext: () => createTRPCContext({ headers, request: req }) });
+    return { status: response.status, calls: (await response.json()).map((call) => (call.error ? call.error.json.data.csrfRefused : "ran")) };
+  };
+  assert.deepEqual(await send(["touch", "touch"]), { status: 403, calls: [true, true] });
+  assert.deepEqual(await send(["touch"], "wrong"), { status: 403, calls: [true] });
+  assert.deepEqual(await send(["touch", "open"], "wrong"), { status: 207, calls: [true, "ran"] });
+  assert.deepEqual(await send(["forbidden"], "expected"), { status: 403, calls: [false] });
+  assert.deepEqual(await send(["touch"], "expected"), { status: 200, calls: ["ran"] });
 });
 
 test("changing the password is limited to five attempts per user in ten minutes", async () => {
