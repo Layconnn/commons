@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ACTIVITY_AREA, AUDIT_ACTIONS, AUDIT_AREA, auditSentence, viaSuffix } from "./audit-labels";
-import { authorityLabel } from "./authority";
+import { authorityFromSummary, authorityLabel } from "./authority";
 import { CAPABILITIES, CAPABILITY_KEYS, DEFAULT_LOWEST, ORGANIZATION_PAGES, roleHolds, sortAuthorities } from "./capabilities";
 import { WEBHOOK_CATALOG, webhookEventFor } from "./webhook-events";
 
@@ -32,6 +32,21 @@ describe("capabilities (H7 FR-14 to FR-18)", () => {
     expect(authorityLabel("role:ADMIN")).toBe("Admin");
     expect(authorityLabel(null)).toBeNull();
     expect(authorityLabel("role:SOMETHING")).toBeNull();
+  });
+
+  it("names a personal grant and a team's grant (FR-18)", () => {
+    const teams = [{ id: "t1", name: "Architecture" }, { id: "t2", name: "Platform Team" }];
+    expect(authorityLabel("grant:person")).toBe("personal grant");
+    expect(authorityLabel("grant:team:t1", teams)).toBe("Architecture team grant");
+    expect(authorityLabel("grant:team:t2", teams)).toBe("Platform Team grant");
+    expect(authorityLabel("grant:team:gone", teams)).toBe("team grant");
+  });
+
+  it("reads the authority from an activity summary", () => {
+    expect(authorityFromSummary({ authority: "role:OWNER" })).toBe("Owner");
+    expect(authorityFromSummary({ authority: "grant:team:t1", authorityTeam: "Architecture" })).toBe("Architecture team grant");
+    expect(authorityFromSummary({ question: "Use PostgreSQL" })).toBeNull();
+    expect(authorityFromSummary(null)).toBeNull();
   });
 
   it("lists each Organization page once", () => {

@@ -57,6 +57,8 @@ vi.mock("@/hooks/useQuestions", () => ({
   useDiscussionQuestions: () => ({ data: { questions: [{ commentId: "c000000000000000000000005", askerLabel: "Maya", excerpt: "Who owns setup?", answer: null }], promotions: [] } }),
 }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mocks.userId ? { id: mocks.userId } : null }) }));
+// Roles as the default policy gives them (H7); the policy has its own tests in components/permissions.
+vi.mock("@/hooks/useCapabilities", () => ({ useCapabilities: () => ({ can: () => false, denies: () => false }) }));
 vi.mock("@/hooks/useWorkspace", () => ({
   useWorkspaceDetail: () => ({ data: { name: "Open Atlas", viewerRole: mocks.role }, error: null }),
 }));

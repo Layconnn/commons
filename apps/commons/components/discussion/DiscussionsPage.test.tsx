@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ useParams: () => ({ workspaceId: "c000000000000000000000001" }) }));
+// Roles as the default policy gives them (H7); the policy has its own tests in components/permissions.
+vi.mock("@/hooks/useCapabilities", () => ({ useCapabilities: () => ({ can: () => false, denies: () => false }) }));
 vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => mocks.workspace }));
 vi.mock("@/hooks/useDiscussion", () => ({ useDiscussionList: () => mocks.discussions }));
 vi.mock("@/components/saved-views/SaveViewButton", () => ({ SaveViewButton: () => <button type="button">Save view</button> }));

@@ -79,7 +79,7 @@ export const explainPermissionsInputSchema = z.object({ workspaceId: id, userId:
 
 export type CapabilityReason =
   | { kind: "role"; role: "OWNER" | "ADMIN" | "MEMBER" }
-  | { kind: "grant"; grantId?: string; teamId: string | null; teamHandle?: string | null; scope: GrantScope }
+  | { kind: "grant"; teamId: string | null; teamHandle: string | null; scope: GrantScope }
   | { kind: "none" };
 
 // One capability for one person: yes or no and why (FR-19).
@@ -121,7 +121,14 @@ export type CapabilityRow = {
   grants: CapabilityGrantView[];
 };
 
-export type PermissionsMatrix = { canEdit: boolean; rows: CapabilityRow[]; grantCount: number; grantLimit: number };
+export type PermissionsMatrix = {
+  canEdit: boolean;
+  rows: CapabilityRow[];
+  // The active teams a capability can be granted to.
+  teams: Array<{ id: string; handle: string; name: string }>;
+  grantCount: number;
+  grantLimit: number;
+};
 
 // ---------------------------------------------------------------------------
 // Teams (FR-7 to FR-13; row 2)

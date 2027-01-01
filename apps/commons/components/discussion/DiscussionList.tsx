@@ -126,7 +126,8 @@ function DiscussionSkeleton() {
 export function DiscussionList({ workspaceId, query, onCreate, accessDenied = false }: {
   workspaceId: string;
   query: ReturnType<typeof useDiscussionList>;
-  onCreate: () => void;
+  // Absent when the viewer may not start discussions.
+  onCreate?: () => void;
   accessDenied?: boolean;
 }) {
   const { user } = useAuth();
@@ -170,7 +171,7 @@ export function DiscussionList({ workspaceId, query, onCreate, accessDenied = fa
           <span aria-hidden="true" className="grid size-11 place-items-center rounded-xl bg-callout text-brand-link"><MessageSquareText size={21} /></span>
           <h3 className="mt-5 font-serif text-[1.75rem] leading-tight text-text-primary">Start with the question worth keeping.</h3>
           <p className="mt-2 max-w-[50ch] text-sm leading-6 text-text-secondary">Share an update or open a question. Replies will stay with the discussion so the next person can pick up the context.</p>
-          <Button variant="primary" className="mt-5" onClick={onCreate} icon={<Plus size={16} aria-hidden="true" />}>Start the first discussion</Button>
+          {onCreate ? <Button variant="primary" className="mt-5" onClick={onCreate} icon={<Plus size={16} aria-hidden="true" />}>Start the first discussion</Button> : null}
         </div>
       ) : null}
       {items.length ? <ol aria-label="Discussions" className="canopy-rise overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card">{items.map((discussion) => (
