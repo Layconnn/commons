@@ -22,7 +22,7 @@ export const LONE_PIER = 0.5;
 
 export const MAX_PITCH = 248;
 export const MAX_PER_ROW = 4;
-const MIN_PITCH = 190;
+const MIN_PITCH = 186;
 /** The numbers of piers per row the drawing uses. One per row is always the plain list. */
 export const PER_ROW = [2, 3, 4] as const;
 export type PerRow = (typeof PER_ROW)[number];

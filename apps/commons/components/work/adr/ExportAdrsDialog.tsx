@@ -20,7 +20,7 @@ export const ADR_STATUS_CHOICES: Record<DecisionStatusValue, string> = { DECIDED
 const STATUS_ORDER: DecisionStatusValue[] = ["DECIDED", "SUPERSEDED", "PROPOSED"];
 
 const checkboxClasses = "size-4 shrink-0 accent-[var(--color-brand-link)]";
-const chipClasses = "flex min-h-9 cursor-pointer items-center gap-2 rounded-[9px] border border-border-subtle bg-surface px-3 text-[0.8125rem] text-text-primary has-[:checked]:border-brand-link/50 has-[:checked]:bg-surface-active has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus-ring";
+const chipClasses = "flex min-h-9 cursor-pointer items-center gap-2 rounded-sm border border-border-subtle bg-surface px-3 text-xs text-text-primary has-[:checked]:border-brand-link/50 has-[:checked]:bg-surface-active has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus-ring";
 
 export function ExportAdrsDialog({ workspaceId, onClose }: { workspaceId: string; onClose: () => void }) {
   const [types, setTypes] = useState<DecisionType[]>([]);
@@ -66,7 +66,7 @@ export function ExportAdrsDialog({ workspaceId, onClose }: { workspaceId: string
         <input type="checkbox" className={`${checkboxClasses} mt-0.5`} checked={names} onChange={(event) => setNames(event.target.checked)} aria-describedby={`${ids}-names`} />
         <span>Include people&apos;s names<span id={`${ids}-names`} className="mt-0.5 block text-xs leading-5 text-text-muted">Deciders and who dissented. Off leaves every name out.</span></span>
       </label>
-      {canManage && github.data && !github.data.configured ? <p className="rounded-[10px] border border-border-subtle bg-surface-subtle px-3 py-2 text-xs leading-5 text-text-secondary">GitHub isn&apos;t set up on this server yet, so ADRs can&apos;t be published to a repository. Downloads work as usual.</p> : null}
+      {canManage && github.data && !github.data.configured ? <p className="rounded-sm border border-border-subtle bg-surface-subtle px-3 py-2 text-xs leading-5 text-text-secondary">GitHub isn&apos;t set up on this server yet, so ADRs can&apos;t be published to a repository. Downloads work as usual.</p> : null}
     </div>
     <div className="mt-6 flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:items-center sm:justify-end">
       <Button variant="ghost" onClick={onClose}>Cancel</Button>

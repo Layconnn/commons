@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { strToU8, zipSync } from "fflate";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { motionSettled } from "../helpers/motion";
 
 // Imports, row 8 (H7 TDD, test plan; FRD F8, FR-49 to FR-55, FR-76, NFR-5,
 // NFR-6): Ada previews and imports a zip of Markdown while Sam, an admin, has
@@ -24,9 +25,9 @@ async function problemsIn(page: Page, where: string): Promise<string[]> {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     // The theme follows the system in a listener: measure once it is applied and painted, never halfway.
     await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+    await motionSettled(page);
     await page.evaluate(async () => {
       for (let frame = 0; frame < 2; frame += 1) await new Promise((resolve) => requestAnimationFrame(resolve));
-      await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
     });
     problems.push(...await page.evaluate(async (label) => {
       type Violation = { id: string; help: string; nodes: { target: string[] }[] };

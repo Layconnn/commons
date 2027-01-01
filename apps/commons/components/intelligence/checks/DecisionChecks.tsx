@@ -6,9 +6,10 @@ import { useState } from "react";
 import { DECISION_LINK_LABELS, DECISION_LINK_TYPES, type DecisionLinkType } from "@repo/validators/decision-link";
 import type { CheckVerdictView, DecisionChecksView } from "@repo/validators/intelligence";
 import { ErrorState } from "@/components/common/StateNotice";
+import { recordHeading } from "@/components/decision/recordStyles";
 import { DecisionStatus } from "@/components/decision/decisionUI";
 import { Button } from "@/components/ui/Button";
-import { SectionLabel, StatusPill } from "@/components/ui/Canopy";
+import { StatusPill } from "@/components/ui/Canopy";
 import { useAuth } from "@/hooks/useAuth";
 import { useDecisionDetail } from "@/hooks/useDecision";
 import { useLinkActions } from "@/hooks/useDecisionLinks";
@@ -51,7 +52,7 @@ function LinkControl({ workspaceId, decisionId, candidateId, question }: { works
   const selectId = `check-link-${candidateId}`;
   return <div className="flex min-w-0 flex-wrap items-center gap-2">
     <label htmlFor={selectId} className="sr-only">Link type</label>
-    <select id={selectId} value={type} onChange={(event) => setType(event.target.value as DecisionLinkType)} className="min-h-8 rounded-[9px] border border-control-border bg-surface pl-2.5 text-xs text-text-primary">
+    <select id={selectId} value={type} onChange={(event) => setType(event.target.value as DecisionLinkType)} className="min-h-8 rounded-sm border border-control-border bg-surface pl-2.5 text-xs text-text-primary">
       {DECISION_LINK_TYPES.map((value) => <option key={value} value={value}>{DECISION_LINK_LABELS[value].from}</option>)}
     </select>
     <Button size="sm" variant="primary" disabled={add.isPending} onClick={() => void add.mutateAsync({ workspaceId, fromId: decisionId, toId: candidateId, type }).then(() => setDone(true), () => undefined)}>{add.isPending ? "Linking..." : "Add link"}</Button>
@@ -84,7 +85,7 @@ function VerdictRow({ item, workspaceId, decisionId, steward, onDismiss, dismiss
     </a>
     <p className="m-0 mt-0.5 text-xs text-text-muted">{candidateMeta(item.candidate)}</p>
     <VerdictReason reason={item.reason}>
-      {cites.length ? <span className="ml-1 inline-flex flex-wrap gap-1 align-baseline">{cites.map((cite) => <a key={cite.n} href={cite.href} {...(cite.n === 1 ? {} : { target: "_blank", rel: "noreferrer" })} aria-label={`Source ${cite.n}: ${cite.label}`} className="inline-grid min-h-6 min-w-6 place-items-center rounded-md border border-border-subtle bg-surface px-1 font-mono text-[11px] text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">{cite.n}</a>)}</span> : null}
+      {cites.length ? <span className="ml-1 inline-flex flex-wrap gap-1 align-baseline">{cites.map((cite) => <a key={cite.n} href={cite.href} {...(cite.n === 1 ? {} : { target: "_blank", rel: "noreferrer" })} aria-label={`Source ${cite.n}: ${cite.label}`} className="inline-grid min-h-6 min-w-6 place-items-center rounded-md border border-border-subtle bg-surface px-1 text-xs text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">{cite.n}</a>)}</span> : null}
     </VerdictReason>
     {steward && item.id && !item.dismissed ? <div className="mt-2.5 flex flex-wrap items-center gap-2">
       <LinkControl workspaceId={workspaceId} decisionId={decisionId} candidateId={item.candidate.id} question={item.candidate.question} />
@@ -107,8 +108,8 @@ export function DecisionChecks({ workspaceId, decisionId }: { workspaceId: strin
   // Until this row's server is on the server, and for members without access, stay out of the way.
   if (checks.error && !checks.data) {
     if (["SERVICE_UNAVAILABLE", "NOT_FOUND", "FORBIDDEN", "UNAUTHORIZED"].includes(checks.error.data?.code ?? "")) return null;
-    return <section id="checks" aria-labelledby="checks-heading" className="mt-8 scroll-mt-24">
-      <SectionLabel as="h2" id="checks-heading">Checks</SectionLabel>
+    return <section id="checks" aria-labelledby="checks-heading" className="min-w-0 scroll-mt-24">
+      <h2 id="checks-heading" className={recordHeading}>Checks</h2>
       <div className="mt-3"><ErrorState title="Could not load checks" onRetry={() => void checks.refetch()} retrying={checks.isFetching} /></div>
     </section>;
   }
@@ -121,8 +122,8 @@ export function DecisionChecks({ workspaceId, decisionId }: { workspaceId: strin
   // FR-42: without AI, only Similar decisions (and nothing when there are none).
   if (!view.aiReady) {
     if (!view.similar.length) return null;
-    return <section id="checks" aria-labelledby="checks-heading" className="mt-8 scroll-mt-24">
-      <SectionLabel as="h2" id="checks-heading">Similar decisions</SectionLabel>
+    return <section id="checks" aria-labelledby="checks-heading" className="min-w-0 scroll-mt-24">
+      <h2 id="checks-heading" className={recordHeading}>Similar decisions</h2>
       <SimilarDecisionList items={view.similar} labelledBy="checks-heading" />
     </section>;
   }
@@ -130,15 +131,15 @@ export function DecisionChecks({ workspaceId, decisionId }: { workspaceId: strin
   const summary = checkSummary(view);
   const shown = view.verdicts.filter((item) => showDismissed || !item.dismissed);
   const canCheckAgain = steward && (!summary.checked || summary.stale);
-  return <section id="checks" aria-labelledby="checks-heading" className="mt-8 scroll-mt-24">
+  return <section id="checks" aria-labelledby="checks-heading" className="min-w-0 scroll-mt-24">
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-      <SectionLabel as="h2" id="checks-heading">Checks</SectionLabel>
+      <h2 id="checks-heading" className={recordHeading}>Checks</h2>
       {canCheckAgain ? <Button size="sm" variant="secondary" icon={<RefreshCw size={13} aria-hidden="true" className={checkAgain.isPending ? "animate-spin motion-reduce:animate-none" : ""} />} disabled={checkAgain.isPending} onClick={() => { checkAgain.reset(); checkAgain.mutate({ workspaceId, decisionId }); }}>
         {checkAgain.isPending ? "Checking..." : "Check again"}
       </Button> : null}
     </div>
-    <div className="mt-3 overflow-hidden rounded-xl border border-border-subtle bg-surface">
-      <p className="m-0 flex min-w-0 flex-wrap items-center gap-2 border-b border-border-subtle bg-surface-subtle px-4 py-2.5 text-[0.8125rem] text-text-secondary">
+    <div className="mt-3 overflow-hidden rounded-sm border border-border-subtle bg-surface">
+      <p className="m-0 flex min-w-0 flex-wrap items-center gap-2 border-b border-border-subtle bg-surface-subtle px-4 py-2.5 text-xs text-text-secondary">
         <ShieldCheck size={15} aria-hidden="true" className={summary.checked && !summary.stale ? "text-brand-link" : "text-text-muted"} />
         <span data-testid="checks-summary">{summary.text}</span>
         {view.dismissed ? <button type="button" onClick={() => setShowDismissed((value) => !value)} aria-expanded={showDismissed} className="ml-auto min-h-6 rounded-md px-1.5 text-xs font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">

@@ -107,7 +107,7 @@ describe("FollowThroughHistory", () => {
     expect(within(latest).getByText("Worked")).toBeTruthy();
     expect(within(latest).getByText("Fewer incidents")).toBeTruthy();
     const items = within(screen.getByRole("list", { name: "Follow-through history" })).getAllByRole("listitem", { hidden: false }).filter((item) => item.parentElement?.getAttribute("aria-label") === "Follow-through history");
-    expect(items.map((item) => item.querySelector("h3")?.textContent)).toEqual([
+    expect(items.map((item) => item.querySelector("h4")?.textContent)).toEqual([
       "Outcome reviewed Worked",
       "Revisited · Kept, next revisit planned for Dec 1, 2026",
       "Outcome reviewed Too early to tell",

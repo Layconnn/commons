@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import type { DeliveryLinkItem, DeliveryView, TaskListItem, TaskStatusValue } from "@repo/validators/task";
 import { ErrorState } from "@/components/common/StateNotice";
+import { recordHeading } from "@/components/decision/recordStyles";
 import { GitHubLinks } from "@/components/work/github/GitHubLinks";
 import { TaskForm } from "@/components/work/tasks/TaskForm";
 import { Button } from "@/components/ui/Button";
@@ -58,7 +59,7 @@ export function StatusLabel({ status }: { status: TaskStatusValue }) {
 function TaskRow({ task, workspaceId }: { task: TaskListItem; workspaceId: string }) {
   const closed = task.status === "DONE" || task.status === "CANCELED";
   return <li className="canopy-row grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 border-t border-border-subtle px-4 py-2.5 first:border-t-0 sm:grid-cols-[4.5rem_minmax(0,1fr)_9rem_7.5rem_5rem] sm:items-center">
-    <span className="font-mono text-xs text-text-muted">{task.key}</span>
+    <span className="text-xs text-text-muted">{task.key}</span>
     <Link href={`/workspace/${workspaceId}/tasks/${encodeURIComponent(task.key)}`} className={`min-w-0 wrap-anywhere text-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring ${closed ? "text-text-muted" : "font-medium text-text-primary"}`}>
       {task.title}
     </Link>
@@ -99,16 +100,16 @@ export function DeliveryPanel({ workspaceId, decisionId }: DeliveryPanelProps) {
   const [followUps, setFollowUps] = useState(false);
 
   if (view.isLoading) {
-    return <section aria-labelledby="delivery-heading" className="mt-8">
-      <SectionLabel as="h2" id="delivery-heading">Delivery</SectionLabel>
-      <div role="status" aria-label="Loading delivery" className="mt-3 h-24 animate-pulse rounded-xl bg-surface-active" />
+    return <section aria-labelledby="delivery-heading" className="min-w-0">
+      <h2 id="delivery-heading" className={recordHeading}>Delivery</h2>
+      <div role="status" aria-label="Loading delivery" className="mt-3 h-24 animate-pulse rounded-sm bg-surface-active" />
     </section>;
   }
   if (view.error && !view.data) {
     // Until the work rows are on this server, Delivery stays out of the way.
     if (view.error.data?.code === "SERVICE_UNAVAILABLE") return null;
-    return <section aria-labelledby="delivery-heading" className="mt-8">
-      <SectionLabel as="h2" id="delivery-heading">Delivery</SectionLabel>
+    return <section aria-labelledby="delivery-heading" className="min-w-0">
+      <h2 id="delivery-heading" className={recordHeading}>Delivery</h2>
       <div className="mt-3"><ErrorState title="Could not load delivery" description={deliveryError(view.error, "Please try again in a moment.") ?? undefined} onRetry={() => void view.refetch()} retrying={view.isFetching} /></div>
     </section>;
   }
@@ -121,10 +122,10 @@ export function DeliveryPanel({ workspaceId, decisionId }: DeliveryPanelProps) {
   const hasCandidates = Boolean(candidates.data?.length);
   const statuses = BOARD_STATUS_ORDER.filter((status) => summary.byStatus[status] > 0);
 
-  return <section aria-labelledby="delivery-heading" className="canopy-rise mt-8 min-w-0">
+  return <section aria-labelledby="delivery-heading" className="min-w-0">
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
       <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-        <SectionLabel as="h2" id="delivery-heading">Delivery</SectionLabel>
+        <h2 id="delivery-heading" className={recordHeading}>Delivery</h2>
         {summary.total ? <DeliveryChipView chip={summary} /> : null}
       </div>
       <div className="flex flex-wrap gap-2">
@@ -139,7 +140,7 @@ export function DeliveryPanel({ workspaceId, decisionId }: DeliveryPanelProps) {
 
     {replaced ? <MoveToReplacement workspaceId={workspaceId} decisionId={decisionId} open={view.data.openOnReplaced} replacement={decision.replacement} canMove={viewer.canMoveToReplacement} /> : null}
 
-    {summary.total ? <div className="mt-3 rounded-xl border border-border-subtle bg-surface px-4 py-3.5 shadow-card">
+    {summary.total ? <div className="mt-3 rounded-sm border border-border-subtle bg-surface px-4 py-3.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="m-0 text-sm font-medium text-text-primary">{progressText(summary)}</p>
         <p className="m-0 text-xs text-text-muted">{percent}%</p>
@@ -152,7 +153,7 @@ export function DeliveryPanel({ workspaceId, decisionId }: DeliveryPanelProps) {
           <StatusLabel status={status} /><span className="font-medium text-text-primary">{summary.byStatus[status]}</span>
         </li>)}
       </ul>
-    </div> : <div className="mt-3 rounded-xl border border-dashed border-border px-4 py-5">
+    </div> : <div className="mt-3 rounded-sm border border-dashed border-border px-4 py-5">
       <p className="m-0 text-sm text-text-secondary">{EMPTY_COPY.delivery}</p>
       {replaced ? null : <div className="mt-3 flex flex-wrap gap-2">
         {hasCandidates ? <Button size="sm" variant="primary" icon={<ListPlus size={14} aria-hidden="true" />} onClick={() => setFollowUps(true)}>Create tasks from follow-ups</Button> : null}
@@ -160,16 +161,16 @@ export function DeliveryPanel({ workspaceId, decisionId }: DeliveryPanelProps) {
       </div>}
     </div>}
 
-    {tasks.length ? <ul aria-label="Tasks serving this decision" className="m-0 mt-3 flex list-none flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface p-0">
+    {tasks.length ? <ul aria-label="Tasks serving this decision" className="m-0 mt-3 flex list-none flex-col overflow-hidden rounded-sm border border-border-subtle bg-surface p-0">
       {tasks.map((task) => <TaskRow key={task.id} task={task} workspaceId={workspaceId} />)}
     </ul> : null}
     {summary.total > tasks.length ? <p className="m-0 mt-2 text-xs text-text-muted">Showing {tasks.length} of {plural(summary.total, "task")}. <Link href={`/workspace/${workspaceId}/tasks`} className="font-medium text-brand-link hover:underline">Open Tasks</Link></p> : null}
 
     {projects.length ? <div className="mt-5">
-      <SectionLabel as="h3" className="text-[10px]">Projects</SectionLabel>
+      <SectionLabel as="h3">Projects</SectionLabel>
       <ul aria-label="Projects serving this decision" className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0">
         {projects.map((project) => <li key={project.id}>
-          <Link href={`/workspace/${workspaceId}/projects/${project.id}`} className="inline-flex min-h-8 items-center gap-2 rounded-[9px] border border-border-subtle bg-surface px-3 text-sm text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
+          <Link href={`/workspace/${workspaceId}/projects/${project.id}`} className="inline-flex min-h-8 items-center gap-2 rounded-sm border border-border-subtle bg-surface px-3 text-sm text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
             {project.icon ? <span aria-hidden="true">{project.icon}</span> : <FolderKanban size={14} aria-hidden="true" className="text-text-muted" />}
             <span className="font-medium">{project.name}</span>
             <span className="text-xs text-text-muted">{PROJECT_STATUS_LABELS[project.status as keyof typeof PROJECT_STATUS_LABELS] ?? project.status} · {project.done} of {plural(project.total, "task")}</span>
@@ -179,13 +180,13 @@ export function DeliveryPanel({ workspaceId, decisionId }: DeliveryPanelProps) {
     </div> : null}
 
     {taskLinks.length ? <div className="mt-5">
-      <SectionLabel as="h3" className="text-[10px]">Pull requests from its tasks</SectionLabel>
-      <ul aria-label="Pull requests from its tasks" className="m-0 mt-2 flex list-none flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface p-0">
+      <SectionLabel as="h3">Pull requests from its tasks</SectionLabel>
+      <ul aria-label="Pull requests from its tasks" className="m-0 mt-2 flex list-none flex-col overflow-hidden rounded-sm border border-border-subtle bg-surface p-0">
         {taskLinks.map((link) => <LinkRow key={link.id} link={link} />)}
       </ul>
     </div> : null}
     {/* H5 row 7: the decision's own GitHub links and "Add link". */}
-    <GitHubLinks workspaceId={workspaceId} target={{ decisionId }} />
+    <div className="mt-8 empty:hidden"><GitHubLinks workspaceId={workspaceId} target={{ decisionId }} /></div>
 
     {/* Stays mounted, so its "Created" notice outlives the dialog. */}
     <TaskForm workspaceId={workspaceId} open={adding} onClose={() => setAdding(false)} defaults={{ decisionId }} />

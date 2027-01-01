@@ -7,11 +7,10 @@ import { Markdown } from "@/components/common/Markdown";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { DecisionBadges } from "@/components/decision/DecisionBadges";
 import { DecisionDissent } from "@/components/decision/DecisionDissent";
-import { DecisionDate, DecisionStatus } from "@/components/decision/decisionUI";
-import { OptionsMatrixView } from "@/components/decision/OptionsMatrix";
-import { TemplateFieldsView } from "@/components/decision/TemplateFields";
+import { DecisionDay, DecisionStatus } from "@/components/decision/decisionUI";
+import { DecisionAlternatives, DecisionFollowUpText, DecisionWhy } from "@/components/decision/DecisionWhy";
+import { recordHeading } from "@/components/decision/recordStyles";
 import { Attachments } from "@/components/files/Attachments";
-import { SectionLabel } from "@/components/ui/Canopy";
 import { useDecisionDetail } from "@/hooks/useDecision";
 
 // A decision as a guest reads it (H7 FR-20): the record itself and its
@@ -34,26 +33,34 @@ export function GuestDecisionView({ workspaceId, decisionId }: { workspaceId: st
       : <LoadingState label="Loading decision..." />}</div>;
   }
 
-  return <div className="min-w-0 max-w-[60rem] pb-8">
+  return <div className="min-w-0 pb-8">
     {back}
     <article className="canopy-rise">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
+      <h1 className="type-canopy-title m-0 max-w-[26ch] text-[2.125rem] wrap-anywhere sm:text-[2.875rem]">{record.question}</h1>
+      {record.decidedAt ? <p className="mt-3 text-[1.0625rem] text-text-secondary">Decided on <DecisionDay value={record.decidedAt} /></p> : null}
+      <p className={`${record.decidedAt ? "mt-1 text-sm" : "mt-3 text-[1.0625rem]"} text-text-secondary`}>Proposed on <DecisionDay value={record.createdAt} /> by <span className="font-semibold text-text-primary">{record.createdByLabel}</span></p>
+      <div className="mt-4 flex min-w-0 flex-wrap items-center gap-2">
         <DecisionStatus status={record.status} />
         <DecisionBadges type={record.type} confidence={record.confidence} reversibility={record.reversibility} showGeneral />
-        {record.number ? <span className="text-xs text-text-muted">Decision {record.number}</span> : null}
+        {record.number ? <span className="text-xs text-text-secondary">Decision {record.number}</span> : null}
       </div>
-      <h1 className="type-canopy-title mt-3 max-w-[22ch] text-[2.125rem] wrap-anywhere sm:text-[2.875rem]">{record.question}</h1>
-      <p className="mt-4 text-sm text-text-muted">Proposed by <span className="font-semibold text-text-primary">{record.createdByLabel}</span> · <DecisionDate value={record.createdAt} /></p>
-      {record.decidedAt ? <p className="mt-1 text-sm text-text-muted">Finalized <DecisionDate value={record.decidedAt} /></p> : null}
-      {record.replacementDecision ? <p className="mt-3 text-sm text-text-secondary">Replaced by <Link href={`/workspace/${workspaceId}/decisions/${record.replacementDecision.id}`} className="wrap-anywhere font-semibold text-brand-link hover:underline">{record.replacementDecision.question}</Link></p> : null}
-      <section aria-labelledby="guest-outcome" className="mt-7 border-y border-border py-5">
-        <SectionLabel id="guest-outcome">{record.status === "PROPOSED" ? "Proposed outcome" : "Outcome"}</SectionLabel>
-        <div className="mt-2 wrap-anywhere text-[1.25rem] leading-snug text-text-primary">{record.outcome ? <Markdown text={record.outcome} /> : <span className="text-base text-text-muted">Not recorded yet.</span>}</div>
-      </section>
-      <TemplateFieldsView record={record} />
-      {record.attachments.length ? <section aria-labelledby="guest-files" className="mt-7"><SectionLabel id="guest-files">Files</SectionLabel><Attachments attachments={record.attachments} /></section> : null}
-      <OptionsMatrixView value={record.optionsMatrix} />
+      {record.replacementDecision ? <p className="mt-4 text-sm text-text-secondary">Replaced by <Link href={`/workspace/${workspaceId}/decisions/${record.replacementDecision.id}`} className="wrap-anywhere font-semibold text-brand-link underline decoration-1 underline-offset-4 hover:decoration-2">{record.replacementDecision.question}</Link></p> : null}
+      <div className="mt-10 grid min-w-0 items-start gap-x-12 gap-y-12 min-[1080px]:grid-cols-[minmax(0,1fr)_306px]">
+        <div className="flex min-w-0 flex-col gap-11">
+          <section aria-labelledby="guest-outcome" className="min-w-0">
+            <h2 id="guest-outcome" className={recordHeading}>{record.status === "PROPOSED" ? "Proposed outcome" : "Outcome"}</h2>
+            <div className="mt-2.5 max-w-[60ch] wrap-anywhere text-[1.1875rem] leading-normal text-text-primary">{record.outcome ? <Markdown text={record.outcome} /> : <span className="text-base text-text-secondary">Not recorded yet.</span>}</div>
+          </section>
+          <DecisionWhy record={record} />
+          <DecisionAlternatives record={record} />
+          <DecisionFollowUpText record={record} />
+          {record.attachments.length ? <section aria-labelledby="guest-files" className="min-w-0"><h2 id="guest-files" className={recordHeading}>Files</h2><Attachments attachments={record.attachments} /></section> : null}
+        </div>
+        {/* A proposal has no dissent to show. */}
+        {record.status === "PROPOSED" ? null : <aside aria-label="About this decision" className="min-w-0 border-border max-[1079px]:border-t max-[1079px]:pt-9 min-[1080px]:border-l min-[1080px]:pl-10">
+          <DecisionDissent workspaceId={workspaceId} decisionId={decisionId} record={record} />
+        </aside>}
+      </div>
     </article>
-    <DecisionDissent workspaceId={workspaceId} decisionId={decisionId} record={record} />
   </div>;
 }
