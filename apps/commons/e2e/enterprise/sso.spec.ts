@@ -67,14 +67,14 @@ test("single sign-on: configure, test, turn on, sign in as a new person, and req
   for (const page of [olu.page, second.page]) {
     await page.goto(settings);
     await expect(page.getByRole("heading", { level: 1, name: "Domains and SSO" })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByLabel("Add a domain")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByLabel("Add a domain", { exact: true })).toBeVisible({ timeout: 20_000 });
   }
   await waitUntilLive(second.page);
-  await olu.page.getByLabel("Add a domain").fill(domain);
+  await olu.page.getByLabel("Add a domain", { exact: true }).fill(domain);
   await olu.page.getByRole("button", { name: "Add domain", exact: true }).click();
   const row = (page: Page) => page.getByRole("list", { name: "Domains", exact: true }).getByRole("listitem").filter({ hasText: domain });
   await expect(row(olu.page).getByText("Waiting for DNS")).toBeVisible();
-  await expect(row(olu.page).getByLabel("Record name")).toHaveValue(`_commons-verify.${domain}`);
+  await expect(row(olu.page).getByLabel("Record name", { exact: true })).toHaveValue(`_commons-verify.${domain}`);
   await expectLive(second.page, async () => { await expect(row(second.page).getByText("Waiting for DNS")).toBeVisible({ timeout: LIVE_WITHIN }); });
 
   // DNS belongs to the real world: the record is found here in the database
@@ -83,14 +83,14 @@ test("single sign-on: configure, test, turn on, sign in as a new person, and req
 
   // The connection: saved after its discovery document loads. What the
   // second device shows follows.
-  await olu.page.getByLabel("Issuer URL").fill(`${issuer}/sso`);
-  await olu.page.getByLabel("Client id").fill("commons-e2e");
-  await olu.page.getByLabel("Client secret").fill("sso-stand-in-not-secret");
+  await olu.page.getByLabel("Issuer URL", { exact: true }).fill(`${issuer}/sso`);
+  await olu.page.getByLabel("Client id", { exact: true }).fill("commons-e2e");
+  await olu.page.getByLabel("Client secret", { exact: true }).fill("sso-stand-in-not-secret");
   await olu.page.getByRole("button", { name: "Save connection", exact: true }).click();
   await expect(olu.page.getByRole("button", { name: "Replace secret", exact: true })).toBeVisible({ timeout: 15_000 });
   await expectLive(second.page, async () => {
     await expect(row(second.page).getByText("Verified", { exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
-    await expect(second.page.getByLabel("Issuer URL")).toHaveValue(`${issuer}/sso`, { timeout: LIVE_WITHIN });
+    await expect(second.page.getByLabel("Issuer URL", { exact: true })).toHaveValue(`${issuer}/sso`, { timeout: LIVE_WITHIN });
   });
 
   // A test with an unconfirmed email fails with the reason, then passes.
@@ -162,7 +162,7 @@ test("single sign-on: configure, test, turn on, sign in as a new person, and req
   }
   for (const viewport of [{ width: 390, height: 844 }, { width: 820, height: 1180 }, { width: 1440, height: 900 }]) {
     await olu.page.setViewportSize(viewport);
-    await expect(olu.page.getByLabel("Issuer URL")).toBeVisible();
+    await expect(olu.page.getByLabel("Issuer URL", { exact: true })).toBeVisible();
     expect(await olu.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${viewport.width} px page`).toBe(true);
   }
 
