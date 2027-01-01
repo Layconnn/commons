@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Accessibility, Building2, CalendarClock, Cookie, Download, EyeOff, FileLock2, FileSearch, Fingerprint, GitPullRequest, Gauge, KeyRound, Link2, LogIn, Mail, Power, Quote, ScrollText, ShieldCheck, ShieldAlert, Trash2, Upload, Code2, UserCheck, UserMinus, UserRoundCheck, Webhook } from "lucide-react";
+import { Accessibility, Building2, CalendarClock, Cookie, Download, EyeOff, FileLock2, FileSearch, Fingerprint, GitPullRequest, Gauge, KeyRound, Link2, LogIn, Mail, Power, Quote, ScanSearch, ScrollText, ShieldCheck, ShieldAlert, Trash2, Upload, Code2, UserCheck, UserMinus, UserRoundCheck, UserRoundPen, Webhook } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { Card, creamButton, label, sectionTitle, underlined, wrap } from "@/components/marketing/landing";
@@ -21,7 +21,8 @@ export const metadata: Metadata = {
 // (eligibility in SQL, prompt.ts source blocks, citations.ts, quota.ts, no
 // content in logs; intelligence FRD, FR-51); enterprise in server/sso,
 // server/scim, server/webhooks, server/rest/auth.ts and server/retention
-// (enterprise FRD, FR-80).
+// (enterprise FRD, FR-80); public facts in lib/premises/match and
+// server/premises/{curator,public}.ts (Public Premises FR-9, FR-17, FR-28).
 type Item = { icon: LucideIcon; title: string; body: string };
 type Group = { id: string; name: string; title: string; items: Item[] };
 
@@ -53,6 +54,8 @@ const GROUPS: Group[] = [
       { icon: FileLock2, title: "Short-lived downloads", body: "Each download checks you are a member, then uses a link that expires in minutes." },
       { icon: Code2, title: "Safe Markdown", body: "Rich text is sanitized before it is shown, so a message cannot run code in your browser." },
       { icon: GitPullRequest, title: "Careful changes", body: "Every change passes tests, a dependency audit and a secret scan; production database changes need an approval." },
+      { icon: ScanSearch, title: "Facts checked in your browser", body: "While you write a decision, Commons compares it with public facts on your own device. What you have not saved is not sent for that, and no public page says who relies on a fact." },
+      { icon: UserRoundPen, title: "Public facts have an author", body: "Only accounts named in the server's settings, with two-step sign-in on, can publish or change a public fact. Every change and correction is kept." },
     ],
   },
   {
@@ -80,7 +83,7 @@ const GROUPS: Group[] = [
   {
     id: "data", name: "Your data", title: "Yours to take, or to delete.",
     items: [
-      { icon: Download, title: "Download everything", body: "Your profile, posts, messages, polls, decisions, pages, tasks, projects, AI ratings and usage counts, teams, guest access, API tokens (never the secret), settings and connected accounts as one JSON file; any page exports as Markdown, and an owner can export the whole workspace." },
+      { icon: Download, title: "Download everything", body: "Your profile, posts, messages, polls, decisions, pages, tasks, projects, AI ratings and usage counts, teams, guest access, API tokens (never the secret), answers about public facts, settings and connected accounts as one JSON file; any page exports as Markdown, and an owner can export the whole workspace." },
       { icon: Trash2, title: "Close your account", body: "30 days to change your mind; then your personal data, tokens and sign-in links are erased and your posts read \"Former member\"." },
       { icon: Accessibility, title: "Accessible", body: "Every signed-in page passes the automated WCAG 2.2 AA checks in light and dark, and movement stops when you ask for less of it." },
     ],

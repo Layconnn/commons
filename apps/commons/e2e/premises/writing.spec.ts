@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
 import { motionSettled } from "../helpers/motion";
@@ -32,6 +32,17 @@ async function publish() {
   return { product, number: premise.number };
 }
 
+// axe-core is a direct dev dependency, as in a11y.spec.ts.
+async function axe(page: Page) {
+  await page.addScriptTag({ path: path.resolve(process.cwd(), "node_modules/axe-core/axe.min.js") });
+  await motionSettled(page);
+  return page.evaluate(async () => {
+    const { axe } = window as unknown as { axe: { run: (context: Document, options: object) => Promise<{ violations: { id: string; nodes: { target: string[] }[] }[] }> } };
+    const result = await axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
+    return result.violations.map((violation) => `${violation.id} at ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`);
+  });
+}
+
 test("a notice while writing, answered by keyboard; the record follows in a second session", async ({ browser }) => {
   const { product, number } = await publish();
   const maya = await signUp(browser, "Maya");
@@ -59,15 +70,7 @@ test("a notice while writing, answered by keyboard; the record follows in a seco
   await expect(page.locator("#propose-decision-outcome")).toBeFocused();
   expect(sentText).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-  // axe-core is a direct dev dependency, as in a11y.spec.ts.
-  await page.addScriptTag({ path: path.resolve(process.cwd(), "node_modules/axe-core/axe.min.js") });
-  await motionSettled(page);
-  const violations = await page.evaluate(async () => {
-    const { axe } = window as unknown as { axe: { run: (context: Document, options: object) => Promise<{ violations: { id: string; nodes: { target: string[] }[] }[] }> } };
-    const result = await axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
-    return result.violations.map((violation) => `${violation.id} at ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`);
-  });
-  expect(violations).toEqual([]);
+  expect(await axe(page)).toEqual([]);
 
   await notice.getByRole("button", { name: "Rely on it anyway" }).focus();
   await page.keyboard.press("Enter");
@@ -103,4 +106,71 @@ test("a notice while writing, answered by keyboard; the record follows in a seco
     await page.getByRole("button", { name: `${product} gets security fixes` }).click();
     await expect(sam.page.getByRole("button", { name: `${product} gets security fixes No longer true P-${number}` })).toBeVisible({ timeout: 10_000 });
   });
+
+  // And unlinked again: the reason stays, without its fact.
+  // Its controls open when the reason is selected on the bridge.
+  await page.getByRole("button", { name: `${product} gets security fixes No longer true P-${number}` }).click();
+  await expectLive(sam.page, async () => {
+    await page.getByRole("button", { name: `Unlink P-${number}` }).click();
+    await expect(sam.page.getByRole("button", { name: new RegExp(`P-${number}$`) })).toHaveCount(0, { timeout: 10_000 });
+  });
+});
+
+// Row A12a (NFR-9): what the first release adds to a saved decision, for the
+// person who can answer and for a reader, on a phone and a laptop, in both themes.
+test("a record with a notice and a linked reason, its search and its Finalize dialog pass the accessibility checks", async ({ browser }) => {
+  const [open, linked] = [await publish(), await publish()];
+  const maya = await signUp(browser, "Maya");
+  const sam = await signUp(browser, "Sam");
+  const workspace = await sharedWorkspace(maya, sam);
+  const prisma = await db();
+  const discussion = await prisma.discussion.create({ data: { workspaceId: workspace.id, authorId: maya.id, title: "Runtime", body: "Which one?" } });
+  const facts = await prisma.premise.findMany({ where: { number: { in: [open.number, linked.number] } }, select: { id: true, number: true, statement: true } });
+  const idOf = (number: number) => facts.find((fact) => fact.number === number)!.id;
+  const decision = await prisma.decision.create({
+    data: {
+      workspaceId: workspace.id, sourceWorkspaceId: workspace.id, sourceDiscussionId: discussion.id, sourceDiscussionTitle: discussion.title, createdById: maya.id, createdByLabel: "Maya", ownerId: maya.id,
+      question: "Which runtime?", outcome: `We run everything on ${open.product}.`, rationale: "It is what we know.", status: "PROPOSED", idempotencyKey: randomUUID(),
+      assumptions: { create: { position: 0, text: "The runtime still gets fixes", state: "FAILED", note: "It ended.", checkedAt: new Date(), acknowledgedAt: new Date(), premiseId: idOf(linked.number) } },
+    },
+  });
+  await prisma.decisionPremiseNotice.create({ data: { workspaceId: workspace.id, decisionId: decision.id, premiseId: idOf(open.number), field: "outcome", matched: open.product } });
+
+  const problems: string[] = [];
+  const check = async (page: Page, label: string) => {
+    for (const problem of await axe(page)) problems.push(`${label}: ${problem}`);
+    if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) problems.push(`${label}: scrolls sideways`);
+  };
+  for (const [width, height] of [[390, 844], [1280, 800]] as const) {
+    for (const colorScheme of ["light", "dark"] as const) {
+      for (const { page, name } of [maya, sam]) {
+        const label = `${name} ${width} ${colorScheme}`;
+        await page.setViewportSize({ width, height });
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await page.goto(`/workspace/${workspace.id}/decisions/${decision.id}`);
+        await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+        await expect(page.getByRole("group", { name: `${open.product} no longer gets security fixes` }), label).toBeVisible({ timeout: 20_000 });
+        await page.getByRole("button", { name: `The runtime still gets fixes No longer true P-${linked.number}` }).click();
+        await expect(page.getByRole("link", { name: `Read P-${linked.number}`, exact: true }), label).toBeVisible();
+        await check(page, label);
+      }
+
+      const page = maya.page;
+      const label = `${width} ${colorScheme}`;
+      await page.getByRole("button", { name: "Add one from a public premise" }).click();
+      const search = page.getByRole("group", { name: "Link a public premise" });
+      await page.getByLabel("Search public premises").fill(open.product);
+      await expect(search.getByRole("button", { name: `${open.product} gets security fixes` }), label).toBeVisible();
+      await check(page, `${label}, the search`);
+      await search.getByRole("button", { name: "Close", exact: true }).click();
+
+      await page.getByRole("button", { name: "Finalize decision", exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: "Finalize this decision?" });
+      await expect(dialog.getByText("This decision relies on a fact that is no longer true"), label).toBeVisible();
+      await check(page, `${label}, Finalize`);
+      await page.keyboard.press("Escape");
+      await expect(dialog, label).toHaveCount(0);
+    }
+  }
+  expect(problems, problems.join("\n")).toEqual([]);
 });
