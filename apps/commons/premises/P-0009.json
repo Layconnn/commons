@@ -1,0 +1,63 @@
+{
+  "number": 9,
+  "statement": "Heroku has a free tier",
+  "answer": "NO_LONGER",
+  "changedOn": "2022-11-28",
+  "kind": "RETIRED",
+  "notice": "Heroku no longer has a free tier",
+  "why": "Prototypes and small apps were put on Heroku because it cost nothing.",
+  "holdsWhen": null,
+  "ifYouReliedOnIt": "Budget for a paid plan, or choose another host.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2022-08-25",
+      "text": "Heroku announces the end of its free plans.",
+      "sourceUrl": "https://devcenter.heroku.com/changelog-items/2461"
+    },
+    {
+      "on": "2022-11-28",
+      "text": "Free dynos, free Postgres and free Redis plans end.",
+      "sourceUrl": "https://devcenter.heroku.com/changelog-items/2461",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://devcenter.heroku.com/changelog-items/2461",
+  "sourceName": "Heroku changelog",
+  "evidence": [
+    {
+      "type": "NOTICE",
+      "quote": "Starting November 28, 2022, free Heroku Dynos, free Heroku Postgres, and free Heroku Data for Redis® plans will no longer be available.",
+      "url": "https://devcenter.heroku.com/changelog-items/2461"
+    }
+  ],
+  "match": {
+    "names": [
+      "heroku"
+    ],
+    "claim": [
+      "free tier",
+      "free plan",
+      "free dyno"
+    ]
+  },
+  "examples": {
+    "match": [
+      "Host the demo on Heroku's free tier.",
+      "Heroku has a free plan, so the prototype costs nothing.",
+      "Run the bot on a free dyno at Heroku."
+    ],
+    "noMatch": [
+      "Deploy the API to Heroku.",
+      "Heroku no longer has a free tier.",
+      "Host the demo on the free tier of another provider."
+    ]
+  },
+  "repository": null,
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "PENDING",
+    "verifiedOn": "2027-01-01"
+  }
+}

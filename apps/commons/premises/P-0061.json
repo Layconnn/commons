@@ -1,0 +1,65 @@
+{
+  "number": 61,
+  "statement": ".NET 8 is supported",
+  "answer": "NO_LONGER",
+  "changedOn": "2026-11-10",
+  "kind": "END_OF_SUPPORT",
+  "notice": ".NET 8 is no longer supported",
+  "why": "Microsoft ships security updates only for supported .NET versions.",
+  "holdsWhen": null,
+  "ifYouReliedOnIt": "Plan a move to a supported version. The index lists .NET 10 as supported until 14 November 2028.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2026-11-10",
+      "text": "Support for .NET 8 ends. Its last release, 8.0.34, comes out the same day.",
+      "sourceUrl": "https://raw.githubusercontent.com/dotnet/core/main/release-notes/releases-index.json",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://raw.githubusercontent.com/dotnet/core/main/release-notes/releases-index.json",
+  "sourceName": ".NET releases index",
+  "evidence": [
+    {
+      "type": "SCHEDULE",
+      "quote": "\"channel-version\": \"8.0\", \"latest-release\": \"8.0.34\", \"latest-release-date\": \"2026-11-10\", \"security\": true, \"latest-runtime\": \"8.0.34\", \"latest-sdk\": \"8.0.428\", \"product\": \".NET\", \"support-phase\": \"eol\", \"release-type\": \"lts\", \"releases.json\": \"https://builds.dotnet.microsoft.com/dotnet/release-metadata/8.0/releases.json\", \"supported-os.json\": \"https://builds.dotnet.microsoft.com/dotnet/release-metadata/8.0/supported-os.json\", \"eol-date\": \"2026-11-10\"",
+      "url": "https://raw.githubusercontent.com/dotnet/core/main/release-notes/releases-index.json"
+    }
+  ],
+  "match": {
+    "names": [
+      ".net",
+      "dotnet",
+      ".net core"
+    ],
+    "version": "8",
+    "ids": [
+      "net8.0"
+    ]
+  },
+  "examples": {
+    "match": [
+      "Target .NET 8, because it is a long-term support release.",
+      "The worker project targets net8.0.",
+      "Use the dotnet 8 runtime image for the API."
+    ],
+    "noMatch": [
+      "We moved from .NET 8 to .NET 10.",
+      "Any version from .NET 8 or later works.",
+      "Target .NET 10 for the new service."
+    ]
+  },
+  "repository": {
+    "docker": [
+      "dotnet/sdk",
+      "dotnet/aspnet",
+      "dotnet/runtime"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "PENDING",
+    "verifiedOn": "2027-01-01"
+  }
+}

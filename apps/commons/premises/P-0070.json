@@ -1,0 +1,66 @@
+{
+  "number": 70,
+  "statement": "TSLint is maintained",
+  "answer": "NO_LONGER",
+  "knownBy": "2027-01-01",
+  "kind": "RETIRED",
+  "notice": "TSLint is no longer maintained",
+  "why": "A linter has to follow each new version of TypeScript.",
+  "holdsWhen": null,
+  "ifYouReliedOnIt": "Move the rules to ESLint. The maintainers point to a tool that converts TSLint settings.",
+  "instead": "ESLint",
+  "history": [
+    {
+      "on": "2019-02-23",
+      "text": "Its maintainers announce that they will deprecate TSLint in favor of ESLint.",
+      "sourceUrl": "https://github.com/palantir/tslint/issues/4534"
+    },
+    {
+      "on": "2020-12-01",
+      "text": "The day from which the maintainers planned to accept no more pull requests.",
+      "sourceUrl": "https://github.com/palantir/tslint/issues/4534"
+    }
+  ],
+  "sourceUrl": "https://registry.npmjs.org/tslint/latest",
+  "sourceName": "npm registry",
+  "evidence": [
+    {
+      "type": "DEPRECATION",
+      "quote": "TSLint has been deprecated in favor of ESLint.",
+      "url": "https://registry.npmjs.org/tslint/latest"
+    },
+    {
+      "type": "NOTICE",
+      "quote": "December 1st, 2020: Stop accepting any PRs",
+      "url": "https://github.com/palantir/tslint/issues/4534"
+    }
+  ],
+  "match": {
+    "ids": [
+      "tslint"
+    ]
+  },
+  "examples": {
+    "match": [
+      "Check the TypeScript code with TSLint.",
+      "Add tslint to the template repository.",
+      "TSLint is maintained and widely used."
+    ],
+    "noMatch": [
+      "We replaced TSLint with ESLint.",
+      "Check the TypeScript code with ESLint.",
+      "No package may use TSLint."
+    ]
+  },
+  "repository": {
+    "npm": [
+      "tslint"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "PENDING",
+    "verifiedOn": "2027-01-01"
+  }
+}

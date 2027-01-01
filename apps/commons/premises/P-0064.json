@@ -1,0 +1,64 @@
+{
+  "number": 64,
+  "statement": "MariaDB 10.6 has community support",
+  "answer": "NO_LONGER",
+  "changedOn": "2026-07-06",
+  "kind": "END_OF_SUPPORT",
+  "notice": "MariaDB 10.6 no longer has community support",
+  "why": "The free MariaDB Server gets fixes only while its series has community support.",
+  "holdsWhen": "The policy lists paid enterprise maintenance until 23 August 2028.",
+  "ifYouReliedOnIt": "Check which kind of support you have. The policy lists community maintenance of 10.11 until 16 February 2028 and 11.8 until 4 June 2028.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2021-07-06",
+      "text": "MariaDB 10.6 becomes generally available.",
+      "sourceUrl": "https://mariadb.org/about/maintenance-policy/",
+      "answer": "HOLDS"
+    },
+    {
+      "on": "2026-07-06",
+      "text": "Community maintenance of MariaDB 10.6 ends.",
+      "sourceUrl": "https://mariadb.org/about/maintenance-policy/",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://mariadb.org/about/maintenance-policy/",
+  "sourceName": "MariaDB maintenance policy",
+  "evidence": [
+    {
+      "type": "SCHEDULE",
+      "quote": "10.6 6 Jul 2021 6 Jul 2026 23 Aug 2028 23 Aug 2029",
+      "url": "https://mariadb.org/about/maintenance-policy/"
+    }
+  ],
+  "match": {
+    "names": [
+      "mariadb"
+    ],
+    "version": "10.6"
+  },
+  "examples": {
+    "match": [
+      "Host the forum on MariaDB 10.6.",
+      "The compose file pins mariadb:10.6.",
+      "MariaDB 10.6 has community support, so it is safe to keep."
+    ],
+    "noMatch": [
+      "We replaced MariaDB 10.6 with 11.8.",
+      "MariaDB 10.6 or newer is supported by the plugin.",
+      "Host the forum on MariaDB 11.8."
+    ]
+  },
+  "repository": {
+    "docker": [
+      "mariadb"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "PENDING",
+    "verifiedOn": "2027-01-01"
+  }
+}

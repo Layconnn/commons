@@ -1,0 +1,60 @@
+{
+  "number": 87,
+  "statement": "Google's kaniko project is maintained",
+  "answer": "NO_LONGER",
+  "changedOn": "2025-06-03",
+  "kind": "RETIRED",
+  "notice": "Google's kaniko project is no longer maintained",
+  "why": "It builds container images inside a cluster, often with access to registries and source code.",
+  "holdsWhen": "This is about GoogleContainerTools/kaniko. A copy that someone else maintains is a separate project.",
+  "ifYouReliedOnIt": "Choose another way to build images, or check who maintains the copy you use.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2025-06-03",
+      "text": "The project adds a notice that it is archived and no longer maintained.",
+      "sourceUrl": "https://github.com/GoogleContainerTools/kaniko/commit/236ba5690",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://github.com/GoogleContainerTools/kaniko",
+  "sourceName": "kaniko README",
+  "evidence": [
+    {
+      "type": "NOTICE",
+      "quote": "This project is archived and no longer developed or maintained.",
+      "url": "https://github.com/GoogleContainerTools/kaniko"
+    }
+  ],
+  "match": {
+    "names": [
+      "kaniko"
+    ],
+    "ids": [
+      "kaniko-project/executor"
+    ]
+  },
+  "examples": {
+    "match": [
+      "Build the images in the cluster with kaniko.",
+      "The job runs gcr.io/kaniko-project/executor:v1.24.0.",
+      "Kaniko is maintained by Google."
+    ],
+    "noMatch": [
+      "We replaced kaniko with BuildKit.",
+      "Build the images with BuildKit.",
+      "Do not add kaniko to new pipelines."
+    ]
+  },
+  "repository": {
+    "docker": [
+      "kaniko-project/executor"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "PENDING",
+    "verifiedOn": "2027-01-01"
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "number": 73,
+  "statement": "Elasticsearch has an open source license",
+  "answer": "HOLDS",
+  "changedOn": "2024-09-13",
+  "kind": "LICENSE",
+  "notice": "Elasticsearch no longer has an open source license",
+  "why": "The license decides whether you may host Elasticsearch for others, and has changed twice.",
+  "holdsWhen": "Code in the x-pack folder can be under the Elastic License 2.0 alone.",
+  "ifYouReliedOnIt": "Read which of the three licenses you use it under.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2021-01-14",
+      "text": "Elastic announces that the Apache 2.0 code moves to SSPL and the Elastic License from version 7.11.",
+      "sourceUrl": "https://www.elastic.co/blog/licensing-change"
+    },
+    {
+      "on": "2021-02-02",
+      "text": "The license files in the repository change. Elasticsearch no longer has an open source license.",
+      "sourceUrl": "https://github.com/elastic/elasticsearch/commit/a92a647b9",
+      "answer": "NO_LONGER"
+    },
+    {
+      "on": "2024-08-29",
+      "text": "Elastic announces that it will add AGPLv3.",
+      "sourceUrl": "https://www.elastic.co/blog/elasticsearch-is-open-source-again"
+    },
+    {
+      "on": "2024-09-13",
+      "text": "AGPLv3 is added to the license file. Elasticsearch has an open source license again.",
+      "sourceUrl": "https://github.com/elastic/elasticsearch/commit/a59c182f9",
+      "answer": "HOLDS"
+    }
+  ],
+  "sourceUrl": "https://www.elastic.co/blog/elasticsearch-is-open-source-again",
+  "sourceName": "Elastic",
+  "evidence": [
+    {
+      "type": "LICENSE",
+      "quote": "we will be adding AGPL as another license option next to ELv2 and SSPL in the coming weeks",
+      "url": "https://www.elastic.co/blog/elasticsearch-is-open-source-again"
+    },
+    {
+      "type": "LICENSE",
+      "quote": "The default throughout the repository is a triple license under the \"GNU Affero General Public License v3.0 only\", \"the Server Side Public License, v 1\", and the \"Elastic License 2.0\"",
+      "url": "https://raw.githubusercontent.com/elastic/elasticsearch/main/LICENSE.txt"
+    },
+    {
+      "type": "LICENSE",
+      "quote": "Starting with the upcoming Elastic 7.11 release, we will be moving the Apache 2.0-licensed code of Elasticsearch and Kibana to be dual licensed under SSPL and the Elastic License",
+      "url": "https://www.elastic.co/blog/licensing-change"
+    }
+  ],
+  "match": {
+    "names": [
+      "elasticsearch"
+    ],
+    "claim": [
+      "open source",
+      "agpl",
+      "agplv3"
+    ]
+  },
+  "examples": {
+    "match": [
+      "Elasticsearch is open source, so we can host it.",
+      "Use Elasticsearch for search, because Elasticsearch is AGPL licensed.",
+      "Elasticsearch has an open source license."
+    ],
+    "noMatch": [
+      "Use Elasticsearch for search.",
+      "We rejected Elasticsearch because it is not open source.",
+      "OpenSearch is open source."
+    ]
+  },
+  "repository": {
+    "docker": [
+      "elasticsearch"
+    ]
+  },
+  "check": {
+    "kind": "REPO_LICENSE",
+    "repo": "elastic/elasticsearch",
+    "repoId": 507775
+  },
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "PENDING",
+    "verifiedOn": "2027-01-01"
+  }
+}

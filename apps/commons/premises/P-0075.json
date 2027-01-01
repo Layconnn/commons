@@ -1,0 +1,68 @@
+{
+  "number": 75,
+  "statement": "ESLint 8 is supported",
+  "answer": "NO_LONGER",
+  "changedOn": "2024-10-05",
+  "kind": "END_OF_SUPPORT",
+  "notice": "ESLint 8 is no longer supported",
+  "why": "After a release line ends, the ESLint team sends it no more updates, including security fixes.",
+  "holdsWhen": "ESLint names HeroDevs as a source of paid support for this line.",
+  "ifYouReliedOnIt": "Move to ESLint 10, the current line.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2024-09-16",
+      "text": "The last release of the ESLint 8 line.",
+      "sourceUrl": "https://eslint.org/version-support/"
+    },
+    {
+      "on": "2024-10-05",
+      "text": "The ESLint 8 line reaches end of life.",
+      "sourceUrl": "https://eslint.org/version-support/",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://eslint.org/version-support/",
+  "sourceName": "ESLint version support",
+  "evidence": [
+    {
+      "type": "SCHEDULE",
+      "quote": "v8.0.0-v8.57.1 EOL 2021-10-09 2024-09-16 2024-10-05",
+      "url": "https://eslint.org/version-support/"
+    },
+    {
+      "type": "NOTICE",
+      "quote": "When a release line falls out of maintenance mode it receives no further updates from the ESLint team.",
+      "url": "https://eslint.org/version-support/"
+    }
+  ],
+  "match": {
+    "names": [
+      "eslint"
+    ],
+    "version": "8"
+  },
+  "examples": {
+    "match": [
+      "Keep ESLint 8 for the legacy packages.",
+      "Add eslint@8.57 to the template.",
+      "ESLint 8 is supported by the team."
+    ],
+    "noMatch": [
+      "We upgraded from ESLint 8 in the spring.",
+      "ESLint 8 or later works with this plugin.",
+      "The report lists 8 ESLint errors."
+    ]
+  },
+  "repository": {
+    "npm": [
+      "eslint"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "PENDING",
+    "verifiedOn": "2027-01-01"
+  }
+}

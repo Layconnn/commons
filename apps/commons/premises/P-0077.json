@@ -1,0 +1,68 @@
+{
+  "number": 77,
+  "statement": "Debian 10 gets LTS security updates",
+  "answer": "NO_LONGER",
+  "changedOn": "2024-06-30",
+  "kind": "END_OF_SUPPORT",
+  "notice": "Debian 10 no longer gets LTS security updates",
+  "why": "Servers and container images on Debian rely on its security updates.",
+  "holdsWhen": "Debian says that third parties sell security support for Debian 10 until 30 June 2029.",
+  "ifYouReliedOnIt": "Plan a move to a newer Debian release, or buy extended support.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2022-06-30",
+      "text": "Regular security updates for Debian 10 stop.",
+      "sourceUrl": "https://www.debian.org/releases/buster/"
+    },
+    {
+      "on": "2024-06-30",
+      "text": "Long term support for Debian 10 ends.",
+      "sourceUrl": "https://www.debian.org/releases/buster/",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://www.debian.org/releases/buster/",
+  "sourceName": "Debian",
+  "evidence": [
+    {
+      "type": "SCHEDULE",
+      "quote": "Buster also has benefited from Long Term Support (LTS) until 30th June, 2024.",
+      "url": "https://www.debian.org/releases/buster/"
+    }
+  ],
+  "match": {
+    "names": [
+      "debian"
+    ],
+    "version": "10",
+    "ids": [
+      "debian buster",
+      "debian:buster",
+      "buster-slim"
+    ]
+  },
+  "examples": {
+    "match": [
+      "Keep the mail servers on Debian 10.",
+      "Build from debian:buster for the old agents.",
+      "Debian 10 gets LTS security updates."
+    ],
+    "noMatch": [
+      "We upgraded from Debian 10 to Debian 12.",
+      "Debian 10 or later is required.",
+      "Keep the mail servers on Debian 12."
+    ]
+  },
+  "repository": {
+    "docker": [
+      "debian"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "PENDING",
+    "verifiedOn": "2027-01-01"
+  }
+}

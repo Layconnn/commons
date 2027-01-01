@@ -1,0 +1,59 @@
+{
+  "number": 79,
+  "statement": "PostgreSQL 13 gets fixes from the PostgreSQL project",
+  "answer": "NO_LONGER",
+  "changedOn": "2025-11-13",
+  "kind": "END_OF_SUPPORT",
+  "notice": "PostgreSQL 13 no longer gets fixes from the PostgreSQL project",
+  "why": "The project fixes bugs and security holes only in supported major versions.",
+  "holdsWhen": "A hosting provider or Linux distribution may still look after its own copy. Check with yours.",
+  "ifYouReliedOnIt": "Plan an upgrade. The policy lists PostgreSQL 16 until 9 November 2028 and PostgreSQL 17 until 8 November 2029.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2025-11-13",
+      "text": "The final release date of PostgreSQL 13. The policy page marks it as not supported.",
+      "sourceUrl": "https://www.postgresql.org/support/versioning/",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://www.postgresql.org/support/versioning/",
+  "sourceName": "PostgreSQL versioning policy",
+  "evidence": [
+    {
+      "type": "SCHEDULE",
+      "quote": "13 13.23 No September 24, 2020 November 13, 2025",
+      "url": "https://www.postgresql.org/support/versioning/"
+    }
+  ],
+  "match": {
+    "names": [
+      "postgresql",
+      "postgres"
+    ],
+    "version": "13"
+  },
+  "examples": {
+    "match": [
+      "The reporting database stays on PostgreSQL 13.",
+      "Use postgres:13 for the integration tests.",
+      "Postgres 13.4 is fine for this service."
+    ],
+    "noMatch": [
+      "The benchmark used PostgreSQL 13.",
+      "PostgreSQL 13+ is supported by the driver.",
+      "The reporting database moves to PostgreSQL 17."
+    ]
+  },
+  "repository": {
+    "docker": [
+      "postgres"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "PENDING",
+    "verifiedOn": "2027-01-01"
+  }
+}

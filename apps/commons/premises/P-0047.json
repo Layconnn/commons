@@ -1,0 +1,66 @@
+{
+  "number": 47,
+  "statement": "Node 18 gets security fixes",
+  "answer": "NO_LONGER",
+  "changedOn": "2025-04-30",
+  "kind": "END_OF_SUPPORT",
+  "notice": "Node 18 no longer gets security fixes",
+  "why": "A Node.js line that still gets fixes is safe to run a service on. After its end date, a new security hole stays open.",
+  "holdsWhen": null,
+  "ifYouReliedOnIt": "Plan a move to a line that still gets fixes. The schedule lists later even-numbered lines: Node 22 until 30 April 2027 and Node 24 until 30 April 2028.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2022-04-19",
+      "text": "The Node 18 line starts.",
+      "sourceUrl": "https://raw.githubusercontent.com/nodejs/Release/main/schedule.json",
+      "answer": "HOLDS"
+    },
+    {
+      "on": "2025-04-30",
+      "text": "The Node.js release schedule ends the Node 18 line.",
+      "sourceUrl": "https://raw.githubusercontent.com/nodejs/Release/main/schedule.json",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://raw.githubusercontent.com/nodejs/Release/main/schedule.json",
+  "sourceName": "Node.js release schedule",
+  "evidence": [
+    {
+      "type": "SCHEDULE",
+      "quote": "\"v18\": { \"start\": \"2022-04-19\", \"lts\": \"2022-10-25\", \"maintenance\": \"2023-10-18\", \"end\": \"2025-04-30\"",
+      "url": "https://raw.githubusercontent.com/nodejs/Release/main/schedule.json"
+    }
+  ],
+  "match": {
+    "names": [
+      "node",
+      "node.js",
+      "nodejs"
+    ],
+    "version": "18"
+  },
+  "examples": {
+    "match": [
+      "Node 18 gets security fixes, so we stay on it.",
+      "Build the API image from node:18-slim.",
+      "Deploy the importer on Node.js 18."
+    ],
+    "noMatch": [
+      "We migrated from Node 18 last year.",
+      "Node 18 or later is required.",
+      "Run the importer on Node 24."
+    ]
+  },
+  "repository": {
+    "docker": [
+      "node"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "PENDING",
+    "verifiedOn": "2027-01-01"
+  }
+}

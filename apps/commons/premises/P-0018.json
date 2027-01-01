@@ -1,0 +1,70 @@
+{
+  "number": 18,
+  "statement": "Terraform is open source",
+  "answer": "NO_LONGER",
+  "changedOn": "2023-08-10",
+  "kind": "LICENSE",
+  "notice": "Terraform is no longer open source",
+  "why": "Teams built their infrastructure and their own products on Terraform under an open source license.",
+  "holdsWhen": "The Business Source License names version 1.6.0 and later.",
+  "ifYouReliedOnIt": "Check which version you run and what you do with it. The license limits offering it to others in competition with its owner.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2023-08-10",
+      "text": "HashiCorp moves future releases of Terraform from MPL 2.0 to the Business Source License 1.1.",
+      "sourceUrl": "https://www.hashicorp.com/en/blog/hashicorp-adopts-business-source-license",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://www.hashicorp.com/en/blog/hashicorp-adopts-business-source-license",
+  "sourceName": "HashiCorp",
+  "evidence": [
+    {
+      "type": "LICENSE",
+      "quote": "HashiCorp is changing its source code license from Mozilla Public License v2.0 (MPL 2.0) to the Business Source License",
+      "url": "https://www.hashicorp.com/en/blog/hashicorp-adopts-business-source-license"
+    },
+    {
+      "type": "LICENSE",
+      "quote": "Going forward, this project will be licensed under the Business Source License v1.1.",
+      "url": "https://github.com/hashicorp/terraform/commit/b145fbcaadf0fa7d0e7040eac641d9aef2a26433"
+    },
+    {
+      "type": "LICENSE",
+      "quote": "Terraform Version 1.6.0 or later.",
+      "url": "https://raw.githubusercontent.com/hashicorp/terraform/main/LICENSE"
+    }
+  ],
+  "match": {
+    "names": [
+      "terraform"
+    ],
+    "claim": [
+      "open source",
+      "mpl",
+      "mozilla public license"
+    ]
+  },
+  "examples": {
+    "match": [
+      "Terraform is open source, so we can build our product on it.",
+      "Use Terraform, because it is MPL licensed.",
+      "We picked Terraform as an open-source tool."
+    ],
+    "noMatch": [
+      "Create the servers with Terraform.",
+      "Terraform is no longer open source.",
+      "Use OpenTofu, which is open source."
+    ]
+  },
+  "repository": {
+    "brokenFrom": "1.6"
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "PENDING",
+    "verifiedOn": "2027-01-01"
+  }
+}

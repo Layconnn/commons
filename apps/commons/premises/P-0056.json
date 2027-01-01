@@ -1,0 +1,64 @@
+{
+  "number": 56,
+  "statement": "The Atom editor is developed",
+  "answer": "NO_LONGER",
+  "changedOn": "2022-12-15",
+  "kind": "RETIRED",
+  "notice": "The Atom editor is no longer developed",
+  "why": "Teams that standardise on an editor need security updates for it.",
+  "holdsWhen": null,
+  "ifYouReliedOnIt": "Choose an editor that still gets updates.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2022-06-08",
+      "text": "GitHub announces that Atom will be retired.",
+      "sourceUrl": "https://github.blog/news-insights/product-news/sunsetting-atom/"
+    },
+    {
+      "on": "2022-12-15",
+      "text": "The day GitHub set for retiring Atom and archiving its repositories.",
+      "sourceUrl": "https://github.blog/news-insights/product-news/sunsetting-atom/",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://github.blog/news-insights/product-news/sunsetting-atom/",
+  "sourceName": "GitHub",
+  "evidence": [
+    {
+      "type": "NOTICE",
+      "quote": "On December 15, 2022, we will archive the atom/atom repository and all other repositories remaining in the Atom organization",
+      "url": "https://github.blog/news-insights/product-news/sunsetting-atom/"
+    }
+  ],
+  "match": {
+    "names": [
+      "atom"
+    ],
+    "context": [
+      "editor",
+      "ide",
+      "github",
+      "plugin"
+    ]
+  },
+  "examples": {
+    "match": [
+      "Atom is our standard editor.",
+      "Write an Atom plugin for the style guide.",
+      "New developers install the Atom editor."
+    ],
+    "noMatch": [
+      "An atom of work is one commit.",
+      "We publish an Atom feed of the changelog.",
+      "We moved from the Atom editor to VS Code."
+    ]
+  },
+  "repository": null,
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "PENDING",
+    "verifiedOn": "2027-01-01"
+  }
+}

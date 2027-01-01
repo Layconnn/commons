@@ -1,0 +1,64 @@
+{
+  "number": 52,
+  "statement": "Node 24 gets security fixes",
+  "answer": "HOLDS",
+  "kind": "END_OF_SUPPORT",
+  "notice": "Node 24 no longer gets security fixes",
+  "why": "A Node.js line that still gets fixes is safe to run a service on. After its end date, a new security hole stays open.",
+  "holdsWhen": null,
+  "ifYouReliedOnIt": "Plan the next upgrade before 30 April 2028.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2025-05-06",
+      "text": "The Node 24 line starts.",
+      "sourceUrl": "https://raw.githubusercontent.com/nodejs/Release/main/schedule.json",
+      "answer": "HOLDS"
+    }
+  ],
+  "sourceUrl": "https://raw.githubusercontent.com/nodejs/Release/main/schedule.json",
+  "sourceName": "Node.js release schedule",
+  "evidence": [
+    {
+      "type": "SCHEDULE",
+      "quote": "\"v24\": { \"start\": \"2025-05-06\", \"lts\": \"2025-10-28\", \"maintenance\": \"2026-10-20\", \"end\": \"2028-04-30\"",
+      "url": "https://raw.githubusercontent.com/nodejs/Release/main/schedule.json"
+    }
+  ],
+  "match": {
+    "names": [
+      "node",
+      "node.js",
+      "nodejs"
+    ],
+    "version": "24"
+  },
+  "examples": {
+    "match": [
+      "Run the new service on Node 24.",
+      "Build from node:24-alpine.",
+      "Node.js 24 gets security fixes until 2028."
+    ],
+    "noMatch": [
+      "Node 24 or later is required.",
+      "We rejected Node 24 for now.",
+      "The job runs on 24 nodes."
+    ]
+  },
+  "repository": {
+    "docker": [
+      "node"
+    ]
+  },
+  "check": {
+    "kind": "END_DATE",
+    "endsOn": "2028-04-30",
+    "scheduleUrl": "https://raw.githubusercontent.com/nodejs/Release/main/schedule.json",
+    "key": "v24"
+  },
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "PENDING",
+    "verifiedOn": "2027-01-01"
+  }
+}

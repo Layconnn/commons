@@ -1,0 +1,68 @@
+{
+  "number": 65,
+  "statement": "Debian 11 gets LTS security updates",
+  "answer": "NO_LONGER",
+  "changedOn": "2026-08-31",
+  "kind": "END_OF_SUPPORT",
+  "notice": "Debian 11 no longer gets LTS security updates",
+  "why": "Servers and container images on Debian rely on its security updates.",
+  "holdsWhen": "Debian says that third parties sell security support for Debian 11 until 30 June 2031.",
+  "ifYouReliedOnIt": "Plan a move to a newer Debian release, or buy extended support.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2024-08-14",
+      "text": "Full Debian support ends and long term support takes over.",
+      "sourceUrl": "https://www.debian.org/releases/bullseye/"
+    },
+    {
+      "on": "2026-08-31",
+      "text": "Long term support for Debian 11 ends.",
+      "sourceUrl": "https://www.debian.org/releases/bullseye/",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://www.debian.org/releases/bullseye/",
+  "sourceName": "Debian",
+  "evidence": [
+    {
+      "type": "SCHEDULE",
+      "quote": "two years of Long Term Support (LTS), until August 31st, 2026",
+      "url": "https://www.debian.org/releases/bullseye/"
+    }
+  ],
+  "match": {
+    "names": [
+      "debian"
+    ],
+    "version": "11",
+    "ids": [
+      "debian bullseye",
+      "debian:bullseye",
+      "bullseye-slim"
+    ]
+  },
+  "examples": {
+    "match": [
+      "Base the worker image on debian:11-slim.",
+      "Debian 11 gets LTS security updates.",
+      "The servers run Debian bullseye."
+    ],
+    "noMatch": [
+      "We moved the servers from Debian 11 to Debian 12.",
+      "Debian 11 or later is required.",
+      "Base the worker image on Debian 13."
+    ]
+  },
+  "repository": {
+    "docker": [
+      "debian"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "PENDING",
+    "verifiedOn": "2027-01-01"
+  }
+}

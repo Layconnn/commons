@@ -1,0 +1,57 @@
+{
+  "number": 71,
+  "statement": "Distroless still publishes Node 22 on Debian 12",
+  "answer": "NO_LONGER",
+  "changedOn": "2026-02-27",
+  "kind": "IMAGE",
+  "notice": "Distroless no longer publishes Node 22 on Debian 12",
+  "why": "The tag can still be pulled after the builds stop, so nothing tells you that it gets no more patches.",
+  "holdsWhen": null,
+  "ifYouReliedOnIt": "Change the base image to one that the project still lists, such as nodejs22-debian13.",
+  "instead": "The project now lists nodejs22-debian13.",
+  "history": [
+    {
+      "on": "2026-02-27",
+      "text": "The project removes its Node.js builds on Debian 12: Node 20, 22 and 24.",
+      "sourceUrl": "https://github.com/GoogleContainerTools/distroless/commit/5cd38c1e6",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://github.com/GoogleContainerTools/distroless/commit/5cd38c1e6",
+  "sourceName": "Distroless commit 5cd38c1e6",
+  "evidence": [
+    {
+      "type": "NOTICE",
+      "quote": "Remove nodejs debian12 builds",
+      "url": "https://github.com/GoogleContainerTools/distroless/commit/5cd38c1e6"
+    }
+  ],
+  "match": {
+    "ids": [
+      "nodejs22-debian12"
+    ]
+  },
+  "examples": {
+    "match": [
+      "The runtime stage is gcr.io/distroless/nodejs22-debian12:nonroot.",
+      "Use nodejs22-debian12 for a small image.",
+      "We take base patches by following the nodejs22-debian12 tag."
+    ],
+    "noMatch": [
+      "We moved from nodejs22-debian12 to nodejs22-debian13.",
+      "The runtime stage is gcr.io/distroless/nodejs22-debian13:nonroot.",
+      "Run Node on Debian in the worker."
+    ]
+  },
+  "repository": {
+    "docker": [
+      "distroless/nodejs22-debian12"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "PENDING",
+    "verifiedOn": "2027-01-01"
+  }
+}
