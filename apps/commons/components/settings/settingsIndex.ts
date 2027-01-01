@@ -34,6 +34,7 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
 // Every setting, for search: matched by label, description and keywords.
 export const SETTING_ENTRIES: SettingEntry[] = [
   { label: "Account information", description: "Your name, username and email.", category: "account", href: "/settings/account", keywords: "profile name username email" },
+  { label: "Account ID", description: "The id that names your account in server settings.", category: "account", href: "/settings/account", keywords: "identifier copy user id curator" },
   { label: "Display name", description: "The name teammates see on your posts.", category: "account", href: "/settings/account/profile", keywords: "profile name rename" },
   { label: "Username", description: "Change the name teammates mention you by.", category: "account", href: "/settings/account/profile", keywords: "profile handle mention rename at" },
   { label: "Two-step sign-in", description: "A code from your phone when you sign in.", category: "security", href: "/settings/security/two-step", keywords: "2fa mfa two factor authenticator totp otp recovery codes backup verification" },

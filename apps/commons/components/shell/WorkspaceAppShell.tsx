@@ -40,6 +40,7 @@ function pageContext(pathname: string) {
   if (pathname.startsWith("/search")) return "Search";
   if (pathname.startsWith("/saved")) return "Saved";
   if (pathname.startsWith("/settings")) return "Settings";
+  if (pathname.startsWith("/premises")) return "Public Premises";
   if (pathname.includes("/members")) return "Members";
   if (pathname.includes("/discussions")) return "Discussions";
   if (pathname.includes("/decisions")) return "Decisions";

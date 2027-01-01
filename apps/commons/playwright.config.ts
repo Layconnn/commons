@@ -2,6 +2,7 @@ import { generateKeyPairSync } from "node:crypto";
 
 import { defineConfig, devices } from "@playwright/test";
 
+import { E2E_CURATOR_ID } from "./e2e/helpers/curator";
 import { E2E_GITHUB_WEBHOOK_SECRET } from "./e2e/helpers/github";
 
 // Smoke tests drive a production build (`next build` first) on its own port.
@@ -60,7 +61,8 @@ export default defineConfig({
       // The deterministic fake model (intelligence TDD, Test plan): AI flows
       // run end to end without Google. Every workspace still starts with AI
       // off; the env check refuses AI_FAKE_MODEL on Vercel Production.
-      env: { ...oauthEnv, ...githubAppEnv, AI_FAKE_MODEL: "1" },
+      // PREMISE_CURATORS: the one account that e2e/premises makes with this id.
+      env: { ...oauthEnv, ...githubAppEnv, AI_FAKE_MODEL: "1", PREMISE_CURATORS: E2E_CURATOR_ID },
     },
   ],
 });
