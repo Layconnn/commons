@@ -2,12 +2,16 @@ import type { ActivityFilter, ListActivityInput } from "@repo/validators/activit
 import type { ActivityKind, ActivitySubjectType, Prisma } from "../../app/generated/prisma/client";
 
 import { prisma } from "../db/prisma";
+import { currentVia } from "../enterprise/actor-context";
+import { fullMemberWhere } from "../enterprise/membership";
 import { AppError } from "../errors/app-error";
-import { noticeFromActivity } from "../live/fromActivity";
+import { noticesFromActivity } from "../live/fromActivity";
 import { emitLive } from "../live/publish";
+import { enqueueWebhookEvents } from "../webhooks/outbox";
 
-// Any client that can write inside the caller's transaction.
-type ActivityWriter = Pick<Prisma.TransactionClient, "activityEvent" | "user">;
+// Any client that can write inside the caller's transaction (the webhook
+// outbox writes in it too, H7 NFR-13).
+type ActivityWriter = Pick<Prisma.TransactionClient, "activityEvent" | "user" | "webhookEndpoint" | "webhookEvent" | "webhookDelivery">;
 
 export type ActivitySummary = Record<string, string | number | boolean | null>;
 
@@ -49,7 +53,9 @@ export async function recordActivity(db: ActivityWriter, input: RecordActivityIn
     const actor = input.actorUserId ? await db.user.findUnique({ where: { id: input.actorUserId }, select: { name: true, username: true } }) : null;
     actorLabel = actor ? activityActorLabel(actor) : input.actorUserId ? "Unknown member" : "Commons";
   }
-  await db.activityEvent.create({
+  // How the action was made (H7 FR-3): the API, SCIM, an import, a rule or a sweep set it.
+  const via = currentVia();
+  const created = await db.activityEvent.create({
     data: {
       workspaceId: input.workspaceId,
       actorUserId: input.actorUserId,
@@ -58,10 +64,19 @@ export async function recordActivity(db: ActivityWriter, input: RecordActivityIn
       subjectType: input.subjectType,
       subjectId: input.subjectId,
       summary: trimSummary(input.summary),
+      via: via.via,
+      viaRef: via.viaRef,
+      viaLabel: via.viaLabel,
     },
+    select: { id: true, createdAt: true, summary: true },
+  });
+  // H7 slot (webhook outbox, NFR-13): row 7 fills enqueueWebhookEvents's body.
+  await enqueueWebhookEvents(db, {
+    id: created.id, workspaceId: input.workspaceId, actorUserId: input.actorUserId, actorLabel, kind: input.kind,
+    subjectType: input.subjectType, subjectId: input.subjectId, summary: created.summary, via: via.via, viaLabel: via.viaLabel, createdAt: created.createdAt,
   });
   // Published only after the request succeeds (server/live/publish.ts).
-  emitLive(noticeFromActivity(input));
+  for (const notice of noticesFromActivity(input)) emitLive(notice);
 }
 
 // The display name of a member an event is about, read inside the transaction.
@@ -98,14 +113,18 @@ const KINDS_BY_FILTER: Record<Exclude<ActivityFilter, "all">, ActivityKind[]> = 
   // Public channels and polls outside private conversations (H3 FR-64).
   channels: ["CHANNEL_CREATED", "CHANNEL_UPDATED", "CHANNEL_ARCHIVED", "CHANNEL_UNARCHIVED", "POLL_CREATED", "POLL_CLOSED", "POLL_CONVERTED"],
   // Pages and databases outside Private (H4 FR-70).
-  pages: ["PAGE_CREATED", "PAGE_ARCHIVED", "PAGE_RESTORED", "PAGE_VERIFIED", "PAGE_VERSION_NAMED", "DATABASE_CREATED", "DECISION_PROPOSED_FROM_PAGE"],
+  pages: ["PAGE_CREATED", "PAGE_ARCHIVED", "PAGE_RESTORED", "PAGE_VERIFIED", "PAGE_VERSION_NAMED", "DATABASE_CREATED", "DECISION_PROPOSED_FROM_PAGE", "IMPORT_COMPLETED", "IMPORT_UNDONE"],
   // Tasks, projects, cycles, GitHub and rules (H5 FR-76).
   work: [
     "TASK_CREATED", "TASK_COMPLETED", "TASK_DELETED", "PROJECT_CREATED", "PROJECT_UPDATED", "CYCLE_STARTED", "CYCLE_COMPLETED",
     "DECISION_DELIVERED", "GITHUB_CONNECTED", "GITHUB_DISCONNECTED", "AUTOMATION_CREATED", "AUTOMATION_DISABLED",
   ],
   // The AI switch is a workspace setting (H6 FR-49).
-  members: ["WORKSPACE_CREATED", "WORKSPACE_UPDATED", "MEMBER_ADDED", "MEMBER_ROLE_CHANGED", "MEMBER_REMOVED", "OWNERSHIP_TRANSFERRED", "AI_ENABLED", "AI_DISABLED"],
+  // Teams (H7 FR-78) are about members.
+  members: [
+    "WORKSPACE_CREATED", "WORKSPACE_UPDATED", "MEMBER_ADDED", "MEMBER_ROLE_CHANGED", "MEMBER_REMOVED", "OWNERSHIP_TRANSFERRED", "AI_ENABLED", "AI_DISABLED",
+    "TEAM_CREATED", "TEAM_UPDATED", "TEAM_ARCHIVED", "TEAM_RESTORED", "TEAM_MEMBERS_CHANGED",
+  ],
 };
 
 export type ActivityItem = {
@@ -120,12 +139,14 @@ export type ActivityItem = {
   // The discussion a discussion or comment event belongs to, when it still exists.
   discussion: { id: string; title: string } | null;
   summary: ActivitySummary | null;
+  // How it was made (H7 FR-3); null for the app and for rows written before H7.
+  via: { kind: "API" | "SCIM" | "IMPORT" | "AUTOMATION" | "SYSTEM"; label: string | null } | null;
 };
 
 export const activityService = {
   async listByWorkspace(userId: string, input: ListActivityInput): Promise<{ items: ActivityItem[]; nextCursor: string | null }> {
-    const membership = await prisma.workspaceMember.findUnique({
-      where: { workspaceId_userId: { workspaceId: input.workspaceId, userId } },
+    const membership = await prisma.workspaceMember.findFirst({
+      where: fullMemberWhere(input.workspaceId, userId),
       select: { id: true },
     });
     if (!membership) throw new AppError("NOT_FOUND", "Workspace not found.");
@@ -153,7 +174,7 @@ export const activityService = {
       take: input.take + 1,
       select: {
         id: true, kind: true, createdAt: true, actorUserId: true, actorLabel: true,
-        subjectType: true, subjectId: true, summary: true,
+        subjectType: true, subjectId: true, summary: true, via: true, viaLabel: true,
       },
     });
     const page = rows.slice(0, input.take);
@@ -168,7 +189,7 @@ export const activityService = {
 
     // A question's subject is its comment's id.
     const commentIds = [...new Set([...idsOf("COMMENT"), ...idsOf("QUESTION")])];
-    const [discussions, comments, decisions, members, channels, polls, pages, tasks, projects, cycles, integrations, automations] = await Promise.all([
+    const [discussions, comments, decisions, members, channels, polls, pages, tasks, projects, cycles, integrations, automations, teams, imports] = await Promise.all([
       discussionIds.length
         ? prisma.discussion.findMany({ where: { workspaceId: input.workspaceId, id: { in: discussionIds } }, select: { id: true, title: true } })
         : [],
@@ -179,7 +200,7 @@ export const activityService = {
         ? prisma.decision.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("DECISION") }, deletedAt: null }, select: { id: true } })
         : [],
       idsOf("MEMBER").length
-        ? prisma.workspaceMember.findMany({ where: { workspaceId: input.workspaceId, userId: { in: idsOf("MEMBER") } }, select: { userId: true } })
+        ? prisma.workspaceMember.findMany({ where: { ...fullMemberWhere(input.workspaceId), userId: { in: idsOf("MEMBER") } }, select: { userId: true } })
         : [],
       // Events exist only for public channels and non-private polls (H3 FR-64).
       idsOf("CHANNEL").length
@@ -209,6 +230,13 @@ export const activityService = {
       idsOf("AUTOMATION").length
         ? prisma.automation.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("AUTOMATION") } }, select: { id: true } })
         : [],
+      // Enterprise (H7 FR-78): an archived team keeps its link; an undone import keeps its event.
+      idsOf("TEAM").length
+        ? prisma.team.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("TEAM") } }, select: { id: true } })
+        : [],
+      idsOf("IMPORT").length
+        ? prisma.importJob.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("IMPORT") } }, select: { id: true } })
+        : [],
     ]);
     const privatePages = new Set(pages.filter((page) => page.access === "PRIVATE").map((page) => page.id));
     const discussionById = new Map(discussions.map((d) => [d.id, d]));
@@ -226,6 +254,8 @@ export const activityService = {
       CYCLE: new Set(cycles.map((cycle) => cycle.id)),
       INTEGRATION: new Set(integrations.map((connection) => connection.id)),
       AUTOMATION: new Set(automations.map((automation) => automation.id)),
+      TEAM: new Set(teams.map((team) => team.id)),
+      IMPORT: new Set(imports.map((job) => job.id)),
     };
 
     const items = page.map((row): ActivityItem => {
@@ -244,6 +274,7 @@ export const activityService = {
         available: row.subjectType === "WORKSPACE" || existing[row.subjectType].has(row.subjectId),
         discussion,
         summary,
+        via: row.via && row.via !== "APP" ? { kind: row.via, label: row.viaLabel } : null,
       };
     });
 

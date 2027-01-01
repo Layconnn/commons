@@ -11,6 +11,7 @@ import { AppError } from "../errors/app-error";
 import { loadDoc } from "../pages/doc-store";
 import { requirePage, readablePageWhere } from "../pages/page.access";
 import { databaseService } from "./database.service";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Exporting knowledge (knowledge FRD, FR-74; TDD, row 12): "Export as
 // Markdown" for any reader of a page, "Export as CSV" for any reader of a
@@ -118,7 +119,7 @@ async function treeOf(workspaceIds: readonly string[]): Promise<Map<string, Tree
 }
 
 const memberships = async (userId: string) =>
-  new Set((await prisma.workspaceMember.findMany({ where: { userId }, select: { workspaceId: true } })).map((row) => row.workspaceId));
+  new Set((await prisma.workspaceMember.findMany({ where: fullMemberWhere(undefined, userId), select: { workspaceId: true } })).map((row) => row.workspaceId));
 
 export const pageExportService = {
   // "Export as Markdown" (FR-74): any reader of the page.

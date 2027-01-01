@@ -29,6 +29,7 @@ import { lockDecision, requireMutationMember } from "../services/decision-record
 import { canSteward } from "../services/workspace.permissions";
 import { CHECK_INSTRUCTIONS, checkPrompt } from "./prompts/check";
 import { CHECK_CANDIDATES, SIMILAR_SHOWN, similarDecisions, type SimilarRow } from "./similar";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Duplicate and contradiction checks (H6 TDD, Features, row 6; FRD FR-36 to
 // FR-42). A check sends the decision being proposed or finalized as S1 and
@@ -101,7 +102,7 @@ function draftCard(workspaceId: string, subject: CheckSubject): DecisionCard {
 }
 
 async function requireMember(db: Db, workspaceId: string, userId: string) {
-  const member = await db.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId } }, select: { role: true } });
+  const member = await db.workspaceMember.findFirst({ where: fullMemberWhere(workspaceId, userId), select: { role: true } });
   if (!member) throw new AppError("NOT_FOUND", "Decision not found.");
   return member.role;
 }

@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   error: null as null | { data: { code: string } },
 }));
 
+// Covered by its own tests.
+vi.mock("@/components/organization/OrganizationNav", () => ({ OrganizationNav: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("@/components/channel/ChannelCreationSetting", () => ({ ChannelCreationSetting: ({ canManage }: { canManage: boolean }) => <p>Channel creation setting ({canManage ? "manager" : "member"})</p> }));
 vi.mock("@/components/work/cycles/CycleSettings", () => ({ CycleSettings: ({ canManage }: { canManage: boolean }) => <p>Cycle settings ({canManage ? "manager" : "member"})</p> }));

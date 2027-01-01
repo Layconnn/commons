@@ -2,6 +2,7 @@ import { prisma } from "../../db/prisma";
 import type { NotificationJobData } from "../../queue/notification.queue";
 import { formatKey } from "../../../lib/work/keys";
 import type { TaskAssignedEvent } from "./events";
+import { fullMemberWhere } from "../../enterprise/membership";
 
 // TASK_ASSIGNED to the new assignee when it is not the actor (work FRD,
 // FR-10), linking to the task; dedupe task-assigned:<taskId>:<assigneeId>:<minute>,
@@ -12,7 +13,7 @@ export async function planTaskAssigned(event: TaskAssignedEvent): Promise<Notifi
   if (event.assigneeId === event.actorUserId) return [];
   const [task, member] = await Promise.all([
     prisma.task.findUnique({ where: { id: event.taskId }, select: { workspaceId: true, number: true, title: true, assigneeId: true, workspace: { select: { taskPrefix: true } } } }),
-    prisma.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId: event.workspaceId, userId: event.assigneeId } }, select: { userId: true } }),
+    prisma.workspaceMember.findFirst({ where: fullMemberWhere(event.workspaceId, event.assigneeId), select: { userId: true } }),
   ]);
   if (!task || task.workspaceId !== event.workspaceId || task.assigneeId !== event.assigneeId || !member) return [];
   const key = formatKey(task.workspace.taskPrefix ?? "TASK", task.number);

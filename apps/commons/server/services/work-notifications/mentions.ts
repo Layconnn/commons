@@ -2,6 +2,7 @@ import { prisma } from "../../db/prisma";
 import type { NotificationJobData } from "../../queue/notification.queue";
 import type { TaskMentionsEvent } from "./events";
 import { notifiedTask } from "./task-ref";
+import { fullMemberWhere } from "../../enterprise/membership";
 
 // TASK_MENTION for each member newly mentioned in a description or comment
 // (work FRD, FR-12), never the author; dedupe task-mention:<taskId>:<source id>:<userId>.
@@ -20,7 +21,7 @@ export async function planTaskMentions(event: TaskMentionsEvent): Promise<Notifi
     const comment = await prisma.taskComment.findFirst({ where: { id: event.source.id, taskId: task.id }, select: { deletedAt: true } });
     if (!comment || comment.deletedAt) return [];
   }
-  const members = await prisma.workspaceMember.findMany({ where: { workspaceId: event.workspaceId, userId: { in: candidates } }, select: { userId: true } });
+  const members = await prisma.workspaceMember.findMany({ where: { ...fullMemberWhere(event.workspaceId), userId: { in: candidates } }, select: { userId: true } });
   const where = event.source.kind === "comment" ? `a comment on ${task.name}` : task.name;
   return members.map(({ userId }) => ({
     dedupeKey: `task-mention:${task.id}:${event.source.id}:${userId}`,

@@ -13,6 +13,7 @@ import { AppError } from "../errors/app-error";
 import { recordActivity } from "./activity.service";
 import { actorLabel, lockDecision, requireMutationMember, type Tx } from "./decision-record";
 import { canSteward } from "./workspace.permissions";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Links between decisions (signature depth FRD, F10, FR-29, FR-30; TDD,
 // Security). A link reads from its first decision: "A depends on B" is stored
@@ -30,8 +31,8 @@ const SYMMETRIC: ReadonlySet<DecisionLinkType> = new Set(["CONFLICTS_WITH", "REL
 export type LinkKind = DecisionLinkType | "REPLACES" | "REPLACED_BY";
 
 async function requireMember(workspaceId: string, userId: string) {
-  const member = await prisma.workspaceMember.findUnique({
-    where: { workspaceId_userId: { workspaceId, userId } },
+  const member = await prisma.workspaceMember.findFirst({
+    where: fullMemberWhere(workspaceId, userId),
     select: { role: true },
   });
   if (!member) throw new AppError("NOT_FOUND", "Decision not found.");

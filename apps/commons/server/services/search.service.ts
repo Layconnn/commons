@@ -199,7 +199,8 @@ export const searchService = {
     if (!wanted.size) return { items: [], nextCursor: null };
 
     const scope = (alias: string) =>
-      Prisma.sql`JOIN "WorkspaceMember" m ON m."workspaceId" = ${Prisma.raw(`${alias}."workspaceId"`)} AND m."userId" = ${userId}
+      // membership: full
+      Prisma.sql`JOIN "WorkspaceMember" m ON m."workspaceId" = ${Prisma.raw(`${alias}."workspaceId"`)} AND m."userId" = ${userId} AND m."role" <> 'GUEST'
         JOIN "Workspace" w ON w."id" = ${Prisma.raw(`${alias}."workspaceId"`)}`;
     const commonFilters = (alias: string, authorColumn: string) => Prisma.join([
       Prisma.sql`TRUE`,

@@ -3,6 +3,7 @@ import type { Prisma } from "../../app/generated/prisma/client";
 import { VISIT_FALLBACK_DAYS, VISIT_GAP_MS, VISIT_WRITE_MS } from "../../lib/ai/limits";
 import { AppError } from "../errors/app-error";
 import { emitLive } from "../live/publish";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Visits (H6 TDD, AI core; FRD FR-17). A visit ends after 2 hours without
 // activity. One conditional UPDATE, written at most every 5 minutes: when
@@ -20,11 +21,11 @@ export async function touchVisit(db: Db, userId: string, workspaceId: string, no
   const fallback = new Date(now.getTime() - VISIT_FALLBACK_DAYS * 24 * 60 * 60 * 1000);
   const rows = await db.$queryRaw<Array<{ moved: boolean; catchUpFrom: Date | null }>>`
     WITH prev AS (
-      SELECT "id", "catchUpFrom" AS old FROM "WorkspaceMember"
-      WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId}
+      SELECT "id", "catchUpFrom" AS old FROM "WorkspaceMember" -- membership: full
+      WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId} AND "role" <> 'GUEST'
       FOR UPDATE
     )
-    UPDATE "WorkspaceMember" m SET
+    UPDATE "WorkspaceMember" m SET -- membership: full (through prev)
       "catchUpFrom" = CASE
         WHEN m."lastActiveAt" IS NULL OR m."lastActiveAt" < ${gapStart}
           THEN coalesce(m."lastActiveAt", greatest(m."createdAt", ${fallback}::timestamp))
@@ -36,7 +37,7 @@ export async function touchVisit(db: Db, userId: string, workspaceId: string, no
   const row = rows[0];
   if (!row) {
     // Not written: throttled, or not a member at all.
-    const member = await db.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId } }, select: { catchUpFrom: true } });
+    const member = await db.workspaceMember.findFirst({ where: fullMemberWhere(workspaceId, userId), select: { catchUpFrom: true } });
     if (!member) throw new AppError("NOT_FOUND", "Workspace not found.");
     return { written: false, moved: false, catchUpFrom: member.catchUpFrom };
   }

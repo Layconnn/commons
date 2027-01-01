@@ -12,6 +12,8 @@ import { GitHubLinks } from "@/components/work/github/GitHubLinks";
 import { ProjectField } from "@/components/work/projects/ProjectField";
 import { TaskRail } from "@/components/work/tasks/TaskRail";
 import { WhyPanel } from "@/components/work/why/WhyPanel";
+import { ImportedFrom } from "@/components/imports/ImportedFrom";
+import { TaskTeamField } from "@/components/teams/TaskTeamField";
 import { ERROR_COPY } from "@/lib/work/labels";
 import { trpc } from "@/lib/trpc/api-client";
 
@@ -49,6 +51,10 @@ function TaskLayout({ workspaceId, task }: { workspaceId: string; task: TaskDeta
           <ProjectField workspaceId={workspaceId} taskId={task.id} projectId={task.project?.id ?? null} />
           <CycleField workspaceId={workspaceId} taskId={task.id} cycleId={task.cycle?.id ?? null} />
           {/* /H5 slots */}
+          {/* H7 slots (task rail): enterprise rows fill their own component's body. */}
+          <TaskTeamField workspaceId={workspaceId} taskId={task.id} teamId={task.teamId ?? null} />
+          <ImportedFrom workspaceId={workspaceId} target={{ taskId: task.id }} />
+          {/* /H7 slots */}
         </div>
       </aside>
       <article aria-labelledby="task-title" className="min-w-0 flex-1">

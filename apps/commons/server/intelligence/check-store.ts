@@ -9,6 +9,7 @@ import { captureError } from "../observability/sentry";
 import { linkDecisionsTx } from "../services/decision-link.service";
 import { notificationService } from "../services/notification.service";
 import { isCheckTicket, questionHash, storeChecks, type CheckTicket } from "./check.service";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // A check dialog's choice, applied when a decision is proposed or finalized
 // (H6 TDD, Features, row 6; FRD FR-37, FR-39, FR-41). decisionService.create
@@ -131,7 +132,7 @@ export async function afterDecisionChecked(
   const interrupting = interruptingVerdicts(verdicts);
   const skip = new Set<string>();
   if (check.choice === "link") {
-    const member = await tx.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId: decision.workspaceId, userId: actor.userId } }, select: { role: true } });
+    const member = await tx.workspaceMember.findFirst({ where: fullMemberWhere(decision.workspaceId, actor.userId), select: { role: true } });
     for (const item of member ? interrupting : []) {
       try {
         await linkDecisionsTx(tx, { workspaceId: decision.workspaceId, fromId: decision.id, toId: item.candidate.id, type: "CONFLICTS_WITH", userId: actor.userId, role: member!.role, label: actor.label });

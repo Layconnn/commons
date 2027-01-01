@@ -50,6 +50,23 @@ describe("RecentActivity", () => {
   });
   afterEach(() => cleanup());
 
+  it("writes team and import events, and says how an action was made (H7)", () => {
+    const team = { subjectType: "TEAM", subjectId: "c000000000000000000000009", discussion: null };
+    mocks.items = [
+      event({ kind: "TEAM_CREATED", ...team, summary: { name: "Architecture", handle: "architecture" } }),
+      event({ kind: "TEAM_MEMBERS_CHANGED", ...team, summary: { name: "Architecture", handle: "architecture", added: 2, removed: 1 } }),
+      event({ kind: "IMPORT_COMPLETED", subjectType: "IMPORT", subjectId: "c000000000000000000000008", discussion: null, summary: { name: "handbook.zip", pages: 12, databases: 1, tasks: 0 }, via: { kind: "IMPORT", label: null } }),
+      event({ via: { kind: "API", label: "ci-bot" } }),
+    ];
+    render(<RecentActivity workspaceId={workspaceId} />);
+    const rows = screen.getAllByRole("listitem").map((row) => row.textContent?.replace(/\s+/g, " "));
+    expect(rows[0]).toContain("created the team Architecture");
+    expect(rows[1]).toContain("added 2 people to and removed 1 person from Architecture");
+    expect(rows[2]).toContain("imported handbook.zip (12 pages, 1 database)");
+    expect(rows[3]).toContain("via API · ci-bot");
+    expect(screen.getAllByRole("link", { name: "Architecture" })[0]?.getAttribute("href")).toBe(`/workspace/${workspaceId}/teams/architecture`);
+  });
+
   it("writes each event as a sentence with a link to its subject", () => {
     mocks.items = [
       event({}),

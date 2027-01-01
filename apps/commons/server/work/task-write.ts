@@ -4,6 +4,8 @@ import { Prisma } from "../../app/generated/prisma/client";
 import { formatKey } from "../../lib/work/keys";
 import { STARTED_STATUSES } from "../../lib/work/statuses";
 import { AppError } from "../errors/app-error";
+import { fullMemberWhere } from "../enterprise/membership";
+import { TEAM_NOT_AVAILABLE } from "../enterprise/teams";
 import { emitLive } from "../live/publish";
 import { recordActivity } from "../services/activity.service";
 import { activityActor, actorBy, actorLabel, actorRuleId, actorUserId, type WorkActor } from "./actor";
@@ -28,7 +30,7 @@ type Tx = Prisma.TransactionClient;
 export const TASK_WRITE_SELECT = {
   id: true, workspaceId: true, number: true, title: true, description: true, status: true, priority: true, estimate: true,
   assigneeId: true, dueOn: true, decisionId: true, projectId: true, cycleId: true, sourceKind: true,
-  startedAt: true, completedAt: true, canceledAt: true, updatedAt: true,
+  startedAt: true, completedAt: true, canceledAt: true, updatedAt: true, teamId: true,
 } as const satisfies Prisma.TaskSelect;
 
 export type WritableTask = Prisma.TaskGetPayload<{ select: typeof TASK_WRITE_SELECT }>;
@@ -45,6 +47,8 @@ export type TaskChanges = {
   decisionId?: string | null;
   projectId?: string | null;
   cycleId?: string | null;
+  // Enterprise (H7 FR-12): the owning team.
+  teamId?: string | null;
 };
 
 export type TaskWriteOptions = {
@@ -78,16 +82,18 @@ export async function checkValues(tx: Tx, task: Pick<WritableTask, "workspaceId"
   }
   if (changes.title !== undefined && (!changes.title.trim() || changes.title.length > 200)) throw new AppError("BAD_REQUEST", "Give the task a title under 200 characters.");
   if (changes.description !== undefined && changes.description.length > 20_000) throw new AppError("BAD_REQUEST", "Keep the description under 20,000 characters.");
-  const [assignee, project, cycle, decision] = await Promise.all([
-    changes.assigneeId ? tx.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId: changes.assigneeId } }, select: { id: true } }) : null,
+  const [assignee, project, cycle, decision, team] = await Promise.all([
+    changes.assigneeId ? tx.workspaceMember.findFirst({ where: fullMemberWhere(workspaceId, changes.assigneeId), select: { id: true } }) : null,
     changes.projectId ? tx.project.findFirst({ where: { id: changes.projectId, workspaceId }, select: { id: true } }) : null,
     changes.cycleId ? tx.cycle.findFirst({ where: { id: changes.cycleId, workspaceId }, select: { id: true, completedAt: true } }) : null,
     changes.decisionId ? tx.decision.findFirst({ where: { id: changes.decisionId, workspaceId, deletedAt: null }, select: { id: true } }) : null,
+    changes.teamId ? tx.team.findFirst({ where: { id: changes.teamId, workspaceId, archivedAt: null }, select: { id: true } }) : null,
   ]);
   if (changes.assigneeId && !assignee) throw new AppError("BAD_REQUEST", "The assignee must be a member of this workspace.");
   if (changes.projectId && !project) throw new AppError("BAD_REQUEST", "Choose a project of this workspace.");
   if (changes.cycleId && (!cycle || cycle.completedAt)) throw new AppError("BAD_REQUEST", "Choose the current or an upcoming cycle.");
   if (changes.decisionId && !decision) throw new AppError("BAD_REQUEST", "Choose a decision of this workspace.");
+  if (changes.teamId && !team) throw new AppError("BAD_REQUEST", TEAM_NOT_AVAILABLE);
 }
 
 // Only the fields whose value differs.
@@ -114,17 +120,19 @@ export function statusTimestamps(task: Pick<WritableTask, "status" | "startedAt"
 }
 
 async function snapshots(tx: Tx, task: WritableTask, changes: TaskChanges, fields: TaskField[]) {
-  const ids = (field: "assigneeId" | "decisionId" | "projectId" | "cycleId") => [task[field], changes[field]].filter((value): value is string => Boolean(value));
-  const [users, decisions, projects, cycles] = await Promise.all([
+  const ids = (field: "assigneeId" | "decisionId" | "projectId" | "cycleId" | "teamId") => [task[field], changes[field]].filter((value): value is string => Boolean(value));
+  const [users, decisions, projects, cycles, teams] = await Promise.all([
     fields.includes("assigneeId") ? tx.user.findMany({ where: { id: { in: ids("assigneeId") } }, select: { id: true, name: true, username: true } }) : [],
     fields.includes("decisionId") ? tx.decision.findMany({ where: { id: { in: ids("decisionId") } }, select: { id: true, number: true, question: true } }) : [],
     fields.includes("projectId") ? tx.project.findMany({ where: { id: { in: ids("projectId") } }, select: { id: true, name: true } }) : [],
     fields.includes("cycleId") ? tx.cycle.findMany({ where: { id: { in: ids("cycleId") } }, select: { id: true, number: true } }) : [],
+    fields.includes("teamId") ? tx.team.findMany({ where: { id: { in: ids("teamId") } }, select: { id: true, handle: true, name: true } }) : [],
   ]);
   const user = new Map(users.map((row) => [row.id, { id: row.id, label: row.name?.trim() || row.username }]));
   const decision = new Map(decisions.map((row) => [row.id, { id: row.id, number: row.number, question: row.question.slice(0, QUESTION_SNAPSHOT) }]));
   const project = new Map(projects.map((row) => [row.id, { id: row.id, name: row.name }]));
   const cycle = new Map(cycles.map((row) => [row.id, { id: row.id, number: row.number }]));
+  const team = new Map(teams.map((row) => [row.id, { id: row.id, handle: row.handle, name: row.name }]));
   return (field: TaskField, value: unknown): Prisma.InputJsonValue | typeof Prisma.JsonNull => {
     if (value === null || value === undefined) return Prisma.JsonNull;
     switch (field) {
@@ -132,6 +140,7 @@ async function snapshots(tx: Tx, task: WritableTask, changes: TaskChanges, field
       case "decisionId": return decision.get(value as string) ?? { id: value as string, number: null, question: "A decision" };
       case "projectId": return project.get(value as string) ?? { id: value as string, name: "A project" };
       case "cycleId": return cycle.get(value as string) ?? { id: value as string, number: null };
+      case "teamId": return team.get(value as string) ?? { id: value as string, handle: null, name: "A team" };
       case "dueOn": return day(value as Date) ?? Prisma.JsonNull;
       // Descriptions can be long: history says it changed, not what to.
       case "description": return Prisma.JsonNull;
@@ -142,7 +151,7 @@ async function snapshots(tx: Tx, task: WritableTask, changes: TaskChanges, field
 
 const HISTORY_FIELD: Record<TaskField, string> = {
   title: "title", description: "description", status: "status", priority: "priority", estimate: "estimate",
-  assigneeId: "assignee", dueOn: "due", decisionId: "decision", projectId: "project", cycleId: "cycle",
+  assigneeId: "assignee", dueOn: "due", decisionId: "decision", projectId: "project", cycleId: "cycle", teamId: "team",
 };
 
 export async function applyTaskChanges(tx: Tx, task: WritableTask, changes: TaskChanges, actor: WorkActor, options: TaskWriteOptions = {}): Promise<TaskWriteResult> {

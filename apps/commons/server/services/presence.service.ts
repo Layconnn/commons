@@ -23,6 +23,7 @@ import { emitLive } from "../live/publish";
 import { captureError } from "../observability/sentry";
 import { emitConversation } from "../realtime/audience";
 import { requireConversation } from "./conversation.access";
+import { fullMemberWhere, isFullMemberOf } from "../enterprise/membership";
 
 // Presence, do not disturb, status and typing (real time FRD, F8 and F9;
 // FR-30 to FR-34, NFR-10; TDD, "Presence and typing on the existing channels").
@@ -127,14 +128,14 @@ async function readStored(userIds: string[]): Promise<Map<string, StoredPresence
 }
 
 async function requireMember(workspaceId: string, userId: string): Promise<void> {
-  const member = await prisma.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId } }, select: { userId: true } });
+  const member = await prisma.workspaceMember.findFirst({ where: fullMemberWhere(workspaceId, userId), select: { userId: true } });
   if (!member) throw new AppError("NOT_FOUND", NOT_MEMBER);
 }
 
 // Tells every workspace the member shares, and their own tabs (the account
 // menu), that what others see of them changed.
 async function announce(userId: string): Promise<void> {
-  const memberships = await prisma.workspaceMember.findMany({ where: { userId }, select: { workspaceId: true } });
+  const memberships = await prisma.workspaceMember.findMany({ where: fullMemberWhere(undefined, userId), select: { workspaceId: true } });
   for (const { workspaceId } of memberships) emitLive({ k: "presence.changed", w: workspaceId, by: userId });
   emitLive({ k: "presence.changed", u: userId, by: userId });
 }
@@ -168,7 +169,7 @@ export const presenceService = {
   async list(userId: string, input: PresenceListInput, now = new Date()): Promise<PresenceState[]> {
     await requireMember(input.workspaceId, userId);
     const members = await prisma.workspaceMember.findMany({
-      where: { workspaceId: input.workspaceId },
+      where: fullMemberWhere(input.workspaceId),
       select: { userId: true, user: { select: { preference: { select: { dndUntil: true, setAway: true } } } } },
       orderBy: { userId: "asc" },
     });
@@ -185,7 +186,7 @@ export const presenceService = {
     await requireMember(input.workspaceId, userId);
     const rows = await prisma.userPreference.findMany({
       where: {
-        user: { memberships: { some: { workspaceId: input.workspaceId } } },
+        user: { memberships: isFullMemberOf(input.workspaceId) },
         OR: [{ statusText: { not: null } }, { dndUntil: { gt: now } }, { setAway: true }],
       },
       select: { userId: true, ...statusSelect },

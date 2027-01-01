@@ -22,6 +22,7 @@ import type { Tx } from "./decision-record";
 import { followOnParticipation } from "./follow.service";
 import { notificationService } from "./notification.service";
 import { canPerformWorkspaceAction, WORKSPACE_ACTIONS } from "./workspace.permissions";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Polls (real time TDD, APIs; FRD F10, FR-35 to FR-40). A poll is posted as a
 // message (kind POLL) in a conversation, or as a reply in a discussion whose
@@ -101,8 +102,8 @@ async function accessFor(db: Db, userId: string, poll: Pick<PollRow, "workspaceI
       throw error;
     }
   }
-  const membership = await db.workspaceMember.findUnique({
-    where: { workspaceId_userId: { workspaceId: poll.workspaceId, userId } },
+  const membership = await db.workspaceMember.findFirst({
+    where: fullMemberWhere(poll.workspaceId, userId),
     select: { role: true },
   });
   if (!membership) notFound();
@@ -410,7 +411,7 @@ async function createInDiscussion(userId: string, input: CreatePollInput, closes
   const discussionId = input.discussionId!;
   const discussion = await prisma.discussion.findUnique({ where: { id: discussionId }, select: { workspaceId: true } });
   const membership = discussion?.workspaceId === input.workspaceId
-    ? await prisma.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId: input.workspaceId, userId } }, select: { role: true } })
+    ? await prisma.workspaceMember.findFirst({ where: fullMemberWhere(input.workspaceId, userId), select: { role: true } })
     : null;
   if (!membership) throw new AppError("NOT_FOUND", "Discussion not found.");
   if (!canPerformWorkspaceAction(membership.role, WORKSPACE_ACTIONS.CREATE_COMMENT)) throw new AppError("FORBIDDEN", "Insufficient permissions for this action.");

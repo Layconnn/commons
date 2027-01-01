@@ -16,6 +16,8 @@ import { Menu, Portal } from "@chakra-ui/react";
 
 import type { AppRouter } from "@/server/api/root";
 import { AddMemberForm } from "@/components/workspace/AddMemberForm";
+import { GuestsTabLink } from "@/components/guests/GuestsTabLink";
+import { MemberTeams } from "@/components/teams/MemberTeams";
 import { InviteLinks } from "@/components/workspace/InviteLinks";
 import { MessageButton } from "@/components/direct/MessageButton";
 import { useAuth } from "@/hooks/useAuth";
@@ -225,6 +227,9 @@ export function WorkspaceMembersPanel({
         <p className="mt-3 max-w-[60ch] text-[0.8125rem] leading-6 text-text-muted">
           The people who can contribute to this workspace and the roles they hold.
         </p>
+        {/* H7 slots (members header): enterprise rows fill their own component's body. */}
+        <GuestsTabLink workspaceId={workspaceId} kind="guests" />
+        {/* /H7 slots */}
       </header>
       {rosterDenied ? (
         <div className="max-w-2xl space-y-5">
@@ -359,6 +364,9 @@ export function WorkspaceMembersPanel({
                             @{member.user.username}
                           </p>
                         ) : null}
+                        {/* H7 slots (member teams): enterprise rows fill their own component's body. */}
+                        <MemberTeams workspaceId={workspaceId} userId={member.userId} />
+                        {/* /H7 slots */}
                         <p className="mt-0.5 text-xs text-text-muted">
                           Joined{" "}
                           <time

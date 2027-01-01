@@ -3,6 +3,7 @@ import type { NotificationJobData } from "../../queue/notification.queue";
 import { formatKey } from "../../../lib/work/keys";
 import { isOpen } from "../../../lib/work/statuses";
 import type { TaskDueEvent } from "./events";
+import { fullMemberWhere } from "../../enterprise/membership";
 
 // TASK_DUE on the due day after 08:00 in the assignee's zone (work FRD,
 // FR-11), for a task still open, still theirs and still due that day, to a
@@ -11,7 +12,7 @@ import type { TaskDueEvent } from "./events";
 export async function planTaskDue(event: TaskDueEvent): Promise<NotificationJobData[]> {
   const [task, member] = await Promise.all([
     prisma.task.findUnique({ where: { id: event.taskId }, select: { workspaceId: true, number: true, title: true, status: true, assigneeId: true, dueOn: true, workspace: { select: { taskPrefix: true } } } }),
-    prisma.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId: event.workspaceId, userId: event.assigneeId } }, select: { userId: true } }),
+    prisma.workspaceMember.findFirst({ where: fullMemberWhere(event.workspaceId, event.assigneeId), select: { userId: true } }),
   ]);
   if (!task || !member || task.workspaceId !== event.workspaceId || task.assigneeId !== event.assigneeId || !isOpen(task.status)) return [];
   if (task.dueOn?.toISOString().slice(0, 10) !== event.day) return [];

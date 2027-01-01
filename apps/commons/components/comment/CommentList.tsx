@@ -20,6 +20,7 @@ import { ReactionBar } from "@/components/common/ReactionBar";
 import { usePinnedReplies, useSetPin } from "@/hooks/usePins";
 import { SaveButton } from "@/components/common/SaveButton";
 import { useDiscussionReactions } from "@/hooks/useReactions";
+import { GuestLabel } from "@/components/common/GuestLabel";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { useLiveAnnounce } from "@/components/live/LiveProvider";
 import { newRepliesLabel, useNewItems, useScrollAnchor } from "@/lib/live/useLiveThread";
@@ -167,6 +168,9 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs leading-5">
               <span className="max-w-full truncate text-[0.9375rem] font-semibold text-text-primary">{authorName}</span>
+              {/* H7 slots (author): enterprise rows fill their own component's body. */}
+              <GuestLabel workspaceId={workspaceId} member={comment.author} />
+              {/* /H7 slots */}
               {comment.depth > 0 ? <span className="text-text-muted">replied</span> : null}
               <time dateTime={createdAt.toISOString()} className="text-text-muted">{dateLabel(createdAt)}</time>
               {comment.editCount ? <><span aria-hidden="true" className="text-text-muted">·</span><EditedButton target={{ commentId: comment.id }} /></> : null}

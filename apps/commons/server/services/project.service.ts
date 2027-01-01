@@ -20,6 +20,7 @@ import { deliveryCounts } from "../work/delivery";
 import { applyTaskChanges, TASK_WRITE_SELECT } from "../work/task-write";
 import { canDeleteProject, requireWorkMember } from "../work/work.access";
 import { memberLabel, recordActivity } from "./activity.service";
+import { fullMemberWhere } from "../enterprise/membership";
 
 type Tx = Prisma.TransactionClient;
 type Db = Tx;
@@ -76,7 +77,7 @@ async function taskCounts(db: Db, projectIds: string[], now = new Date()) {
 
 async function leadRefs(db: Db, workspaceId: string, rows: ProjectRow[]) {
   const ids = [...new Set(rows.map((row) => row.leadId).filter((id): id is string => Boolean(id)))];
-  const members = ids.length ? await db.workspaceMember.findMany({ where: { workspaceId, userId: { in: ids } }, select: { userId: true } }) : [];
+  const members = ids.length ? await db.workspaceMember.findMany({ where: { ...fullMemberWhere(workspaceId), userId: { in: ids } }, select: { userId: true } }) : [];
   return new Set(members.map((member) => member.userId));
 }
 
@@ -137,7 +138,7 @@ async function lockProject(tx: Tx, workspaceId: string, projectId: string): Prom
 
 async function checkLead(db: Db, workspaceId: string, leadId: string | null | undefined) {
   if (!leadId) return;
-  const member = await db.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId: leadId } }, select: { id: true } });
+  const member = await db.workspaceMember.findFirst({ where: fullMemberWhere(workspaceId, leadId), select: { id: true } });
   if (!member) throw new AppError("BAD_REQUEST", "The lead must be a member of this workspace.");
 }
 

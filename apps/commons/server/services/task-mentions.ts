@@ -1,6 +1,8 @@
-import { prisma } from "../db/prisma";
+import { prisma, prismaTx } from "../db/prisma";
 import { extractMentions } from "../utils/mentions";
 import { notificationService } from "./notification.service";
+import { fullMemberIds, fullMemberWhere } from "../enterprise/membership";
+import { teamMentionRecipients } from "../teams/team-mentions";
 
 // Mentions in task descriptions and comments (work FRD, FR-12): @username of
 // a current member of the workspace, never the writer. Edits notify only the
@@ -11,10 +13,16 @@ export async function mentionedMemberIds(workspaceId: string, writerId: string |
   const usernames = extractMentions(text);
   if (!usernames.length) return [];
   const members = await prisma.workspaceMember.findMany({
-    where: { workspaceId, user: { username: { in: usernames, mode: "insensitive" } } },
+    where: { ...fullMemberWhere(workspaceId), user: { username: { in: usernames, mode: "insensitive" } } },
     select: { userId: true },
   });
-  return [...new Set(members.map((member) => member.userId))].filter((userId) => userId !== writerId);
+  const mentioned = [...new Set(members.map((member) => member.userId))].filter((userId) => userId !== writerId);
+  // H7 slot (team mentions, FR-10): row 2 fills teamMentionRecipients's body. Every full member reads a task.
+  const teams = await teamMentionRecipients(prismaTx, {
+    workspaceId, text, writerId: writerId ?? "", alreadyMentioned: mentioned,
+    canRead: (userIds) => fullMemberIds(prismaTx, workspaceId, userIds),
+  });
+  return [...new Set([...mentioned, ...teams.map((team) => team.userId)])];
 }
 
 // TASK_MENTION for members a description newly mentions (before is "" for a

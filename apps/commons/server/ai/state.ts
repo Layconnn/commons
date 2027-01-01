@@ -8,6 +8,7 @@ import { AppError } from "../errors/app-error";
 import { aiConfigured, aiTerms, currentTermsVersion } from "./config";
 import { AiStateCause } from "./errors";
 import { busyFor, nextMidnight, quotaLeft } from "./quota";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Availability (H6 TDD, AI core; FRD FR-1, FR-3, FR-4, FR-6). Exactly one
 // state per entry point, decided on the server: the member's preference
@@ -28,8 +29,8 @@ export type AiContext = {
 // The state for a member, with what the AI core needs next.
 export async function aiContext(db: Db, userId: string, workspaceId: string, now = new Date()): Promise<AiContext> {
   const [member, preference] = await Promise.all([
-    db.workspaceMember.findUnique({
-      where: { workspaceId_userId: { workspaceId, userId } },
+    db.workspaceMember.findFirst({
+      where: fullMemberWhere(workspaceId, userId),
       select: { role: true, workspace: { select: { name: true, aiEnabled: true, aiTermsVersion: true } } },
     }),
     db.userPreference.findUnique({ where: { userId }, select: { aiFeatures: true, timeZone: true } }),

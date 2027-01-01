@@ -13,22 +13,22 @@ import { parseTaskQuery, serializeTaskQuery } from "./work/task-filters";
 // FR-38): the decision list, timeline, graph and saved views read and write
 // filters in the address with it, so a saved view is a page plus a query.
 //
-// Address keys: type, owner, status, confidence, health. Unknown keys and
+// Address keys: type, owner, status, confidence, health, team. Unknown keys and
 // values are dropped and reported, so a stale saved view opens with that
 // filter removed and a notice. `view` is not a filter: it names the saved
 // view an address was opened from, so the page can show that notice.
 
 export type FilterKey = keyof DecisionFilters;
 
-export const FILTER_KEYS: readonly FilterKey[] = ["type", "owner", "status", "confidence", "health"];
+export const FILTER_KEYS: readonly FilterKey[] = ["type", "owner", "status", "confidence", "health", "team"];
 
 // Address keys the codec leaves alone (neither kept nor reported as dropped).
 export const SAVED_VIEW_PARAM = "view";
 
 // Which filters each page offers.
 export const PAGE_FILTERS: Record<SavedViewPage, readonly FilterKey[]> = {
-  DECISIONS: ["type", "owner", "status", "confidence", "health"],
-  TIMELINE: ["type", "owner", "status", "confidence"],
+  DECISIONS: ["type", "owner", "status", "confidence", "health", "team"],
+  TIMELINE: ["type", "owner", "status", "confidence", "team"],
   GRAPH: ["type", "status"],
   // The discussions list has no decision filters yet; its saved views keep the page only.
   DISCUSSIONS: [],
@@ -45,6 +45,8 @@ const VALID: Record<FilterKey, (value: string) => boolean> = {
   status: (value) => (DECISION_STATUSES as readonly string[]).includes(value),
   confidence: (value) => (DECISION_CONFIDENCES as readonly string[]).includes(value),
   health: (value) => (DECISION_HEALTH_FILTERS as readonly string[]).includes(value),
+  // The owning team (H7 FR-12); its filter is row 2's TeamFilter.
+  team: (value) => value === "none" || CUID.test(value),
 };
 
 export type ParsedFilters = {

@@ -35,7 +35,7 @@ const updatedAt = new Date("2027-01-02T10:00:00Z");
 function task(overrides: Partial<TaskDetail> = {}): TaskDetail {
   return {
     id: "t1", workspaceId: "w1", key: "COM-42", number: 42, title: "Add search index", status: "TODO", priority: "NONE", estimate: null, position: "a0",
-    assignee: null, dueOn: null, decision: null, project: { id: "p1", name: "Search", icon: null }, cycle: null, pullRequest: null,
+    assignee: null, dueOn: null, decision: null, teamId: null, project: { id: "p1", name: "Search", icon: null }, cycle: null, pullRequest: null,
     createdAt: updatedAt, updatedAt, description: "", createdBy: { id: "ada", label: "Ada", ruleId: null }, source: null,
     startedAt: null, completedAt: null, canceledAt: null, prefixes: { current: "COM", aliases: [] }, viewer: { canDelete: false }, ...overrides,
   };

@@ -25,6 +25,8 @@ import { CONVERSATION_NOT_FOUND, isChannelSteward, requireConversation, type Acc
 import { actorLabel, type Tx } from "./decision-record";
 import { notificationService } from "./notification.service";
 import { canPerformWorkspaceAction, WORKSPACE_ACTIONS } from "./workspace.permissions";
+import { fullMemberWhere } from "../enterprise/membership";
+import { bumpCapabilityVersion } from "../enterprise/capabilities";
 
 // Channels (real time FRD, F1 to F3, FR-1 to FR-10; TDD, APIs). Public
 // channels are found in Browse and read by any member; private channels exist
@@ -63,8 +65,8 @@ const isManager = (role: WorkspaceRole) => canPerformWorkspaceAction(role, WORKS
 async function lockMember(tx: Tx, workspaceId: string, userId: string): Promise<Actor & { role: WorkspaceRole }> {
   const rows = await tx.$queryRaw<Array<{ role: WorkspaceRole; name: string | null; username: string }>>`
     SELECT m."role", u."name", u."username"
-    FROM "WorkspaceMember" m JOIN "User" u ON u."id" = m."userId"
-    WHERE m."workspaceId" = ${workspaceId} AND m."userId" = ${userId}
+    FROM "WorkspaceMember" m JOIN "User" u ON u."id" = m."userId" -- membership: full
+    WHERE m."workspaceId" = ${workspaceId} AND m."userId" = ${userId} AND m."role" <> 'GUEST'
     FOR SHARE OF m
   `;
   const row = rows[0];
@@ -73,7 +75,7 @@ async function lockMember(tx: Tx, workspaceId: string, userId: string): Promise<
 }
 
 async function memberRole(workspaceId: string, userId: string): Promise<WorkspaceRole> {
-  const member = await prisma.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId } }, select: { role: true } });
+  const member = await prisma.workspaceMember.findFirst({ where: fullMemberWhere(workspaceId, userId), select: { role: true } });
   if (!member) throw new AppError("FORBIDDEN", NOT_A_MEMBER);
   return member.role;
 }
@@ -234,7 +236,7 @@ export const channelService = {
       const { actor, channel } = await lockedChannel(tx, userId, input);
       refuseArchived(channel, userId);
       if (!channel.participant) throw new AppError("FORBIDDEN", "Join the channel to add people.");
-      const members = await tx.workspaceMember.findMany({ where: { workspaceId: channel.workspaceId, userId: { in: input.userIds } }, select: { userId: true } });
+      const members = await tx.workspaceMember.findMany({ where: { ...fullMemberWhere(channel.workspaceId), userId: { in: input.userIds } }, select: { userId: true } });
       if (members.length !== input.userIds.length) throw new AppError("BAD_REQUEST", NOT_MEMBERS);
       const existing = await tx.conversationMember.findMany({ where: { conversationId: channel.id, userId: { in: input.userIds } }, select: { userId: true } });
       const already = new Set(existing.map((row) => row.userId));
@@ -396,6 +398,8 @@ export const channelService = {
       if (!isManager(actor.role)) throw new AppError("FORBIDDEN", "Only managers can change who creates channels.");
       await tx.workspace.update({ where: { id: input.workspaceId }, data: { channelCreation: input.policy } });
     });
+    // The setting is CREATE_CHANNEL's policy (H7 FR-17).
+    await bumpCapabilityVersion(input.workspaceId);
     emitLive({ k: "workspace.updated", w: input.workspaceId, by: userId });
     return this.creationPolicy(userId, input);
   },

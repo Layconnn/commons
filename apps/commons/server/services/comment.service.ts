@@ -9,6 +9,7 @@ import type {
 import { redis } from "../cache/redis";
 import { redisCache } from "../cache/redis";
 import { prisma } from "../db/prisma";
+import { currentVia } from "../enterprise/actor-context";
 import { AppError } from "../errors/app-error";
 import {
   recordCommentAudit,
@@ -315,6 +316,8 @@ export const commentService = {
             parentCommentId: input.parentCommentId,
             depth,
             body: input.body,
+            // How it was made (H7 FR-3, FR-39).
+            createdVia: currentVia().via,
           },
           select: {
             id: true,

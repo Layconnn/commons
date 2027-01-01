@@ -2,6 +2,7 @@ import type { AiTerms, SourceType } from "@repo/validators/intelligence";
 import { Prisma } from "../../app/generated/prisma/client";
 
 import { readablePageFilter, readablePageWhere } from "../pages/page.access";
+import { fullMemberSql, hasFullMember } from "../enterprise/membership";
 
 // Eligible sources (H6 TDD, AI core; FRD FR-13, NFR-7, NFR-13). Readable by
 // the member today under H1 to H4 rules and, on free terms, not in a private
@@ -13,9 +14,9 @@ type Db = Prisma.TransactionClient;
 
 const raw = (alias: string) => Prisma.raw(`"${alias.replace(/"/g, "")}"`);
 
-// Decisions, discussions and comments: any member of their workspace.
+// Decisions, discussions and comments: any full member of their workspace (never a guest, H7 FR-2).
 export function memberOfWorkspaceSql(userId: string, alias: string): Prisma.Sql {
-  return Prisma.sql`EXISTS (SELECT 1 FROM "WorkspaceMember" em WHERE em."workspaceId" = ${raw(alias)}."workspaceId" AND em."userId" = ${userId})`;
+  return fullMemberSql(userId, Prisma.sql`${raw(alias)}."workspaceId"`);
 }
 
 // A conversation's messages. Free: public channels only. Paid: the search
@@ -62,7 +63,7 @@ export function digestEligiblePageSql(alias = "pg"): Prisma.Sql {
 
 // The same rules as Prisma conditions.
 export function eligibleConversationWhere(userId: string, terms: AiTerms): Prisma.ConversationWhereInput {
-  const member: Prisma.ConversationWhereInput = { workspace: { members: { some: { userId } } } };
+  const member: Prisma.ConversationWhereInput = { workspace: { members: hasFullMember(userId) } };
   if (terms === "free") return { ...member, kind: "PUBLIC_CHANNEL" };
   return { ...member, OR: [{ kind: "PUBLIC_CHANNEL" }, { members: { some: { userId } } }] };
 }

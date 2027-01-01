@@ -45,7 +45,8 @@
     "./automation": "./src/automation.ts",
     "./adr": "./src/adr.ts",
     "./why": "./src/why.ts",
-    "./intelligence": "./src/intelligence.ts"
+    "./intelligence": "./src/intelligence.ts",
+    "./enterprise": "./src/enterprise.ts"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",

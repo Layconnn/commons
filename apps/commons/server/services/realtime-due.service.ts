@@ -12,6 +12,7 @@ import { notificationService } from "./notification.service";
 import { pollService } from "./poll.service";
 import { describeReminderTargets, NO_ACCESS_COPY, reminderTitle } from "./reminder.targets";
 import { canPerformWorkspaceAction, WORKSPACE_ACTIONS } from "./workspace.permissions";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // The due runner (real time TDD, Background work; FRD FR-43, FR-44, FR-46,
 // NFR-6). QStash calls runDueItem at each item's time; the 5-minute sweep
@@ -38,7 +39,7 @@ const epoch = (date: Date) => Math.floor(date.getTime() / 1000);
 
 // Why the author can no longer post where they scheduled (FR-44), or null.
 async function failureReason(tx: Prisma.TransactionClient, item: Claimed): Promise<{ reason: ScheduledFailureReason; destination: string } | null> {
-  const role = (await tx.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId: item.workspaceId, userId: item.authorId } }, select: { role: true } }))?.role;
+  const role = (await tx.workspaceMember.findFirst({ where: fullMemberWhere(item.workspaceId, item.authorId), select: { role: true } }))?.role;
   if (item.conversationId) {
     const conversation = await tx.conversation.findUnique({
       where: { id: item.conversationId },

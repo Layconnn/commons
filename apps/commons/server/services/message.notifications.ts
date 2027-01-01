@@ -1,9 +1,10 @@
 import { defaultNotifyLevel } from "@repo/validators/conversation";
 
 import { conversationLabel } from "../../lib/realtime/labels";
-import { prisma } from "../db/prisma";
+import { prisma, prismaTx } from "../db/prisma";
 import type { NotificationJobData } from "../queue/notification.queue";
 import { extractMentions, normalizeUsername } from "../utils/mentions";
+import { teamMentionRecipients } from "../teams/team-mentions";
 import { activityActorLabel } from "./activity.service";
 
 // Message notifications (real time TDD, Background work; FRD FR-23, FR-25,
@@ -92,6 +93,27 @@ export async function planMessageDeliveries(event: MessageCreatedEvent): Promise
       recipientUserId: userId,
       type: "MENTION",
       message: `${actorLabel} mentioned you in ${placeFor(userId)}.`,
+    });
+  }
+  // H7 slot (team mentions, FR-10): row 2 fills teamMentionRecipients's body.
+  // Participants only, and not someone who set Nothing (they keep mentions by name).
+  const teamMentions = await teamMentionRecipients(prismaTx, {
+    workspaceId: event.workspaceId, text: message.body, writerId: message.authorId ?? event.actorUserId, alreadyMentioned: [...mentioned],
+    canRead: async (userIds) => userIds.filter((userId) => {
+      const member = participants.get(userId);
+      return Boolean(member && (member.notifyLevel ?? defaultNotifyLevel(conversation.kind)) !== "NOTHING" && member.lastReadAt.getTime() < message.createdAt.getTime());
+    }),
+  });
+  for (const { userId, teamHandle } of teamMentions) {
+    if (mentioned.has(userId)) continue;
+    mentioned.add(userId);
+    deliveries.push({
+      ...base,
+      // One per message and person, so an edit never tells them again.
+      dedupeKey: `mention:${message.id}:${userId}`,
+      recipientUserId: userId,
+      type: "MENTION",
+      message: `${actorLabel} mentioned @${teamHandle} in ${placeFor(userId)}.`,
     });
   }
   if (onlyMentions) return deliveries;

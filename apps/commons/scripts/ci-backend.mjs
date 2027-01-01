@@ -59,6 +59,7 @@ export const SHARDS = {
   "horizons-3": ["test:knowledge-api"],
   "horizons-4": ["test:work-api"],
   "horizons-5": ["test:intelligence-api"],
+  "horizons-6": ["test:enterprise-api"],
 };
 
 // Scripts that are not backend suites: other CI jobs run them.

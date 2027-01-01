@@ -14,6 +14,7 @@ import { AppError } from "../errors/app-error";
 import { readablePageFilter, requirePage } from "../pages/page.access";
 import { actorLabel } from "./decision-record";
 import { APPROVING_STATES } from "./decision-review.service";
+import { hasFullMember } from "../enterprise/membership";
 
 // Links between pages and decisions (knowledge TDD, APIs; FRD FR-27 to FR-33).
 // Every list reads the PageReference projection, which derive rebuilds from
@@ -99,7 +100,7 @@ async function linkingPages(userId: string, workspaceId: string, target: Prisma.
 
 async function requireDecision(userId: string, input: PageDecisionInput) {
   const decision = await prisma.decision.findFirst({
-    where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null, workspace: { members: { some: { userId } } } },
+    where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null, workspace: { members: hasFullMember(userId) } },
     select: { id: true, workspaceId: true, sourcePageId: true, sourcePageBlockId: true },
   });
   if (!decision) throw new AppError("NOT_FOUND", "Decision not found.");

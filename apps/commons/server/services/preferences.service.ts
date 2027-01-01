@@ -3,6 +3,7 @@ import type { NotificationKind, SetNotificationLevelInput, UpdatePreferencesInpu
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { getMembershipRole } from "./workspace.access";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Preferences that follow a person to every device (settings PRD, FR-15,
 // FR-16). A person without a saved row gets the defaults; `saved` tells the
@@ -45,7 +46,7 @@ export const preferencesService = {
   // Each workspace with how much it may notify you (FR-5). No row is "ALL".
   async notificationLevels(userId: string) {
     const memberships = await prisma.workspaceMember.findMany({
-      where: { userId },
+      where: fullMemberWhere(undefined, userId),
       select: { workspaceId: true, workspace: { select: { name: true } }, notificationLevel: { select: { level: true } } },
       orderBy: { workspace: { name: "asc" } },
     });

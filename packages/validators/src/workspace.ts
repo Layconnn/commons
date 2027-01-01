@@ -47,6 +47,9 @@ export const listWorkspaceMembersInputSchema = z.object({
   workspaceId: workspaceIdSchema,
   cursor: cursorSchema,
   take: pageSizeSchema,
+  // Enterprise (H7 FR-2, FR-26): guests are left out unless asked for, and
+  // then only guests are listed (the Guests page).
+  guests: z.boolean().optional(),
 });
 
 export const searchMentionMembersInputSchema = z.object({

@@ -36,6 +36,7 @@ import { isManager, requireWorkMember } from "../work/work.access";
 import { activityActorLabel, recordActivity } from "./activity.service";
 import { notificationService } from "./notification.service";
 import { emitOwnerTasks } from "./page-task.service";
+import { fullMemberWhere, isFullMemberOf } from "../enterprise/membership";
 
 // Decision delivery (work FRD, FR-17 to FR-28; TDD, Tasks and delivery):
 // the tasks that serve a decision and where they came from. A decision's
@@ -233,7 +234,7 @@ async function checkPlacement(tx: Tx, workspaceId: string, projectId: string | n
 async function memberIds(db: Db, workspaceId: string, userIds: readonly (string | null)[]): Promise<Set<string>> {
   const ids = [...new Set(userIds.filter((id): id is string => Boolean(id)))];
   if (!ids.length) return new Set();
-  const rows = await db.workspaceMember.findMany({ where: { workspaceId, userId: { in: ids } }, select: { userId: true } });
+  const rows = await db.workspaceMember.findMany({ where: { ...fullMemberWhere(workspaceId), userId: { in: ids } }, select: { userId: true } });
   return new Set(rows.map((row) => row.userId));
 }
 
@@ -371,7 +372,7 @@ export const deliveryService = {
     const githubIds = [...new Set(links.flatMap((link) => (link.authorGitHubId ? [link.authorGitHubId.toString()] : [])))];
     const accounts = githubIds.length
       ? await prisma.oAuthAccount.findMany({
-        where: { provider: "GITHUB", providerUserId: { in: githubIds }, user: { memberships: { some: { workspaceId: input.workspaceId } } } },
+        where: { provider: "GITHUB", providerUserId: { in: githubIds }, user: { memberships: isFullMemberOf(input.workspaceId) } },
         select: { providerUserId: true, user: { select: { id: true, name: true, username: true, avatarKey: true } } },
       })
       : [];

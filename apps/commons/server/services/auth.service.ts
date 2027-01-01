@@ -22,6 +22,7 @@ import { recordAuthFailure } from "../observability/security-events";
 import { recordSecurityEvent, recordSessionStart, sessionService, type Client } from "./session.service";
 import { accountService } from "./account.service";
 import { twoStepService } from "./two-step.service";
+import { assertSignInAllowed } from "../sso/enforcement";
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 const UNKNOWN_CLIENT: Client = { userAgent: "", device: "Unknown device", country: null };
@@ -146,6 +147,9 @@ export const authService = {
       await recordSecurityEvent(user.id, "SIGN_IN_FAILED", { client: context.client });
       throw new AppError("UNAUTHORIZED", "Invalid credentials.");
     }
+
+    // H7 slot (Require SSO, row 9): refused before any session or code step.
+    await assertSignInAllowed(user.id, "PASSWORD");
 
     if (await twoStepService.isEnabled(user.id)) {
       return { challengeToken: await twoStepService.createChallenge(user.id) };

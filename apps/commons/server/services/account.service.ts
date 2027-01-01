@@ -23,6 +23,7 @@ import { exportIntelligence } from "../intelligence/intelligence-export";
 import { eraseWorkForMember } from "../work/erase-member";
 import { exportWork } from "../work/work-export";
 import { invalidateMembershipCaches, invalidateUserWorkspaceLists, invalidateWorkspaceCache } from "./workspace.service";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Your data (settings PRD, FR-17 to FR-19): download it, close the account
 // with a 30-day grace period, and erase it once that has passed. Erasing keeps
@@ -40,7 +41,8 @@ export const accountService = {
   async exportData(userId: string, options: Options = {}) {
     const [user, memberships, discussions, comments, decisions, reactions, saved, preference, levels, digest, digestOptOuts, connections, views, dissents, questions, revisits, outcomes, links] = await Promise.all([
       prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, email: true, username: true, name: true, createdAt: true, usernameChangedAt: true, totpEnabledAt: true } }),
-      prisma.workspaceMember.findMany({ where: { userId }, select: { role: true, createdAt: true, workspace: { select: { id: true, name: true, slug: true } } }, orderBy: { createdAt: "asc" } }),
+      // membership: guest-aware (the person's own memberships)
+    prisma.workspaceMember.findMany({ where: { userId }, select: { role: true, createdAt: true, workspace: { select: { id: true, name: true, slug: true } } }, orderBy: { createdAt: "asc" } }),
       prisma.discussion.findMany({ where: { authorId: userId }, select: { id: true, workspaceId: true, title: true, body: true, createdAt: true, updatedAt: true }, orderBy: { createdAt: "asc" } }),
       prisma.comment.findMany({ where: { authorId: userId }, select: { id: true, workspaceId: true, discussionId: true, parentCommentId: true, body: true, createdAt: true, updatedAt: true }, orderBy: { createdAt: "asc" } }),
       prisma.decision.findMany({
@@ -138,6 +140,7 @@ export const accountService = {
       if (!input.code) throw new AppError("BAD_REQUEST", "Enter a code from your authenticator app or a recovery code.");
       if (!(await verifyTwoStepCode(userId, input.code, options))) throw new AppError("FORBIDDEN", "That code didn't work.");
     }
+    // membership: full (owners only)
     const owned = await prisma.workspaceMember.findMany({ where: { userId, role: "OWNER" }, select: { workspace: { select: { name: true } } }, orderBy: { createdAt: "asc" } });
     if (owned.length) {
       const names = owned.map((row) => row.workspace.name);
@@ -191,7 +194,7 @@ export const accountService = {
 // channel they have left is never named; nobody else's vote is included.
 async function exportRealTime(userId: string) {
   const [workspaces, joined, messages, polls, votes, scheduled, reminders, devices] = await Promise.all([
-    prisma.workspaceMember.findMany({ where: { userId }, select: { workspaceId: true } }),
+    prisma.workspaceMember.findMany({ where: fullMemberWhere(undefined, userId), select: { workspaceId: true } }),
     prisma.conversationMember.findMany({
       where: { userId },
       select: { conversationId: true, workspaceId: true, joinedAt: true, lastReadAt: true, notifyLevel: true, conversation: { select: { kind: true, name: true, archivedAt: true } } },
@@ -273,9 +276,11 @@ async function exportRealTime(userId: string) {
 }
 
 async function eraseAccount(userId: string, storage: FileStorage | null): Promise<"erased" | "skipped"> {
+  // membership: full (owners only)
   const owns = await prisma.workspaceMember.count({ where: { userId, role: "OWNER" } });
   if (owns) return "skipped";
   const before = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { avatarKey: true, username: true } });
+  // membership: guest-aware (erasure removes every membership)
   const memberships = await prisma.workspaceMember.findMany({ where: { userId }, select: { workspaceId: true, role: true } });
   // Pages whose content may mention them, rewritten after the transaction (H4 FR-74).
   const namingPages = await pagesNamingMember(userId, memberships.map((row) => row.workspaceId));
@@ -298,6 +303,7 @@ async function eraseAccount(userId: string, storage: FileStorage | null): Promis
       },
     });
     for (const membership of memberships) {
+      // membership: guest-aware (erasure removes every membership)
       await tx.workspaceMember.delete({ where: { workspaceId_userId: { workspaceId: membership.workspaceId, userId } } });
       await withdrawReviewsForMember(tx, membership.workspaceId, userId, { userId, label: FORMER_MEMBER });
       await clearOwnerForMember(tx, membership.workspaceId, userId);

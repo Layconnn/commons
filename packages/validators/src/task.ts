@@ -71,6 +71,8 @@ export const createTaskInputSchema = z.object({
   source: taskSourceInputSchema.optional(),
   // Pressing Create twice makes one task.
   idempotencyKey: idempotencyKey.optional(),
+  // Enterprise (H7 FR-12): the owning team, an active team of the workspace.
+  teamId: id.nullable().optional(),
 });
 
 // Any of the FR-3 fields; title and description need the version the editor
@@ -89,8 +91,10 @@ export const updateTaskInputSchema = z.object({
   decisionId: id.nullable().optional(),
   projectId: id.nullable().optional(),
   cycleId: id.nullable().optional(),
+  // Enterprise (H7 FR-12): the owning team; null clears it.
+  teamId: id.nullable().optional(),
 }).superRefine((value, ctx) => {
-  const fields = ["title", "description", "status", "priority", "estimate", "assigneeId", "dueOn", "decisionId", "projectId", "cycleId"] as const;
+  const fields = ["title", "description", "status", "priority", "estimate", "assigneeId", "dueOn", "decisionId", "projectId", "cycleId", "teamId"] as const;
   if (!fields.some((field) => value[field] !== undefined)) ctx.addIssue({ code: "custom", path: ["title"], message: "Choose something to change." });
   if ((value.title !== undefined || value.description !== undefined) && !value.expectedUpdatedAt) {
     ctx.addIssue({ code: "custom", path: ["expectedUpdatedAt"], message: "Reload the task and try again." });
@@ -147,6 +151,8 @@ export const taskFiltersSchema = z.object({
   cycle: z.union([id, z.literal("none"), z.literal("current")]).optional(),
   due: z.enum(TASK_DUE_FILTERS).optional(),
   query: z.string().trim().max(200).optional(),
+  // Enterprise (H7 FR-12): a team's id, or "none".
+  team: z.union([id, z.literal("none")]).optional(),
 });
 export type TaskFilters = z.infer<typeof taskFiltersSchema>;
 
@@ -292,6 +298,8 @@ export type TaskDetail = TaskListItem & {
   createdBy: { id: string | null; label: string; ruleId: string | null };
   source: TaskSource | null;
   decision: DecisionSummary | null;
+  // The owning team (H7 FR-12).
+  teamId: string | null;
   startedAt: Date | null;
   completedAt: Date | null;
   canceledAt: Date | null;

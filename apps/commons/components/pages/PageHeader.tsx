@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, t
 import type { PageMeta } from "@repo/validators/page";
 import { timeAgo } from "@/components/activity/RecentActivity";
 import { Modal } from "@/components/common/Modal";
+import { ImportedFrom } from "@/components/imports/ImportedFrom";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
 import { floatPanelClasses, menuItemClasses } from "@/components/ui/overlay";
@@ -173,6 +174,9 @@ export function PageHeader({ page, badges, actions, workspaceName = "the workspa
           {page.isTemplate ? <StatusPill tone="neutral">{BADGE_COPY.template}</StatusPill> : null}
           {trashed ? <StatusPill tone="attention">{BADGE_COPY.inTrash}</StatusPill> : null}
           {badges}
+          {/* H7 slots (page header): enterprise rows fill their own component's body. */}
+          <ImportedFrom workspaceId={page.workspaceId} target={{ pageId: page.id }} />
+          {/* /H7 slots */}
           {page.owner ? <span>Owner <span className="font-medium text-text-secondary">{page.owner.label}</span></span> : page.access !== "PRIVATE" ? <StatusPill tone="attention">{BADGE_COPY.needsOwner}</StatusPill> : null}
           {page.lastEditedAt ? <><span aria-hidden="true">·</span><span>Edited {page.lastEditedLabel ? `by ${page.lastEditedLabel} ` : ""}<time dateTime={new Date(page.lastEditedAt).toISOString()}>{timeAgo(page.lastEditedAt)}</time></span></> : null}
         </div>

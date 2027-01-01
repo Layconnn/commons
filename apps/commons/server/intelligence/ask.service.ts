@@ -26,6 +26,7 @@ import { AppError } from "../errors/app-error";
 import { requirePage } from "../pages/page.access";
 import { isPrivateConversation, requireConversation } from "../services/conversation.access";
 import { ASK_INSTRUCTIONS, askPrompt } from "./prompts/ask";
+import { hasFullMember } from "../enterprise/membership";
 
 // Ask the workspace (H6 TDD, Ask; FRD FR-25 to FR-31). A member's question
 // is answered from the record: the scope's own content first, then workspace
@@ -47,7 +48,7 @@ type ResolvedScope = { scope: AskScope; label: string; workspaceId: string };
 async function resolveScope(db: Db, userId: string, workspaceId: string, scope: AskScope, terms: AiTerms): Promise<ResolvedScope> {
   if (scope.kind === "decision") {
     const decision = await db.decision.findFirst({
-      where: { id: scope.id, workspaceId, deletedAt: null, workspace: { members: { some: { userId } } } },
+      where: { id: scope.id, workspaceId, deletedAt: null, workspace: { members: hasFullMember(userId) } },
       select: { question: true, number: true },
     });
     if (!decision) throw new AppError("NOT_FOUND", DECISION_NOT_FOUND);

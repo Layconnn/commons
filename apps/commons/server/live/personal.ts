@@ -25,8 +25,15 @@ export async function emitPersonalChange(path: string, userId: string) {
     emitLive({ k: "catchup.changed", u: userId, s: "p", by: userId });
     return;
   }
+  // API tokens (H7 TDD, Live updates): the owner's other tabs. A workspace
+  // token's change also reaches the workspace, from apiToken's service.
+  if (path.startsWith("apiToken.")) {
+    emitLive({ k: "apitoken.changed", u: userId, by: userId });
+    return;
+  }
   if (PROFILE_MUTATIONS.has(path)) {
     emitLive({ k: "profile.changed", u: userId, by: userId });
+    // membership: guest-aware (their name shows wherever they take part)
     const memberships = await prisma.workspaceMember.findMany({ where: { userId }, select: { workspaceId: true } });
     for (const { workspaceId } of memberships) emitLive({ k: "profile.changed", w: workspaceId, by: userId });
   }

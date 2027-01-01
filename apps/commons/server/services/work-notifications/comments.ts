@@ -3,6 +3,7 @@ import type { NotificationJobData } from "../../queue/notification.queue";
 import { mentionedMemberIds } from "../task-mentions";
 import type { TaskCommentEvent } from "./events";
 import { notifiedTask } from "./task-ref";
+import { fullMemberWhere } from "../../enterprise/membership";
 
 // TASK_COMMENT to the assignee, the creator and earlier commenters, not the
 // author, one per task until read (work FRD, FR-15); dedupe
@@ -32,7 +33,7 @@ export async function planTaskComment(event: TaskCommentEvent): Promise<Notifica
   const candidates = [...new Set([task.assigneeId, task.createdById, ...upTo.filter((item) => item.id !== comment.id && !item.deletedAt).map((item) => item.authorId)])]
     .filter((userId): userId is string => typeof userId === "string" && userId !== author && userId !== event.actorUserId && !mentioned.has(userId));
   if (!candidates.length) return [];
-  const members = await prisma.workspaceMember.findMany({ where: { workspaceId: event.workspaceId, userId: { in: candidates } }, select: { userId: true } });
+  const members = await prisma.workspaceMember.findMany({ where: { ...fullMemberWhere(event.workspaceId), userId: { in: candidates } }, select: { userId: true } });
 
   const deliveries: NotificationJobData[] = [];
   for (const { userId } of members) {

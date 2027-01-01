@@ -123,8 +123,8 @@ export const attachmentService = {
 
     const attachment = await prisma.$transaction(async (tx) => {
       const member = await tx.$queryRaw<Array<{ role: WorkspaceRole }>>`
-        SELECT "role" FROM "WorkspaceMember"
-        WHERE "workspaceId" = ${input.workspaceId} AND "userId" = ${userId}
+        SELECT "role" FROM "WorkspaceMember" -- membership: full
+        WHERE "workspaceId" = ${input.workspaceId} AND "userId" = ${userId} AND "role" <> 'GUEST'
         FOR SHARE
       `;
       if (!member[0] || !canPerformWorkspaceAction(member[0].role, WORKSPACE_ACTIONS.CREATE_COMMENT)) {

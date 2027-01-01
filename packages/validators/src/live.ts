@@ -65,6 +65,17 @@ export const LIVE_KINDS = [
   "catchup.changed",
   "catchup.brief",
   "decision.checked",
+  // Enterprise (H7 TDD, Live updates). x is the team, endpoint or import job.
+  // guest.changed and apitoken.changed also go to the person (u).
+  "team.changed",
+  "permissions.changed",
+  "guest.changed",
+  "audit.appended",
+  "apitoken.changed",
+  "webhook.changed",
+  "import.changed",
+  "sso.changed",
+  "data.changed",
   "notification.created",
   "notification.read",
   "saved.changed",
