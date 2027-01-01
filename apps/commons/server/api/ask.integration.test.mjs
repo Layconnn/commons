@@ -239,12 +239,13 @@ test("says Commons has no record without a model call, and when the model says s
   assert.equal((await askAs(t.ada, t, "What did we do?")).status, "NOT_FOUND");
   assert.equal(lastFakePrompt(), null);
 
-  await note(t, t.sam, "Wombat notes", "wombat pricing __ai_not_found__");
+  // Markers go in titles: excerpts come from ts_headline, which cuts at the underscores.
+  await note(t, t.sam, "Wombat notes __ai_not_found__", "wombat pricing for the team");
   const model = await askAs(t.ada, t, "What about wombat pricing?");
   assert.equal(model.status, "NOT_FOUND");
   assert.ok(lastFakePrompt(), "the model was asked");
-  await note(t, t.sam, "Numbat notes", "numbat pricing __ai_uncited__");
-  const uncited = await askAs(t.ada, t, "What about numbat pricing?");
+  await note(t, t.sam, "Numbat notes __ai_uncited__", "numbat grazing for the team");
+  const uncited = await askAs(t.ada, t, "What about numbat grazing?");
   assert.equal(uncited.status, "NOT_FOUND");
   assert.deepEqual(uncited.sources, []);
   assert.deepEqual((await usageRows(t)).map((row) => row.outcome), ["NOT_FOUND", "NOT_FOUND", "NOT_FOUND", "NOT_FOUND"]);

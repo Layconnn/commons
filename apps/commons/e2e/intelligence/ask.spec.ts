@@ -69,7 +69,8 @@ test("ask the workspace: a cited answer with its decision card, the card updates
   const card = samThread.locator(`li[data-decision-id="${decision.id}"]`);
   await expect(card).toHaveAttribute("data-status", "PROPOSED", { timeout: ANSWER_WITHIN });
   await expect(samThread.getByRole("button", { name: "Who decided this?", exact: true })).toBeVisible();
-  await expect(sam.page.locator("p[role=status].sr-only")).toHaveText(/^Answer ready, \d+ sources?$/);
+  // The polite announcement (NFR-5); the shell has other status regions.
+  await expect(sam.page.locator("p[role=status].sr-only", { hasText: /^Answer ready, \d+ sources?$/ })).toHaveCount(1);
 
   // Ada finalizes it in her own browser; Sam's card follows without a reload (FR-15, FR-46).
   expect(await mutate(ada.page, "decision.finalize", { workspaceId: workspace.id, decisionId: decision.id, expectedVersion: 1 })).toBe(200);
