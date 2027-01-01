@@ -75,11 +75,13 @@ export function findPremises(text: string, entries: Matchable[], max = MATCH_TEX
   const clean = cleanText(text.length > max ? text.slice(0, max) : text);
   const sentences = splitSentences(clean);
   if (!sentences.length) return [];
+  const words = new Map<string, number>(); // each word, and where it is first
+  for (const found of clean.text.matchAll(WORD_RUN)) if (!words.has(found[0])) words.set(found[0], found.index);
   const hits: { number: number; start: number; end: number }[] = [];
   const seen = new Set<number>();
   for (const entry of entries.slice(0, ENTRIES_MAX)) {
     if (seen.has(entry.number)) continue;
-    const hit = findEntry(clean, sentences, compile(entry));
+    const hit = findEntry(clean, sentences, words, compile(entry));
     if (!hit) continue;
     seen.add(entry.number);
     hits.push({ number: entry.number, ...hit });
@@ -277,10 +279,19 @@ const LEFT_OPEN = /(?:[,(]|\s(?:and|or|not|use|using|the|a|an|of|from|to|for|wit
 
 // --- 3 to 6. Find -----------------------------------------------------------
 
+const WORD_RUN = /[\p{L}\p{N}\p{M}]+/gu;
+
+/** A name, its first run of letters and digits, and what stands before that: ".net" is "net" after one. */
+type Name = { word: string; first: string; before: number };
+function toName(word: string): Name {
+  const found = [...word.matchAll(WORD_RUN)][0];
+  return { word, first: found?.[0] ?? "", before: found?.index ?? 0 };
+}
+
 type Compiled = {
   license: boolean;
-  names: string[];
-  ids: string[];
+  names: Name[];
+  ids: Name[];
   version: string | null;
   context: string[] | null;
   claim: string[] | null;
@@ -301,8 +312,8 @@ function compile(entry: Matchable): Compiled {
   const phrases = (words: string[] | undefined) => (words?.length ? list(words.map((word) => word.replace(/-/g, " "))) : null);
   const result: Compiled = {
     license: entry.kind === "LICENSE",
-    names: list(entry.match.names),
-    ids: list(entry.match.ids),
+    names: list(entry.match.names).map(toName),
+    ids: list(entry.match.ids).map(toName),
     version: entry.match.version?.trim().toLowerCase() || null,
     context: phrases(entry.match.context),
     claim: phrases(entry.match.claim),
@@ -311,14 +322,17 @@ function compile(entry: Matchable): Compiled {
   return result;
 }
 
-function findEntry(clean: Clean, sentences: Sentence[], entry: Compiled) {
+function findEntry(clean: Clean, sentences: Sentence[], words: Map<string, number>, entry: Compiled) {
   const { text } = clean;
   let best: { start: number; end: number } | null = null;
-  const look = (word: string, isId: boolean) => {
+  const look = ({ word, first, before }: Name, isId: boolean) => {
+    // Most names are nowhere in the text. Their first word says so without a scan.
+    const from = words.get(first);
+    if (from === undefined) return;
     // A word that is refused again and again must not cost a scan each time.
     let skipTo = 0;
     let checked: Sentence | null = null;
-    for (let at = text.indexOf(word); at !== -1; at = text.indexOf(word, Math.max(at + word.length, skipTo))) {
+    for (let at = text.indexOf(word, Math.max(from - before, 0)); at !== -1; at = text.indexOf(word, Math.max(at + word.length, skipTo))) {
       if (best && at >= best.start) return;
       const end = isId ? idEnd(text, at, word) : nameEnd(text, at, word, entry);
       if (end === -1) continue;
