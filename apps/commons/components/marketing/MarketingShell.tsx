@@ -30,6 +30,7 @@ export const MARKETING_LINKS = [
 
 const FOOTER_LINKS = [
   ...MARKETING_LINKS,
+  { label: "Developers", href: "/developers" },
   { label: "About", href: "/about" },
   { label: "Terms", href: "/terms" },
   { label: "Privacy", href: "/privacy" },

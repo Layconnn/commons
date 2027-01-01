@@ -16,7 +16,8 @@ type RateLimitOptions = {
 };
 
 type RateLimitStore = {
-  limit: (options: RateLimitOptions, identifier: string) => Promise<{ success: boolean }>;
+  // remaining and reset (epoch milliseconds) are Upstash's; test stores may leave them out.
+  limit: (options: RateLimitOptions, identifier: string) => Promise<{ success: boolean; remaining?: number; reset?: number }>;
 };
 
 // The address-keyed guards' key when a request carries no client address.
@@ -104,6 +105,23 @@ export function createRateLimitGuardByKey(
       await recordMissingClientAddress({ requestId, routeKey: options.routeKey, timestamp: new Date().toISOString() });
     }
     await enforce(options, store, `key:${subjectKey}`, subjectKey, requestId);
+  };
+}
+
+export type RateLimitState = { allowed: boolean; limit: number; remaining: number; resetAt: number };
+
+// The same windows for the REST API (H7 FR-38), which reports what is left in
+// its response headers and answers a refusal in its own error format.
+export async function checkRateLimit(options: RateLimitOptions, subjectKey: string, requestId: string): Promise<RateLimitState> {
+  const result = await defaultStore.limit(options, `key:${subjectKey}`);
+  if (!result.success) {
+    await recordRateLimitHit({ requestId, userId: subjectKey, routeKey: options.routeKey, limit: options.limit, timestamp: new Date().toISOString() });
+  }
+  return {
+    allowed: result.success,
+    limit: options.limit,
+    remaining: Math.max(0, result.success ? result.remaining ?? options.limit : 0),
+    resetAt: result.reset ?? Date.now() + options.windowSeconds * 1000,
   };
 }
 

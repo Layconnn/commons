@@ -8,6 +8,7 @@ import type {
 
 import { redis } from "../cache/redis";
 import { redisCache } from "../cache/redis";
+import type { ActionVia } from "../../app/generated/prisma/client";
 import { prisma } from "../db/prisma";
 import { currentVia } from "../enterprise/actor-context";
 import { AppError } from "../errors/app-error";
@@ -65,6 +66,8 @@ type PublicComment = {
   attachments: PublicAttachment[];
   createdAt: Date;
   updatedAt: Date;
+  // How it was written (H7 FR-39); set in thread lists.
+  createdVia?: ActionVia | null;
   // Recorded edits; "Edited" shows only when this is above zero (edit history PRD, FR-3).
   editCount: number;
   // The poll this reply carries (real time FRD, FR-40); set in thread lists.
@@ -494,6 +497,7 @@ export const commentService = {
             avatarKey: true,
           },
         },
+        createdVia: true,
         createdAt: true,
         updatedAt: true,
         editCount: true,

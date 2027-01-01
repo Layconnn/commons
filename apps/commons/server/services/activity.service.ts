@@ -262,7 +262,12 @@ export const activityService = {
       select: { id: true },
     });
     if (!membership) throw new AppError("NOT_FOUND", "Workspace not found.");
+    return this.pageFor(input);
+  },
 
+  // The feed every full member sees, for a caller whose access the REST API
+  // has already checked (a workspace token has no person, H7 FR-36).
+  async pageFor(input: ListActivityInput): Promise<{ items: ActivityItem[]; nextCursor: string | null }> {
     // Keyset pagination on (createdAt, id). The cursor must be an event of this
     // workspace, so a cursor from elsewhere can neither leak nor shift results.
     let after: { createdAt: Date; id: string } | null = null;

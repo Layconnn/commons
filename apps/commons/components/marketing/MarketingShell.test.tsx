@@ -39,7 +39,7 @@ describe("MarketingShell", () => {
     mocks.pathname = "/";
     render(<MarketingShell><p>Body</p></MarketingShell>);
     expect(screen.queryByTestId("nav-pill")).toBeNull();
-    expect(hrefs(screen.getByRole("navigation", { name: "Footer" }))).toEqual([...PAGES, "/about", "/terms", "/privacy", "/login"]);
+    expect(hrefs(screen.getByRole("navigation", { name: "Footer" }))).toEqual([...PAGES, "/developers", "/about", "/terms", "/privacy", "/login"]);
     expect(screen.getByRole("link", { name: "Skip to content" }).getAttribute("href")).toBe("#main-content");
   });
 
