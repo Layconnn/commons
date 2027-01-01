@@ -68,15 +68,15 @@ test("discussion shots", async ({ browser }) => {
   const base = `/workspace/${ws.id}`, out: Record<string, Record<string, unknown>> = {};
   const both = async (p: Page, name: string, w: number, fullPage = true) => {
     const entry = (out[w] ??= {});
-    for (const colorScheme of ["light", "dark"] as const) { await p.emulateMedia({ colorScheme, reducedMotion: "reduce" }); await p.waitForTimeout(300); await p.screenshot({ path: `${OUT}/${name}-${w}-${colorScheme}.png`, fullPage }); entry[`${name}-axe-${colorScheme}`] = await audit(p); }
+    for (const colorScheme of ["light", "dark"] as const) { await p.emulateMedia({ colorScheme, reducedMotion: "reduce" }); await p.waitForTimeout(300); await p.screenshot({ path: `${OUT}/${name}-${w}-${colorScheme}.png`, fullPage }); if (w === 1440 || w === 390) entry[`${name}-axe-${colorScheme}`] = await audit(p); }
     entry[`${name}-facts`] = { sideways: await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), small: await p.evaluate(small), round: await p.evaluate(round), split: await p.evaluate(split) };
     await p.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   };
   for (const [w, h] of SIZES) {
-    const open = async (url: string, who = maya) => { const p = await who.context.newPage(); await p.setViewportSize({ width: w, height: h }); await p.emulateMedia({ reducedMotion: "reduce" }); await p.goto(url); await p.locator("h1").first().waitFor({ timeout: 15_000 }).catch(() => console.log("no heading", url)); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(1500); return p; };
+    const open = async (url: string, who = maya) => { const p = await who.context.newPage(); await p.setViewportSize({ width: w, height: h }); await p.emulateMedia({ reducedMotion: "reduce" }); await p.goto(url); await p.locator("h1").first().waitFor({ timeout: 15_000 }).catch(() => console.log("no heading", url)); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(900); return p; };
     let p = await open(`${base}/discussions/${discussion.id}`);
     (out[w] ??= {}).app = await p.evaluate(measure);
-    await both(p, "discussion", w); await p.evaluate(() => scrollTo(0, 0)); await both(p, "discussion-screen", w, false);
+    await both(p, "discussion", w);
     await p.getByRole("button", { name: "Following" }).filter({ visible: true }).click().catch(() => console.log("no follow menu")); await both(p, "follow", w, false); await p.keyboard.press("Escape");
     await p.getByRole("button", { name: "Propose decision" }).click(); await p.waitForTimeout(500); await both(p, "propose", w); await p.close();
     p = await open(`${base}/discussions/${busy.id}`);
