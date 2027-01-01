@@ -35,6 +35,13 @@
   --lean: 1.6deg;
   --turn: 5deg;
   --fall: 0.0872;
+  container: none;
+}
+/* The landing page's bridge runs to the screen's edges, but is measured inside
+   20 px margins, like any other column, so one rule decides when to draw. */
+.measure {
+  margin-inline: 20px;
+  container: bridge / inline-size;
 }
 
 /* 320 px wide whatever the text size, so a query in rem against it reads the
@@ -45,6 +52,10 @@
   width: 320px;
   max-width: 100%;
 }
+.hero .probe {
+  --column: calc(100cqw + 40px);
+  margin-left: -20px;
+}
 
 /* The plain list. */
 .list {
@@ -52,6 +63,10 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.heroList {
+  width: calc(var(--column) - 40px);
+  margin-left: 20px;
 }
 .item {
   border-bottom: 1px solid var(--border, #bfc6bd);
@@ -104,6 +119,16 @@
 .words,
 .beyond {
   display: none;
+}
+
+/* Forced colours draw a transparent border; only the selected one should show. */
+@media (forced-colors: active) {
+  .pier {
+    border-left-color: Canvas;
+  }
+  .record .pier[aria-pressed="true"] {
+    border-left-color: Highlight;
+  }
 }
 
 /* Under the drawing. */
@@ -206,7 +231,7 @@
       }
       .pier {
         position: absolute;
-        inset: 0 0 24px;
+        inset: 0 0 var(--sole, 24px);
         display: flex;
         flex-direction: column;
         height: auto;
@@ -218,10 +243,19 @@
       .pier[data-state="GAVE_WAY"] {
         transform: translateY(var(--drop)) rotate(var(--lean));
       }
-      /* Ring on a strip of the page's colour, so it has the same contrast on
-         stone, on coral and beside the pier's dark side. */
+      /* Drawn over the stone, which an outline would sit behind, and between two
+         strips of the page's colour, so it has the same contrast on stone, on
+         coral and beside the pier's dark side. */
       .pier:focus-visible {
-        box-shadow: 0 0 0 7px var(--behind);
+        outline: none;
+      }
+      .pier:focus-visible::after {
+        content: "";
+        position: absolute;
+        inset: -5px;
+        border: 3px solid var(--ring);
+        box-shadow: 0 0 0 2px var(--behind), inset 0 0 0 2px var(--behind);
+        pointer-events: none;
       }
       .pierSvg {
         display: block;
@@ -229,7 +263,7 @@
         top: 0;
         left: 0;
         width: 100%;
-        height: calc(100% + 60px);
+        height: calc(100% + 80px);
         overflow: visible;
       }
       .plaque {
@@ -439,9 +473,11 @@
     }
 
     /* The landing page's bridge: one row off both edges. */
-    @container bridge (width >= 340px) {
+    @container bridge (width >= 300px) {
       .viaduct {
         --pier: 12.5rem;
+        /* Deeper than the drop, so a fallen pier's ring is whole. */
+        --sole: 40px;
         --p: min(300px, (var(--column) - 32px) / (var(--m) - 0.4667));
         --drop: calc(var(--p) * 0.0867);
         --left: calc(50% - var(--p) * (var(--n) - 1) / 2);
@@ -452,6 +488,7 @@
       }
       .heroList {
         width: auto;
+        margin: 0;
       }
       .heroList .item {
         display: none;
@@ -496,7 +533,7 @@
       .beyondArchLeft { left: calc(var(--left) - var(--p) * var(--step)); }
       .beyondArchRight { left: calc(var(--left) + var(--p) * (var(--n) - 2 + var(--step))); }
     }
-    @container bridge (340px <= width < 600px) {
+    @container bridge (300px <= width < 560px) {
       .viaduct { --m: var(--m2); --n: var(--n2); }
       .heroList .item { --x: var(--x2); }
       .heroList .item[data-show-2~="shown"],
@@ -505,7 +542,7 @@
       .hero .item:not([data-show-2~="last"]) .arch.between { display: block; }
       .hero .item:not([data-show-2~="last"]) .words { display: flex; }
     }
-    @container bridge (600px <= width < 1100px) {
+    @container bridge (560px <= width < 1060px) {
       .viaduct { --m: var(--m3); --n: var(--n3); --pier: 16.375rem; }
       .heroList .item { --x: var(--x3); }
       .heroList .item[data-show-3~="shown"],
@@ -514,7 +551,7 @@
       .hero .item:not([data-show-3~="last"]) .arch.between { display: block; }
       .hero .item:not([data-show-3~="last"]) .words { display: flex; }
     }
-    @container bridge (width >= 1100px) {
+    @container bridge (width >= 1060px) {
       .viaduct { --m: var(--m5); --n: var(--n5); --pier: 16.375rem; }
       .heroList .item { --x: var(--x5); }
       .heroList .item[data-show-5~="shown"],

@@ -39,41 +39,43 @@ export function HeroArches({ piers, decisions, onPress, status, label = "The rea
 
   return <div className={joinClasses(styles.bridge, styles.hero, className)}>
     <div role="status" className={styles.heroStatus}>{status}</div>
-    <div className={styles.probe}>
-      <PatternDefs {...patterns} />
-      <div className={styles.viaduct} style={vars(Object.fromEntries(views.flatMap(({ shown, size }) => [[`--m${shown}`, Math.max(size, 2)], [`--n${shown}`, size]])))}>
-        <div aria-hidden="true" className={styles.beyond}>
-          {BEYOND.map((step) => <div key={step} className={styles.beyondPair}>
-            <div className={styles.beyondLeft} style={vars({ "--step": step })}><PierDrawing {...patterns} gaveWay={false} shaded /></div>
-            <div className={styles.beyondRight} style={vars({ "--step": step })}><PierDrawing {...patterns} gaveWay={false} shaded /></div>
-            {step > 1 ? <>
-              <div className={styles.beyondArchLeft} style={vars({ "--step": step })}><ArchDrawing {...patterns} coral={false} /></div>
-              <div className={styles.beyondArchRight} style={vars({ "--step": step })}><ArchDrawing {...patterns} coral={false} /></div>
-            </> : null}
-          </div>)}
-        </div>
-        <ol aria-label={label} className={joinClasses(styles.list, styles.heroList)}>
-          {piers.map((pier, index) => {
-            const next = piers[index + 1];
-            const rest = next ? restOf(pier.state, next.state) : "level";
-            const gaveWay = pier.state === "GAVE_WAY";
-            const above = [decisions[index - 1], decisions[index]].filter(Boolean);
-            return <li key={pier.id} {...marksAt(index)} className={styles.item} style={vars(Object.fromEntries(views.map(({ shown, start }) => [`--x${shown}`, index - start])))}>
-              <PierButton pier={pier} pressed={gaveWay} onPress={() => onPress(pier.id)} patterns={patterns} showState shaded describedBy={above.length ? `${id}above${index}` : undefined} />
-              {above.length ? <span id={`${id}above${index}`} className={joinClasses(styles.holds, styles.quiet)}>Holds up {above.map((decision) => `“${decision}”`).join(" and ")}</span> : null}
-              {/* The arches past either end of what fits are blank, but still rest on these piers. */}
-              <div aria-hidden="true" data-rest={gaveWay ? "right" : "level"} className={joinClasses(styles.arch, styles.edgeLeft, styles.moves)}><ArchDrawing {...patterns} coral={false} /></div>
-              <div aria-hidden="true" data-rest={gaveWay ? "left" : "level"} className={joinClasses(styles.arch, styles.edgeRight, styles.moves)}><ArchDrawing {...patterns} coral={false} /></div>
-              {next ? <>
-                <div aria-hidden="true" data-rest={rest} className={joinClasses(styles.arch, styles.between, styles.moves)}><ArchDrawing {...patterns} coral={rest !== "level"} /></div>
-                <BandText rest={rest} className={joinClasses(styles.between, styles.heroWords)}>
-                  <span className={styles.title}>{decisions[index]}</span>
-                  {rest === "level" ? null : <span className={styles.second}>Reopened</span>}
-                </BandText>
+    <div className={styles.measure}>
+      <div className={styles.probe}>
+        <PatternDefs {...patterns} />
+        <div className={styles.viaduct} style={vars(Object.fromEntries(views.flatMap(({ shown, size }) => [[`--m${shown}`, Math.max(size, 2)], [`--n${shown}`, size]])))}>
+          <div aria-hidden="true" className={styles.beyond}>
+            {BEYOND.map((step) => <div key={step} className={styles.beyondPair}>
+              <div className={styles.beyondLeft} style={vars({ "--step": step })}><PierDrawing {...patterns} gaveWay={false} shaded /></div>
+              <div className={styles.beyondRight} style={vars({ "--step": step })}><PierDrawing {...patterns} gaveWay={false} shaded /></div>
+              {step > 1 ? <>
+                <div className={styles.beyondArchLeft} style={vars({ "--step": step })}><ArchDrawing {...patterns} coral={false} /></div>
+                <div className={styles.beyondArchRight} style={vars({ "--step": step })}><ArchDrawing {...patterns} coral={false} /></div>
               </> : null}
-            </li>;
-          })}
-        </ol>
+            </div>)}
+          </div>
+          <ol aria-label={label} className={joinClasses(styles.list, styles.heroList)}>
+            {piers.map((pier, index) => {
+              const next = piers[index + 1];
+              const rest = next ? restOf(pier.state, next.state) : "level";
+              const gaveWay = pier.state === "GAVE_WAY";
+              const above = [decisions[index - 1], decisions[index]].filter(Boolean);
+              return <li key={pier.id} {...marksAt(index)} className={styles.item} style={vars(Object.fromEntries(views.map(({ shown, start }) => [`--x${shown}`, index - start])))}>
+                <PierButton pier={pier} pressed={gaveWay} onPress={() => onPress(pier.id)} patterns={patterns} showState shaded describedBy={above.length ? `${id}above${index}` : undefined} />
+                {above.length ? <span id={`${id}above${index}`} className={joinClasses(styles.holds, styles.quiet)}>Holds up {above.map((decision) => `“${decision}”`).join(" and ")}</span> : null}
+                {/* The arches past either end of what fits are blank, but still rest on these piers. */}
+                <div aria-hidden="true" data-rest={gaveWay ? "right" : "level"} className={joinClasses(styles.arch, styles.edgeLeft, styles.moves)}><ArchDrawing {...patterns} coral={false} /></div>
+                <div aria-hidden="true" data-rest={gaveWay ? "left" : "level"} className={joinClasses(styles.arch, styles.edgeRight, styles.moves)}><ArchDrawing {...patterns} coral={false} /></div>
+                {next ? <>
+                  <div aria-hidden="true" data-rest={rest} className={joinClasses(styles.arch, styles.between, styles.moves)}><ArchDrawing {...patterns} coral={rest !== "level"} /></div>
+                  <BandText rest={rest} className={joinClasses(styles.between, styles.heroWords)}>
+                    <span className={styles.title}>{decisions[index]}</span>
+                    {rest === "level" ? null : <span className={styles.second}>Reopened</span>}
+                  </BandText>
+                </> : null}
+              </li>;
+            })}
+          </ol>
+        </div>
       </div>
     </div>
   </div>;

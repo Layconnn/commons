@@ -44,7 +44,8 @@ const KEYSTONE = "M141 110L137 84H163L159 110Z";
 
 /**
  * One arch, in a 300 by 190 box that is one pitch wide. At either end of a row
- * it also carries the half pier that no neighbour covers.
+ * it also carries the half pier that no neighbour covers, drawn a little over the
+ * arch so that no seam shows when it turns.
  */
 export function ArchDrawing({ stone, hatch, coral, ends = false }: Patterns & { coral: boolean; ends?: boolean }) {
   const band = joinClasses(styles.band, coral && styles.coral);
@@ -56,14 +57,14 @@ export function ArchDrawing({ stone, hatch, coral, ends = false }: Patterns & { 
     <path d="M0 .75H300.5M0 58H300.5M0 64H300.5" className={styles.course} />
     {ends ? <>
       <g className={styles.startEnd}>
-        <rect x="-70" width="70.5" height="190.5" className={styles.stone} /><rect x="-70" y="64" width="70.5" height="126" fill={`url(#${stone})`} />
-        <rect x="-70" width="70.5" height="58" className={band} />
-        <path d="M-69.25 190V0M-70 .75H.5M-70 58H.5M-70 64H.5" className={styles.course} />
+        <rect x="-70" y="56" width="74" height="134.5" className={styles.stone} /><rect x="-70" y="64" width="74" height="126" fill={`url(#${stone})`} />
+        <rect x="-70" width="74" height="58" className={band} />
+        <path d="M-69.25 190V0M-70 .75H4M-70 58H4M-70 64H4" className={styles.course} />
       </g>
       <g className={styles.finishEnd}>
-        <rect x="300" width="70" height="190.5" className={styles.stone} /><rect x="300" y="64" width="70" height="126" fill={`url(#${stone})`} />
-        <rect x="300" width="70" height="58" className={band} />
-        <path d="M369.25 190V0M300 .75H370M300 58H370M300 64H370" className={styles.course} />
+        <rect x="296" y="56" width="74" height="134.5" className={styles.stone} /><rect x="296" y="64" width="74" height="126" fill={`url(#${stone})`} />
+        <rect x="296" width="74" height="58" className={band} />
+        <path d="M369.25 190V0M296 .75H370M296 58H370M296 64H370" className={styles.course} />
       </g>
     </> : null}
   </svg>;
