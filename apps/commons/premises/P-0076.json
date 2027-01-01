@@ -6,7 +6,7 @@
   "kind": "END_OF_SUPPORT",
   "notice": "MongoDB 6.0 is no longer supported",
   "why": "After its end date, MongoDB no longer promises fixes for a server version.",
-  "holdsWhen": null,
+  "holdsWhen": "MongoDB kept publishing some patches for 6.0 after the end date, such as 6.0.30 in October 2026. Its policy no longer promises any.",
   "ifYouReliedOnIt": "Plan an upgrade, and run the newest patch until then: some have come out after the end date. The policy lists MongoDB 7.0 until 31 August 2027 and MongoDB 8.0 until 31 October 2029.",
   "instead": null,
   "history": [
@@ -18,8 +18,13 @@
     },
     {
       "on": "2025-12",
-      "text": "MongoDB still fixes one serious security hole in this line, in version 6.0.27.",
+      "text": "MongoDB still fixes a serious security hole in this line, in version 6.0.27.",
       "sourceUrl": "https://www.cve.org/CVERecord?id=CVE-2025-14847"
+    },
+    {
+      "on": "2026-10",
+      "text": "MongoDB still publishes patches for this line: version 6.0.30.",
+      "sourceUrl": "https://github.com/mongodb/mongo/releases/tag/r6.0.30"
     }
   ],
   "sourceUrl": "https://www.mongodb.com/legal/support-policy/lifecycles",
