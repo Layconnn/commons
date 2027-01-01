@@ -22,9 +22,9 @@ export function FollowUpBanner({ workspaceId, decisionId }: FollowUpBannerProps)
   const error = deliveryError(dismiss.error, "That didn't work. Please try again.");
   // The dialog stays put if the banner goes while it is open (a task added elsewhere).
   const dialog = open ? <FollowUpsDialog workspaceId={workspaceId} decisionId={decisionId} onClose={() => setOpen(false)} /> : null;
-  return <>{view.data?.viewer.showFollowUpBanner ? <section aria-labelledby="follow-up-banner-heading" className="canopy-rise flex min-w-0 flex-col gap-3 rounded-sm border border-callout-line bg-callout px-5 py-4 sm:flex-row sm:items-center">
+  return <>{view.data?.viewer.showFollowUpBanner ? <section aria-labelledby="follow-up-banner-heading" className="canopy-rise flex min-w-0 flex-wrap items-center gap-3 rounded-sm border border-callout-line bg-callout px-5 py-4">
     <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface text-brand-link"><Sparkles size={17} /></span>
-    <div className="min-w-0 flex-1">
+    <div className="min-w-0 flex-[1_1_15rem]">
       <h2 id="follow-up-banner-heading" className="m-0 text-[0.9375rem] font-medium text-text-primary">Turn the follow-ups into tasks?</h2>
       <p className="m-0 mt-0.5 text-xs leading-6 text-text-secondary">Each follow-up line can become a task that serves this decision, so its delivery shows here.</p>
       {error ? <p role="alert" className="m-0 mt-1 text-xs text-danger">{error}</p> : null}

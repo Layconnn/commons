@@ -249,7 +249,7 @@ Pages that still have a width cap are known debt. Don't copy their layout.
 
 - Two columns from 1080 px: the decision (outcome, notices, what it rests on,
   why, what was turned down, the work) and, 306 px wide, what is around it (who
-  objected, who agreed, details, related decisions, history). Below that, one
+  objected, who agreed, history, details, related decisions). Below that, one
   column in the same order. Shared classes are in
   `components/decision/recordStyles.ts`. Sections set no margins of their own;
   the columns space them.

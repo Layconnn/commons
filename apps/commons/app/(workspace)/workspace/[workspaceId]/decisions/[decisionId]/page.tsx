@@ -231,11 +231,11 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
 
     <Suspense fallback={null}><BackToDecisions workspaceId={workspaceId} /></Suspense>
 
-    <article className="canopy-rise">
+    <article className="canopy-rise leading-[1.5]">
       {/* Public Premises slot (above everything, FR-35): A8 fills ReopenedBand's body. */}
       <ReopenedBand workspaceId={workspaceId} decisionId={decisionId} version={record.version} />
       <header>
-        <h1 ref={headingRef} tabIndex={-1} className="type-canopy-title m-0 max-w-[34ch] text-[2.125rem] wrap-anywhere outline-none sm:text-[2.875rem]">{record.question}</h1>
+        <h1 ref={headingRef} tabIndex={-1} className="type-canopy-title m-0 text-[2.125rem] wrap-anywhere outline-none min-[801px]:text-[2.875rem]">{record.question}</h1>
         {record.decidedAt ? <p className="mt-3 text-[1.0625rem] text-text-secondary">Decided on <DecisionDay value={record.decidedAt} />{finalization ? <> by <strong className="font-semibold text-text-primary">{finalization.actorLabel}</strong><AuthorityNote authority={record.finalizedAuthority} team={record.finalizedTeam} /></> : revisions.hasNextPage ? ". Load more history to see who finalized it." : !revisions.isLoading && !revisions.error ? ". Finalizer unavailable." : null}</p> : null}
         <p className={`${record.decidedAt ? "mt-1 text-sm" : "mt-3 text-[1.0625rem]"} text-text-secondary`}>
           Proposed <time dateTime={new Date(record.createdAt).toISOString()} title={new Date(record.createdAt).toLocaleString()}>{timeAgo(record.createdAt)}</time> by <strong className="font-semibold text-text-primary">{record.createdByLabel}</strong>{record.createdVia && record.createdVia !== "APP" ? <> <CreatedVia via={record.createdVia} /></> : null}, from {record.pageSource
@@ -274,7 +274,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
       </header>
 
       <div className="mt-10 grid min-w-0 items-start gap-x-12 gap-y-12 min-[1080px]:grid-cols-[minmax(0,1fr)_306px]">
-        <div className="flex min-w-0 flex-col gap-11">
+        <div className="flex min-w-0 flex-col gap-[46px]">
           {editing && canEdit ? <form onSubmit={onEdit} noValidate className="space-y-4 rounded-sm border border-border bg-surface p-5 sm:p-6">
             <div><h2 className={recordHeading}>Edit proposal</h2><p className="mt-1 text-sm text-text-secondary">Changes create a new revision. Finalized content cannot be edited.</p></div>
             <AttachmentComposer uploader={uploader} disabled={edit.isPending}>
@@ -322,22 +322,25 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
           </>}
         </div>
 
-        <aside aria-label="About this decision" className="flex min-w-0 flex-col gap-9 border-border max-[1079px]:border-t max-[1079px]:pt-9 min-[1080px]:border-l min-[1080px]:pl-10">
+        <aside aria-label="About this decision" className="flex min-w-0 flex-col gap-[34px] border-border min-[1080px]:border-l min-[1080px]:pl-10">
           {/* H2 sections (beside the record): one line per row, same props as above. Keep the blank lines between rows. */}
           <DecisionDissent workspaceId={workspaceId} decisionId={decisionId} record={record} />
 
           {record.status === "PROPOSED" || reviews.data?.reviews.length ? <DecisionReviews workspaceId={workspaceId} decisionId={decisionId} authorId={record.createdById} finalized={record.status !== "PROPOSED"} /> : null}
 
+          {/* Changes first, as a decision reads; then what came after it. */}
+          <div className="flex min-w-0 flex-col gap-6">
+            <div className="min-w-0">
+              <h2 className={`${sideHeading} mb-3`}>History</h2>
+              <RevisionHistory workspaceId={workspaceId} decisionId={decisionId} />
+            </div>
+            <ReplacementHistory workspaceId={workspaceId} decisionId={decisionId} history={replacementHistory} />
+            <FollowThroughHistory workspaceId={workspaceId} decisionId={decisionId} record={record} />
+          </div>
+
           <DecisionDetailsPanel workspaceId={workspaceId} decisionId={decisionId} record={record} steward={steward} />
 
           <DecisionLinks workspaceId={workspaceId} decisionId={decisionId} />
-
-          <div className="flex min-w-0 flex-col gap-6">
-            <h2 className={sideHeading}>History</h2>
-            <FollowThroughHistory workspaceId={workspaceId} decisionId={decisionId} record={record} />
-            <ReplacementHistory workspaceId={workspaceId} decisionId={decisionId} history={replacementHistory} />
-            <RevisionHistory workspaceId={workspaceId} decisionId={decisionId} />
-          </div>
           {/* /H2 sections */}
         </aside>
       </div>

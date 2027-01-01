@@ -123,7 +123,7 @@ export function DecisionReasons({ workspaceId, decisionId, record, steward }: {
       id: item.id,
       text: item.text,
       state: item.state === "FAILED" ? "GAVE_WAY" : "HOLDS",
-      ...(item.premise ? { premise: { number: item.premise.number }, note: day ? `${premiseCode(item.premise.number)}, since ${day}` : premiseCode(item.premise.number) } : {}),
+      ...(item.premise ? { premise: { number: item.premise.number }, note: premiseCode(item.premise.number) } : {}),
       detail: day || item.note ? <>{day ? <p>Since {day}</p> : null}{item.note ? <p>{item.note}</p> : null}</> : undefined,
       actions: item.premise
         ? <ReasonPremiseLine premise={item.premise} brief pending={linking} onUnlink={editable ? () => premises.unlink.mutate({ ...base, assumptionId: item.id }) : undefined} />
@@ -134,7 +134,7 @@ export function DecisionReasons({ workspaceId, decisionId, record, steward }: {
   return <section aria-labelledby="reasons-heading" className="min-w-0">
     <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
       <h2 id="reasons-heading" className={recordHeading}>What it rests on</h2>
-      {editable && !editing && piers.length ? <button ref={editButton} type="button" onClick={() => setEditing(true)} className={linkAction}>Edit assumptions</button> : null}
+      {editable && !editing && piers.length ? <button ref={editButton} type="button" onClick={() => setEditing(true)} className={`${linkAction} -my-2`}>Edit assumptions</button> : null}
     </div>
     {editing && editable ? <AssumptionsEditor record={record} onDone={done} /> : <>
       {piers.length ? <p className="mt-1.5 text-text-secondary">Select a reason to see its note and where it comes from.</p> : null}

@@ -92,7 +92,7 @@ export function DecisionRail({ workspaceId, selectedId }: { workspaceId: string;
 
   return <nav aria-label="Decision list" className="canopy-rise min-w-0">
     <div>
-      <Title className={selectedId ? "type-section-title m-0" : "type-canopy-title m-0 text-[2.125rem] sm:text-[2.875rem]"}>Decisions</Title>
+      <Title className={selectedId ? "type-section-title m-0" : "type-canopy-title m-0 text-[2.125rem] min-[801px]:text-[2.875rem]"}>Decisions</Title>
       {decisions.data ? <p className={`${selectedId ? "mt-1 text-sm" : "mt-3 text-[1.0625rem]"} text-text-secondary`}>
         {plural(items.length, "record")}{more} · {plural(counts.proposals, "proposal")}
         {counts.waiting ? <> · <span className="font-semibold text-attention-text">{counts.waiting} waiting on you</span></> : null}

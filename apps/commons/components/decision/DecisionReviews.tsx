@@ -233,16 +233,18 @@ export function DecisionReviews({ workspaceId, decisionId, authorId, finalized =
 
   return <section aria-labelledby="review-heading" className="min-w-0">
     <h2 id="review-heading" className={sideHeading}>{finalized ? "Who agreed" : data ? `Review · ${reviewProgress(data.summary)}` : "Review"}</h2>
-    {finalized && data ? <p className="mt-1 text-sm font-semibold text-text-primary">{reviewProgress(data.summary)}</p> : null}
     {reviews.isLoading ? <div className="py-5"><LoadingState label="Loading reviews..." /></div> : null}
     {reviews.error && !data ? <div className="py-5"><ErrorState title="Could not load reviews" onRetry={() => void reviews.refetch()} retrying={reviews.isFetching} /></div> : null}
     {data ? <>
-      {data.summary.active ? <div aria-hidden="true" className="mt-3 h-1.5 overflow-hidden rounded-sm bg-surface-active"><div className="canopy-grow h-full bg-live" style={{ width: `${share}%` }} /></div> : null}
-      {data.summary.active ? <p className="mt-2.5 text-sm text-text-secondary">{ruleText(data.summary)}. {data.summary.met ? <strong className="font-semibold text-success">The rule is met.</strong> : <span>Waiting for {data.summary.needed - data.summary.approved} more {data.summary.needed - data.summary.approved === 1 ? "approval" : "approvals"}.</span>}</p>
+      {/* Decided: the names come first, and the rule is a note under them. */}
+      {finalized ? <ReviewPositions reviews={data.reviews} finalized /> : null}
+      {finalized ? <p className="mt-3 text-sm font-semibold text-text-primary">{reviewProgress(data.summary)}</p> : null}
+      {data.summary.active && !finalized ? <div aria-hidden="true" className="mt-3 h-1.5 overflow-hidden rounded-sm bg-surface-active"><div className="canopy-grow h-full bg-live" style={{ width: `${share}%` }} /></div> : null}
+      {data.summary.active ? <p className={`${finalized ? "mt-0.5" : "mt-2.5"} text-sm text-text-secondary`}>{ruleText(data.summary)}. {data.summary.met ? <strong className="font-semibold text-success">The rule is met.</strong> : <span>Waiting for {data.summary.needed - data.summary.approved} more {data.summary.needed - data.summary.approved === 1 ? "approval" : "approvals"}.</span>}</p>
         : <p className="mt-2 max-w-[62ch] text-sm leading-6 text-text-secondary">{data.viewer.canManage ? "Ask teammates to approve or object before this is finalized. Their answers are kept with the decision." : "Nobody has been asked to review this proposal."}</p>}
       {data.viewer.canManage ? <button type="button" onClick={() => setRequesting(true)} disabled={data.summary.active >= MAX_REVIEWERS} className={`${quiet} mt-4`}><UserPlus size={15} aria-hidden="true" /> Request review</button> : null}
       {data.viewer.canManage && data.summary.active ? <RuleEditor key={`${data.summary.rule}-${data.requiredApprovals}`} workspaceId={workspaceId} decisionId={decisionId} summary={data.summary} requiredApprovals={data.requiredApprovals} /> : null}
-      <ReviewPositions reviews={data.reviews} />
+      {finalized ? null : <ReviewPositions reviews={data.reviews} />}
       {/* Decided: who agreed is the record, so each answer's date and version fold away. */}
       {finalized && data.summary.approved ? <details className="mt-4 text-sm">
         <summary className={`${linkAction} cursor-pointer`}>Each answer ({data.reviews.length})</summary>

@@ -7,7 +7,7 @@ import { GuestLabel } from "@/components/common/GuestLabel";
 import { Markdown } from "@/components/common/Markdown";
 import { Modal } from "@/components/common/Modal";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
-import { DecisionDate } from "@/components/decision/decisionUI";
+import { DecisionDate, DecisionDay } from "@/components/decision/decisionUI";
 import { field, ghostAction as ghost, primaryAction as primary, secondaryAction as quiet, sideHeading } from "@/components/decision/recordStyles";
 import { buttonClasses } from "@/components/ui/Button";
 import { useDissent, useDissentActions, useDissentHistory } from "@/hooks/useDissent";
@@ -122,14 +122,13 @@ export function DecisionDissent({ workspaceId, decisionId, record }: { workspace
             pending={actions.edit.isPending} error={dissentError(actions.edit.error, "Could not save your dissent. Please try again.")}
             onSubmit={(body) => actions.edit.mutate({ workspaceId, decisionId, dissentId: note.id, body }, { onSuccess: () => setEditing(null) })}
             onCancel={() => setEditing(null)}
-          /> : <blockquote className="m-0 wrap-anywhere font-serif text-[1.1875rem] leading-[1.45] text-text-primary"><Markdown text={note.body} /></blockquote>}
-          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-secondary">
-            <span className="font-semibold text-text-primary">{note.authorLabel}</span>
+          /> : <blockquote className="m-0 wrap-anywhere font-serif text-[1.1875rem] font-normal leading-[1.45] tracking-normal text-text-primary before:content-[open-quote] after:content-[close-quote] [&>.md]:inline [&>.md>p:first-child]:inline"><Markdown text={note.body} /></blockquote>}
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm leading-[1.5] text-text-secondary">
+            <span>{note.authorLabel}, <DecisionDay value={note.createdAt} /></span>
             {/* H7 slots (author): enterprise rows fill their own component's body. */}
             <GuestLabel workspaceId={workspaceId} member={{ id: note.authorId }} />
             {/* /H7 slots */}
             {note.mine ? <span className="text-xs">(you)</span> : null}
-            <span className="text-xs"><DecisionDate value={note.createdAt} /></span>
             {note.mine && editing !== note.id ? <span className="ml-auto flex gap-1">
               <button type="button" onClick={() => { actions.edit.reset(); setEditing(note.id); }} aria-label="Edit your dissent" className={ghost}>Edit</button>
               <button type="button" onClick={() => { actions.withdraw.reset(); setWithdrawing(note.id); }} aria-label="Withdraw your dissent" className={ghost}>Withdraw</button>

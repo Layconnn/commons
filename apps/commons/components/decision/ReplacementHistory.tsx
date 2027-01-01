@@ -15,7 +15,7 @@ export function ReplacementHistory({ workspaceId, decisionId, history }: { works
   // why it was replaced by the next.
   return <section aria-labelledby="replacement-history-heading" className="min-w-0">
     <h3 id="replacement-history-heading" className="type-canopy-label m-0">Replacement history</h3>
-    <p className="mt-1 text-sm leading-6 text-text-secondary">How this choice changed across finalized decisions. Each record keeps its own revision history below.</p>
+    <p className="mt-1 text-sm leading-6 text-text-secondary">How this choice changed across finalized decisions. Each record keeps its own changes.</p>
     <ol className={`mt-3 ${rows}`}>{history.data.items.map((item, index) => {
       const viewing = item.id === decisionId;
       const current = history.data.effectiveDecisionId === item.id;

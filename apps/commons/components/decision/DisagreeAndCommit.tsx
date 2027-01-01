@@ -24,16 +24,17 @@ type Position = { reviewerId: string | null; reviewerLabel: string; state: strin
 
 // Who agreed and who disagreed and committed, before and after finalizing
 // (FR-10). Withdrawn and waiting reviewers are in neither list.
-export function ReviewPositions({ reviews }: { reviews: Position[] }) {
+export function ReviewPositions({ reviews, finalized = false }: { reviews: Position[]; finalized?: boolean }) {
   const agreed = reviews.filter((review) => review.state === "APPROVED");
   const disagreed = reviews.filter((review) => review.state === "DISAGREE_COMMIT");
   if (!agreed.length && !disagreed.length) return null;
   const key = (review: Position) => `${review.reviewerId ?? review.reviewerLabel}-${review.createdAt.toString()}`;
-  return <div className="mt-4 flex flex-col gap-4">
+  return <div className={`${finalized ? "mt-3" : "mt-4"} flex flex-col gap-4`}>
     <section aria-labelledby="agreed-heading" className="min-w-0">
-      <h3 id="agreed-heading" className="flex items-center gap-1.5 text-sm font-semibold text-text-primary">Agreed <span className="text-text-muted">({agreed.length})</span></h3>
+      {/* Under "Who agreed", the names need no second heading to see. */}
+      <h3 id="agreed-heading" className={finalized ? "sr-only" : "flex items-center gap-1.5 text-sm font-semibold text-text-primary"}>Agreed <span className="text-text-muted">({agreed.length})</span></h3>
       {agreed.length
-        ? <ul aria-label="Agreed" className={`mt-1.5 ${rows}`}>{agreed.map((review) => <li key={key(review)} className="py-2 text-sm text-text-primary">{review.reviewerLabel}</li>)}</ul>
+        ? <ul aria-label="Agreed" className={`${finalized ? "" : "mt-1.5"} ${rows}`}>{agreed.map((review) => <li key={key(review)} className="py-2.5 text-base leading-[1.5] text-text-primary">{review.reviewerLabel}</li>)}</ul>
         : <p className="mt-1.5 text-xs text-text-muted">Nobody yet.</p>}
     </section>
     <section aria-labelledby="disagreed-heading" className="min-w-0">

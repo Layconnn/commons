@@ -4,13 +4,13 @@
 
 // A heading in the main column, and one in the column beside it.
 export const recordHeading = "type-section-title m-0";
-export const sideHeading = "type-card-title m-0";
+export const sideHeading = "type-card-title m-0 leading-[1.5] tracking-normal";
 
 // Running text stops at about 72 characters (FR-29).
-export const prose = "max-w-[68ch] wrap-anywhere leading-relaxed text-text-primary";
+export const prose = "max-w-[64ch] wrap-anywhere text-[1.0625rem] leading-[1.5] text-text-primary";
 
-// Rows under a hairline, as in a printed list.
-export const rows = "divide-y divide-border border-y border-border";
+// Rows, each under a hairline, as in a printed list.
+export const rows = "divide-y divide-border border-t border-border";
 
 const action = "inline-flex min-h-9 items-center justify-center gap-2 rounded-sm text-sm font-semibold transition-colors duration-150 ease-out disabled:opacity-55 pointer-coarse:min-h-11";
 export const primaryAction = `${action} bg-brand-action px-3.5 text-on-brand-action hover:bg-brand-action-hover`;

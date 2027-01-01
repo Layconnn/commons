@@ -99,6 +99,6 @@ test("a notice while writing, answered by keyboard; the record follows in a seco
     await page.getByRole("button", { name: "Add one from a public premise" }).click();
     await page.getByLabel("Search public premises").fill(product);
     await page.getByRole("button", { name: `${product} gets security fixes` }).click();
-    await expect(sam.page.getByRole("button", { name: `${product} gets security fixes No longer true P-${number}, since 30 April 2026` })).toBeVisible({ timeout: 10_000 });
+    await expect(sam.page.getByRole("button", { name: `${product} gets security fixes No longer true P-${number}` })).toBeVisible({ timeout: 10_000 });
   });
 });

@@ -38,7 +38,7 @@ describe("Arches", () => {
     const pier = screen.getByRole("button", { name: /^x{500} No longer true$/ });
     fireEvent.click(pier);
     expect(pier.getAttribute("aria-pressed")).toBe("true");
-    expect(status.textContent).toBe(`${text} No longer true.Public premise P-0031Checked daily`);
+    expect(status.textContent).toBe(`${text}. No longer true.Public premise P-0031Checked daily`);
     fireEvent.click(screen.getByRole("button", { name: /Reason 1/ }));
     expect(pier.getAttribute("aria-pressed")).toBe("false");
     expect(status.textContent).toContain("Checked on day 1");
@@ -65,9 +65,9 @@ describe("Arches", () => {
     const view = render(bridge(reasons(3)));
     fireEvent.click(screen.getByRole("button", { name: /Reason 1/ }));
     view.rerender(bridge(reasons(3, [1])));
-    expect(screen.getByRole("status").textContent).toBe("“Reason 2” is no longer true.Reason 1 Marked as holding.Checked on day 1");
+    expect(screen.getByRole("status").textContent).toBe("“Reason 2” is no longer true.Reason 1. Marked as holding.Checked on day 1");
     view.rerender(bridge(reasons(3, [0, 1])));
-    expect(screen.getByRole("status").textContent).toContain("Reason 1 No longer true.");
+    expect(screen.getByRole("status").textContent).toContain("Reason 1. No longer true.");
     expect(screen.queryByText("“Reason 1” is no longer true.")).toBeNull();
   });
 

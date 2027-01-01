@@ -12,7 +12,7 @@ import { prose, recordHeading } from "./recordStyles";
 type WhyRecord = Parameters<typeof templateValues>[0] & { status: "PROPOSED" | "DECIDED" | "SUPERSEDED" };
 
 function Value({ text }: { text: string | undefined }) {
-  return <div className={`mt-2 ${prose}`}>{text ? <Markdown text={text} /> : <span className="text-text-secondary">Not recorded yet.</span>}</div>;
+  return <div className={`mt-2.5 ${prose}`}>{text ? <Markdown text={text} /> : <span className="text-text-secondary">Not recorded yet.</span>}</div>;
 }
 
 export function DecisionWhy({ record }: { record: WhyRecord }) {

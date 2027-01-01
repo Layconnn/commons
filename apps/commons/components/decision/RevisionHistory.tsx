@@ -9,7 +9,8 @@ import { DecisionDate, DecisionDay, DecisionStatus } from "./decisionUI";
 import { linkAction, rows } from "./recordStyles";
 import { revisionChanges, revisionEntries } from "./revisionContent";
 
-// Every revision, oldest first, each with the content recorded at that moment.
+// Every revision, newest first, each with the content recorded at that moment.
+// They load oldest first, so they stay in that order until all are here.
 // A long history opens on its latest changes (arch redesign TDD, "Decision
 // record"): "See every change" shows the rest.
 const LATEST = 3;
@@ -35,20 +36,19 @@ export function RevisionHistory({ workspaceId, decisionId }: { workspaceId: stri
   // With more to load, the latest are not here yet, so what is here all shows.
   const long = items.length > LATEST && !revisions.hasNextPage;
   const from = long && !all ? items.length - LATEST : 0;
+  const shown = items.map((revision, index) => ({ revision, previous: items[index - 1] })).slice(from);
+  if (!revisions.hasNextPage) shown.reverse();
   return <section aria-labelledby="revision-heading" className="min-w-0">
-    <h3 id="revision-heading" className="type-canopy-label m-0">Revision history</h3>
-    <p className="mt-1 text-sm leading-6 text-text-secondary">Each entry keeps the content recorded at that moment.</p>
+    <h3 id="revision-heading" className="sr-only">Revision history</h3>
     {revisions.isLoading && !revisions.data ? <div className="py-4"><LoadingState label="Loading history..." /></div> : null}
     {revisions.error && !revisions.data ? <div className="py-4"><ErrorState title="Could not load history" onRetry={() => void revisions.refetch()} retrying={revisions.isFetching} /></div> : null}
     {revisions.error && revisions.data ? <div className="py-4"><ErrorState title={revisions.isFetchNextPageError ? "Could not load more history" : "Could not refresh history"} onRetry={() => void (revisions.isFetchNextPageError ? revisions.fetchNextPage() : revisions.refetch())} retrying={revisions.isFetching} /></div> : null}
     {!revisions.isLoading && !revisions.error && !items.length ? <div className="py-4"><EmptyState title="No revisions available" /></div> : null}
-    {long ? <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className={`${linkAction} mt-1`}>{all ? "Show the latest changes" : `See every change (${items.length})`}</button> : null}
-    {items.length ? <ol className={`mt-3 ${rows}`}>{items.slice(from).map((revision, offset) => {
-      const previous = items[from + offset - 1];
+    {items.length ? <ol className={rows}>{shown.map(({ revision, previous }) => {
       const changes = revisionChanges(previous, revision);
-      return <li key={revision.id} className="min-w-0 py-3 text-sm text-text-secondary">
-        <p className="font-semibold text-text-primary"><DecisionDay value={revision.createdAt} /></p>
-        <h4 className="text-sm text-text-primary">{actionWords(revision)}</h4>
+      return <li key={revision.id} className="min-w-0 py-2.5 text-sm text-text-secondary">
+        <p className="text-base font-semibold leading-[1.5] text-text-primary"><DecisionDay value={revision.createdAt} /></p>
+        <h4 className="text-base font-normal leading-[1.5] text-text-primary">{actionWords(revision)}</h4>
         <p className="text-xs">Version {revision.version} · {revision.actorLabel} · <DecisionDate value={revision.createdAt} /></p>
         {changes.length ? <p className="mt-1 text-xs">Changed: {changes.join(", ")}</p> : null}
         {revision.reason ? <p className="mt-2 whitespace-pre-wrap wrap-anywhere">Reason: {revision.reason}</p> : null}
@@ -58,6 +58,7 @@ export function RevisionHistory({ workspaceId, decisionId }: { workspaceId: stri
         </details>
       </li>;
     })}</ol> : null}
+    {long ? <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className={`${linkAction} mt-1`}>{all ? "Show the latest changes" : `See every change (${items.length})`}</button> : null}
     {revisions.hasNextPage ? <Button variant="secondary" size="sm" className="mt-4" disabled={revisions.isFetchingNextPage} onClick={() => void revisions.fetchNextPage()}>{revisions.isFetchingNextPage ? "Loading..." : "Load more history"}</Button> : null}
   </section>;
 }

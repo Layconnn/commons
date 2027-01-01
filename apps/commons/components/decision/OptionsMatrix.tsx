@@ -124,12 +124,12 @@ export function OptionsMatrixEditor({ prefix, value, onChange, onRemove, disable
 
     <div className="mt-5 overflow-hidden rounded-sm border border-border-subtle bg-surface">
       <TableFrame label="Scores">
-        <table className={tableClasses.table}>
+        <table className="w-full border-collapse text-base leading-[1.5]">
           <caption className="sr-only">Scores from 1 to 5 for each option and criterion, with totals and the chosen option</caption>
           <thead><tr>
-            <th scope="col" className={tableClasses.th}>Option</th>
+            <th scope="col" className={head}>Option</th>
             {value.criteria.map((criterion, index) => <th key={criterion.id} scope="col" className={`${tableClasses.th} whitespace-nowrap`}>{name(criterion.label, `Criterion ${index + 1}`)} <span className="font-normal">×{criterion.weight}</span></th>)}
-            <th scope="col" className={`${tableClasses.th} text-right`}>Total</th>
+            <th scope="col" className={`${head} whitespace-nowrap !pr-0 text-right`}>Total</th>
             <th scope="col" className={tableClasses.th}>Chosen</th>
           </tr></thead>
           <tbody>
@@ -164,6 +164,10 @@ export function OptionsMatrixEditor({ prefix, value, onChange, onRemove, disable
 // The record's matrix, read-only: highest total first, the chosen option
 // marked in words. Totals are recomputed from the stored scores with the same
 // function the server uses.
+// Set as the record's text is, flush with its column.
+const head = "py-2.5 pr-5 text-left text-sm font-semibold leading-[1.5] text-text-primary";
+const cell = "py-[13px] pr-5 align-top";
+
 export function OptionsMatrixView({ value }: { value: unknown }) {
   const matrix = readMatrix(value);
   if (!matrix) return null;
@@ -174,26 +178,26 @@ export function OptionsMatrixView({ value }: { value: unknown }) {
     <p className="mt-1 text-xs text-text-secondary">Each total is weight × score (1 to 5), summed over the criteria. Highest first.</p>
     <div className="mt-3 border-b border-t-2 border-b-border border-t-text-primary">
       <TableFrame label="Options matrix">
-        <table className={tableClasses.table}>
+        <table className="w-full border-collapse text-base leading-[1.5]">
           <caption className="sr-only">Options ranked by total score</caption>
           <thead><tr>
-            <th scope="col" className={`${tableClasses.th} whitespace-nowrap`}>Rank</th>
-            <th scope="col" className={tableClasses.th}>Option</th>
-            {matrix.criteria.map((criterion) => <th key={criterion.id} scope="col" className={`${tableClasses.th} whitespace-nowrap`}>{criterion.label} <span className="font-normal">×{criterion.weight}</span></th>)}
-            <th scope="col" className={`${tableClasses.th} text-right`}>Total</th>
+            <th scope="col" className={`${head} whitespace-nowrap`}>Rank</th>
+            <th scope="col" className={head}>Option</th>
+            {matrix.criteria.map((criterion) => <th key={criterion.id} scope="col" className={`${head} whitespace-nowrap`}>{criterion.label} <span className="font-normal">×{criterion.weight}</span></th>)}
+            <th scope="col" className={`${head} whitespace-nowrap !pr-0 text-right`}>Total</th>
           </tr></thead>
           <tbody>
             {summary.ranked.map((ranked) => {
               const option = byId.get(ranked.id);
               const isChosen = summary.chosenOptionId === ranked.id;
-              return <tr key={ranked.id} className={`border-t border-border ${isChosen ? "bg-callout" : ""}`}>
-                <td className={`${tableClasses.td} tabular-nums text-text-muted`}>{ranked.rank}</td>
-                <th scope="row" className={`${tableClasses.td} min-w-[10rem] text-left font-medium text-text-primary`}>
+              return <tr key={ranked.id} className="border-t border-border">
+                <td className={`${cell} tabular-nums text-text-muted`}>{ranked.rank}</td>
+                <th scope="row" className={`${cell} min-w-[10rem] text-left font-medium text-text-primary`}>
                   <span className="wrap-anywhere">{ranked.label}</span>
                   {isChosen ? <StatusPill tone="decided" className="ml-2 !py-px align-middle"><Check size={12} aria-hidden="true" />Chosen</StatusPill> : null}
                 </th>
-                {matrix.criteria.map((criterion) => <td key={criterion.id} className={`${tableClasses.td} tabular-nums text-text-secondary`}>{option?.scores[criterion.id] ?? "–"}</td>)}
-                <td className={`${tableClasses.td} text-right font-semibold tabular-nums text-text-primary`}>{ranked.total}<span className="font-normal text-text-muted"> / {summary.possibleTotal}</span></td>
+                {matrix.criteria.map((criterion) => <td key={criterion.id} className={`${cell} tabular-nums text-text-secondary`}>{option?.scores[criterion.id] ?? "–"}</td>)}
+                <td className={`${cell} whitespace-nowrap !pr-0 text-right font-semibold tabular-nums text-text-primary`}>{ranked.total}<span className="font-normal text-text-muted"> / {summary.possibleTotal}</span></td>
               </tr>;
             })}
           </tbody>

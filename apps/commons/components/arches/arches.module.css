@@ -324,6 +324,15 @@
         hyphens: auto;
         hyphenate-limit-chars: 13 5 4;
       }
+      .record .plaque {
+        margin-inline: max(2px, var(--p) * 0.0325 - 3.45px);
+        padding: clamp(5px, var(--p) * 0.0363, 9px) clamp(5px, var(--p) * 0.065 - 7px, 9px);
+        font-size: clamp(0.8125rem, var(--p) * 0.0625, 0.96875rem);
+      }
+      /* On one line, so a broken reason's words end above the ground. */
+      .record .state {
+        margin-inline: -4px;
+      }
       .record .pier[aria-pressed="true"] .plaque {
         outline: 2px solid var(--ink);
       }
@@ -464,7 +473,7 @@
     }
 
     /* At most 2 piers a row. */
-    @container bridge (300px <= width < 468.7px) {
+    @container bridge (300px <= width < 458.8px) {
       .record { --m: var(--m2); --rows: var(--rows2); --tail: var(--tail2); }
       .record .item { --x: var(--x2); --row: var(--row2); --head: var(--head2); --span: var(--span2); }
       .item[data-per-2~="last"]::after { width: calc(var(--p) * 0.4667); }
@@ -483,7 +492,7 @@
     }
 
     /* At most 3 piers a row. */
-    @container bridge (468.7px <= width < 658.7px) {
+    @container bridge (458.8px <= width < 644.8px) {
       .record { --m: var(--m3); --rows: var(--rows3); --tail: var(--tail3); }
       .record .item { --x: var(--x3); --row: var(--row3); --head: var(--head3); --span: var(--span3); }
       .item[data-per-3~="last"]::after { width: calc(var(--p) * 0.4667); }
@@ -502,7 +511,7 @@
     }
 
     /* At most 4 piers a row. */
-    @container bridge (width >= 658.7px) {
+    @container bridge (width >= 644.8px) {
       .record { --m: var(--m4); --rows: var(--rows4); --tail: var(--tail4); }
       .record .item { --x: var(--x4); --row: var(--row4); --head: var(--head4); --span: var(--span4); }
       .item[data-per-4~="last"]::after { width: calc(var(--p) * 0.4667); }

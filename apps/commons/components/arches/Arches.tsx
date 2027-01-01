@@ -36,6 +36,11 @@ function short(text: string) {
   return text.length > NOTICE_LENGTH ? `${text.slice(0, NOTICE_LENGTH).trimEnd()}…` : text;
 }
 
+/** The reason as a sentence, since its state follows as another. */
+function sentence(text: string) {
+  return /[.!?…]$/.test(text.trim()) ? text : `${text.trimEnd()}.`;
+}
+
 function noticeFor(changed: readonly Reason[]) {
   const fell = changed.filter((pier) => pier.state === "GAVE_WAY");
   const told = fell.length ? fell : changed;
@@ -140,7 +145,7 @@ export function Arches({ title, band, piers, label = "What this rests on", empty
     <div role="status" aria-atomic="false" className={styles.status}>
       {notice ? <p key={notice} className={styles.notice}>{notice}</p> : null}
       {selected ? <div key={`${selected.id} ${selected.state}`} className={styles.detail}>
-        <p className={styles.detailText}>{selected.text} <span data-state={selected.state} className={styles.detailState}>{reasonWords(selected)}.</span></p>
+        <p className={styles.detailText}>{sentence(selected.text)} <span data-state={selected.state} className={styles.detailState}>{reasonWords(selected)}.</span></p>
         {selected.premise ? <p>Public premise P-{String(selected.premise.number).padStart(4, "0")}</p> : null}
         {selected.detail ? <div>{selected.detail}</div> : null}
       </div> : null}

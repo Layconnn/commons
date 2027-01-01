@@ -129,9 +129,9 @@ describe("the assumptions of a record", () => {
 
   it("shows what a linked reason rests on; only a steward can unlink", () => {
     panel([{ ...own, state: "FAILED", premise }], false);
-    const pier = () => screen.getByRole("button", { name: "We know it No longer true P-0060, since 30 April 2026" });
+    const pier = () => screen.getByRole("button", { name: "We know it No longer true P-0060" });
     fireEvent.click(pier());
-    expect(screen.getByRole("status").textContent).toBe("We know it No longer true.Public premise P-0060Since 30 April 2026");
+    expect(screen.getByRole("status").textContent).toBe("We know it. No longer true.Public premise P-0060Since 30 April 2026");
     expect(screen.getByRole("link", { name: /Node\.js/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Unlink|Link/ })).toBeNull();
     cleanup();

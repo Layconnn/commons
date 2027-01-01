@@ -34,6 +34,10 @@ function useListScroll(listShown: boolean) {
 // record"). On narrower screens the list is the index page and a record opens on
 // its own, with a way back to where the list was. Timeline, Graph and Health
 // (signature depth FRD, F10 to F12) use the full width under the same tabs.
+// With the shell's own padding, the gutters are the design's: 20 px up to 800 px
+// wide, then 48.
+const GUTTERS = "min-w-0 sm:max-[800px]:-mx-2 min-[801px]:max-lg:px-5 lg:px-2";
+
 export default function DecisionsLayout({ children }: { children: ReactNode }) {
   const { workspaceId, decisionId } = useParams<{ workspaceId: string; decisionId?: string }>();
   const view = viewOf(useSelectedLayoutSegment());
@@ -48,8 +52,8 @@ export default function DecisionsLayout({ children }: { children: ReactNode }) {
   }
   // The tabs and the list read filters from the address (Suspense for useSearchParams).
   const nav = <Suspense fallback={<div className="mb-6 h-10 border-b border-border" />}><DecisionsNav workspaceId={workspaceId} current={view} /></Suspense>;
-  if (view !== "list") return <div className="min-w-0">{nav}{children}</div>;
-  return <div className="min-w-0">
+  if (view !== "list") return <div className={GUTTERS}>{nav}{children}</div>;
+  return <div className={GUTTERS}>
     {nav}
     <div className="min-w-0 min-[1600px]:flex min-[1600px]:items-start">
       <aside className={`min-w-0 min-[1600px]:sticky min-[1600px]:top-24 min-[1600px]:max-h-[calc(100dvh-7.5rem)] min-[1600px]:w-[21rem] min-[1600px]:shrink-0 min-[1600px]:overflow-y-auto min-[1600px]:border-r min-[1600px]:border-border min-[1600px]:pr-6 ${decisionId ? "max-[1599px]:hidden" : ""}`}>
