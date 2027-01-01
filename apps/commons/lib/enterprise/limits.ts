@@ -98,6 +98,12 @@ export const EXPORTS_PER_DAY = 3;
 export const EXPORT_LIFETIME_DAYS = 7;
 export const EXPORT_LINK_SECONDS = 15 * 60;
 export const EXPORT_PAGE_SIZE = 500;
+// A build that ran out of time or failed is tried again this many times in all.
+export const EXPORT_ATTEMPTS = 3;
+// Longer than one sweep call can run, so a build cut off mid-way is picked up again.
+export const EXPORT_LEASE_MS = 2 * 60 * 1000;
+// Builds start only with this much of the sweep's time left.
+export const EXPORT_MIN_BUILD_MS = 10_000;
 
 // Pruning by the enterprise sweep (FR-6).
 export const WEBHOOK_PRUNE_DAYS = 30;
