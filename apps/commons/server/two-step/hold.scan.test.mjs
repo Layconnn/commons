@@ -60,6 +60,7 @@ const REVIEWED = {
   "guests/guest-invite.ts": [1, "a count of guests"],
   "guests/guest.service.ts": [3, "other people, after the caller was checked"],
   "live/personal.ts": [1, "where to announce a changed name"],
+  "teams/team.service.ts": [1, "the people being added; the caller was checked first"],
   "pages/collab.ts": [1, "the page's readers, each checked"],
   "queue/notification.processor.ts": [1, "stored, and hidden when read"],
   "scim/provision.ts": [2, "SCIM is not a person"],

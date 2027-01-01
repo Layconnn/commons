@@ -134,6 +134,7 @@ async function setup() {
   const notifications = Object.fromEntries(await Promise.all(Object.entries({ admin, member, guest, google, sso }).map(async ([key, who]) => [key, await notify(who)])));
   const reminder = await prisma.reminder.create({ data: { workspaceId, userId: member.id, note: `${MARKER} reminder`, remindAt: new Date(Date.now() + 86_400_000) } });
   const scheduled = await prisma.scheduledMessage.create({ data: { workspaceId, authorId: member.id, conversationId: channelId, body: `${MARKER} later`, sendAt: new Date(Date.now() + 86_400_000), timeZone: "UTC" } });
+  const team = await prisma.team.create({ data: { workspaceId, name: `${MARKER} team`, handle: "zebras", createdByLabel: "Olu Owner", members: { create: { userId: member.id } } } });
   // Everyone has a workspace of their own that asks for nothing.
   const elsewhere = {};
   for (const who of [admin, member, guest, google, sso]) elsewhere[who.id] = (await api(who).workspace.create({ name: "Their own", slug: `own-${suffix().slice(0, 20)}` })).id;
@@ -141,7 +142,7 @@ async function setup() {
     elsewhere, workspaceId, owner, admin, member, guest, google, sso, notifications,
     ids: {
       workspaceId, conversationId: channelId, channelId, generalId: general.id, messageId, pageId: page.id, discussionId: discussion.id, commentId: comment.id,
-      decisionId: proposed.id, taskId, attachmentId: attachment.id, reminderId: reminder.id, scheduledId: scheduled.id,
+      decisionId: proposed.id, taskId, attachmentId: attachment.id, reminderId: reminder.id, scheduledId: scheduled.id, teamId: team.id, handle: "zebras",
     },
   };
 }
@@ -451,4 +452,7 @@ test("a workspace with the rule goes only to someone with two-step (FR-86)", asy
   await turnOnTwoStep(s.admin);
   assert.equal(await code(transfer()), "OK");
   assert.equal(await code(api(s.admin).twoStepRule.set({ workspaceId, required: false })), "OK");
+  // Without the rule it changes nothing: someone without two-step may own it.
+  assert.equal(await code(api(s.admin).workspace.transferOwnership({ workspaceId, newOwnerUserId: s.member.id })), "OK");
+  assert.equal((await prisma.workspace.findUniqueOrThrow({ where: { id: workspaceId } })).ownerId, s.member.id);
 });

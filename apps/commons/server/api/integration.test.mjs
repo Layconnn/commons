@@ -494,7 +494,8 @@ const originalDiscussionFindUniqueOrThrow = prisma.discussion.findUniqueOrThrow;
 const originalCommentFindUniqueOrThrow = prisma.comment.findUniqueOrThrow;
 const originalDiscussionRevisionCreate = prisma.discussionRevision.create;
 const originalCommentRevisionCreate = prisma.commentRevision.create;
-prisma.$queryRaw = async () => [];
+// A transfer reads the two-step rule under a lock; this workspace has none.
+prisma.$queryRaw = async (query) => (Array.isArray(query) && query.join("?").includes('"twoStepRequired" AS required') ? [{ required: false }] : []);
 const lockedVersion = (rows, fields) => async ({ where }) => {
   const rec = rows.get(where.id);
   if (!rec) {
