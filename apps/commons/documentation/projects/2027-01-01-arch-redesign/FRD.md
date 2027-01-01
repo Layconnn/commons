@@ -44,7 +44,7 @@ Words used here: **paper** is the page colour; **field** a raised surface; **ink
 
 | ID | Requirement | PRD goal | Acceptance criteria |
 | --- | --- | --- | --- |
-| FR-15 | The landing page has, in order: hero with the bridge, the example story, checked while you write (when live), the register (when live), the record kept together, five features, what we found in public projects (when reviewed), the closing call and footer | G2 | With premises off, no link leads to `/premises`, and no section speaks of it. There is no box for a repository. The hero's second button is "See how it works" |
+| FR-15 | The landing page has, in order: hero with the bridge, the example story, checked while you write (when live), the register (when live), the record kept together, five features, what we found in public projects (approved; names no project), the closing call and footer | G2 | With premises off, no link leads to `/premises`, and no section speaks of the register. There is no box for a repository. The hero's second button is "See how it works" |
 | FR-16 | The hero's bridge starts whole, and the first reason gives way after 1.5 s unless the visitor has touched it. Selecting a pier drops or restores it. PostgreSQL's pier never drops | G2 | With reduced motion the dropped state shows at once |
 | FR-17 | The story and sample results are labelled "Example" | G2 | |
 | FR-18 | The navbar keeps every public link: Product, Decisions, Public Premises (when live), Security, Changelog, Roadmap, Developers (H7), GitHub, Sign in, Start a workspace. It hides while scrolling down and returns on scrolling up, as today (FR-38) | G6, G7 | All are reachable on a phone |
