@@ -68,7 +68,7 @@ test("discussion shots", async ({ browser }) => {
   const base = `/workspace/${ws.id}`, out: Record<string, Record<string, unknown>> = {};
   const both = async (p: Page, name: string, w: number, fullPage = true) => {
     const entry = (out[w] ??= {});
-    for (const colorScheme of ["light", "dark"] as const) { await p.emulateMedia({ colorScheme, reducedMotion: "reduce" }); await p.waitForTimeout(300); await p.screenshot({ path: `${OUT}/${name}-${w}-${colorScheme}.png`, fullPage }); if (w === 1440 || w === 390) entry[`${name}-axe-${colorScheme}`] = await audit(p); }
+    for (const colorScheme of ["light", "dark"] as const) { await p.emulateMedia({ colorScheme, reducedMotion: "reduce" }); if (fullPage) await p.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); scrollTo({ top: 0, behavior: "instant" }); }); await p.waitForTimeout(400); await p.screenshot({ path: `${OUT}/${name}-${w}-${colorScheme}.png`, fullPage }); if (w === 1440 || w === 390) entry[`${name}-axe-${colorScheme}`] = await audit(p); }
     entry[`${name}-facts`] = { sideways: await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), small: await p.evaluate(small), round: await p.evaluate(round), split: await p.evaluate(split) };
     await p.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   };
