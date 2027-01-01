@@ -57,7 +57,7 @@ function Waiting() {
 }
 
 function ProviderBadge({ provider }: { provider: "google" | "github" }) {
-  return <span className="inline-flex items-center gap-1.5 font-semibold text-text-primary">{provider === "google" ? <GoogleMark size={15} /> : <GitHubMark size={15} />}{PROVIDER_LABEL[provider]}</span>;
+  return <span className="inline-flex items-baseline gap-1.5 font-semibold text-text-primary [&>svg]:translate-y-0.5">{provider === "google" ? <GoogleMark size={15} /> : <GitHubMark size={15} />}{PROVIDER_LABEL[provider]}</span>;
 }
 
 export function ChooseUsername() {

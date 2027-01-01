@@ -28,7 +28,7 @@ export function UnsubscribePage({ token }: { token: string }) {
         <p className={noticeText}>{describe.data.scope === "workspace" ? `Your daily digest will leave out ${describe.data.workspaceName}. Your other workspaces stay in it.` : "You will not get the daily email from Commons any more. Everything stays available in the app."}</p>
         <div className="mt-8 flex flex-wrap gap-3">
           <button type="button" disabled={apply.isPending} onClick={() => apply.mutate({ token, undo: false })} className={`${button} bg-brand-action text-on-brand-action hover:bg-brand-action-hover`}>{apply.isPending ? "Stopping..." : `Stop ${target}`}</button>
-          <Link href="/workspace" className={`${button} text-text-primary underline decoration-1 underline-offset-[5px] hover:bg-surface-hover`}>Keep them</Link>
+          <Link href="/workspace" className={`${button} max-sm:!px-0 text-text-primary underline decoration-1 underline-offset-[5px] hover:bg-surface-hover`}>Keep them</Link>
         </div>
       </> : null}
       {stopped ? <div role="status">

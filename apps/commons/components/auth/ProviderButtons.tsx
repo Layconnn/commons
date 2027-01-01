@@ -33,7 +33,7 @@ export function GitHubMark({ size = 18 }: { size?: number }) {
   );
 }
 
-const buttonClass = "flex min-h-[54px] w-full items-center justify-center gap-3 rounded-sm border px-5 text-[1.0625rem] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-65";
+const buttonClass = "flex min-h-[54px] w-full items-center justify-center gap-3 rounded-sm border px-5 py-2 text-[1.0625rem] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-65";
 // Google's button: white with a grey outline, or near-black in dark mode
 // (.provider-google in globals.css).
 const STYLE: Record<Provider, string> = {
