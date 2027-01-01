@@ -59,10 +59,11 @@ export const LIVE_KINDS = [
   "cycle.changed",
   "github.changed",
   "automation.changed",
-  // Intelligence (H6 TDD, Live updates). catchup.changed is personal (u only).
+  // Intelligence (H6 TDD, Live updates). catchup.changed and catchup.brief are personal (u only).
   "intelligence.changed",
   "intelligence.usage",
   "catchup.changed",
+  "catchup.brief",
   "decision.checked",
   "notification.created",
   "notification.read",

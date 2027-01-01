@@ -31,10 +31,11 @@ const pj = { projectId: "j" } as const;
 // Intelligence (H6 TDD, Live updates): Catch me up follows every change it
 // lists. cachedBrief only recomputes "n new things since this brief" (a
 // count, no model call); no notice ever regenerates AI output (FR-22).
+// Home's cards count changes in up to 12 workspaces, so they are not here:
+// CatchUpCards refetches them from a throttled listener (catchUpCounts).
 const catchUp: LiveTarget[] = [
   { path: "catchUp.changes", match: ws },
   { path: "catchUp.cachedBrief", match: ws },
-  { path: "catchUp.homeCards" },
 ];
 
 const pulse: LiveTarget[] = [
@@ -334,8 +335,10 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   ],
   // A request was made: usage and the requests left today.
   "intelligence.usage": [{ path: "intelligence.usage", match: ws }, { path: "intelligence.state", match: ws }],
-  // Personal: caught up, or the visit window moved.
-  "catchup.changed": catchUp,
+  // Personal: caught up, or the visit window moved; the cards change at once.
+  "catchup.changed": [...catchUp, { path: "catchUp.homeCards" }],
+  // Personal: a new brief was saved; the member's other tabs show it.
+  "catchup.brief": [{ path: "catchUp.cachedBrief", match: ws }],
   "decision.checked": [{ path: "decisionCheck.list", match: dec }, { path: "decision.getById", match: dec }],
   "notification.created": [{ path: "notification.listForUser" }, { path: "home.needsYou" }],
   "notification.read": [{ path: "notification.listForUser" }, { path: "home.needsYou" }],
@@ -359,6 +362,12 @@ export function keyMatches(key: QueryKeyLike, target: LiveTarget, notice: LiveNo
     // A notice without the id cannot narrow: refresh every query on that path.
     return expected === undefined || input[field] === undefined || input[field] === expected;
   });
+}
+
+// Whether a notice is a change that Catch me up counts (Home's cards).
+export function catchUpCounts(notice: LiveNotice): boolean {
+  const rule = LIVE_RULES[notice.k];
+  return notice.k !== "catchup.changed" && rule !== EVERYTHING && rule.some((target) => target.path === "catchUp.changes");
 }
 
 export function affects(notice: LiveNotice) {
