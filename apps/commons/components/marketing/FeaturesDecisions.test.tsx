@@ -44,7 +44,11 @@ describe("Features: decisions with depth (signature depth FR-45)", () => {
     expect(within(band).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
       "Types and templates", "Options matrix", "Promote and ask", "Disagree and commit", "Revisits and assumptions",
       "Outcome reviews", "Links and graph", "Timeline and health", "Saved views",
+      "Facts that stopped being true",
     ]);
+    // Public Premises, first release: nothing watches a fact or reopens a decision yet.
+    expect(within(band).getByText(/names one that is no longer true, you see it beside your text/)).toBeTruthy();
+    expect(band.textContent).not.toMatch(/daily|watch|reopen|every day/i);
     const order = [...container.querySelectorAll("section[id]")].map((section) => section.id);
     expect(order.indexOf("depth")).toBe(order.indexOf("decisions") + 1);
     expect(order.indexOf("conversations")).toBe(order.indexOf("depth") + 1);
