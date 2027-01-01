@@ -28,7 +28,7 @@ describe("TwoStepRulePage (H7 FRD, F9b.1, FR-81)", () => {
     show();
     fireEvent.click(screen.getByRole("button", { name: "Require two-step…" }));
     const dialog = screen.getByRole("dialog", { name: "Require two-step sign-in in Acme?" });
-    expect(dialog.textContent).toContain("3 people don’t have two-step sign-in yet. They all stay signed in, but can’t open Acme until they turn it on.");
+    expect(dialog.textContent).toContain("3 people don’t have two-step sign-in yet. They stay signed in, but can’t open Acme until they turn it on.");
     expect(dialog.textContent).not.toContain("SSO");
     expect(mocks.set.mutate).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Require two-step" }));
