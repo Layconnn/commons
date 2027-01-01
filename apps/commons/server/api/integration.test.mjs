@@ -66,6 +66,7 @@ const originalWorkspaceMemberCreate = prisma.workspaceMember.create.bind(prisma.
 const originalWorkspaceMemberFindUnique = prisma.workspaceMember.findUnique.bind(prisma.workspaceMember);
 const originalWorkspaceMemberFindMany = prisma.workspaceMember.findMany.bind(prisma.workspaceMember);
 const originalWorkspaceMemberUpdate = prisma.workspaceMember.update.bind(prisma.workspaceMember);
+const originalWorkspaceMemberDeleteMany = prisma.workspaceMember.deleteMany.bind(prisma.workspaceMember);
 const originalWorkspaceMemberDelete = prisma.workspaceMember.delete.bind(prisma.workspaceMember);
 const originalDiscussionCreate = prisma.discussion.create.bind(prisma.discussion);
 const originalDiscussionFindUnique = prisma.discussion.findUnique.bind(prisma.discussion);
@@ -407,6 +408,14 @@ prisma.workspaceMember.update = async ({ where, data, select }) => {
   return projectSelect(next, select);
 };
 
+// A removal deletes at most one membership, and never the owner's.
+prisma.workspaceMember.deleteMany = async ({ where }) => {
+  const key = membershipKey(where.workspaceId, where.userId);
+  const rec = state.workspaceMembers.get(key);
+  if (!rec || rec.role === where.role?.not) return { count: 0 };
+  state.workspaceMembers.delete(key);
+  return { count: 1 };
+};
 prisma.workspaceMember.delete = async ({ where }) => {
   const key = membershipKey(where.workspaceId_userId.workspaceId, where.workspaceId_userId.userId);
   const rec = state.workspaceMembers.get(key);
@@ -663,6 +672,7 @@ after(async () => {
   prisma.workspaceMember.findUnique = originalWorkspaceMemberFindUnique;
   prisma.workspaceMember.findMany = originalWorkspaceMemberFindMany;
   prisma.workspaceMember.update = originalWorkspaceMemberUpdate;
+  prisma.workspaceMember.deleteMany = originalWorkspaceMemberDeleteMany;
   prisma.workspaceMember.delete = originalWorkspaceMemberDelete;
   prisma.discussion.create = originalDiscussionCreate;
   prisma.discussion.findUnique = originalDiscussionFindUnique;
