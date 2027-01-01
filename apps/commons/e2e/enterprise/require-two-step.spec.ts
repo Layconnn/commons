@@ -4,6 +4,7 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { motionSettled } from "../helpers/motion";
 
 // Required two-step, row 13 (H7 TDD, test plan; FRD F9b, FR-81, FR-82, FR-85,
 // FR-87, NFR-6): Olu (the owner) requires two-step while Sam has a page of the
@@ -24,12 +25,7 @@ async function problemsIn(page: Page, where: string): Promise<string[]> {
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
-    // Colours are read after every animation that ends has ended.
-    await page.evaluate(async () => {
-      for (let frame = 0; frame < 2; frame += 1) await new Promise((resolve) => requestAnimationFrame(resolve));
-      const finite = document.getAnimations().filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity);
-      await Promise.all(finite.map((animation) => animation.finished.catch(() => undefined)));
-    });
+    await motionSettled(page);
     problems.push(...await page.evaluate(async (label) => {
       type Violation = { id: string; help: string; nodes: { target: string[] }[] };
       const result = await (window as unknown as { axe: { run: (context: Document, options: object) => Promise<{ violations: Violation[] }> } })
