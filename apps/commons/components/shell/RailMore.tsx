@@ -8,15 +8,15 @@ import { AppIcon } from "@/components/common/AppIcon";
 import { railRow } from "./rail";
 
 // The less used entries of a group in the side menu (arch redesign FRD, "Every
-// entry in today's rail"). Open until a person closes it; this browser
+// entry in today's rail"). Closed until a person opens it; this browser
 // remembers that. It opens by itself while the current page is inside it, and
 // can be closed there too, until they go to another page.
-const KEY = "commons.rail.more-closed.";
+const KEY = "commons.rail.more-open.";
 const listeners = new Set<() => void>();
 // What this page last chose, for when the browser keeps nothing.
 const chosen = new Map<string, boolean>();
 
-function isClosed(group: string) {
+function isOpen(group: string) {
   const choice = chosen.get(group);
   if (choice !== undefined) return choice;
   try {
@@ -26,10 +26,10 @@ function isClosed(group: string) {
   }
 }
 
-function setClosed(group: string, closed: boolean) {
-  chosen.set(group, closed);
+function setOpen(group: string, open: boolean) {
+  chosen.set(group, open);
   try {
-    if (closed) window.localStorage.setItem(KEY + group, "1");
+    if (open) window.localStorage.setItem(KEY + group, "1");
     else window.localStorage.removeItem(KEY + group);
   } catch {
     // Storage can be unavailable (private windows); the choice lasts for this page.
@@ -54,12 +54,12 @@ export function RailMore({ group, of, active, collapsed = false, children }: {
 }) {
   const id = useId();
   const pathname = usePathname();
-  const closed = useSyncExternalStore(subscribe, () => isClosed(group), () => false);
+  const leftOpen = useSyncExternalStore(subscribe, () => isOpen(group), () => false);
   const [closedOn, setClosedOn] = useState<string | null>(null);
   // Collapsed to icons there is no room for a name, so everything shows.
-  const open = collapsed || (active ? closedOn !== pathname : !closed);
+  const open = collapsed || (active ? closedOn !== pathname : leftOpen);
   const toggle = () => {
-    setClosed(group, open);
+    setOpen(group, !open);
     setClosedOn(open ? pathname : null);
   };
   return <>

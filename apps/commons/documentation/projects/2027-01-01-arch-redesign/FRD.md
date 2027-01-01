@@ -105,7 +105,7 @@ Words used here: **paper** is the page colour; **field** a raised surface; **ink
 | Your workspaces, Create workspace | Last, unchanged |
 | Collapse, account menu, guest navigation (H7) | Unchanged |
 
-"More" is open until a person closes it, remembers that, and opens by itself when the current page is inside it. Landmark names and link names stay exactly as they are, so people using a screen reader and the existing browser tests still find them. Only the order changes.
+"More" is closed until a person opens it, remembers that, and opens by itself when the current page is inside it (changed in the review of #526, so the menu is as short as the mock-up's; it was open at first). Landmark names and link names stay exactly as they are, so people using a screen reader and the existing browser tests still find them. Only the order changes.
 
 ## Non-functional requirements
 

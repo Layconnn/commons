@@ -81,12 +81,13 @@ describe("WorkspaceAppShell mobile navigation", () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows one Commons identity before the switcher and retains keyboard close", () => {
+  it("names Commons once in the drawer, keeps no keyboard hint there and retains keyboard close", () => {
     render(<WorkspaceAppShell><p>Workspace content</p></WorkspaceAppShell>);
 
     const drawer = screen.getByRole("dialog", { name: "Workspace navigation" });
     expect(within(drawer).getAllByText("Commons")).toHaveLength(1);
     expect(within(drawer).getByTestId("workspace-switcher")).toBeTruthy();
+    expect(within(drawer).getByRole("button", { name: "Search or ask why" })).toBeTruthy();
     const close = within(drawer).getByRole("button", { name: "Close navigation" });
     expect(document.activeElement).toBe(close);
     fireEvent.keyDown(document, { key: "Escape" });

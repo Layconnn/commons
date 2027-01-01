@@ -55,7 +55,8 @@ export function AccountMenu({
         <StatusMenu />
         <InstallItem />
         {/* /H3 slots */}
-        <ThemeModePicker className="border-b border-border-subtle px-2 py-3" />
+        {/* Spaced by this box: a fieldset puts its own padding under its legend. */}
+        <div className="border-b border-border-subtle px-2.5 pb-3 pt-2"><ThemeModePicker /></div>
         <Link href="/settings" className={`${menuItemClasses} mt-1.5`}><AppIcon name="settings" />Settings</Link>
         <div className="border-t border-border-subtle pt-1.5 mt-1.5">
           <SignOutButton />

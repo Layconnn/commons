@@ -10,7 +10,6 @@ import { PreferencesSync } from "@/components/settings/PreferencesSync";
 import { ServiceWorkerRegistrar } from "@/components/pwa/ServiceWorkerRegistrar";
 import { AccountMenu } from "@/components/shell/AccountMenu";
 import { AppIcon } from "@/components/common/AppIcon";
-import { LogoLink } from "@/components/brand/Logo";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { LoadingState } from "@/components/common/StateNotice";
 import { GuestDirectoryProvider } from "@/components/guests/GuestDirectoryProvider";
@@ -51,7 +50,7 @@ function SidebarContent({
   onLoadMoreWorkspaces,
   user,
   onToggle,
-  showBrandHeader = true,
+  close,
   guest = false,
 }: {
   collapsed: boolean;
@@ -68,15 +67,16 @@ function SidebarContent({
   onLoadMoreWorkspaces: () => void;
   user: NonNullable<ReturnType<typeof useAuth>["user"]>;
   onToggle?: () => void;
-  showBrandHeader?: boolean;
+  /** The drawer's close button, beside the workspace. */
+  close?: ReactNode;
   guest?: boolean;
 }) {
   const setCommandPaletteOpen = useUiStore((state) => state.setCommandPaletteOpen);
   return (
     <div className="flex h-full min-h-0 flex-col px-3.5 pb-[17px] pt-5">
-      {showBrandHeader ? <span className="sr-only">Commons</span> : null}
-      <div className="mb-3 shrink-0">
-        <WorkspaceSwitcher
+      <span className="sr-only">Commons</span>
+      <div className="mb-3 flex shrink-0 items-center gap-1">
+        <div className="min-w-0 flex-1"><WorkspaceSwitcher
           pathname={pathname}
           currentId={workspaceId}
           currentWorkspace={workspaceName ? { name: workspaceName } : undefined}
@@ -89,7 +89,8 @@ function SidebarContent({
           onLoadMore={onLoadMoreWorkspaces}
           collapsed={collapsed}
           onNavigate={onNavigate}
-        />
+        /></div>
+        {close}
       </div>
 
       <button
@@ -102,7 +103,7 @@ function SidebarContent({
       >
         {collapsed ? <AppIcon name="search" /> : <>
           <span className="truncate">Search or ask why</span>
-          <kbd suppressHydrationWarning className="shrink-0 [font-family:inherit] text-[0.84375rem]">{isMacPlatform() ? "⌘K" : "Ctrl K"}</kbd>
+          {close ? null : <kbd suppressHydrationWarning className="pointer-coarse:hidden shrink-0 [font-family:inherit] text-[0.84375rem]">{isMacPlatform() ? "⌘K" : "Ctrl K"}</kbd>}
         </>}
       </button>
 
@@ -333,16 +334,12 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
             tabIndex={-1}
             className="relative z-10 flex h-full w-[min(20rem,calc(100%-2.5rem))] flex-col bg-sidebar text-sidebar-text"
           >
-            <div className="flex min-h-[60px] shrink-0 items-center justify-between gap-3 px-7 pt-2">
-              <LogoLink href="/workspace" width={34} onClick={() => setMobileNavOpen(false)} className="text-sidebar-text-strong" />
-              <button ref={mobileCloseRef} type="button" aria-label="Close navigation" className={`${railRowButton()} -mr-2 !size-11`} onClick={() => setMobileNavOpen(false)}>
-                <AppIcon name="close" />
-              </button>
-            </div>
             <div className="min-h-0 flex-1">
               <SidebarContent
                 collapsed={false}
-                showBrandHeader={false}
+                close={<button ref={mobileCloseRef} type="button" aria-label="Close navigation" className={`${railRowButton()} !size-11`} onClick={() => setMobileNavOpen(false)}>
+                  <AppIcon name="close" />
+                </button>}
                 onNavigate={() => setMobileNavOpen(false)}
                 pathname={pathname}
                 workspaceId={visibleWorkspaceId}

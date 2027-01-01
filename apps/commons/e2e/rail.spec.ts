@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sharedWorkspace, signUp } from "./helpers/live";
+import { openMore } from "./helpers/rail";
 
 // The side menu and the top bar (arch redesign FRD, FR-22 to FR-24): their
 // sizes, the current page's row running into the page, every entry reachable
@@ -40,7 +41,9 @@ test("the side menu and top bar: sizes, every entry by keyboard, More, and the w
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - Math.max(window.innerHeight, document.querySelector("main")!.getBoundingClientRect().bottom + window.scrollY))).toBeLessThanOrEqual(1);
 
   // Every entry, by Tab alone, from the top of the menu.
+  const groups = (scope: typeof menu) => ["Primary navigation", "Workspace navigation"].map((name) => scope.getByRole("navigation", { name }));
   const reached = async (scope: typeof menu) => {
+    for (const group of groups(scope)) await openMore(group);
     const names = new Set<string>();
     await scope.locator("summary").first().focus();
     for (let step = 0; step < 60; step += 1) {
@@ -53,15 +56,16 @@ test("the side menu and top bar: sizes, every entry by keyboard, More, and the w
   };
   expect(await reached(menu)).toEqual(expect.arrayContaining(ENTRIES));
 
-  // More closes from the keyboard and stays closed after a reload.
+  // More is left as it was after a reload, and closes from the keyboard.
   const more = menu.getByRole("button", { name: /^More in / });
+  await page.reload();
+  await expect(menu.getByRole("link", { name: "Cycles", exact: true })).toBeVisible();
   await more.focus();
   await page.keyboard.press("Enter");
   await expect(menu.getByRole("link", { name: "Cycles", exact: true })).toBeHidden();
   await page.reload();
   await expect(more).toHaveAttribute("aria-expanded", "false");
   await expect(menu.getByRole("link", { name: "Cycles", exact: true })).toBeHidden();
-  await more.click();
 
   // A small phone: the same entries in the drawer, and nothing scrolls sideways.
   await page.setViewportSize({ width: 360, height: 740 });

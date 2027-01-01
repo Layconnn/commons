@@ -23,6 +23,7 @@ describe("WorkspaceNavigation", () => {
 
   it("shows what is yours, the workspace's pages under its name, and the member's workspaces", () => {
     render(<WorkspaceNavigation workspaceId="w1" workspaceName="Platform" workspaces={workspaces} />);
+    for (const more of screen.getAllByRole("button", { name: /^More / })) fireEvent.click(more);
     const primary = screen.getByRole("navigation", { name: "Primary navigation" });
     expect(within(primary).getAllByRole("link").map((link) => link.textContent)).toEqual(["Home", "My tasks", "My action items", "Saved", "Scheduled", "Why is this here?"]);
     expect(within(primary).getByRole("link", { name: "My tasks" }).getAttribute("href")).toBe("/my-tasks");
@@ -53,6 +54,8 @@ describe("WorkspaceNavigation", () => {
     expect(screen.getByText("Direct messages for w1")).toBeTruthy();
     fireEvent.click(within(mine).getByRole("button", { name: "Create workspace" }));
     expect(mocks.setCreate).toHaveBeenCalledWith(true);
+    // Closed again: the choice is remembered from one test to the next.
+    for (const more of screen.getAllByRole("button", { name: /^More / })) fireEvent.click(more);
   });
 
   it("shows Ask in the workspace's sections unless the member hides AI features (H6 FR-4, FR-25)", () => {
@@ -68,28 +71,40 @@ describe("WorkspaceNavigation", () => {
   });
 
   // Arch redesign FRD, "Every entry in today's rail".
-  it("keeps More open until it is closed, remembers that, and opens it for a page inside", () => {
+  it("keeps More closed until it is opened, remembers that, and opens it for a page inside", () => {
     const more = () => screen.getByRole("button", { name: "More in Platform" });
+    const expanded = () => more().getAttribute("aria-expanded");
     const menu = () => render(<WorkspaceNavigation workspaceId="w1" workspaceName="Platform" workspaces={workspaces} />);
     menu();
-    expect(more().getAttribute("aria-expanded")).toBe("true");
-    fireEvent.click(more());
-    expect(more().getAttribute("aria-expanded")).toBe("false");
+    expect(expanded()).toBe("false");
     expect(screen.queryByRole("link", { name: "Cycles" })).toBeNull();
+    cleanup();
+
+    // It opens by itself for a page inside it, can be closed there, and is not remembered as open.
+    mocks.pathname = "/workspace/w1/cycles";
+    menu();
+    expect(screen.getByRole("link", { name: "Cycles" }).getAttribute("aria-current")).toBe("page");
+    cleanup();
+    mocks.pathname = "/workspace/w1/decisions";
+    menu();
+    expect(expanded()).toBe("false");
+    fireEvent.click(more());
+    expect(expanded()).toBe("true");
     // The other group has its own choice.
-    expect(screen.getByRole("button", { name: "More of your pages" }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: "More of your pages" }).getAttribute("aria-expanded")).toBe("false");
     cleanup();
     menu();
-    expect(more().getAttribute("aria-expanded")).toBe("false");
+    expect(expanded()).toBe("true");
     cleanup();
 
     mocks.pathname = "/workspace/w1/cycles";
     menu();
-    expect(screen.getByRole("link", { name: "Cycles" }).getAttribute("aria-current")).toBe("page");
     fireEvent.click(more());
-    expect(more().getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(more());
-    expect(more().getAttribute("aria-expanded")).toBe("true");
+    expect(expanded()).toBe("false");
+    cleanup();
+    mocks.pathname = "/workspace/w1/decisions";
+    menu();
+    expect(expanded()).toBe("false");
   });
 
   it("keeps what More holds mounted when it closes", () => {

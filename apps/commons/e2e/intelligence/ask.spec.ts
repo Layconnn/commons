@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { moreLink } from "../helpers/rail";
 
 // Ask the workspace, row 3 (H6 TDD, test plan; FRD F4, FR-25 to FR-31,
 // FR-15, FR-46, NFR-6), with the fake model (AI_FAKE_MODEL=1, never
@@ -59,7 +60,7 @@ test("ask the workspace: a cited answer with its decision card, the card updates
 
   // Sam opens Ask from the sidebar and asks (F4.1, F4.2).
   await sam.page.goto(base);
-  await sam.page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("link", { name: "Ask", exact: true }).click();
+  await (await moreLink(sam.page, "Workspace navigation", "Ask")).click();
   await expect(sam.page).toHaveURL(`${base}/ask`);
   await expect(sam.page.getByRole("heading", { level: 1, name: "Ask" })).toBeVisible();
   await waitUntilLive(sam.page);
