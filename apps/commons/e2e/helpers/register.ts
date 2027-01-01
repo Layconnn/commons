@@ -33,7 +33,11 @@ export async function expireRegister(curator: Page) {
 
 // Leaves the next test, and the next file, a site with nothing published.
 export async function emptyRegister(browser: Browser) {
-  await (await db()).premise.deleteMany({});
+  const prisma = await db();
+  // A premise that a decision rests on cannot be deleted.
+  await prisma.decisionAssumption.deleteMany({ where: { premiseId: { not: null } } });
+  await prisma.decisionPremiseNotice.deleteMany({});
+  await prisma.premise.deleteMany({});
   const [curator, other] = await signInCurator(browser);
   await turnOnTwoStep();
   await expireRegister(curator.page);

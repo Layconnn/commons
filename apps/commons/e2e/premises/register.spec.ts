@@ -57,7 +57,7 @@ async function publishSome(...args: Parameters<typeof signInCurator>) {
 
 test("with nothing published the page is honest, and nothing links to it or gives a draft away", async ({ page, request }) => {
   await seedRegister({ drafts: DRAFTS });
-  await expectEverywhere(page, "/premises");
+  await expectEverywhere(page, "/premises", "empty");
   await expect(page.getByRole("heading", { name: "The first premises are being checked" })).toBeVisible();
   await expect(page.getByRole("search")).toHaveCount(0);
   await page.goto("/");
