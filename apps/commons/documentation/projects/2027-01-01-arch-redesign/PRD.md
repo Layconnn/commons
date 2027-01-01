@@ -59,7 +59,7 @@ Commons gets one look: flat stone and forest colours, a slab serif for titles, a
 | Small uppercase mono labels | Gone. Labels are Libre Franklin 600 in sentence case | The mock-ups have none; easier to read |
 | Arches for many reasons | Rows of up to four piers, two on phones | Ten piers in one row cannot hold readable text |
 | Reasons for screen readers | The piers are real buttons in a list, with their state in words | The drawing adds nothing a list does not say |
-| Motion | One: a pier gives way. None with reduced motion | |
+| Motion | One: a pier gives way. None with reduced motion | It is the whole idea of the product; anything else competes with it |
 | The rail's entries | All of today's, with the mock-up's look and grouping | The mock-up shows 12; the app has about 25 |
 | Landing's smooth scrolling (Lenis), tilt and glow | Removed | They belong to the glass look, and cost weight |
 | Light and dark | Both, as today | The mock-ups define both |

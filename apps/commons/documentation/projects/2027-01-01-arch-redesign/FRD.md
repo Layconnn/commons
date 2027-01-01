@@ -35,7 +35,7 @@ Words used here: **paper** is the page colour; **field** a raised surface; **ink
 | --- | --- | --- | --- |
 | FR-9 | The double arch replaces the "C" in the public navbar, the rail's drawer, sign-in, the offline page and emails | G4 | No "C" mark is left |
 | FR-10 | The wordmark is "Commons" in Besley 600 beside the mark. The link is named "Commons home" | G4 | A screen reader says it once |
-| FR-11 | Favicon: a single arch at 16 px, the double arch from 32 px | G4 | At 16 px the double arch's openings are under 3 px wide and blur; one arch reads |
+| FR-11 | Favicon: a single arch at 16 px, the double arch from 32 px | G4 | At 16 px the double arch's piers are under 2 px wide and blur; one arch reads |
 | FR-12 | App icons 192 and 512, a maskable 512 with the mark in the middle 60%, an apple-touch icon at 180, a one-colour badge at 96 | G4 | Android's circle and squircle crops do not touch the mark |
 | FR-13 | A social image, 1200 × 630, and correct titles and descriptions on every public page | G4 | The title is "Commons: decisions that know when they stop being right" and says nothing of open-source communities |
 | FR-14 | The mark is one colour, ink on light and cream on dark. Never coral, outlined, rotated or dropped. Clear space is one pier's width. Smallest size 20 px wide, below which the single arch is used | G4 | In the design guide |
@@ -96,7 +96,7 @@ Words used here: **paper** is the page colour; **field** a raised surface; **ink
 | Your workspaces, Create workspace | Last, unchanged |
 | Collapse, account menu, guest navigation (H7) | Unchanged |
 
-"More" is a disclosure that remembers its state and opens by itself when the current page is inside it. Landmark names, link names and their order inside the landmarks stay as they are, so a person using a screen reader and the existing browser tests find them.
+"More" is open until a person closes it, remembers that, and opens by itself when the current page is inside it. Landmark names and link names stay exactly as they are, so people using a screen reader and the existing browser tests still find them. Only the order changes.
 
 ## Non-functional requirements
 
