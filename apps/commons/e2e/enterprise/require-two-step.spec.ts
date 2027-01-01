@@ -92,7 +92,7 @@ test("the owner requires two-step: open pages ask for it live, and open again af
   await waitUntilLive(amy.page);
 
   await sam.page.goto(`/workspace/${workspace.id}/decisions`);
-  const decisions = sam.page.getByRole("heading", { name: "Pick a decision", exact: true });
+  const decisions = sam.page.getByRole("navigation", { name: "Decision list", exact: true });
   await expect(decisions).toBeVisible({ timeout: 20_000 });
   await waitUntilLive(sam.page);
 
