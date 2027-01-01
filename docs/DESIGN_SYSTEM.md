@@ -271,6 +271,24 @@ Pages that still have a width cap are known debt. Don't copy their layout.
 - The decision list joins the record from 1600 px. Below that the record has the
   room, and "Back to decisions" keeps the filters.
 
+### A discussion
+
+- The title and who opened it, then two columns from 1080 px, as on the decision
+  record: the thread, and decisions, people and files beside it.
+- The thread is plain: each message under a line, with its name, its day and its
+  words at 17 px. No avatars, no boxes, no hover colour. The first message is the
+  discussion's own text. The reply box ends the thread; it does not float.
+- An open proposal is a mint card (`ProposalCard`) under the message it was
+  promoted from, or at the end of the thread. Once decided, only a line on the
+  message and the list beside the thread name it.
+- A frame around a field and its buttons is `canopy-field-frame` with a
+  `canopy-inset` field. `AttachmentComposer` takes the form's buttons as `actions`
+  and puts them on one line with "Attach files".
+- Words that act, such as Follow and Save in the top bar, use `textAction`
+  (`components/ui/textAction.ts`).
+- Columns inside a form follow the form's width (`@container`), not the window's:
+  the same form opens in a page, a column and a dialog.
+
 ## Accessibility
 
 `apps/commons/e2e/a11y.spec.ts` runs axe (WCAG 2.2 AA) on every page in light and
@@ -280,6 +298,6 @@ shadows are dropped there.
 
 ## Still to come in the redesign
 
-The rail (B5) and the discussion page (B8) each land in their own pull request. Until the sweep (B9), pages outside `components/ui` still
+The rail (B5) lands in its own pull request. Until the sweep (B9), pages outside `components/ui` still
 set some corners, small sizes and capitals by hand. Fix them where you are
 working; don't copy them.
