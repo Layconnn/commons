@@ -110,6 +110,8 @@ test("a guest joins by link, sees only what is shared, and follows sharing and u
   await gus.page.setViewportSize({ width: 390, height: 844 });
   await gus.page.goto(`${base}/c/${channel.id}`);
   await composer(gus.page, label).fill("Hello from outside");
+  // Words typed as the page opens stay in the box.
+  await expect(composer(gus.page, label)).toHaveValue("Hello from outside");
   await composer(gus.page, label).press("Enter");
   await expect(gus.page.getByRole("article", { name: /^Message from Gus at / })).toBeVisible();
   expect(await noSideScroll(gus.page)).toBe(true);
