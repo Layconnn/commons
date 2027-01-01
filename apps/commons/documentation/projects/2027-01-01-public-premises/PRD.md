@@ -1,13 +1,16 @@
 # PRD: Public Premises
 
-Status: draft for the author's review, 2027-01-01 · Issue #457. The name, the address and the curator were settled by the author on 2027-01-01. FRD and TDD in this folder. Companion project: `2027-01-01-arch-redesign` (the new look). Either can ship without the other.
+Status: draft for the author's review, 2027-01-01 · Issue #457. The name, the address and the curator were settled by the author on 2027-01-01. Changed the same day after the 20-repository test (see "What the test showed"): checking a decision while it is written is now the main feature, and the public repository check is a demonstration. FRD and TDD in this folder. Companion project: `2027-01-01-arch-redesign` (the new look). Either can ship without the other.
 
-Engineering decisions rest on public facts: "Redis is BSD licensed", "Node 18 gets security fixes". Those facts change, and nobody tells the decision. Public Premises is a numbered public register of such facts. Commons checks each one daily against its source. When a source changes, a person confirms it, and every decision resting on that fact reopens, with the reasons, the objections and the rejected options on top.
+Engineering decisions rest on public facts: "Redis is BSD licensed", "Node 18 gets security fixes". Those facts change, and nobody tells the decision. Often they have already changed when the decision is written.
+
+Public Premises is a numbered public register of such facts. **When someone writes a decision, Commons says at once if something they rely on is no longer true**, with the date and the source. After that it keeps watching: each fact is checked daily against its source, a person confirms any change, and every decision resting on it reopens, with the reasons, the objections and the rejected options on top.
 
 The source of this project is the author's brief of 1 January 2027 and five mock-ups (landing, premise page, Home, decision record, discussion).
 
 ## Problem
 
+- Decisions are written on facts that are already out of date. In our test, all three decision records worth acting on were like this: the software had been dropped three weeks to five months before the record was written.
 - A decision records its reasons once. H2 added assumptions and revisit dates, but a person has to remember to look, usually months later.
 - Many teams rely on the same few public facts and each one discovers a change alone, or does not.
 - "Why do we still use this?" has an answer in Commons. "Is that answer still true?" does not.
@@ -16,37 +19,65 @@ The source of this project is the author's brief of 1 January 2027 and five mock
 ## Goals
 
 - **G1.** A public register where every premise has a source, a checked date and a history, and no answer moves without a person's confirmation.
-- **G2.** A decision can rest on a public premise, and reopens when the premise stops being true.
+- **G2.** A person writing a decision learns, before they finish, that something they rely on is no longer true. It is advice, and never stops them.
+- **G2b.** A decision can rest on a public premise, and reopens when the premise stops being true.
 - **G3.** A reopened decision is easy to close: keep it with a reason, or replace it.
 - **G4.** Anyone can cite a premise, read it without an account, and take the data under an open licence.
-- **G5.** Anyone can check a public repository against the register without an account.
+- **G5.** A visitor can see what the register finds, in examples that a person has reviewed.
 - **G6.** $0: free tiers only, no new required secret.
 
-**Non-goals:** matching premises by AI; private data sources; voting; comments on public premises; writing to anyone's repository; a scanner for comments in code; a separate domain.
+**Non-goals:** matching premises by AI; a dependency scanner; a self-serve repository check; private data sources; voting; comments on public premises; writing to anyone's repository; a scanner for comments in code; a separate domain.
 
 ## Users and jobs
 
 | Who | Job |
 | --- | --- |
 | Decision owner | Learn that a reason gave way, see why we chose this, then keep or replace it. |
-| Team member | Link a reason to a public premise while writing a decision. |
-| Visitor | Look up a fact, cite its number, check a repository. |
+| Anyone writing a decision | Find out now that a fact has changed; change the decision, or rely on it anyway and say why. |
+| Visitor | Look up a fact, cite its number, see real examples. |
 | Curator (at first, the author) | Publish premises, say whether a change a check found is real, undo a mistake. |
 
 ## Scope
 
 | # | Feature | What ships | Goal |
 | --- | --- | --- | --- |
-| 1 | The register | `/premises` and one page per premise (`/premises/P-0031`): answer, statement, why it matters, what changed, when it still holds, source, last checked, history | G1, G4 |
-| 2 | Daily checks | Four kinds: repository licence, end of support date, package deprecated, repository archived | G1 |
-| 3 | The curator's screen | One finding at a time in plain language, with two actions; publishing new premises; undo; every step recorded | G1 |
-| 4 | Linked reasons | Attach a premise to a decision's assumption; its state then follows the premise | G2 |
-| 5 | Reopened decisions | A marker with the cause, on the record, Home, lists, search, health, graph and timeline; "Keep it" with a reason, or replace | G2, G3 |
-| 6 | Reasons page | What this workspace's decisions rest on, and what gave way | G2 |
-| 7 | Open data | JSON endpoint, licence named in every response | G4 |
-| 8 | Repository check | Paste a public GitHub repository, see which facts it depends on or mentions are no longer true | G5 |
+| 1 | Checked while you write | Reasons in the proposal form, and a notice beside any reason or field that relies on a premise that is no longer true: what, since when, the source, and three answers | G2 |
+| 2 | The register | `/premises` and one page per premise (`/premises/P-0031`): answer, statement, what changed, when it still holds, source, last checked, history | G1, G4 |
+| 3 | The curator's screen | Publishing premises; one finding at a time in plain language, with two actions; undo; every step recorded | G1 |
+| 4 | Linked reasons | Attach a premise to a reason; its state then follows the premise | G2b |
+| 5 | Daily checks | Four kinds: repository licence, end of support date, package deprecated, repository archived | G1 |
+| 6 | Reopened decisions | A marker with the cause, on the record, Home, lists, search, health, graph and timeline; "Keep it" with a reason, or replace | G2b, G3 |
+| 7 | Reviewed examples | On `/premises`: what we found in public projects, each result read by a person first. The command that finds them runs only in the curator's terminal | G5 |
+| 8 | Reasons page | What this workspace's decisions rest on, and what gave way | G2b |
+| 9 | Open data | JSON endpoint, licence named in every response | G4 |
 
-If time runs out, features 1 to 5 are the launchable subset. Feature 8 stands alone and can launch before or after it. Features 6 and 7 are cut first.
+**First launch: 1 to 4.** It needs no daily checks, because it publishes only premises that are already no longer true, and those do not change day by day. **Second: 5 and 6**, the watching. Premises that are still true are published only once their daily check runs. 7 can join either. 8 and 9 are cut first.
+
+## Checked while you write
+
+Someone proposes: "Run the new service on Node 20, because it still gets security fixes." Under the reason appears:
+
+> **Node 20 no longer gets security fixes.** It stopped on 30 April 2026. Source: Node.js release schedule. P-0060
+>
+> Change it · Rely on it anyway · Not about this
+
+- **Change it** puts the cursor back in the text.
+- **Rely on it anyway** asks for one line saying why. The line is kept with the decision, so the next reader knows it was a choice.
+- **Not about this** hides it for this decision, and tells the curator that the match was wrong.
+- Ignoring it is allowed. Nothing is blocked, now or at finalizing.
+
+Commons matches by fixed rules, in the person's browser. It uses no AI, and the text goes nowhere until the decision is saved. It shows only answers that the curator has confirmed. When nothing matches it says nothing, because "all good" would be a claim we can't make.
+
+| Where a decision is written | How the notice appears | Ships |
+| --- | --- | --- |
+| Proposal form, from a discussion, comment, message or page | Beside the reason or field, as they type | First |
+| The same form filled by an AI draft | The same, as soon as the draft is in the form | First |
+| Editing a decision or its reasons | The same | First |
+| Poll turned into a decision | In that dialog | First |
+| `/decide`, and lines proposed from meeting notes | There is no form, so on the new record: "Check before you finalize" | First |
+| Finalizing, from anywhere | Unanswered notices are listed in the dialog | First |
+| Public API (H7) | In the response, and on the record | With H7's API row |
+| Imports (H7) | H7 imports pages, databases and tasks, never decisions. A decision proposed from an imported page uses the form | Nothing to build |
 
 ## The promise: how an answer changes
 
@@ -79,6 +110,10 @@ The screen works on a phone and takes under a minute. It fills in the date and a
 
 | Question | Decision | Why |
 | --- | --- | --- |
+| Main feature | **Checking while a decision is written, then watching.** Approved by the author after the test | All three records worth acting on were already out of date when written |
+| Public repository check | **A demonstration with reviewed results.** Approved by the author. No page where a visitor pastes a repository | Half of the raw hits were false. Free tools already cover much of the rest |
+| Which facts first | **End of support, and archived or retired software; licences after.** Approved by the author | No licence change was worth acting on |
+| Block or advise | Advise | The person may know better, and old software is sometimes chosen on purpose |
 | Name | **Public Premises**. Settled by the author | Kept in one constant |
 | Address | **`/premises` on the existing domain**. Settled by the author | No cost, no DNS |
 | Who confirms | **The author, at first**. Settled by the author | One careful person is enough for the first register |
@@ -99,52 +134,73 @@ The screen works on a phone and takes under a minute. It fills in the date and a
 | "Thousands of teams…" | "Other teams rest decisions on the same facts." | We cannot support a number |
 | "You run 7.2, which is still BSD" | "Redis 7.2 and earlier stay under BSD." | Commons does not know what a team runs |
 | "Maintained by people, like a dictionary" | "A person confirms every change." | One curator today |
-| "See which of its reasons already gave way" | "See which facts it depends on or mentions are no longer true." | A file that mentions Redis is not a decision |
+| The box where a visitor pastes a repository | Three numbers from our test, and a link to the register | Results need a person before anyone sees them |
 | Named people and teams in the landing story | Same, labelled "Example" | They are invented |
 
 ## The first premises
 
-- The bar: one verifiable sentence, true or false on a date; a primary source (the project's own licence file, release schedule, registry or announcement); the day it changed, if it did; what still holds; what to do if you relied on it; one of the four checks.
+- The bar: one verifiable sentence, true or false on a date; a primary source (the project's own release schedule, notice, registry entry or licence file); the day it changed; what still holds; what to use instead, when the project names it; the words that match it, tested against the test's false positives.
+- **Order:** (1) end-of-support dates for runtimes, databases and systems; (2) archived or retired software that names a successor; (3) images and bundles that endoflife.date does not cover, such as distroless images per Debian release and Redis Stack; (4) licences.
+- **Facts change back.** Elasticsearch left open source licences in 2021 and added AGPLv3 in 2024. A premise keeps every turn in its history, and its answer is today's.
+- An archive alone is not enough. Finished libraries and projects that moved elsewhere are not "dropped": a premise needs a notice, a deprecation or an advisory as well.
 - Each is written by one agent, then checked by a second from the source alone, then published by the curator one at a time. There is no "publish all".
-- Target 100. **The curator's reading is the limit.** We launch with however many pass, and the page states the real count. Thirty good ones are enough to launch.
-- The first ten are in the TDD, with the sources checked for this document.
+- Target 100. **The curator's reading is the limit.** We launch with however many pass, and the page states the real count. Thirty good ones are enough.
+- The first twenty are in the TDD.
 
-## Test before building more
+## What the test showed
 
-The question is whether the repository check tells people anything useful. A **maintainer** is a person who looks after an open source project.
+On 1 January 2027 an agent checked 20 public projects that keep decision records, by hand and with simple rules. They were drawn at random from 142 active ones, with limits per language and owner. It scanned 1,341 records and 698 other files.
 
-1. Pick 20 public projects that keep their decisions in their repository.
-2. Run the check on each.
-3. The author sends each project's maintainers their result and asks: "Did this tell you something you would act on?"
-4. Five or more say yes: keep building. Fewer than five: change the idea before building more.
+| Result | Count |
+| --- | --- |
+| Projects with something the tester judged worth acting on | 6 of 20 |
+| Of those, involving a decision record | 3 |
+| Raw hits by the rules | 59: 6 worth acting on, 16 true but small, 8 already known, 29 false |
+| Licence changes worth acting on | 0 |
+| Decision records where the fact was already false on the day of writing | 3 of 3 |
 
-The matching code is the first thing built, so steps 1 and 2 can run from the command line before the page exists. No agent contacts maintainers.
+**What it means.** Watching old decisions in public projects finds little, because records rarely state such facts. Checking at the moment of writing would have caught all three.
+
+**What it does not show:**
+
+- The brief's bar was five maintainers saying they learned something they would act on. **No maintainer has been asked**, so the bar is neither passed nor failed. Six is one tester's judgement.
+- Three projects is a very small number. Only one of the three records gives the changed fact as a reason; the other two only name the software. In that one, a person had to read the record: the simple rules missed it.
+- The sample was limited to projects created before 2026, so the rate for all projects is probably lower.
+- Free tools already report three of the six. They were not running there.
+- It tested public projects, not teams using Commons. Whether notices help people writing decisions is measured after launch (see "Success measures").
+
+**Next.** A **maintainer** is a person who looks after an open source project. The author approved drafting a message to each of the six. **The author reads and approves each message before it is sent, and no agent sends one.** Their replies decide whether a self-serve check is ever built.
 
 ## Free plan limits checked (2027-01-01)
 
 | Service | Limit | Use |
 | --- | --- | --- |
-| GitHub REST, no credentials | 60 requests an hour per address | Fallback only. About one repository check an hour |
-| GitHub REST, OAuth app client id and secret, public data | 5,000 an hour per app ([docs](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)) | Daily checks about 100; each repository check at most 32; capped at 120 uncached checks an hour (3,840) |
+| GitHub REST, no credentials | 60 requests an hour per address | Fallback only |
+| GitHub REST, OAuth app client id and secret, public data | 5,000 an hour per app ([docs](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)) | Daily checks about 100. The curator's command uses their own GitHub sign-in |
 | GitHub Actions schedule | Shortest interval 5 minutes, can be delayed, default branch only, disabled after 60 days without activity in a public repository ([docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)) | Every 10 minutes |
 | npm registry | We did not look up a published limit | About 20 requests a day |
 
-The client id and secret are the ones already used for GitHub sign-in. Without them checks still run, slowly, and the repository check says it is busy sooner.
+The client id and secret are the ones already used for GitHub sign-in. Without them checks still run, slowly.
 
 ## Success measures
 
 - No answer ever changes without a confirmation entry holding a curator, a source and a date. Enforced by the service and a test.
+- Notices are right: of those people answer, under one in five is "Not about this". Above that for any premise, the curator is shown its matching words to correct.
+- In the first month, at least one decision in Commons is changed before it is finalized because of a notice. If none is after 50 decisions, reconsider the feature.
+- Typing in the proposal form is not slowed: a match takes under 10 ms.
 - The curator can settle a finding on a phone in under a minute.
 - From confirmation to every affected decision reopened: about 25 minutes for 1,000 decisions when GitHub runs the schedule on time.
 - A reopened decision can be kept, or sent to a replacement discussion, in under a minute on a phone.
-- A repository check answers in under 10 seconds, and never says a repository decided something.
 - At least 30 premises published at launch, each read by two agents and one person.
-- The 20-project test has run, and its result decides what comes next.
+- No result about a public project is shown before a person has reviewed it.
 
 ## Risks
 
 | Risk | Answer |
 | --- | --- |
+| Notices that are wrong make people ignore the right ones | Exact names and versions only; silent when unsure; at most three at once; "Not about this" is counted for each premise |
+| Strict rules miss real cases | Accepted. Linking a premise by hand always works, and every record helps the word lists |
+| Naming a project in public embarrasses its maintainers | Examples name no project until its maintainer agrees |
 | A wrong answer | Two reads, a person, a 10-minute hold, public correction |
 | The curator is away | Findings wait, and the page says so. A second curator is one more id in the variable |
 | Upkeep | Four check kinds only; no premise without one while it holds |
