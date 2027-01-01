@@ -24,7 +24,7 @@ export function PromoteMessageDialog({ workspaceId, conversation }: { workspaceI
     next.delete("fromMessage");
     next.delete("quote");
     // H6 slots (close): intelligence rows replace their own placeholder with one line.
-    // H6 row 5: next.delete("draft"); (the AI draft prefill and DraftBanner live in CreateDecisionForm; so does row 6's check)
+    next.delete("draft");
     // /H6 slots
     const query = next.toString();
     router.replace(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });

@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   pins: [] as unknown[],
 }));
 
+vi.mock("@/components/intelligence/draft/DraftDecisionAction", () => ({ DraftDecisionAction: () => null }));
 vi.mock("@/hooks/useDiscussion", () => ({ useDiscussionContext: () => ({ data: mocks.context, error: mocks.error }) }));
 vi.mock("@/hooks/usePins", () => ({ usePinnedReplies: () => ({ data: { canPin: true, max: 3, items: mocks.pins } }) }));
 

@@ -1,7 +1,8 @@
-import { type DraftResult, draftCreateInputSchema } from "@repo/validators/intelligence";
+import { draftCreateInputSchema } from "@repo/validators/intelligence";
 
 import { RATES } from "../../../lib/ai/limits";
-import { AppError, execute } from "../../errors/app-error";
+import { execute } from "../../errors/app-error";
+import { draftService } from "../../intelligence/draft.service";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
@@ -14,14 +15,11 @@ function limited(routeKey: string, limit: number) {
 }
 
 // Draft a decision (H6 TDD, APIs; FRD FR-32 to FR-35). Returns the draft, its
-// sources and the draft token decision.create verifies (server/ai/draft-token.ts).
-// Budget from NFR-9: draft 6 per member per minute.
-// Registered by row 1 with final inputs, budgets and output types; row 5
-// replaces notBuiltYet() with its service call and removes the helper.
-async function notBuiltYet<T = never>(): Promise<T> {
-  throw new AppError("SERVICE_UNAVAILABLE", "This isn't available yet.");
-}
-
+// sources, where Use this draft opens, and the draft token decision.create
+// verifies (server/ai/draft-token.ts). Budget from NFR-9: draft 6 per member
+// per minute. A mutation: it spends an AI request, and no live notice calls it.
 export const draftRouter = createTRPCRouter({
-  create: limited("draft.create", RATES.draft).input(draftCreateInputSchema).mutation(() => execute<DraftResult>(notBuiltYet)),
+  create: limited("draft.create", RATES.draft).input(draftCreateInputSchema).mutation(({ ctx, input }) =>
+    execute(() => draftService.create(ctx.user.id, input)),
+  ),
 });
