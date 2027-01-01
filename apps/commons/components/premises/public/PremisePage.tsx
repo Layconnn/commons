@@ -72,7 +72,9 @@ export function PremisePage({ premise, site }: { premise: PublicPremise; site: s
         <section aria-labelledby="use-title" className="on-mint bg-mint p-[30px] text-on-mint">
           <h2 id="use-title" className={aside}>Does a decision of yours rest on this?</h2>
           <p className="mb-[22px] mt-2.5">Add it to the decision as a reason. Your team then reads the fact, its number and its source on the record.</p>
-          <Link href={`/premises/use?premise=${code}`} className="mk-press inline-flex min-h-[54px] items-center rounded-sm bg-sidebar px-[22px] text-[17px] font-semibold text-stone [--focus-ring:var(--on-mint)]">Use in a decision</Link>
+          {/* A whole page load, not <Link>: that one asks ahead while the visitor is signed out, keeps
+              the answer "sign in first", and would show it again right after they signed in. */}
+          <a href={`/premises/use?premise=${code}`} className="mk-press inline-flex min-h-[54px] items-center rounded-sm bg-sidebar px-[22px] text-[17px] font-semibold text-stone [--focus-ring:var(--on-mint)]">Use in a decision</a>
         </section>
         <section aria-labelledby="cite-title">
           <h2 id="cite-title" className={aside}>Cite it</h2>
