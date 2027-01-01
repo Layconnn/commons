@@ -1,0 +1,64 @@
+{
+  "number": 76,
+  "statement": "MongoDB 6.0 is supported",
+  "answer": "NO_LONGER",
+  "changedOn": "2025-07-31",
+  "kind": "END_OF_SUPPORT",
+  "notice": "MongoDB 6.0 is no longer supported",
+  "why": "After its end date, MongoDB no longer promises fixes for a server version.",
+  "holdsWhen": null,
+  "ifYouReliedOnIt": "Plan an upgrade, and run the newest patch until then: some have come out after the end date. The policy lists MongoDB 7.0 until 31 August 2027 and MongoDB 8.0 until 31 October 2029.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2025-07-31",
+      "text": "MongoDB 6.0 reaches its end of life date.",
+      "sourceUrl": "https://www.mongodb.com/legal/support-policy/lifecycles",
+      "answer": "NO_LONGER"
+    },
+    {
+      "on": "2025-12",
+      "text": "MongoDB still fixes one serious security hole in this line, in version 6.0.27.",
+      "sourceUrl": "https://www.cve.org/CVERecord?id=CVE-2025-14847"
+    }
+  ],
+  "sourceUrl": "https://www.mongodb.com/legal/support-policy/lifecycles",
+  "sourceName": "MongoDB support policy",
+  "evidence": [
+    {
+      "type": "SCHEDULE",
+      "quote": "MongoDB 6.0 July 2022 July 31, 2025",
+      "url": "https://www.mongodb.com/legal/support-policy/lifecycles"
+    }
+  ],
+  "match": {
+    "names": [
+      "mongodb",
+      "mongo"
+    ],
+    "version": "6.0"
+  },
+  "examples": {
+    "match": [
+      "Run the catalogue on MongoDB 6.0.",
+      "Use mongo:6.0 for local development.",
+      "MongoDB 6.0 is supported by the vendor."
+    ],
+    "noMatch": [
+      "We migrated from MongoDB 6.0 to 8.0.",
+      "MongoDB >= 6.0 is needed for this feature.",
+      "Run the catalogue on MongoDB 7.0."
+    ]
+  },
+  "repository": {
+    "docker": [
+      "mongo"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "verifying agent",
+    "verifiedOn": "2027-01-01"
+  }
+}

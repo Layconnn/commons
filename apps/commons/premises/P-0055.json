@@ -1,0 +1,76 @@
+{
+  "number": 55,
+  "statement": "The request package is maintained",
+  "answer": "NO_LONGER",
+  "changedOn": "2020-02-11",
+  "kind": "RETIRED",
+  "notice": "The request package is no longer maintained",
+  "why": "It was one of the most used HTTP clients for Node.js, and an HTTP client needs security fixes.",
+  "holdsWhen": null,
+  "ifYouReliedOnIt": "Choose an HTTP client that is still maintained. The project collects alternatives in issue 3143.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2019-03-30",
+      "text": "Its author proposes to stop adding features.",
+      "sourceUrl": "https://github.com/request/request/issues/3142"
+    },
+    {
+      "on": "2020-02-11",
+      "text": "The package is fully deprecated.",
+      "sourceUrl": "https://github.com/request/request",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://github.com/request/request",
+  "sourceName": "request README",
+  "evidence": [
+    {
+      "type": "DEPRECATION",
+      "quote": "As of Feb 11th 2020, request is fully deprecated. No new changes are expected to land.",
+      "url": "https://github.com/request/request"
+    },
+    {
+      "type": "DEPRECATION",
+      "quote": "request has been deprecated, see https://github.com/request/request/issues/3142",
+      "url": "https://registry.npmjs.org/request/latest"
+    }
+  ],
+  "match": {
+    "names": [
+      "request"
+    ],
+    "ids": [
+      "request package"
+    ],
+    "context": [
+      "npm",
+      "dependency",
+      "node module"
+    ]
+  },
+  "examples": {
+    "match": [
+      "Call the partner API with the request package.",
+      "Use the request library from npm for HTTP.",
+      "Add request as a dependency of the importer."
+    ],
+    "noMatch": [
+      "Every request is logged by the gateway.",
+      "Send the request to the package registry.",
+      "We replaced the request package with fetch.",
+      "Send one request per customer."
+    ]
+  },
+  "repository": {
+    "npm": [
+      "request"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "verifying agent",
+    "verifiedOn": "2027-01-01"
+  }
+}
