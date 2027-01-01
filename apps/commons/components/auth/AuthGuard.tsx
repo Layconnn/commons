@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/hooks/useAuth";
+import { forgetAccount, readCsrfToken, rememberAccount } from "@/lib/trpc/csrf";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 
 export function AuthGuard({
@@ -23,10 +24,15 @@ export function AuthGuard({
     // Signing out here removes the CSRF token first; if it is still there,
     // the session ended elsewhere (Settings > Sessions on another device) or
     // expired, and the sign-in page says so (live updates FR-13).
-    let endedElsewhere = false;
-    try { endedElsewhere = Boolean(sessionStorage.getItem("csrf_token")); } catch { /* no storage */ }
+    const endedElsewhere = Boolean(readCsrfToken());
+    forgetAccount();
     router.replace(endedElsewhere ? "/login?signedOut=1" : "/login");
   }, [unauthorized, router]);
+
+  // The account this tab shows: it will not save as another one that signs in
+  // from a different tab until it is reloaded.
+  const shown = me.isFetching || me.isError ? undefined : me.data?.id;
+  useEffect(() => { if (shown) rememberAccount(shown); }, [shown]);
 
   if (me.isLoading || unauthorized || !me.data && !me.isError) {
     if (loadingFallback) return loadingFallback;

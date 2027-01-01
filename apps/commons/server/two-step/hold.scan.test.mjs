@@ -28,6 +28,7 @@ function sourceFiles(dir) {
 const nameOf = (root, file) => relative(root, file).split(sep).join("/");
 
 const ROUTES_WITHOUT_A_HOLD = {
+  "api/auth/csrf/route.ts": "gives the tab its own CSRF token and account id, nothing of a workspace",
   "api/avatars/[...key]/route.ts": "a photo belongs to a person, not to a workspace",
   "start/page.tsx": "only picks an address; the workspace it opens shows the set-up page",
 };

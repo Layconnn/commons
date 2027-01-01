@@ -150,12 +150,8 @@ test("the owner requires two-step: open pages ask for it live, and open again af
   });
 
   // Turning it off again says what it costs, and closes the open tab.
-  // Opened from the page, as a person does: a tab takes its CSRF token from the
-  // one that opened it, and a tab opened from nowhere has none.
-  const [account] = await Promise.all([
-    sam.context.waitForEvent("page"),
-    sam.page.evaluate(() => { window.open("/settings/security/two-step"); }),
-  ]);
+  const account = await sam.context.newPage();
+  await account.goto("/settings/security/two-step");
   await account.getByRole("button", { name: "Turn off", exact: true }).click({ timeout: 20_000 });
   await expect(account.getByText(`You won’t be able to open ${workspace.name} until you turn it on again.`)).toBeVisible();
   problems.push(...await check(account, "turning off"));
