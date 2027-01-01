@@ -16,12 +16,13 @@ const TONES: Record<Answer, string> = {
 
 // One person's capabilities: yes or no, and why (H7 FR-19). Shared by "What
 // can this person do?" and "Your permissions". The answer is always a word.
-export function CapabilityList({ data, label, className = "" }: { data: CapabilityExplain; label: string; className?: string }) {
-  return <ul aria-label={label} className={`m-0 list-none p-0 ${className}`}>
+export function CapabilityList({ data, label }: { data: CapabilityExplain; label: string }) {
+  // Two columns where there is room for them.
+  return <div className="@container min-w-0"><ul aria-label={label} className="m-0 list-none p-0 @2xl:columns-2 @2xl:gap-8">
     {data.capabilities.map((row) => {
       const answer = answerOf(row);
       const Icon = ICONS[answer];
-      return <li key={row.capability} className="flex min-w-0 items-start gap-3 border-t border-border py-2.5 first:border-t-0">
+      return <li key={row.capability} className="flex min-w-0 break-inside-avoid items-start gap-3 border-t border-border py-2.5 first:border-t-0">
         <span aria-hidden="true" className={`mt-px grid size-5 shrink-0 place-items-center rounded-sm ${TONES[answer]}`}><Icon size={12} strokeWidth={2.5} /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold text-text-primary">{CAPABILITY_BY_KEY[row.capability].label}</span>
@@ -30,5 +31,5 @@ export function CapabilityList({ data, label, className = "" }: { data: Capabili
         <span className={`shrink-0 text-xs font-medium ${answer === "no" ? "text-text-muted" : "text-text-primary"}`}>{ANSWER_LABELS[answer]}</span>
       </li>;
     })}
-  </ul>;
+  </ul></div>;
 }

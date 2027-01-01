@@ -24,7 +24,7 @@ export function YourPermissions({ workspaceId, workspaceName }: {
     </button>
     <div id={panelId} hidden={!open} className="mt-2 rounded-sm border border-border bg-surface-subtle px-4 py-1.5">
       {!open ? null
-        : capabilities.data ? <CapabilityList data={capabilities.data} label={`Your permissions in ${workspaceName}`} className="lg:columns-2 lg:gap-8 lg:[&>li]:break-inside-avoid" />
+        : capabilities.data ? <CapabilityList data={capabilities.data} label={`Your permissions in ${workspaceName}`} />
           : capabilities.isLoading ? <div className="py-2"><LoadingState label="Loading your permissions…" /></div>
             : <p role="alert" className="m-0 py-2 text-sm text-danger">{capabilities.denied ? "You're no longer a member of this workspace." : "Could not load your permissions. Please try again in a moment."}</p>}
     </div>

@@ -109,11 +109,14 @@ test("permissions: a team grant, the recorded authority, policy changes live, an
   const events = await prisma.auditEvent.findMany({ where: { workspaceId: workspace.id }, orderBy: { createdAt: "asc" }, select: { action: true, actorUserId: true } });
   expect(events).toEqual(["CAPABILITY_GRANTED", "CAPABILITY_REVOKED", "POLICY_CHANGED"].map((action) => ({ action, actorUserId: olu.id })));
 
-  // It fits a phone.
-  await olu.page.setViewportSize(PHONE);
+  // It fits a phone, a tablet and a desktop; the table stays inside its card.
   await olu.page.goto(permissions);
-  await expect(olu.page.getByRole("combobox", { name: "Lowest role for “Finalize decisions”", exact: true })).toBeVisible({ timeout: 20_000 });
-  expect(await olu.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  for (const viewport of [PHONE, { width: 820, height: 1180 }, { width: 1280, height: 720 }, { width: 1440, height: 900 }]) {
+    await olu.page.setViewportSize(viewport);
+    await expect(olu.page.getByRole("combobox", { name: "Lowest role for “Finalize decisions”", exact: true })).toBeVisible({ timeout: 20_000 });
+    expect(await olu.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${viewport.width} px page`).toBe(true);
+    expect(await olu.page.getByRole("table").evaluate((table) => table.getBoundingClientRect().width <= table.parentElement!.clientWidth + 1), `${viewport.width} px table`).toBe(true);
+  }
 
   await olu.context.close();
   await ada.context.close();

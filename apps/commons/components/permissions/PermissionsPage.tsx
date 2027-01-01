@@ -37,7 +37,7 @@ function GrantChip({ row, grant, onRemove, removing }: { row: CapabilityRow; gra
 
 // Permissions (H7 FRD, F3; FR-15, FR-16): one row per capability with its
 // lowest role and its grants. The owner changes them, everyone else reads
-// them. The table becomes stacked rows on a phone; explicit roles keep its
+// them. The table becomes stacked rows where space is narrow; explicit roles keep its
 // semantics there. Live: permissions.changed.
 export function PermissionsPage({ workspaceId }: { workspaceId: string }) {
   const matrix = usePermissionsMatrix(workspaceId);
@@ -71,8 +71,9 @@ export function PermissionsPage({ workspaceId }: { workspaceId: string }) {
     } });
   };
 
-  return <div className="flex min-w-0 flex-col gap-8 min-[1280px]:flex-row min-[1280px]:items-start">
-    <section aria-labelledby="capabilities-title" className="min-w-0 flex-1">
+  // Widths follow the space beside the rail, not the window.
+  return <div className="@container min-w-0"><div className="flex min-w-0 flex-col gap-8 @5xl:flex-row @5xl:items-start">
+    <section aria-labelledby="capabilities-title" className="@container min-w-0 flex-1">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <SectionLabel id="capabilities-title">Who can do what</SectionLabel>
         <p className="m-0 text-xs text-text-muted">{grantCount} of {grantLimit} grants</p>
@@ -87,26 +88,26 @@ export function PermissionsPage({ workspaceId }: { workspaceId: string }) {
       {problem ? <p role="alert" className="m-0 mt-3 rounded-sm border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{problem}</p> : null}
 
       <div className="mt-4 overflow-hidden rounded-sm border border-border bg-surface">
-        <table role="table" className="w-full border-collapse text-sm max-md:block">
+        <table role="table" className="w-full border-collapse text-sm @max-2xl:block">
           <caption className="sr-only">Permissions, the lowest role that holds each one, and the teams and people it is granted to</caption>
-          <thead role="rowgroup" className="max-md:sr-only">
+          <thead role="rowgroup" className="@max-2xl:sr-only">
             <tr role="row" className="bg-surface-subtle">
-              <th role="columnheader" scope="col" className="w-[38%] px-4 py-2.5 text-left text-xs font-semibold text-text-secondary">Permission</th>
-              <th role="columnheader" scope="col" className="w-[13rem] px-4 py-2.5 text-left text-xs font-semibold text-text-secondary">Lowest role</th>
+              <th role="columnheader" scope="col" className="w-[36%] px-4 py-2.5 text-left text-xs font-semibold text-text-secondary">Permission</th>
+              <th role="columnheader" scope="col" className="w-[16rem] px-4 py-2.5 text-left text-xs font-semibold text-text-secondary">Lowest role</th>
               <th role="columnheader" scope="col" className="px-4 py-2.5 text-left text-xs font-semibold text-text-secondary">Also granted to</th>
             </tr>
           </thead>
-          <tbody role="rowgroup" className="max-md:block">
+          <tbody role="rowgroup" className="@max-2xl:block">
             {rows.map((row) => {
               // The choice shows at once and settles to the saved value.
               const saving = setLowestRole.isPending && setLowestRole.variables?.capability === row.capability;
               const value = saving ? setLowestRole.variables!.lowestRole : row.lowestRole;
-              return <tr key={row.capability} role="row" className="border-t border-border max-md:block max-md:px-4 max-md:py-4 max-md:first:border-t-0">
-                <th role="rowheader" scope="row" className="px-4 py-3.5 text-left align-top font-normal max-md:block max-md:p-0">
+              return <tr key={row.capability} role="row" className="border-t border-border @max-2xl:block @max-2xl:px-4 @max-2xl:py-4 @max-2xl:first:border-t-0">
+                <th role="rowheader" scope="row" className="px-4 py-3.5 text-left align-top font-normal @max-2xl:block @max-2xl:p-0">
                   <span className="block font-semibold text-text-primary">{row.label}</span>
                   <span className="mt-0.5 block max-w-[46ch] text-xs leading-5 text-text-muted">{row.description}</span>
                 </th>
-                <td role="cell" className="px-4 py-3 align-top max-md:mt-3 max-md:block max-md:p-0">
+                <td role="cell" className="px-4 py-3 align-top @max-2xl:mt-3 @max-2xl:block @max-2xl:p-0">
                   {canEdit ? <>
                     <select aria-label={`Lowest role for “${row.label}”`} value={value} disabled={setLowestRole.isPending}
                       onChange={(event) => change(row.capability, event.target.value as CapabilityRole)}
@@ -116,7 +117,7 @@ export function PermissionsPage({ workspaceId }: { workspaceId: string }) {
                     {value !== row.defaultLowest ? <span className="mt-1 block text-xs text-text-muted">Default: {ROLE_WORDS[row.defaultLowest]}</span> : null}
                   </> : <span className="inline-block py-0.5 text-text-secondary">{ROLE_WORDS[row.lowestRole]}</span>}
                 </td>
-                <td role="cell" className="px-4 py-3 align-top max-md:mt-3 max-md:block max-md:p-0">
+                <td role="cell" className="px-4 py-3 align-top @max-2xl:mt-3 @max-2xl:block @max-2xl:p-0">
                   {row.grantable === "none" ? <span className="inline-block py-1 text-xs text-text-muted">By role only</span> : <div className="flex flex-wrap items-center gap-1.5">
                     {row.grants.length ? <ul aria-label={`Granted “${row.label}”`} className="m-0 flex min-w-0 list-none flex-wrap gap-1.5 p-0">
                       {row.grants.map((grant) => <GrantChip key={grant.id} row={row} grant={grant}
@@ -136,10 +137,10 @@ export function PermissionsPage({ workspaceId }: { workspaceId: string }) {
       {canEdit && full ? <p className="m-0 mt-3 text-sm text-text-muted">This workspace has all {grantLimit} grants it can hold. Remove one to add another.</p> : null}
     </section>
 
-    <div className="min-w-0 min-[1280px]:sticky min-[1280px]:top-24 min-[1280px]:w-[23rem] min-[1280px]:shrink-0">
+    <div className="min-w-0 @5xl:sticky @5xl:top-24 @5xl:w-[21rem] @5xl:shrink-0">
       <ExplainPanel workspaceId={workspaceId} manager={role === "OWNER" || role === "ADMIN"} />
     </div>
 
     {dialogRow ? <GrantDialog workspaceId={workspaceId} row={dialogRow} teams={teams} onClose={() => setGranting(null)} onGranted={() => setSaved(true)} /> : null}
-  </div>;
+  </div></div>;
 }
