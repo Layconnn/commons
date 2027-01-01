@@ -1,9 +1,17 @@
-import { IntelligenceComingSoon, IntelligenceShell } from "@/components/intelligence/IntelligenceShell";
+"use client";
+
+import { useParams } from "next/navigation";
+import { Suspense } from "react";
+
+import { LoadingState } from "@/components/common/StateNotice";
+import { AskPage } from "@/components/intelligence/ask/AskPage";
 
 // Ask the workspace (H6 FRD, F4, FR-25 to FR-31): ?q= fills the question and
-// ?scope=decision:<id> (or page:, channel:) the scope. Row 3 replaces this body.
+// ?scope=decision:<id> (or page:, channel:) the scope; useSearchParams needs
+// a Suspense boundary.
 export default function AskRoute() {
-  return <IntelligenceShell title="Ask" description="Cited answers from your decisions, discussions, channels and pages.">
-    <IntelligenceComingSoon title="Ask is on its way" description="Answers that cite their sources arrive in this workspace soon." />
-  </IntelligenceShell>;
+  const { workspaceId } = useParams<{ workspaceId: string }>();
+  return <Suspense fallback={<div className="py-8"><LoadingState label="Loading Ask…" /></div>}>
+    <AskPage workspaceId={workspaceId} />
+  </Suspense>;
 }

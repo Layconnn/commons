@@ -24,6 +24,8 @@ vi.mock("@/hooks/useSaved", async (importOriginal) => ({
 }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mocks.me }) }));
 vi.mock("@/hooks/useMentionMembers", () => ({ useMentionMembers: () => ({ data: [] }) }));
+// AI availability has its own tests (components/intelligence).
+vi.mock("@/components/intelligence/useAiState", () => ({ useAiState: () => ({ data: undefined }) }));
 
 import { PageHeader } from "./PageHeader";
 
@@ -89,6 +91,8 @@ describe("PageHeader", () => {
     view(page({ viewer: reader }));
     await user.click(screen.getByRole("button", { name: "Page menu" }));
     const markdown = await screen.findByRole("menuitem", { name: "Export as Markdown" });
+    // Ask about this page (H6 FR-25, FR-26).
+    expect(screen.getByRole("menuitem", { name: "Ask about this page" }).getAttribute("href")).toMatch(/\/ask\?scope=page%3A/);
     expect(markdown.getAttribute("href")).toBe(`/api/pages/${P}/export?format=md`);
     expect(markdown.hasAttribute("download")).toBe(true);
     expect(screen.queryByRole("menuitem", { name: "Export as CSV" })).toBeNull();

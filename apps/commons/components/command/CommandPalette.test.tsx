@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   channels: [] as Array<{ id: string; name: string; private: boolean; joined: boolean; archived: boolean }>,
   people: [] as Array<{ id: string; label: string; username: string | null }>,
   openDirect: vi.fn(),
+  aiState: "ready",
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push, replace: mocks.replace }), usePathname: () => mocks.pathname }));
@@ -28,6 +29,8 @@ vi.mock("@/hooks/useSearch", () => ({
 vi.mock("@/hooks/useCommandDirectory", () => ({
   useCommandDirectory: () => ({ channels: mocks.channels, people: mocks.people, openDirect: mocks.openDirect }),
 }));
+// Intelligence (H6 FR-4): the AI state decides whether Ask shows.
+vi.mock("@/components/intelligence/useAiState", () => ({ useAiState: () => ({ data: { state: mocks.aiState } }) }));
 vi.mock("@/hooks/useWorkspace", () => ({
   useWorkspaceDetail: () => ({ data: { name: "Platform", viewerRole: mocks.role }, error: null }),
   useWorkspaceSwitcherList: () => ({ data: { pages: [{ items: [
@@ -137,9 +140,9 @@ describe("CommandPalette", () => {
     fireEvent.change(combobox(), { target: { value: "z" } });
     expect(screen.getByText("No matching commands.")).toBeTruthy();
     expect(combobox().getAttribute("aria-activedescendant")).toBeNull();
-    // Longer queries always offer the full search page.
+    // Longer queries always offer the full search page, and asking Commons (H6 FR-25).
     fireEvent.change(combobox(), { target: { value: "zzzz" } });
-    expect(options()).toEqual(["See all results for “zzzz”"]);
+    expect(options()).toEqual(["Ask Commons about “zzzz”Platform", "See all results for “zzzz”"]);
   });
 
   it("opens the shortcuts sheet on ? but not while typing", () => {
@@ -270,6 +273,49 @@ describe("CommandPalette live search", () => {
     expect(options().some((label) => label?.includes("Vercel"))).toBe(false);
     act(() => { vi.advanceTimersByTime(150); });
     expect(screen.getByRole("status").textContent).toBe("Searching…");
+  });
+});
+
+describe("CommandPalette Ask (H6 FR-25)", () => {
+  const ws = "c000000000000000000000001";
+  beforeEach(() => {
+    mocks.pathname = `/workspace/${ws}/decisions`; mocks.role = "MEMBER"; mocks.aiState = "ready";
+    mocks.searchQueries = []; mocks.searchFetching = false; mocks.hits = [];
+    mocks.push.mockReset();
+    useUiStore.setState({ isCommandPaletteOpen: true, isShortcutsOpen: false });
+    window.localStorage.clear();
+  });
+  afterEach(() => { cleanup(); mocks.aiState = "ready"; });
+
+  it("offers Ask Commons…, and Ask Commons about a typed question", () => {
+    render(<Host />);
+    fireEvent.change(combobox(), { target: { value: "ask" } });
+    expect(options()).toContain("Ask Commons…Platform");
+    fireEvent.change(combobox(), { target: { value: "What did we decide about search?" } });
+    expect(options()).toContain("Ask Commons about “What did we decide about search?”Platform");
+  });
+
+  it("asks with Tab on a typed question", () => {
+    render(<Host />);
+    fireEvent.change(combobox(), { target: { value: "Why Postgres?" } });
+    fireEvent.keyDown(combobox(), { key: "Tab" });
+    expect(mocks.push).toHaveBeenCalledWith(`/workspace/${ws}/ask?q=Why+Postgres%3F`);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("does nothing on Tab for a short query, and hides Ask when the member hides AI features", () => {
+    render(<Host />);
+    fireEvent.change(combobox(), { target: { value: "ab" } });
+    fireEvent.keyDown(combobox(), { key: "Tab" });
+    expect(mocks.push).not.toHaveBeenCalled();
+    cleanup();
+    mocks.aiState = "hidden";
+    useUiStore.setState({ isCommandPaletteOpen: true });
+    render(<Host />);
+    fireEvent.change(combobox(), { target: { value: "What did we decide?" } });
+    expect(options().some((label) => label?.startsWith("Ask Commons"))).toBe(false);
+    fireEvent.keyDown(combobox(), { key: "Tab" });
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 });
 

@@ -39,6 +39,8 @@ export type CommandContext = {
   people?: CommandPerson[];
   // What is typed (H5): a task key opens its task (row 2).
   query?: string;
+  // Intelligence (H6 FR-4): the member hides AI features in this workspace.
+  aiHidden?: boolean;
 };
 
 // Channels you can see and people to message in the current workspace

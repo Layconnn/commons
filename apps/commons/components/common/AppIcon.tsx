@@ -29,6 +29,7 @@ import {
   ListTodo,
   SquareCheckBig,
   Zap,
+  Sparkles,
 } from "lucide-react";
 
 export type AppIconName =
@@ -66,7 +67,9 @@ export type AppIconName =
   | "tasks"
   | "my-tasks"
   // Work (H5 row 9): Automations.
-  | "automations";
+  | "automations"
+  // Intelligence (H6 FR-25): Ask.
+  | "ask";
 
 const icons: Record<AppIconName, LucideIcon> = {
   home: House,
@@ -98,6 +101,7 @@ const icons: Record<AppIconName, LucideIcon> = {
   tasks: SquareCheckBig,
   "my-tasks": ListTodo,
   automations: Zap,
+  ask: Sparkles,
 };
 
 export function AppIcon({ name, className = "size-4" }: { name: AppIconName; className?: string }) {

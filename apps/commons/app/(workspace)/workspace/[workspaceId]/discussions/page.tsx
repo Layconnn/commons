@@ -22,6 +22,8 @@ export default function DiscussionListPage() {
   const workspace = useWorkspaceDetail(workspaceId);
   const discussions = useDiscussionList(workspaceId);
   const [composerOpen, setComposerOpen] = useState(false);
+  // ?title= fills the new discussion's title (Ask's "Ask the team", H6 FR-29).
+  const [initialTitle, setInitialTitle] = useState("");
   const createButtonRef = useRef<HTMLButtonElement>(null);
   const accessDenied = [discussions.error?.data?.code, workspace.error?.data?.code]
     .some((code) => code === "FORBIDDEN" || code === "UNAUTHORIZED");
@@ -48,6 +50,10 @@ export default function DiscussionListPage() {
     const openFromHash = () => {
       if (window.location.hash === "#new-discussion") setComposerOpen(true);
     };
+    const title = new URLSearchParams(window.location.search).get("title")?.replace(/\s+/g, " ").trim().slice(0, 120);
+    // Read once after the page loads; the address isn't known while rendering on the server.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (title) setInitialTitle(title);
     openFromHash();
     window.addEventListener("hashchange", openFromHash);
     return () => window.removeEventListener("hashchange", openFromHash);
@@ -95,7 +101,7 @@ export default function DiscussionListPage() {
             <h2 className="mt-1.5 font-serif text-[1.75rem] leading-tight text-text-primary">Start a discussion</h2>
             <p className="mt-1.5 max-w-[60ch] text-sm leading-6 text-text-secondary">Give your question or update a clear title and enough context for a useful reply.</p>
             <div className="mt-5">
-              <CreateDiscussionForm key={workspaceId} workspaceId={workspaceId} onCancel={closeComposer} open={composerOpen} />
+              <CreateDiscussionForm key={`${workspaceId}:${initialTitle}`} workspaceId={workspaceId} onCancel={closeComposer} open={composerOpen} initialTitle={initialTitle} />
             </div>
           </div>
         ) : null}

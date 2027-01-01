@@ -7,6 +7,7 @@ import { ChannelsNav } from "@/components/channel/ChannelsNav";
 import { AppIcon, type AppIconName } from "@/components/common/AppIcon";
 import { DirectMessagesNav } from "@/components/direct/DirectMessagesNav";
 import { CatchUpButton } from "@/components/intelligence/catch-up/CatchUpButton";
+import { useAiState } from "@/components/intelligence/useAiState";
 import { NotificationDropdown } from "@/components/notification/NotificationDropdown";
 import { PagesNav } from "@/components/pages/PagesNav";
 import { SavedViewsNav } from "@/components/saved-views/SavedViewsNav";
@@ -56,6 +57,8 @@ export function WorkspaceNavigation({
 }) {
   const setCreateWorkspaceOpen = useUiStore((state) => state.setCreateWorkspaceOpen);
   const pathname = usePathname();
+  // Intelligence (H6 FR-4): AI entry points are absent when the member hides them.
+  const aiHidden = useAiState(workspaceId).data?.state === "hidden";
   const primary: NavItem[] = [
     { label: "Home", href: "/workspace", icon: "home", active: pathname === "/workspace" },
     { label: "Saved", href: "/saved", icon: "saved", active: pathname.startsWith("/saved") },
@@ -97,7 +100,7 @@ export function WorkspaceNavigation({
             {workspaceId ? <NavLink item={{ label: "Automations", href: `/workspace/${workspaceId}/automations`, icon: "automations", active: pathname.startsWith(`/workspace/${workspaceId}/automations`) }} collapsed={collapsed} onNavigate={onNavigate} /> : null}
             {/* /H5 slots */}
             {/* H6 slots (workspace sections): intelligence rows replace their own placeholder with one line. */}
-            {/* H6 row 3: <NavLink item={{ label: "Ask", href: `/workspace/${workspaceId}/ask`, … }} … /> shown when AI is not hidden */}
+            {workspaceId && !aiHidden ? <NavLink item={{ label: "Ask", href: `/workspace/${workspaceId}/ask`, icon: "ask", active: pathname.startsWith(`/workspace/${workspaceId}/ask`) }} collapsed={collapsed} onNavigate={onNavigate} /> : null}
             {workspaceId ? <CatchUpButton workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} /> : null}
             {/* /H6 slots */}
           </nav>

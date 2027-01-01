@@ -661,8 +661,6 @@ test("the stub routers are registered with their final inputs and answer \"not y
   const ws = { workspaceId: t.ws.id };
   const x = { workspaceId: t.ws.id, decisionId: t.discussion.id };
   const notYet = [
-    // Row 3.
-    () => caller.ask.ask({ ...ws, question: "What did we decide?" }),
     // Row 6.
     () => caller.decisionCheck.similar({ ...ws, question: "Use Postgres for search?" }),
     () => caller.decisionCheck.checkDraft({ ...ws, question: "Use Postgres?", type: "GENERAL" }),
