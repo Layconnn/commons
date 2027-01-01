@@ -27,7 +27,7 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
   { id: "workspaces", name: "Workspaces", description: "Where Commons opens, your default workspace, and leaving one.", icon: "workspaces", href: "/settings/workspaces" },
   { id: "appearance", name: "Appearance", description: "Theme, motion and density, on every device.", icon: "appearance", href: "/settings/appearance" },
   // H7 slots (settings categories): enterprise rows replace their own placeholder with one line.
-  // H7 row 6: { id: "api-tokens", name: "API tokens", href: "/settings/api-tokens", ... }
+  { id: "api-tokens", name: "API tokens", description: "Let scripts and tools use Commons as you.", icon: "api", href: "/settings/api-tokens" },
   // /H7 slots
 ];
 
@@ -60,7 +60,7 @@ export const SETTING_ENTRIES: SettingEntry[] = [
   { label: "Leave a workspace", description: "Stop being a member of a workspace.", category: "workspaces", href: "/settings/workspaces", keywords: "leave quit exit remove myself membership workspaces" },
   // H7 slots (settings search): enterprise rows replace their own placeholder with one line.
   { label: "Your permissions", description: "What you can do in each workspace, and why.", category: "workspaces", href: "/settings/workspaces", keywords: "permissions role access grant capability allowed finalize" },
-  // H7 row 6: "API tokens" (category "api-tokens")
+  { label: "API tokens", description: "Create, see and revoke the tokens that act as you.", category: "api-tokens", href: "/settings/api-tokens", keywords: "api token key developer script integration rest personal access revoke" },
   // /H7 slots
 ];
 

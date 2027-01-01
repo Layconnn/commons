@@ -16,6 +16,7 @@ import {
   type LucideIcon,
   Bookmark,
   Inbox,
+  KeyRound,
   LayoutGrid,
   Scale,
   Settings,
@@ -69,7 +70,9 @@ export type AppIconName =
   // Work (H5 row 9): Automations.
   | "automations"
   // Intelligence (H6 FR-25): Ask.
-  | "ask";
+  | "ask"
+  // Enterprise (H7 row 6): API tokens.
+  | "api";
 
 const icons: Record<AppIconName, LucideIcon> = {
   home: House,
@@ -102,6 +105,7 @@ const icons: Record<AppIconName, LucideIcon> = {
   "my-tasks": ListTodo,
   automations: Zap,
   ask: Sparkles,
+  api: KeyRound,
 };
 
 export function AppIcon({ name, className = "size-4" }: { name: AppIconName; className?: string }) {

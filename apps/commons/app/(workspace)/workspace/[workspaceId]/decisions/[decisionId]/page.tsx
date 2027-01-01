@@ -35,6 +35,7 @@ import { useDecisionActions, useDecisionDetail, useDecisionRevisions, useReplace
 import { useDecisionReviews } from "@/hooks/useDecisionReviews";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
 import { timeAgo } from "@/components/activity/RecentActivity";
+import { CreatedVia } from "@/components/integrations/CreatedVia";
 import { Markdown } from "@/components/common/Markdown";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { DecisionSource } from "@/components/decision/DecisionSource";
@@ -263,6 +264,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
       <div className="mt-4 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.8125rem] text-text-muted">
         <UserAvatar name={record.createdByLabel} className="size-[26px] text-[10px]" />
         <span className="font-medium text-text-primary">{record.createdByLabel}</span>
+        <CreatedVia via={record.createdVia} />
         <span aria-hidden="true">·</span>
         <span>proposed <time dateTime={new Date(record.createdAt).toISOString()} title={new Date(record.createdAt).toLocaleString()}>{timeAgo(record.createdAt)}</time></span>
         {files ? <><span aria-hidden="true">·</span><span>{files} {files === 1 ? "file" : "files"}</span></> : null}

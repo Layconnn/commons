@@ -6,7 +6,7 @@ import type {
   UpdateDiscussionInput,
   DiscussionContextInput,
 } from "@repo/validators/discussion";
-import { Prisma } from "../../app/generated/prisma/client";
+import { Prisma, type ActionVia } from "../../app/generated/prisma/client";
 
 import { redis } from "../cache/redis";
 import { redisCache } from "../cache/redis";
@@ -499,6 +499,8 @@ export const discussionService = {
       updatedAt: Date;
       // Absent in entries cached before edit history shipped.
       editCount?: number;
+      // Absent in entries cached before the public API (H7 FR-39).
+      createdVia?: ActionVia | null;
     }>(cacheKey);
 
     if (cached) {
@@ -527,6 +529,7 @@ export const discussionService = {
             avatarKey: true,
           },
         },
+        createdVia: true,
         createdAt: true,
         updatedAt: true,
         editCount: true,
