@@ -52,7 +52,8 @@ function Opening({ id, title, children }: { id: string; title: string; children:
 
 export default function Home() {
   return <div className="text-lg leading-[1.5]">
-    <div className="overflow-x-clip bg-sidebar text-stone">
+    {/* Under the navbar by 8 px, so no paper shows while the page fades in. */}
+    <div className="-mt-2 overflow-x-clip bg-sidebar pt-2 text-stone">
       <section>
         <div className={`${wrap} grid items-end gap-x-16 gap-y-10 pt-[clamp(20px,2vw,30px)] min-[900px]:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]`}>
           <TextReveal as="h1" text="It was right at the time." phrases={["It was right", "at the time."]} lines className="font-display text-[clamp(50px,8.3vw,120px)] leading-[.98] tracking-[-0.04em]" />

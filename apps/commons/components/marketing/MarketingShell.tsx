@@ -144,7 +144,7 @@ export function MarketingShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { headerRef, hidden } = useHideOnScroll(menuOpen);
   const home = pathname === "/";
-  return <div className="mk-shell relative min-h-dvh min-w-0 overflow-x-clip bg-[var(--mk-bg)] text-[var(--mk-ink)] [--mk-head:5rem]">
+  return <div className="mk-shell relative min-h-dvh min-w-0 overflow-x-clip bg-[var(--mk-bg)] text-[var(--mk-ink)] [--mk-head:5.5rem]">
     <a href="#main-content" className="sr-only z-50 rounded bg-surface px-3 py-2 text-sm font-medium text-text-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
     <header ref={headerRef} data-hidden={hidden ? "true" : "false"} className="mk-navbar sticky top-0 z-30">
       <div data-testid="navbar-bar" className="relative bg-sidebar text-stone">

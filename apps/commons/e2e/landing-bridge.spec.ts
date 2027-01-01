@@ -36,6 +36,8 @@ test("touched first, it waits for the visitor; PostgreSQL never drops", async ({
 test("the wheel over the bridge scrolls the page, and selecting a pier does not", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("html.lenis")).toHaveCount(1);
+  await pier(page, "Terraform").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
   const before = await page.evaluate(() => scrollY);
   await pier(page, "Terraform").click();
   await page.waitForTimeout(800);

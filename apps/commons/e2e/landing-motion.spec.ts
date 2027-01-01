@@ -165,10 +165,14 @@ test("a section below the first screen enters once as it scrolls in, its cards o
 test("every section of Home enters as it is reached, and its lists follow one by one", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("html.mk-motion")).toHaveCount(1);
-  for (const [selector, list, items] of [["#decision", "ol", 4], ["#record", "dl", 5], ['section[aria-labelledby="start-title"]', null, 0]] as const) {
+  const sections = [["#decision", "ol", 4], ["#record", "dl", 5], ['section[aria-labelledby="start-title"]', null, 0]] as const;
+  // All of them wait at first. The last is short enough to be reached with the one before it.
+  for (const [selector] of sections) {
+    await expect(page.locator(selector), selector).not.toHaveClass(/is-in/);
+    await expect(page.locator(selector), selector).toHaveCSS("opacity", "0");
+  }
+  for (const [selector, list, items] of sections) {
     const section = page.locator(selector);
-    await expect(section, selector).not.toHaveClass(/is-in/);
-    await expect(section, selector).toHaveCSS("opacity", "0");
     expect(await section.evaluate((element) => getComputedStyle(element).transitionDuration), selector).toBe("0.56s, 0.56s");
     if (list) {
       const stagger = section.locator(`${list}[data-reveal-stagger]`);

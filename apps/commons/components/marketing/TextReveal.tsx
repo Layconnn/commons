@@ -25,7 +25,8 @@ export function TextReveal({
   return (
     <Heading
       id={id}
-      className={`text-reveal text-reveal--${variant} ${className}`}
+      // Not the bare "text-reveal": Tailwind makes that the bridge's green.
+      className={`text-reveal--${variant} ${className}`}
     >
       <span className="sr-only">{text}</span>
       <span aria-hidden="true">
