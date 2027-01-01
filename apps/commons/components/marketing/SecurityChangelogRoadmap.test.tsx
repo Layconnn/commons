@@ -23,6 +23,12 @@ describe("Security", () => {
     for (const title of ["Passwords hashed with argon2id", "Two-step sign-in", "Google and GitHub, identity only", "No linking by email alone", "Short-lived downloads", "Download everything"]) {
       expect(screen.getByRole("heading", { level: 3, name: title })).toBeTruthy();
     }
+    // Public Premises (FR-9, FR-17): in pairs, like the rest of the group.
+    const files = container.querySelector<HTMLElement>("#files")!;
+    expect(within(files).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
+      "Private storage", "Short-lived downloads", "Safe Markdown", "Careful changes", "Facts checked in your browser", "Public facts have an author",
+    ]);
+    expect(files.textContent).not.toMatch(/daily|watch|reopen/i);
     // Intelligence (H6 FR-51): how AI reads only what the person can, and what the export carries.
     const ai = container.querySelector<HTMLElement>("#ai")!;
     expect(within(ai).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
