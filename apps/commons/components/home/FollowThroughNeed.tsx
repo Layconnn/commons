@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { CalendarClock, ClipboardCheck, MessageCircleQuestion } from "lucide-react";
 
+import { itemActions, itemLayout, itemLead, itemTitle } from "@/components/home/styles";
 import { ButtonLink } from "@/components/ui/Button";
-import { StatusPill } from "@/components/ui/Canopy";
 import { formatDay } from "@/lib/follow-through-dates";
 
 // Needs you items for follow-through (signature depth FRD, F8, F9, FR-23,
@@ -19,6 +18,7 @@ export type FollowThroughNeedItem = {
   decisionId: string | null;
   at: Date | string;
   excerpt?: string | null;
+  outcome?: string | null;
   replyToCommentId?: string | null;
 };
 
@@ -38,25 +38,30 @@ export function followThroughReason(item: FollowThroughNeedItem) {
   return "Your question has replies · mark one as the answer";
 }
 
-const ICONS = {
-  REVISIT: CalendarClock,
-  OUTCOME_REVIEW: ClipboardCheck,
-  QUESTION: MessageCircleQuestion,
-} as const;
-
 const ACTION = { REVISIT: "Revisit", OUTCOME_REVIEW: "Review outcome", QUESTION: "Open question" } as const;
 
-export function FollowThroughNeed({ item }: { item: FollowThroughNeedItem }) {
-  const Icon = ICONS[item.kind];
+// `band`: the first decision due another look, on coral at the top of Home. It
+// is there because the team chose the day, so it says "Time to revisit": nothing
+// reopens by itself yet.
+export function FollowThroughNeed({ item, band = false }: { item: FollowThroughNeedItem; band?: boolean }) {
   const href = followThroughHref(item);
-  return <article className="canopy-lift canopy-rise flex min-w-0 flex-wrap items-center gap-3.5 rounded-2xl border border-border-subtle bg-surface p-5 !py-4 shadow-card sm:px-[22px]">
-    <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-attention-soft text-attention-text"><Icon size={17} /></span>
-    <span className="min-w-0 flex-[1_1_16rem]">
-      <Link href={href} className="block wrap-anywhere text-[0.9375rem] font-medium text-text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{item.title}</Link>
-      <span className="mt-0.5 block text-[0.8125rem] text-text-muted">{followThroughReason(item)} · {item.workspace.name}</span>
-      {item.kind === "QUESTION" && item.excerpt ? <span className="mt-1.5 block wrap-anywhere border-l-2 border-callout-line pl-3 text-[0.8125rem] text-text-secondary">{item.excerpt}</span> : null}
-    </span>
-    {item.kind === "QUESTION" ? null : <StatusPill tone="attention">Due</StatusPill>}
-    <ButtonLink href={href} variant="secondary">{ACTION[item.kind]}</ButtonLink>
+  const reason = `${followThroughReason(item)} · ${item.workspace.name}`;
+  const link = <Link href={href} className="decoration-1 underline-offset-4 hover:underline">{item.title}</Link>;
+  if (band) {
+    return <article className="on-coral min-w-0 bg-attention px-5 pb-7 pt-6 text-on-attention sm:px-7">
+      <p className="m-0 font-semibold wrap-anywhere">{reason}</p>
+      <h3 className="type-section-title m-0 mt-2 text-balance text-[1.75rem] leading-[1.18] text-on-attention wrap-anywhere sm:text-[2rem]">{link}</h3>
+      {item.outcome ? <p className="m-0 mt-2.5 max-w-[58ch] text-[1.0625rem] wrap-anywhere">{item.outcome}</p> : null}
+      <Link href={href} className="mt-5 inline-flex min-h-11 items-center justify-center rounded-sm bg-on-attention px-[18px] font-semibold text-stone hover:underline">{ACTION[item.kind]}</Link>
+    </article>;
+  }
+  return <article className={itemLayout}>
+    <div className="min-w-0">
+      <p className={itemLead}>{reason}</p>
+      <h3 className={itemTitle}>{link}</h3>
+      {item.kind === "QUESTION" && item.excerpt ? <blockquote className="m-0 mt-2 max-w-[60ch] wrap-anywhere">&ldquo;{item.excerpt}&rdquo;</blockquote> : null}
+      {item.kind !== "QUESTION" && item.outcome ? <p className="m-0 mt-2 max-w-[60ch] wrap-anywhere">{item.outcome}</p> : null}
+    </div>
+    <div className={itemActions}><ButtonLink href={href} variant="secondary">{ACTION[item.kind]}</ButtonLink></div>
   </article>;
 }
