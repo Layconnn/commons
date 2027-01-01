@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { signInCurator, turnOnTwoStep } from "../helpers/curator";
 import { db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { motionSettled } from "../helpers/motion";
 
 // The curator's screen (Public Premises FR-17 to FR-28, NFR-1, NFR-9): who gets
 // in, and two open tabs, one wide and one a phone, that follow each other while
@@ -21,9 +22,8 @@ const noSideScroll = (page: Page) => page.evaluate(() => document.documentElemen
 const axeSource = path.resolve(process.cwd(), "node_modules/axe-core/axe.min.js");
 async function axe(page: Page) {
   await page.addScriptTag({ path: axeSource });
+  await motionSettled(page);
   return page.evaluate(async () => {
-    // Text still fading in has too little contrast.
-    await Promise.all(document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => undefined)));
     const result = await (window as unknown as { axe: { run: (context: Document, options: object) => Promise<{ violations: { id: string; help: string; nodes: { target: string[] }[] }[] }> } })
       .axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
     return result.violations.map((violation) => `${violation.id}: ${violation.help} at ${violation.nodes.slice(0, 3).map((node) => node.target.join(" ")).join(", ")}`);

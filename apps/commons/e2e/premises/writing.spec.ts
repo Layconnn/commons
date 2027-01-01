@@ -4,6 +4,7 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { motionSettled } from "../helpers/motion";
 
 // Public Premises, row A13b (FR-57 to FR-62, FR-68, FR-69): Maya writes a
 // proposal that relies on a fact that is no longer true, answers the notice
@@ -60,9 +61,8 @@ test("a notice while writing, answered by keyboard; the record follows in a seco
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   // axe-core is a direct dev dependency, as in a11y.spec.ts.
   await page.addScriptTag({ path: path.resolve(process.cwd(), "node_modules/axe-core/axe.min.js") });
+  await motionSettled(page);
   const violations = await page.evaluate(async () => {
-    // Text still fading in has too little contrast.
-    await Promise.all(document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => undefined)));
     const { axe } = window as unknown as { axe: { run: (context: Document, options: object) => Promise<{ violations: { id: string; nodes: { target: string[] }[] }[] }> } };
     const result = await axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
     return result.violations.map((violation) => `${violation.id} at ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`);

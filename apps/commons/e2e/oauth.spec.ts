@@ -4,6 +4,7 @@ import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { db, signUp, waitUntilLive } from "./helpers/live";
+import { motionSettled } from "./helpers/motion";
 
 // Google and GitHub sign-in end to end (Google and GitHub sign-in FRD, NFR-8)
 // against the stand-in provider that playwright.config.ts starts: sign up
@@ -40,9 +41,8 @@ async function freshPage(browser: Browser): Promise<Page> {
 
 async function axe(page: Page) {
   await page.addScriptTag({ path: axeSource });
+  await motionSettled(page);
   return page.evaluate(async () => {
-    // Text still fading in has too little contrast.
-    await Promise.all(document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => undefined)));
     type Result = { violations: Array<{ id: string; help: string; nodes: Array<{ target: string[] }> }> };
     const result = await (window as unknown as { axe: { run: (context: Document, options: object) => Promise<Result> } })
       .axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });

@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive, type Member } from "../helpers/live";
+import { motionSettled } from "../helpers/motion";
 
 // Signature depth, row 6 (H2 FRD, F10, FR-29 to FR-32, FR-43, NFR-4, NFR-5):
 // a steward links two decisions and the other side shows it live; the graph
@@ -34,9 +35,8 @@ async function seed(maya: Member, sam: Member) {
 
 async function axe(page: Page) {
   await page.addScriptTag({ path: axeSource });
+  await motionSettled(page);
   return page.evaluate(async () => {
-    // Text still fading in has too little contrast.
-    await Promise.all(document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => undefined)));
     type Violation = { id: string; impact: string | null; help: string; nodes: Array<{ target: string[] }> };
     const result = await (window as unknown as { axe: { run: (context: Document, options: object) => Promise<{ violations: Violation[] }> } })
       .axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
