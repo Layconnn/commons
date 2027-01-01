@@ -16,6 +16,20 @@ test.afterEach(clearNotificationBacklog);
 const LIVE_WITHIN = 5_000;
 const PHONE = { width: 390, height: 844 };
 
+// The workspace is seeded straight into the database after Ada's first page
+// cached her (empty) workspace list for a minute.
+async function forgetWorkspaceLists(userId: string) {
+  const { default: Redis } = await import("ioredis");
+  const redis = new Redis(process.env.REDIS_URL ?? "redis://localhost:6379", { lazyConnect: true, maxRetriesPerRequest: 1 });
+  try {
+    await redis.connect();
+    const keys = await redis.keys(`user:${userId}:workspaces:*`);
+    if (keys.length) await redis.del(...keys);
+  } finally {
+    redis.disconnect();
+  }
+}
+
 test("permissions: a team grant, the recorded authority, policy changes live, and what a member sees", async ({ browser }) => {
   const olu = await signUp(browser, "Olu");
   const ada = await signUp(browser, "Ada");
@@ -86,6 +100,7 @@ test("permissions: a team grant, the recorded authority, policy changes live, an
   await expect(answers.getByRole("listitem").filter({ hasText: "Start discussions" })).toContainText("Not allowed");
 
   // Ada's own list, in Settings.
+  await forgetWorkspaceLists(ada.id);
   await ada.page.goto("/settings/workspaces");
   await ada.page.getByRole("button", { name: `Your permissions in ${workspace.name}`, exact: true }).click();
   await expect(ada.page.getByRole("list", { name: `Your permissions in ${workspace.name}` }).getByRole("listitem").filter({ hasText: "Propose decisions" })).toContainText("Member role");
