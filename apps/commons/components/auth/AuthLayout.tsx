@@ -43,8 +43,8 @@ export function AuthLayout({
         <div className="flex h-20 items-center bg-sidebar px-[22px] text-stone min-[800px]:px-[72px] lg:bg-transparent lg:px-12 lg:text-text-primary xl:px-[72px]">
           <LogoLink width={36} />
         </div>
-        <div className="flex min-w-0 flex-col px-[22px] pb-10 min-[800px]:px-[72px] lg:flex-1 lg:px-12 xl:px-[72px]">
-          <div className="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center py-12 lg:py-8">
+        <div className="flex min-w-0 flex-col px-[22px] pb-10 min-[800px]:px-[72px] lg:flex-1 lg:pb-5 lg:px-12 xl:px-[72px]">
+          <div className="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center py-12 lg:mx-0 lg:py-5">
             <p className="text-base font-semibold text-text-secondary">{eyebrow}</p>
             <TextReveal
               as="h1"
@@ -65,8 +65,8 @@ export function AuthLayout({
       </section>
 
       <aside aria-hidden="true" className="relative hidden min-w-0 flex-col overflow-hidden bg-sidebar text-stone lg:flex">
-        <div className="mx-auto flex w-full max-w-[680px] flex-1 flex-col justify-center px-12 pb-12 pt-14">
-          <h2 className="max-w-[16ch] text-balance font-display text-[clamp(38px,3.9vw,64px)] leading-[1.04] tracking-[-0.03em]">
+        <div className="mx-auto flex w-full max-w-[680px] flex-1 flex-col justify-center px-12 pb-8 pt-10">
+          <h2 className="text-balance font-display text-[clamp(38px,3.9vw,64px)] leading-[1.04] tracking-[-0.03em]">
             {registering ? "Start a workspace. Start a conversation." : "Keep the question. Keep the context."}
           </h2>
           <p className="mt-5 max-w-[46ch] text-pretty text-lg">
