@@ -147,7 +147,7 @@ Words used here:
 | ID | Requirement | PRD goal | Acceptance criteria |
 | --- | --- | --- | --- |
 | FR-50 | `GET /api/premises/v1/premises` and `/premises/P-0031` answer JSON without a key, from any origin, with an ETag, the licence name and link, and the credit line to use | G4 | No draft, curator, finding detail or count of decisions is in it |
-| FR-51 | `/premises` has a block "What we found when we looked": how many projects were read, in how many something was worth acting on, and in how many the fact was already false when the decision was written, with the date and the limits | G5 | The numbers equal the reviewed result file. The line about maintainers changes on the day the first one is contacted |
+| FR-51 | `/premises` has a block "What we found when we looked": how many projects were read, in how many something was worth acting on, and in how many the fact was already false when the decision was written, with the date and the limits | G5 | The numbers equal the reviewed result file. The line about maintainers gives the number written to and the number of findings they cover |
 | FR-52 | Nothing found in a public project is shown, here or anywhere, before the curator has reviewed it. Each example holds who reviewed it and when | G5 | An example without a review fails the build |
 | FR-53 | An example describes what was found without naming the project, linking to it or quoting it, until its maintainer has agreed in writing. Then it may name it | G5 | |
 | FR-54 | There is no page where a visitor can have a repository checked | G5 | `/premises/check` is a 404 |
@@ -204,14 +204,14 @@ Being a curator gives no access to any workspace.
 | Curator, nothing to do | "Nothing to confirm. Commons checked 42 premises today." |
 | Curator, already settled | "This was settled at 14:20. Here is what was recorded." |
 | Notice, ended | "**Node 20 no longer gets security fixes.** It stopped on 30 April 2026. Source: Node.js release schedule. P-0060" |
-| Notice, with a successor | "**Earmark is no longer maintained** since 17 June 2026. Its author suggests MDEx. Source: Hex. P-0067" |
+| Notice, with a successor | "**Distroless no longer publishes Node 22 on Debian 12** since 27 February 2026. The project now lists nodejs22-debian13. Source: Distroless commit 5cd38c1e6. P-0071" |
 | Notice, licence | "**Redis is no longer BSD licensed** from version 7.4, since 20 March 2024. Version 7.2 and earlier keep the license. P-0031" |
 | Its answers | "Change it" · "Rely on it anyway" · "Not about this" |
 | The note | "Why is it still right to rely on this?" · "Save" |
 | After relying | "No longer true, and relied on anyway. Maya Okafor: the customer's machines only run Node 20." |
 | On a record | "Check before you finalize" |
 | Nothing matches | Nothing is shown |
-| Examples | "We read 20 public projects that write down their decisions. In 6 we found something worth acting on. In 3 of those, a decision relied on software that had already been dropped when it was written. This is our own reading, from 1 January 2027." Then the line that is true that day: "We haven't asked the projects' maintainers." or, once messages are out, "We have written to the projects' maintainers about what we found." |
+| Examples | "We read 20 public projects that write down their decisions. In 5 we found something worth acting on. In 2 of those, a decision relied on software that had already been dropped when it was written. This is our own reading. On 1 January 2027 we wrote to four maintainers, about four of the five findings." (5 and 2 await the author's OK) |
 
 ## Out of scope
 
