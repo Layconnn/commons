@@ -78,7 +78,7 @@ function renderBlock(node: Node, key: number, headingBase: number): ReactNode {
       </li>;
     }
     case "blockquote": return <blockquote key={key} className="mt-2 border-l-2 border-border pl-3 text-text-secondary">{children(node.content)}</blockquote>;
-    case "callout": return <div key={key} className="mt-3 flex gap-2.5 rounded-sm border border-callout-line bg-callout px-3 py-2.5">
+    case "callout": return <div key={key} className="mt-3 flex gap-2.5 border-l-[3px] border-callout-line py-1 pl-3">
       <span aria-hidden="true">{String(attr(node, "emoji") ?? "💡")}</span>
       <div className="min-w-0 flex-1 [&>p:first-child]:mt-0">{children(node.content)}</div>
     </div>;
@@ -98,9 +98,9 @@ function renderBlock(node: Node, key: number, headingBase: number): ReactNode {
     case "tableRow": return <tr key={key}>{children(node.content)}</tr>;
     case "tableHeader": return <th key={key} className="border border-border-subtle px-2 py-1 font-semibold">{children(node.content)}</th>;
     case "tableCell": return <td key={key} className="border border-border-subtle px-2 py-1">{children(node.content)}</td>;
-    case "decisionEmbed": return <div key={key} className="mt-3 rounded-sm border border-border-subtle bg-surface-subtle px-3 py-2.5 text-text-muted">Decision card</div>;
+    case "decisionEmbed": return <div key={key} className="mt-3 border-y border-border py-2.5 text-text-muted">Decision card</div>;
     case "image":
-    case "fileBlock": return <div key={key} className="mt-3 rounded-sm border border-border-subtle bg-surface-subtle px-3 py-2.5 text-text-muted">{node.type === "image" ? "Image" : "File"}</div>;
+    case "fileBlock": return <div key={key} className="mt-3 border-y border-border py-2.5 text-text-muted">{node.type === "image" ? "Image" : "File"}</div>;
     default: return null;
   }
 }

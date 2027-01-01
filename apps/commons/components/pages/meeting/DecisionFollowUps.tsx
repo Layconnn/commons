@@ -25,7 +25,7 @@ export function DecisionFollowUps({ workspaceId, decisionId }: DecisionFollowUps
       <h2 id="decision-follow-ups-heading" className={recordHeading}>Follow-ups · {done} of {items.length} done</h2>
       <ListChecks size={15} aria-hidden="true" className="text-text-muted" />
     </div>
-    <ul aria-label="Follow-ups" className="mt-2.5 flex list-none flex-col overflow-hidden rounded-sm border border-border-subtle bg-surface p-0">
+    <ul aria-label="Follow-ups" className="mt-2.5 flex list-none flex-col border-y border-border p-0">
       {items.map((item) => <li key={item.id} className="border-t border-border-subtle px-4 py-3 first:border-t-0">
         <ActionItemRow item={item} page />
       </li>)}

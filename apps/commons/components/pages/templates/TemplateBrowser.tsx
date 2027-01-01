@@ -63,7 +63,7 @@ function EditTemplateForm({ workspaceId, template, onClose }: { workspaceId: str
     update.mutate({ templateId: template.key, name: name.trim(), description: description.trim() || null }, { onSuccess: onClose });
   };
   const error = problem ?? templateError(update.error, "Could not save the template. Please try again.");
-  return <form onSubmit={submit} noValidate aria-label={`Rename ${template.name}`} className="space-y-3 rounded-sm border border-border-subtle bg-surface-subtle p-3.5">
+  return <form onSubmit={submit} noValidate aria-label={`Rename ${template.name}`} className="space-y-3 border-y border-border py-4">
     <div>
       <label htmlFor={ids.name} className="block text-sm font-medium text-text-primary">Name</label>
       <input id={ids.name} value={name} maxLength={TEMPLATE_NAME_MAX} autoComplete="off" autoFocus onChange={(event) => { setName(event.target.value); setProblem(null); }}
@@ -147,7 +147,7 @@ function TemplatePreviewPane({ workspaceId, template, props, Heading }: {
     </div> : null}
     {error ? <p role="alert" className="m-0 px-4 pt-3 text-sm text-danger sm:px-5">{error}</p> : null}
     <div className="min-h-0 flex-1 px-4 pb-5 pt-4 sm:px-5" aria-label={`Preview of ${template.name}`} role="region">
-      <div className="rounded-sm border border-border-subtle bg-canvas px-4 py-4 sm:px-6 sm:py-5">
+      <div className="border-t border-border pt-5">
         {preview.data ? <TemplatePreviewBody content={preview.data.content} headingBase={Heading === "h2" ? 2 : 3} />
           : preview.error ? <p className="m-0 text-sm text-text-muted">{templateError(preview.error, "The preview could not load.")}</p>
             : <LoadingState label="Loading preview…" />}

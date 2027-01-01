@@ -57,9 +57,9 @@ export function ExportsList({ workspaceId, view }: { workspaceId: string; view: 
       </div>
       {view.storageConfigured ? <Button variant="primary" icon={<Download size={15} aria-hidden="true" />} disabled={running || startExport.isPending} onClick={() => startExport.mutate({ workspaceId })}>{startExport.isPending ? "Starting…" : "Start export"}</Button> : null}
     </div>
-    <p role="status" className={running ? "m-0 mt-3 rounded-sm border border-callout-line bg-callout px-4 py-3 text-sm text-text-primary" : "sr-only"}>{running ? "Preparing your export. We'll notify you when it's ready." : ""}</p>
+    <p role="status" className={running ? "m-0 mt-3 border-y border-border py-3.5 text-text-primary" : "sr-only"}>{running ? "Preparing your export. We'll notify you when it's ready." : ""}</p>
     {problem ? <p role="alert" className="m-0 mt-3 text-sm text-danger">{problem}</p> : null}
-    {view.storageConfigured ? null : <p className="m-0 mt-3 rounded-sm border border-border-subtle bg-surface-subtle px-4 py-3 text-sm text-text-secondary">Workspace export needs file storage, which isn&rsquo;t set up on this server.</p>}
+    {view.storageConfigured ? null : <p className="m-0 mt-3 border-y border-border py-3.5 text-text-secondary">Workspace export needs file storage, which isn&rsquo;t set up on this server.</p>}
     {view.exports.length ? <ul aria-label="Exports" className="m-0 mt-3 list-none border-y border-border p-0">
       {view.exports.map((entry) => <ExportRow key={entry.id} entry={entry} />)}
     </ul> : view.storageConfigured ? <div className="mt-3 border-y border-border py-8">

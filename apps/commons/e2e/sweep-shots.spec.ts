@@ -20,7 +20,7 @@ test("sweep shots", async ({ browser }) => {
   await prisma.workspace.update({ where: { id: ws.id }, data: { name: "Platform", taskPrefix: "PLA", taskCounter: 14, cyclesEnabled: true, cycleWeeks: 2, cycleTimeZone: "UTC" } });
   const by = { createdById: maya.id, createdByLabel: maya.name };
   const topics = ["Where should web sessions live?", "Do we still need a nightly restart window?", "How do new services get their own queue?"];
-  const discussions = [];
+  const discussions: { id: string; title: string }[] = [];
   for (const title of topics) discussions.push(await prisma.discussion.create({ data: { workspaceId: ws.id, authorId: maya.id, title, body: "The current setup works, but each new service repeats the same argument. Say what you would keep and what you would drop." } }));
   await prisma.comment.create({ data: { workspaceId: ws.id, discussionId: discussions[0]!.id, authorId: sam.id, body: "Redis, because we already run it and the restart is under two seconds." } });
   const decide = (question: string, status: string, ago: number, over: object = {}) => prisma.decision.create({ data: { workspaceId: ws.id, sourceWorkspaceId: ws.id, sourceDiscussionId: discussions[0]!.id, sourceDiscussionTitle: discussions[0]!.title, ...by, ownerId: maya.id, question, outcome: "We keep web sessions in the Redis instance we already run, with a one day expiry.", rationale: "Session reads happen on every request, and the database should not carry them.", followUp: "- Move the login service\n- Write the restart runbook", status, decidedAt: status === "PROPOSED" ? null : at(-ago), createdAt: at(-ago - 2), idempotencyKey: randomUUID(), ...over } as never });
