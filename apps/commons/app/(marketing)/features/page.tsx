@@ -173,7 +173,14 @@ function FeatureBand({ id, name, title, lead, items, children }: { id: string; n
 }
 
 function DepthBand() {
-  return <FeatureBand id="depth" name="Decisions with depth" title="From the first question to whether it worked." lead="A decision is more than its outcome. Commons keeps the options you weighed, who disagreed and why, what had to stay true, and what happened next." items={DEPTH} />;
+  return <FeatureBand id="depth" name="Decisions with depth" title="From the first question to whether it worked." lead="A decision is more than its outcome. Commons keeps the options you weighed, who disagreed and why, what had to stay true, and what happened next." items={DEPTH}>
+    {/* Public Premises (row A12a): what its first release does, and no more. */}
+    <div className="mt-14 border-y-2 border-text-primary py-8">
+      <h3 className="font-serif text-[25px] leading-[1.3]">Facts that stopped being true</h3>
+      <p className="mt-4 max-w-[80ch] text-pretty text-[1.03125rem]">Decisions rest on facts: a version still gets fixes, a license still allows what you do. Commons keeps a public register of such facts, each with its official source. When a decision you write names one that is no longer true, you see it beside your text. Change the decision, rely on the fact anyway and say why, or say it is not about this. Your answer stays on the record, and nothing is blocked.</p>
+      <p className="mt-4 max-w-[80ch] text-pretty text-[1.03125rem]">A person confirms every answer in the register. The check runs in your browser, so what you have not saved is not sent for it.</p>
+    </div>
+  </FeatureBand>;
 }
 
 function RealTimeBand() {

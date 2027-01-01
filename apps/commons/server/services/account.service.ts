@@ -25,6 +25,8 @@ import { exportWork } from "../work/work-export";
 import { afterMemberRemoved, invalidateUserWorkspaceLists, invalidateWorkspaceCache } from "./workspace.service";
 import { eraseEnterpriseForMember } from "../enterprise/erase-member";
 import { exportEnterprise } from "../enterprise/enterprise-export";
+import { erasePremisesForMember } from "../premises/erase-member";
+import { exportPremises } from "../premises/premises-export";
 import { fullMemberWhere } from "../enterprise/membership";
 import { heldWorkspaces, twoStepNeededMessage } from "../two-step/context";
 
@@ -127,6 +129,8 @@ export const accountService = {
     // Enterprise (H7 FRD, FR-79): teams, guest access, tokens (never a
     // secret), sign-in links, imports and their own admin actions.
     const enterprise = await exportEnterprise(userId);
+    // Public Premises: their answers to notices, and what they did as a curator.
+    const premises = await exportPremises(userId);
     await recordSecurityEvent(userId, "DATA_EXPORTED", options);
     const { statusEmoji, statusText, statusExpiresAt, dndUntil, setAway, ...preferences } = preference ?? {};
     const held = heldWorkspaces(userId);
@@ -147,6 +151,7 @@ export const accountService = {
       ...work,
       ...intelligence,
       ...enterprise,
+      ...premises,
     }, held);
     return {
       format: "commons-export",
@@ -431,6 +436,9 @@ async function eraseAccount(userId: string, storage: FileStorage | null): Promis
     // (teams, grants and guest access went with the memberships); what they
     // set up for a workspace and the admin log stay as "Former member".
     await eraseEnterpriseForMember(tx, { userId, email: before.email, username: before.username, label: FORMER_MEMBER });
+    // Public Premises: answers on decisions stay as "Former member", and what
+    // a curator did stays as "A curator"; the facts do not change.
+    await erasePremisesForMember(tx, userId, FORMER_MEMBER);
     await tx.$executeRaw(Prisma.sql`
       UPDATE "ActivityEvent" SET "summary" = jsonb_set("summary"::jsonb, '{member}', to_jsonb(${FORMER_MEMBER}::text))
       WHERE "subjectType" = 'MEMBER' AND "subjectId" = ${userId} AND "summary" ? 'member'`);
