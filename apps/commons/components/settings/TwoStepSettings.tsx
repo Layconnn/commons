@@ -71,7 +71,7 @@ export function RecoveryCodes({ codes, onDone, doneLabel = "Done", busy = false 
   return <section aria-labelledby="recovery-codes-title" className={`mt-7 ${card}`}>
     <h2 id="recovery-codes-title" className="m-0 text-base font-semibold text-text-primary">Save your recovery codes</h2>
     <p className="m-0 mt-1.5 max-w-[60ch] text-sm text-text-secondary">If you lose your phone, each of these signs you in once instead of a code. Keep them somewhere safe, like a password manager. This is the only time they’re shown.</p>
-    <ol aria-label="Recovery codes" className="m-0 mt-5 grid list-none grid-cols-2 gap-x-6 gap-y-2 rounded-sm bg-surface-subtle p-4 tabular-nums text-[0.9375rem] tabular-nums text-text-primary sm:grid-cols-[repeat(2,max-content)]">
+    <ol aria-label="Recovery codes" className="m-0 mt-5 grid list-none grid-cols-2 gap-x-6 gap-y-2 rounded-sm bg-surface-subtle p-4 text-[0.9375rem] tabular-nums text-text-primary sm:grid-cols-[repeat(2,max-content)]">
       {codes.map((code) => <li key={code}>{code}</li>)}
     </ol>
     <div className="mt-4 flex flex-wrap gap-2">
@@ -126,7 +126,7 @@ export function SetUp({ onCancel, onEnabled }: { onCancel: () => void; onEnabled
           <p className="m-0 mt-1.5 text-sm text-text-secondary">Google Authenticator, Microsoft Authenticator, 1Password, Authy, or any app that shows 6-digit codes.</p>
           <p className="m-0 mt-4 text-sm text-text-secondary">Can’t scan it? Enter this key instead:</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <code aria-label="Setup key" className="rounded-sm bg-surface-subtle px-2.5 py-1.5 text-base tabular-nums tracking-wide text-text-primary [overflow-wrap:anywhere]">{groupedKey}</code>
+            <code aria-label="Setup key" className="rounded-sm bg-surface-subtle px-2.5 py-1.5 [font-family:inherit] text-base tabular-nums tracking-wide text-text-primary [overflow-wrap:anywhere]">{groupedKey}</code>
             <CopyButton text={begin.data.secret} label="Copy key" done="Copied" />
           </div>
         </div>

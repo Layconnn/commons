@@ -116,6 +116,13 @@ test("the owner requires two-step: open pages ask for it live, and open again af
   });
   await expect(amy.page.getByText("No two-step", { exact: true })).toHaveCount(1);
   problems.push(...await check(amy.page, "members"));
+  // On a phone the whole label shows: its right end is not under the row's buttons.
+  const wide = amy.page.viewportSize()!;
+  await amy.page.setViewportSize({ width: 390, height: 844 });
+  const label = samRow.getByText("No two-step", { exact: true });
+  const box = (await label.boundingBox())!;
+  await label.click({ trial: true, position: { x: box.width - 3, y: box.height / 2 }, timeout: 5_000 });
+  await amy.page.setViewportSize(wide);
   const guests = await amy.context.newPage();
   await guests.goto(`/workspace/${workspace.id}/settings/guests`);
   await expect(guests.getByRole("rowheader").filter({ hasText: "Gus" }).getByText("No two-step", { exact: true })).toBeVisible({ timeout: 20_000 });

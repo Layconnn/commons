@@ -356,7 +356,7 @@ export function WorkspaceMembersPanel({
                       {/* H3 slots (member presence): real-time rows replace their own placeholder with one line. */}
                       <PresenceDot workspaceId={workspaceId} userId={member.userId} label={identity.label} className="-ml-[1.4375rem] translate-y-3 sm:-ml-[1.6875rem]" />
                       {/* /H3 slots */}
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-44 flex-1 sm:min-w-0">
                         <p className="wrap-anywhere text-sm font-medium leading-5 text-text-primary">
                           {identity.label}
                           {member.userId === user?.id ? (
