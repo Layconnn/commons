@@ -1,6 +1,6 @@
 # PRD: The arch redesign
 
-Status: draft for the author's review, 2027-01-01 · Issue #457. FRD and TDD in this folder. Companion project: `2027-01-01-public-premises`. Either can ship without the other.
+Status: draft for the author's review, 2027-01-01 · Issue #457. FRD and TDD in this folder. Changed the same day: the author keeps the scroll animation, and the premise sections of the landing page follow the new direction of Public Premises. Companion project: `2027-01-01-public-premises`. Either can ship without the other.
 
 Commons gets one look: flat stone and forest colours, a slab serif for titles, and one drawing, a bridge whose piers are the reasons a decision rests on. The author's five mock-ups (landing, premise page, Home, decision record, discussion) set the colours, type, spacing and copy. The double arch becomes the logo.
 
@@ -19,6 +19,7 @@ Commons gets one look: flat stone and forest colours, a slab serif for titles, a
 - **G4.** The double-arch logo everywhere a mark appears.
 - **G5.** WCAG 2.2 AA in light and dark, by keyboard, with reduced motion.
 - **G6.** No feature, page or menu entry is lost.
+- **G7.** Scrolling feels as it does today. The author wants the scroll animation kept.
 
 **Non-goals:** new features (those are in Public Premises); a new navigation structure; a component library change; animated illustrations elsewhere; custom themes.
 
@@ -59,9 +60,10 @@ Commons gets one look: flat stone and forest colours, a slab serif for titles, a
 | Small uppercase mono labels | Gone. Labels are Libre Franklin 600 in sentence case | The mock-ups have none; easier to read |
 | Arches for many reasons | Rows of up to four piers, two on phones | Ten piers in one row cannot hold readable text |
 | Reasons for screen readers | The piers are real buttons in a list, with their state in words | The drawing adds nothing a list does not say |
-| Motion | One: a pier gives way. None with reduced motion | It is the whole idea of the product; anything else competes with it |
+| Motion | The scroll animation stays (next row). One thing is added: a pier gives way. None of it with reduced motion | The author's decision, and the idea of the product |
 | The rail's entries | All of today's, with the mock-up's look and grouping | The mock-up shows 12; the app has about 25 |
-| Landing's smooth scrolling (Lenis), tilt and glow | Removed | They belong to the glass look, and cost weight |
+| Scroll animation | **Kept, restyled for the flat look:** smooth scrolling on public pages and in the app, sections that enter as you reach them, lists that follow one by one, product pictures that drift, the navbar that hides and returns, headings that arrive in phrases. Decided by the author on 2027-01-01 | Timing and feel do not change |
+| Glass, blur, tilt and glow under the pointer, drifting lights | Removed | They answer the pointer or run by themselves, not the scroll, and belong to the glass look |
 | Light and dark | Both, as today | The mock-ups define both |
 
 ## What the mock-ups show that we change
@@ -81,7 +83,7 @@ Commons gets one look: flat stone and forest colours, a slab serif for titles, a
 
 ## Order with Public Premises
 
-The landing page shows the register and the repository check. Each of those sections appears only when its feature is live. Without them the landing page is: hero, story, "kept together", five features, closing call.
+B4 builds the landing page without any Public Premises section: hero, story, "kept together", five features, closing call. B10 adds two sections when the first release of Public Premises is live: "Some reasons are out of date before you finish writing" and "Your reasons are not only yours". A third, "What did you decide that is no longer true?", now shows what our test of 20 public projects found, and appears once the author has reviewed those results. The box for pasting a repository is gone. The copy is in the TDD.
 
 ## Constraints
 
@@ -93,7 +95,7 @@ The landing page shows the register and the repository check. Each of those sect
 
 - Every text and control pair in the TDD's table passes AA, by a test.
 - axe finds no new problem on any page listed in `e2e/a11y.spec.ts`, in both themes.
-- Landing page: largest paint under 2.5 s on a mid-range phone; less JavaScript than today.
+- Landing page: largest paint under 2.5 s on a mid-range phone; no more JavaScript than today.
 - Every entry in the FRD's navigation table is reachable by keyboard, on a phone too.
 - A person can say what Commons does after ten seconds on the landing page (the author asks three people).
 
@@ -101,6 +103,7 @@ The landing page shows the register and the repository check. Each of those sect
 
 | Risk | Answer |
 | --- | --- |
+| Removing glass silently stops the lists from entering one by one, since today's code finds them by the `glass` class | An explicit attribute, and a browser test |
 | Besley is wider than Instrument Serif, so titles wrap or overflow | Title sizes drop; the sweep checks the longest titles at 360 px |
 | Tests that look for the old landing page | Listed in the TDD; they change with the page |
 | H7 pages added after the tokens | They use the same variables, so they inherit the look; the sweep runs last |
