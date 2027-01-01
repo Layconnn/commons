@@ -28,6 +28,7 @@ for (const name of ["GOOGLE_GENERATIVE_AI_API_KEY", "AI_FAKE_MODEL", "AI_MODEL_I
 const jiti = createJiti(import.meta.url, { nativeModules: ["@prisma/client"] });
 const { appRouter } = jiti("./root.ts");
 const { prisma } = jiti("../db/prisma.ts");
+const { redis } = jiti("../cache/redis.ts");
 const { setRateLimitStore } = jiti("../middleware/rateLimit.ts");
 const { setLiveDriverForTests } = jiti("../live/drivers.ts");
 const { withLiveChanges } = jiti("../live/publish.ts");
@@ -316,4 +317,5 @@ after(async () => {
   for (const id of createdUserIds.reverse()) await prisma.user.deleteMany({ where: { id } });
   await prisma.$disconnect();
   await notificationQueue.close();
+  redis.disconnect();
 });
