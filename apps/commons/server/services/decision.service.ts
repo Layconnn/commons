@@ -539,7 +539,8 @@ export const decisionService = {
       // The team whose grant finalized it, for "(Architecture team grant)" (H7 FR-18).
       finalizedTeam: await authorityTeam(prismaTx, record.finalizedAuthority),
       assumptions: record.assumptions.map(({ premise, ...item }) => ({ ...item, premise: reasonPremise(premise) })),
-      premiseNotices: noticeViews(record.premiseNotices),
+      // A guest was given the record, not its members' answers about it.
+      premiseNotices: guest ? [] : noticeViews(record.premiseNotices),
       templateFields: readTemplateFields(record.templateFields),
       // Totals are computed here, never taken from a client (FR-17).
       matrix: matrix ? summarizeMatrix(matrix) : null,

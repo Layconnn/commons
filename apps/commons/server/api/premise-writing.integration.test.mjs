@@ -423,6 +423,11 @@ test("a guest, an outsider and nobody get the same answer from every procedure; 
     await expectCode(api(null).decision[name](input), "UNAUTHORIZED");
     for (const who of [t.guest, t.outsider]) await expectCode(api(who.id).decision[name](input), "NOT_FOUND", /^Decision not found\.$/);
   }
+  // With the decision itself shared with them, a guest reads it without its
+  // notices and still reaches none of these.
+  await prisma.guestGrant.create({ data: { workspaceId: t.ws.id, userId: t.guest.id, kind: "DECISION", decisionId: decision.id, access: "PARTICIPATE" } });
+  assert.deepEqual((await read(t, decision, t.guest)).premiseNotices, []);
+  for (const [name, input] of Object.entries(calls)) await expectCode(api(t.guest.id).decision[name](input), "NOT_FOUND", /^Decision not found\.$/);
   // A plain member reads, and changes nothing.
   assert.equal((await api(t.sam.id).decision.recheck(at(t, decision))).length, 1);
   for (const name of ["linkPremise", "unlinkPremise", "answerNotice"]) await expectCode(api(t.sam.id).decision[name](calls[name]), "FORBIDDEN");
