@@ -27,7 +27,7 @@ async function axe(page: Page) {
 
 // Every width and both themes, without sideways scrolling.
 const SIZES = [[360, 740], [390, 844], [820, 1180], [1280, 800], [1440, 900]] as const;
-async function expectEverywhere(page: Page, address: string, name = "") {
+async function expectEverywhere(page: Page, address: string) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
@@ -37,8 +37,6 @@ async function expectEverywhere(page: Page, address: string, name = "") {
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
       await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
-      // TEMPORARY, reverted before review: pictures for the pull request.
-      if (width > 360) await page.screenshot({ path: `review-pictures/${name || address.replace(/[^a-z0-9]+/gi, "-")}-${width}-${colorScheme}.png`, fullPage: true });
       if (width > 360) expect(await axe(page), `${address} at ${width} ${colorScheme}`).toEqual([]);
     }
   }
@@ -57,7 +55,7 @@ async function publishSome(...args: Parameters<typeof signInCurator>) {
 
 test("with nothing published the page is honest, and nothing links to it or gives a draft away", async ({ page, request }) => {
   await seedRegister({ drafts: DRAFTS });
-  await expectEverywhere(page, "/premises", "empty");
+  await expectEverywhere(page, "/premises");
   await expect(page.getByRole("heading", { name: "The first premises are being checked" })).toBeVisible();
   await expect(page.getByRole("search")).toHaveCount(0);
   await page.goto("/");
