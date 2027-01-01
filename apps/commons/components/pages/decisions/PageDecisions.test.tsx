@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   forDecision: { data: undefined, error: null, isLoading: false, isFetching: false, refetch: () => {} } as Query<unknown>,
 }));
 
+vi.mock("@/hooks/useTeams", () => ({ useTeams: () => ({ data: [] }), useTeamById: () => null, teamError: () => null }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
   useSearchParams: () => new URLSearchParams(mocks.search),

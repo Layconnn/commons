@@ -28,6 +28,8 @@ import { AppError } from "../errors/app-error";
 import { guestDecisionAccess, guestIdsAmong } from "../guests/guest-access";
 import { emitConversation } from "../realtime/audience";
 import { extractMentions } from "../utils/mentions";
+import { extractTeamHandles } from "../../lib/enterprise/team-handles";
+import { activeTeamHandles } from "../teams/team-mentions";
 import { activityActorLabel } from "./activity.service";
 import { participantIds, requireConversation, type AccessibleConversation } from "./conversation.access";
 import type { Tx } from "./decision-record";
@@ -437,8 +439,11 @@ export const messageService = {
       if (added.length) await tx.messageMention.createMany({ data: added.map((mentioned) => ({ messageId: message.id, conversationId: conversation.id, userId: mentioned, createdAt: message.createdAt })), skipDuplicates: true });
     });
     await emitConversation(conversation, { k: "message.updated", c: message.id, by: userId });
-    if (added.length) {
-      await notificationService.enqueueMessageCreated({ actorUserId: userId, workspaceId: conversation.workspaceId, conversationId: conversation.id, messageId: message.id, editedAt: editedAt.toISOString(), mentionUserIds: added });
+    // Teams the edit newly mentions (H7 FR-10).
+    const before = new Set(extractTeamHandles(message.body));
+    const teams = await activeTeamHandles(prismaTx, conversation.workspaceId, extractTeamHandles(input.body).filter((handle) => !before.has(handle)));
+    if (added.length || teams.length) {
+      await notificationService.enqueueMessageCreated({ actorUserId: userId, workspaceId: conversation.workspaceId, conversationId: conversation.id, messageId: message.id, editedAt: editedAt.toISOString(), mentionUserIds: added, mentionTeamHandles: teams });
     }
     return readItem(prisma, message.id, userId);
   },

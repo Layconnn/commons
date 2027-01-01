@@ -25,6 +25,7 @@ vi.mock("@/hooks/useSaved", async (importOriginal) => ({
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mocks.me }) }));
 // "Imported from" has its own tests (components/imports).
 vi.mock("@/hooks/useImports", () => ({ useImportSource: () => ({ data: null }) }));
+vi.mock("@/components/teams/teamMentionItems", () => ({ useTeamMentionItems: () => [], teamMentionHint: () => "" }));
 vi.mock("@/hooks/useMentionMembers", () => ({ useMentionMembers: () => ({ data: [] }) }));
 // AI availability has its own tests (components/intelligence).
 vi.mock("@/components/intelligence/useAiState", () => ({ useAiState: () => ({ data: undefined }) }));

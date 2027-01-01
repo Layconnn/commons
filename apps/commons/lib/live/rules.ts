@@ -147,11 +147,12 @@ const conversation: LiveTarget[] = [
   { path: "channel.browse", match: ws },
   { path: "channel.members", match: conv },
   { path: "search.query" },
-  // Enterprise (H7): a team's page lists its channels.
+  // Enterprise (H7): a team's page lists its channels, a channel its teams.
   { path: "team.get", match: ws },
   // Channels created, changed and archived are audit entries.
   auditCount,
   sharedWithGuest,
+  { path: "team.inChannel", match: conv },
 ];
 
 const presence: LiveTarget[] = [
@@ -182,6 +183,7 @@ const membership: LiveTarget[] = [
   sharedWithGuest,
   { path: "team.list", match: ws },
   { path: "team.get", match: ws },
+  { path: "team.memberships", match: ws },
   { path: "permissions.mine", match: ws },
   { path: "permissions.explain", match: ws },
   { path: "sso.get", match: ws },
@@ -313,6 +315,10 @@ const teamChanged: LiveTarget[] = [
   // The page is opened by handle, so it follows the workspace.
   { path: "team.get", match: ws },
   { path: "team.owned", match: tm },
+  { path: "team.memberships", match: ws },
+  { path: "team.inChannel", match: ws },
+  // "via @platform" follows a renamed handle.
+  { path: "channel.members", match: ws },
   { path: "team.mentionable", match: ws },
   ...permissions,
   { path: "audit.filterOptions", match: ws },

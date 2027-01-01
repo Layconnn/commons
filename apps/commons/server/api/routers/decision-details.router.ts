@@ -3,6 +3,7 @@ import {
   setBadgesInputSchema,
   setDatesInputSchema,
   setOwnerInputSchema,
+  setTeamInputSchema,
 } from "@repo/validators/decision";
 
 import { execute } from "../../errors/app-error";
@@ -27,6 +28,9 @@ export const decisionDetailsRouter = createTRPCRouter({
   ),
   setOwner: limited("decisionDetails.setOwner", 60).input(setOwnerInputSchema).mutation(({ ctx, input }) =>
     execute(() => decisionDetailsService.setOwner(ctx.user.id, input)),
+  ),
+  setTeam: limited("decisionDetails.setTeam", 60).input(setTeamInputSchema).mutation(({ ctx, input }) =>
+    execute(() => decisionDetailsService.setTeam(ctx.user.id, input)),
   ),
   setDates: limited("decisionDetails.setDates", 60).input(setDatesInputSchema).mutation(({ ctx, input }) =>
     execute(() => decisionDetailsService.setDates(ctx.user.id, input)),

@@ -3,9 +3,11 @@ import type {
   SetBadgesInput,
   SetDatesInput,
   SetOwnerInput,
+  SetTeamInput,
 } from "@repo/validators/decision";
 
 import { prisma } from "../db/prisma";
+import { assertActiveTeam } from "../enterprise/teams";
 import { AppError } from "../errors/app-error";
 import { recordActivity } from "./activity.service";
 import {
@@ -29,7 +31,7 @@ import { assertCanSteward } from "./workspace.permissions";
 // transaction (FR-39, NFR-2). Reviews are not asked again: these details are
 // not what the proposal says.
 
-type DetailChange = "assumptions" | "owner" | "dates" | "badges";
+type DetailChange = "assumptions" | "owner" | "dates" | "badges" | "team";
 
 type Target = { workspaceId: string; decisionId: string; expectedVersion: number };
 
@@ -37,14 +39,14 @@ async function changeDetails(
   userId: string,
   input: Target,
   change: DetailChange,
-  apply: (tx: Tx, current: { id: string; question: string; ownerId: string | null }) => Promise<Record<string, unknown>>,
+  apply: (tx: Tx, current: { id: string; question: string; ownerId: string | null; teamId: string | null }) => Promise<Record<string, unknown>>,
 ) {
   await prisma.$transaction(async (tx) => {
     const role = await requireMutationMember(tx, input.workspaceId, userId);
     await lockDecision(tx, input.workspaceId, input.decisionId);
     const current = await tx.decision.findFirst({
       where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null },
-      select: { id: true, question: true, status: true, version: true, createdById: true, ownerId: true },
+      select: { id: true, question: true, status: true, version: true, createdById: true, ownerId: true, teamId: true },
     });
     if (!current) throw new AppError("NOT_FOUND", "Decision not found.");
     assertCanSteward(role, current, userId);
@@ -124,6 +126,16 @@ export const decisionDetailsService = {
       const owner = await tx.user.findUniqueOrThrow({ where: { id: input.ownerId }, select: { name: true, username: true } });
       await tx.decision.update({ where: { id: decision.id }, data: { ownerId: input.ownerId } });
       return { ownerId: input.ownerId, owner: actorLabel(owner), previousOwnerId: decision.ownerId };
+    });
+  },
+
+  // The owning team (H7 FR-12): an active team of the workspace, or none.
+  async setTeam(userId: string, input: SetTeamInput) {
+    return changeDetails(userId, input, "team", async (tx, decision) => {
+      const teamId = (await assertActiveTeam(tx, input.workspaceId, input.teamId)) ?? null;
+      await tx.decision.update({ where: { id: decision.id }, data: { teamId } });
+      const team = teamId ? await tx.team.findUniqueOrThrow({ where: { id: teamId }, select: { handle: true } }) : null;
+      return { teamId, team: team?.handle ?? null, previousTeamId: decision.teamId };
     });
   },
 

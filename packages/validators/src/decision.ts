@@ -315,6 +315,12 @@ export const setOwnerInputSchema = decisionByIdInputSchema.extend({
   ownerId: id,
 });
 
+// Enterprise (H7 FR-12): the owning team, or none.
+export const setTeamInputSchema = decisionByIdInputSchema.extend({
+  expectedVersion: z.number().int().positive(),
+  teamId: id.nullable(),
+});
+
 export const setDatesInputSchema = decisionByIdInputSchema.extend({
   expectedVersion: z.number().int().positive(),
   // null clears; omitted leaves it as it is.
@@ -394,6 +400,7 @@ export type CreateDecisionInput = z.infer<typeof createDecisionInputSchema>;
 export type AssumptionInput = z.infer<typeof assumptionInputSchema>;
 export type SetAssumptionsInput = z.infer<typeof setAssumptionsInputSchema>;
 export type SetOwnerInput = z.infer<typeof setOwnerInputSchema>;
+export type SetTeamInput = z.infer<typeof setTeamInputSchema>;
 export type SetDatesInput = z.infer<typeof setDatesInputSchema>;
 export type SetBadgesInput = z.infer<typeof setBadgesInputSchema>;
 export type DecisionByIdInput = z.infer<typeof decisionByIdInputSchema>;

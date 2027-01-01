@@ -343,7 +343,6 @@ test("the stub procedures answer that they are not available yet, and only to si
   const ws = { workspaceId: s.ws.id };
   const caller = api(s.owner.id);
   const stubs = [
-    ["team.list", () => caller.team.list(ws)], // row 2
     ["sso.get", () => caller.sso.get(ws)], // row 9
     ["dataControls.get", () => caller.dataControls.get(ws)], // row 11
   ];
