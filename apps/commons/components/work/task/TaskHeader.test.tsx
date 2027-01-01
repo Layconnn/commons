@@ -7,6 +7,7 @@ import type { TaskDetail } from "@repo/validators/task";
 const mocks = vi.hoisted(() => ({ update: vi.fn(), remove: vi.fn(), push: vi.fn() }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
+vi.mock("@/components/teams/teamMentionItems", () => ({ useTeamMentionItems: () => [], teamMentionHint: () => "" }));
 vi.mock("@/hooks/useMentionMembers", () => ({
   useMentionMembers: () => ({ data: [], isFetching: false, isError: false, refetch: vi.fn() }),
 }));

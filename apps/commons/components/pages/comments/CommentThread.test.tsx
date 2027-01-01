@@ -6,6 +6,7 @@ import type { CommentThreadView } from "@repo/validators/page-comment";
 
 const mocks = vi.hoisted(() => ({ reply: vi.fn(), edit: vi.fn(), remove: vi.fn(), resolve: vi.fn(), reopen: vi.fn() }));
 
+vi.mock("@/components/teams/teamMentionItems", () => ({ useTeamMentionItems: () => [], teamMentionHint: () => "" }));
 vi.mock("@/hooks/useMentionMembers", () => ({
   useMentionMembers: () => ({ data: [], isFetching: false, isError: false, refetch: vi.fn() }),
 }));

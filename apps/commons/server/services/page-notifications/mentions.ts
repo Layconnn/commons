@@ -27,7 +27,7 @@ export async function planPageMentions(event: PageMentionsEvent): Promise<Notifi
   const access = page.database?.access ?? page.access;
   if (access === "PRIVATE" || page.archivedAt || page.database?.archivedAt) return [];
 
-  // H7 slot (team mentions, FR-10): row 2 fills teamMentionRecipients's body and sends teamMentions.
+  // Team mentions (H7 FR-10), expanded to the members who can read the page.
   const named = new Set(event.mentions.map((mention) => mention.userId));
   const viaTeam = new Map<string, string>();
   const mentions = [...event.mentions];

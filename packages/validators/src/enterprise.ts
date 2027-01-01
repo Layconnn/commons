@@ -162,6 +162,8 @@ export const removeTeamMemberInputSchema = z.object({ teamId: id, userId: id });
 export const setTeamLeadInputSchema = z.object({ teamId: id, userId: id, lead: z.boolean() });
 export const mentionableTeamsInputSchema = z.object({ workspaceId: id, query: z.string().trim().max(30).default("") });
 export const teamChannelInputSchema = z.object({ teamId: id, conversationId: id });
+export const teamMembershipsInputSchema = z.object({ workspaceId: id });
+export const teamsInChannelInputSchema = z.object({ workspaceId: id, conversationId: id });
 export const teamOwnedInputSchema = z.object({
   teamId: id,
   kind: z.enum(["decisions", "tasks"]),
@@ -173,13 +175,22 @@ export type TeamSummary = { id: string; handle: string; name: string; memberCoun
 
 export type TeamMemberView = { userId: string; label: string; username: string; avatarKey: string | null; isLead: boolean; addedAt: Date };
 
+// A row of the directory: its leads, and whether the viewer is in it.
+export type TeamListItem = TeamSummary & { description: string | null; leads: TeamMemberView[]; mine: boolean };
+
+// One person's place in an active team (the chips on the Members page).
+export type TeamMembership = { teamId: string; userId: string; isLead: boolean };
+
 export type TeamView = TeamSummary & {
   workspaceId: string;
   description: string | null;
   leads: TeamMemberView[];
   members: TeamMemberView[];
   channels: Array<{ id: string; name: string; kind: "PUBLIC_CHANNEL" | "PRIVATE_CHANNEL" }>;
+  // Edit and archive (Manage teams).
   canManage: boolean;
+  // Add, remove and make leads (Manage teams, or a lead of this team).
+  canManageMembers: boolean;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -187,6 +198,19 @@ export type TeamView = TeamSummary & {
 // The decisions or tasks a team owns (the team page's tabs, FR-12).
 export type TeamOwnedItem = { kind: "decision" | "task"; id: string; ref: string | null; title: string; status: string; href: string; updatedAt: Date };
 export type TeamOwnedPage = { items: TeamOwnedItem[]; nextCursor: string | null };
+
+export type ListTeamsInput = z.infer<typeof listTeamsInputSchema>;
+export type GetTeamInput = z.infer<typeof getTeamInputSchema>;
+export type CreateTeamInput = z.infer<typeof createTeamInputSchema>;
+export type UpdateTeamInput = z.infer<typeof updateTeamInputSchema>;
+export type SetTeamArchivedInput = z.infer<typeof setTeamArchivedInputSchema>;
+export type AddTeamMembersInput = z.infer<typeof addTeamMembersInputSchema>;
+export type RemoveTeamMemberInput = z.infer<typeof removeTeamMemberInputSchema>;
+export type SetTeamLeadInput = z.infer<typeof setTeamLeadInputSchema>;
+export type MentionableTeamsInput = z.infer<typeof mentionableTeamsInputSchema>;
+export type TeamChannelInput = z.infer<typeof teamChannelInputSchema>;
+export type TeamsInChannelInput = z.infer<typeof teamsInChannelInputSchema>;
+export type TeamOwnedInput = z.infer<typeof teamOwnedInputSchema>;
 
 export type TeamMentionItem = { id: string; handle: string; name: string; memberCount: number; tooLarge: boolean };
 

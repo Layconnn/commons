@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   error: null as null | { data: { code: string } },
 }));
 
+vi.mock("@/hooks/useTeams", () => ({ useTeams: () => ({ data: [] }), useTeamById: () => null, teamError: () => null }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(mocks.params),
   useRouter: () => ({ replace: mocks.replace }),

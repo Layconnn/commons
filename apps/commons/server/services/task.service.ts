@@ -36,11 +36,11 @@ import { AppError } from "../errors/app-error";
 import { emitLive } from "../live/publish";
 import { captureError } from "../observability/sentry";
 import { canReadPage, readablePageWhere } from "../pages/page.access";
-import { extractMentions, normalizeUsername } from "../utils/mentions";
 import { activityActorLabel, memberLabel, recordActivity } from "./activity.service";
 import { canReadConversation, requireConversation } from "./conversation.access";
 import { zoneDay } from "./decision-reminders.service";
 import { notificationService } from "./notification.service";
+import { notifyDescriptionMentions } from "./task-mentions";
 import { TASK_LIST_SELECT, taskWhere, toTaskListItems, type TaskViewer } from "./task.query";
 import type { WorkActor } from "../work/actor";
 import { recomputeDelivery } from "../work/delivery";
@@ -87,28 +87,12 @@ async function memberActor(db: Pick<Tx, "user">, userId: string): Promise<Member
   return { kind: "member", userId, label: await memberLabel(db, userId) };
 }
 
-// Members of the workspace @mentioned in the text, except the author.
-async function mentionedMembers(workspaceId: string, authorId: string, text: string): Promise<Set<string>> {
-  const usernames = extractMentions(text);
-  if (!usernames.length) return new Set();
-  const rows = await prisma.workspaceMember.findMany({
-    where: { ...fullMemberWhere(workspaceId), userId: { not: authorId }, user: { username: { in: usernames } } },
-    select: { userId: true, user: { select: { username: true } } },
-  });
-  return new Set(rows.filter((row) => usernames.includes(normalizeUsername(row.user.username ?? ""))).map((row) => row.userId));
-}
-
-// FR-12: one TASK_MENTION per newly mentioned member (row 3 plans them).
+// FR-12: one TASK_MENTION per newly mentioned member, by name or through a
+// team (H7 FR-10).
 async function announceMentions(task: { id: string; workspaceId: string }, actor: { id: string; label: string }, before: string, after: string, context: RequestContext) {
   if (before === after) return;
   try {
-    const [previous, now] = await Promise.all([mentionedMembers(task.workspaceId, actor.id, before), mentionedMembers(task.workspaceId, actor.id, after)]);
-    const userIds = [...now].filter((userId) => !previous.has(userId));
-    if (!userIds.length) return;
-    await notificationService.enqueueWorkEvent({
-      kind: "task_mentions", requestId: context.requestId, actorUserId: actor.id, actorLabel: actor.label, workspaceId: task.workspaceId,
-      taskId: task.id, source: { kind: "description", id: task.id }, userIds,
-    });
+    await notifyDescriptionMentions({ requestId: context.requestId, workspaceId: task.workspaceId, taskId: task.id, actor: { userId: actor.id, label: actor.label }, before, after });
   } catch (error) {
     // The change is saved; a lost notification is reported, not thrown.
     captureError(error, { area: "task-mentions", taskId: task.id });

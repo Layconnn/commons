@@ -28,6 +28,7 @@ vi.mock("@/hooks/usePoll", () => ({ usePollConvertDraft: () => ({ data: mocks.dr
 vi.mock("@/hooks/useDecisionDetails", () => ({ useDecisionDetailsActions: () => Object.fromEntries(["setOwner", "setBadges", "setDates", "setAssumptions"].map((name) => [name, mutation(name === "setAssumptions" ? mocks.setAssumptions : vi.fn())])) }));
 vi.mock("@/hooks/useWorkspaceMembers", () => ({ useWorkspaceMembers: () => ({ members: { data: { pages: [{ items: [] }] }, hasNextPage: false } }) }));
 vi.mock("@/components/teams/DecisionTeamField", () => ({ DecisionTeamField: () => null }));
+vi.mock("@/hooks/useTeams", () => ({ useTeams: () => ({ data: [] }), useTeamById: () => null, teamError: () => null }));
 vi.mock("@/hooks/usePremiseActions", () => ({
   usePremiseActions: () => ({ link: mutation(mocks.link), unlink: mutation(mocks.unlink), answer: mutation(mocks.answer) }),
   usePremiseRecheck: () => ({ data: mocks.recheck }),

@@ -113,6 +113,9 @@ test("webhooks: a new endpoint, a finalized decision's delivery and turning it o
   await details.getByRole("button", { name: "Close", exact: true }).click();
   for (const width of [390, 820, 1440]) {
     await sam.page.setViewportSize({ width, height: 900 });
+    // From the top: scrolled, the sticky top bar covers part of a row of links, which axe counts as small targets.
+    await sam.page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect.poll(() => sam.page.evaluate(() => window.scrollY)).toBe(0);
     expect(await noSideScroll(sam.page), `no sideways scroll at ${width}`).toBe(true);
     problems.push(...await problemsIn(sam.page, `endpoint at ${width}`));
   }

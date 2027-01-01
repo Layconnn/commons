@@ -32,7 +32,7 @@ export async function planTaskMentions(event: TaskMentionsEvent): Promise<Notifi
     commentId: null,
     taskId: task.id,
     type: "TASK_MENTION" as const,
-    message: `${event.actorLabel} mentioned you in ${where}.`,
+    message: `${event.actorLabel} mentioned ${event.viaTeams?.[userId] ? `@${event.viaTeams[userId]}` : "you"} in ${where}.`,
     metadata: { taskId: task.id, taskKey: task.key, ...(event.source.kind === "comment" ? { commentId: event.source.id } : {}) },
   }));
 }

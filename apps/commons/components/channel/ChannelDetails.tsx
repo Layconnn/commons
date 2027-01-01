@@ -130,7 +130,7 @@ function PeopleTab({ workspaceId, conversation, onAddPeople }: { workspaceId: st
     {members.isLoading ? <p role="status" className="text-sm text-text-muted">Loading people…</p> : null}
     {members.error ? <p role="alert" className="text-sm text-danger">{channelError(members.error, "Could not load people.")}</p> : null}
     {/* H7 slots (channel people): enterprise rows fill their own component's body. */}
-    <AddTeamToChannel workspaceId={workspaceId} conversationId={conversation.id} canManage={conversation.can.addPeople && !conversation.archivedAt} />
+    <AddTeamToChannel workspaceId={workspaceId} conversationId={conversation.id} canManage={canRemove} />
     {/* /H7 slots */}
     <ul aria-label="People in this channel" className="max-h-[50dvh] overflow-y-auto rounded-xl border border-border-subtle">
       {(members.data ?? []).map((member) => {
@@ -139,7 +139,7 @@ function PeopleTab({ workspaceId, conversation, onAddPeople }: { workspaceId: st
           <UserAvatar name={member.label} photo={member.avatarKey} className="size-8" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium text-text-primary">{member.label}{self ? " (you)" : ""}</span>
-            <span className="block truncate text-xs text-text-muted">{member.username ? `@${member.username} · ` : ""}{ROLE_LABEL[member.role]}{member.steward && member.role === "MEMBER" ? " · Creator" : ""}</span>
+            <span className="block truncate text-xs text-text-muted">{member.username ? `@${member.username} · ` : ""}{ROLE_LABEL[member.role]}{member.steward && member.role === "MEMBER" ? " · Creator" : ""}{member.viaTeam ? ` · via @${member.viaTeam}` : ""}</span>
           </span>
           {canRemove && !self ? confirming === member.id
             ? <span className="flex shrink-0 gap-1.5">

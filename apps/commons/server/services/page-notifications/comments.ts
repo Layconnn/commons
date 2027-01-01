@@ -60,7 +60,7 @@ export async function planPageComment(event: PageCommentEvent): Promise<Notifica
     ? (await prisma.workspaceMember.findMany({ where: { workspaceId: event.workspaceId, user: { username: { in: usernames, mode: "insensitive" } } }, select: { userId: true } }))
       .map((member) => member.userId).filter((userId) => userId !== author)
     : [];
-  // H7 slot (team mentions, FR-10): row 2 fills teamMentionRecipients's body.
+  // Team mentions (H7 FR-10): members who can read the page.
   const teamMentions = new Map((await teamMentionRecipients(prismaTx, {
     workspaceId: event.workspaceId, text: comment.body, writerId: author ?? event.actorUserId, alreadyMentioned: mentioned,
     canRead: (userIds) => readersAmong(prisma, page.id, userIds),

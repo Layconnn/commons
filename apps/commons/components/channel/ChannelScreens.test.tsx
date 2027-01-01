@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   actions: {} as Record<string, ReturnType<typeof mutation>>,
   setLevel: null as null | ReturnType<typeof mutation>,
 }));
+vi.mock("@/components/teams/AddTeamToChannel", () => ({ AddTeamToChannel: () => null }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mocks.replace, push: mocks.push }),
   usePathname: () => `/workspace/${W}/c/${C}`,
@@ -32,6 +33,7 @@ vi.mock("@/hooks/useChannels", () => ({
 vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => ({ data: { name: "Platform" } }) }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "c000000000000000000000099" } }) }));
 vi.mock("@/hooks/useDebounced", () => ({ useDebounced: (value: unknown) => value }));
+vi.mock("@/components/teams/teamMentionItems", () => ({ useTeamMentionItems: () => [], teamMentionHint: () => "" }));
 vi.mock("@/hooks/useMentionMembers", () => ({ useMentionMembers: () => ({ data: [], isLoading: false }) }));
 vi.mock("@/lib/trpc/api-client", () => ({
   trpc: {
@@ -160,8 +162,8 @@ describe("ChannelHeader and Channel details", () => {
 
   it("lets stewards rename with the name rules, and lists people with Remove", () => {
     mocks.members = { data: [
-      { id: "c000000000000000000000099", label: "Ada Lovelace", username: "ada", avatarKey: null, role: "MEMBER", joinedAt: new Date(), steward: true },
-      { id: "c000000000000000000000098", label: "Sam Okoro", username: "sam", avatarKey: null, role: "ADMIN", joinedAt: new Date(), steward: true },
+      { id: "c000000000000000000000099", label: "Ada Lovelace", username: "ada", avatarKey: null, role: "MEMBER", joinedAt: new Date(), steward: true, viaTeam: null },
+      { id: "c000000000000000000000098", label: "Sam Okoro", username: "sam", avatarKey: null, role: "ADMIN", joinedAt: new Date(), steward: true, viaTeam: null },
     ], isLoading: false, error: null };
     render(<ChannelHeader workspaceId={W} conversation={detail({}, { rename: true, removePeople: true })} />);
     fireEvent.click(screen.getByRole("button", { name: "Channel details" }));
