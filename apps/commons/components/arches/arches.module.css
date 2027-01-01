@@ -238,8 +238,8 @@
         --p: min(248px, var(--column) / (var(--m) - 0.5333));
         --high: calc(var(--p) * 0.6333 + var(--pier) + var(--gap));
         position: relative;
-        /* Room for a leaning end and the side of the last pier, without ever
-           widening the page. */
+        /* Room for a leaning end, without ever widening the page. A row's last
+           pier has no dark side: it would stand past the ground. */
         width: calc(var(--column) + 36px);
         height: calc(var(--high) * (var(--rows) - 1) + var(--p) * var(--tail) + var(--pier) + 2px);
         margin-inline: -18px;
@@ -482,6 +482,7 @@
       .record { --m: var(--m2); --rows: var(--rows2); --tail: var(--tail2); }
       .record .item { --x: var(--x2); --row: var(--row2); --head: var(--head2); --span: var(--span2); }
       .item[data-per-2~="last"]::after { width: calc(var(--p) * 0.4667); }
+      .record .item[data-per-2~="last"]:not([data-per-2~="alone"]) .side,
       .item[data-per-2~="last"] .arch,
       .record .item:not([data-per-2~="alone"]) .beam { display: none; }
       .item[data-per-2~="alone"] .beam,
@@ -501,6 +502,7 @@
       .record { --m: var(--m3); --rows: var(--rows3); --tail: var(--tail3); }
       .record .item { --x: var(--x3); --row: var(--row3); --head: var(--head3); --span: var(--span3); }
       .item[data-per-3~="last"]::after { width: calc(var(--p) * 0.4667); }
+      .record .item[data-per-3~="last"]:not([data-per-3~="alone"]) .side,
       .item[data-per-3~="last"] .arch,
       .record .item:not([data-per-3~="alone"]) .beam { display: none; }
       .item[data-per-3~="alone"] .beam,
@@ -520,6 +522,7 @@
       .record { --m: var(--m4); --rows: var(--rows4); --tail: var(--tail4); }
       .record .item { --x: var(--x4); --row: var(--row4); --head: var(--head4); --span: var(--span4); }
       .item[data-per-4~="last"]::after { width: calc(var(--p) * 0.4667); }
+      .record .item[data-per-4~="last"]:not([data-per-4~="alone"]) .side,
       .item[data-per-4~="last"] .arch,
       .record .item:not([data-per-4~="alone"]) .beam { display: none; }
       .item[data-per-4~="alone"] .beam,

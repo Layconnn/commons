@@ -103,7 +103,7 @@ export function BeamDrawing({ coral }: { coral: boolean }) {
 
 export function PierDrawing({ stone, hatch, gaveWay, shaded = false }: Patterns & { gaveWay: boolean; shaded?: boolean }) {
   return <svg aria-hidden="true" focusable="false" className={styles.pierSvg}>
-    <rect x="100%" width="14.3%" height="100%" className={styles.reveal} /><rect x="100%" width="14.3%" height="100%" fill={`url(#${hatch})`} />
+    <g className={styles.side}><rect x="100%" width="14.3%" height="100%" className={styles.reveal} /><rect x="100%" width="14.3%" height="100%" fill={`url(#${hatch})`} /></g>
     <rect width="100%" height="100%" className={joinClasses(styles.face, gaveWay && styles.coral)} />
     <rect width="100%" height="100%" fill={`url(#${stone})`} />
     {shaded ? <rect x="78%" width="22%" height="100%" fill={`url(#${hatch})`} /> : null}
