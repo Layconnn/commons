@@ -669,8 +669,6 @@ test("the stub routers are registered with their final inputs and answer \"not y
     () => caller.catchUp.cachedBrief({ ...ws, window: "day" }),
     () => caller.catchUp.brief({ ...ws, window: "week" }),
     () => caller.catchUp.markCaughtUp(ws),
-    // Row 5.
-    () => caller.draft.create({ ...ws, source: { kind: "discussion", id: t.discussion.id } }),
     // Row 6.
     () => caller.decisionCheck.similar({ ...ws, question: "Use Postgres for search?" }),
     () => caller.decisionCheck.checkDraft({ ...ws, question: "Use Postgres?", type: "GENERAL" }),

@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   react: vi.fn(),
 }));
 
+vi.mock("@/components/intelligence/draft/DraftDecisionAction", () => ({ DraftDecisionAction: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push, replace: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => ({ data: { name: "Acme", viewerRole: "MEMBER" } }) }));
 // Row 7's control is tested in components/scheduling.

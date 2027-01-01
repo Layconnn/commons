@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   saved: { data: { discussionIds: [], commentIds: [], decisionIds: [], pageIds: [] as string[] } },
   me: { id: "c000000000000000000000002" },
 }));
+vi.mock("@/components/intelligence/draft/DraftDecisionAction", () => ({ DraftDecisionAction: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("@/hooks/usePage", () => ({ usePageActions: () => mocks.actions, usePageList: () => ({ data: undefined }) }));
 vi.mock("@/hooks/useSaved", async (importOriginal) => ({

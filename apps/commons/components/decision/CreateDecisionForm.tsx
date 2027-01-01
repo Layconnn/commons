@@ -26,6 +26,8 @@ import { PromotionSourceQuote } from "@/components/comment/PromoteToDecision";
 import { MessageSourceQuote, useMessagePrefill } from "@/components/conversation/MessagePromotion";
 import { PollSourceNote, usePollPrefill } from "@/components/poll/usePollPrefill";
 import { PageSourceQuote, usePagePrefill } from "@/components/pages/decisions/usePagePrefill";
+import { DraftBanner } from "@/components/intelligence/draft/DraftBanner";
+import { useDecisionDraft } from "@/components/intelligence/draft/useDecisionDraft";
 
 // A promoted comment or selection (signature depth FRD, F1): the comment's id
 // and the quoted text, read from ?fromComment=&quote= on the discussion page.
@@ -93,7 +95,7 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
   const pageSource = usePagePrefill(workspaceId, params, form, onPrefill);
   // /H4 slots
   // H6 slots (prefill): intelligence rows replace their own placeholder with one line.
-  // H6 row 5: const draft = useDecisionDraft(params, form, onPrefill); (prefills from an AI draft, ?draft=<token>)
+  const aiDraft = useDecisionDraft(params, form, onPrefill, workspaceId);
   // H6 row 6: const check = useDecisionCheck({ workspaceId, mode: "propose" });
   // /H6 slots
 
@@ -113,7 +115,7 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
         attachmentIds: uploader.attachmentIds,
       };
       // H6 slots (submit): intelligence rows replace their own placeholder with one line.
-      // H6 row 5: add draft?.token as aiDraftToken to the create input.
+      if (aiDraft) Object.assign(content, { aiDraftToken: aiDraft.token });
       // H6 row 6: run the create below through check.run(...) and pass its choice as input.check.
       // /H6 slots
       const fingerprint = JSON.stringify(content);
@@ -147,7 +149,7 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
     {source && !pollSource ? <PromotionSourceQuote source={{ commentId: source.commentId, quote: source.quote || null }} onQuestion={prefillQuestion} onRemove={() => setSource(null)} disabled={busy} /> : null}
     {pollSource || pageSource ? null : <MessageSourceQuote workspaceId={workspaceId} prefill={messageSource} onQuestion={prefillQuestion} disabled={busy} />}
     {/* H6 slots (draft banner): intelligence rows replace their own placeholder with one line. */}
-    {/* H6 row 5: <DraftBanner draftToken={draft?.token ?? null} /> */}
+    <DraftBanner draftToken={aiDraft?.token ?? null} />
     {/* /H6 slots */}
     <AttachmentComposer uploader={uploader} disabled={busy}>
       <DecisionFields prefix="propose-decision" form={form} disabled={busy} />

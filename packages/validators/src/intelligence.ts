@@ -278,7 +278,16 @@ export type DraftResult = {
   aiDraftToken: string;
   usageId: string | null;
   cached: boolean;
+  // Where Use this draft opens the create flow (FR-34): the discussion's
+  // form, the message's promote dialog, or the page's propose dialog with the
+  // block and quote the decision keeps. null when a page has no saved block yet.
+  target: DraftTarget | null;
 };
+
+export type DraftTarget =
+  | { kind: "discussion"; discussionId: string }
+  | { kind: "message"; conversationId: string; messageId: string }
+  | { kind: "page"; pageId: string; blockId: string; quote: string };
 
 export type SimilarDecision = {
   id: string;
