@@ -8,6 +8,7 @@ import { EmptyState, ErrorState } from "@/components/common/StateNotice";
 import { useWorkspaceActivity } from "@/hooks/useActivity";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { viaSuffix, type ViaKind } from "@/lib/enterprise/audit-labels";
+import { authorityFromSummary } from "@/lib/enterprise/authority";
 import { PROJECT_STATUS_LABELS } from "@/lib/work/labels";
 
 type Summary = Record<string, string | number | boolean | null> | null;
@@ -339,13 +340,15 @@ export function RecentActivity({ workspaceId }: { workspaceId: string }) {
         <ol className="mt-5 border-t border-border-subtle" aria-label="Recent activity">
           {items.map((item) => {
             const sentence = describeActivity(item, workspaceId);
+            // By what authority a decision was finalized or replaced (H7 FR-18).
+            const authority = authorityFromSummary(item.summary);
             const via = viaSuffix(item.via?.kind, item.via?.label);
             return (
               <li key={item.id} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border-subtle py-3.5 text-sm">
                 <p className="min-w-0 flex-1 wrap-anywhere text-text-secondary">
                   <span className="font-semibold text-text-primary">{item.actor.label}</span> {sentence.lead}{sentence.subject ? <> {sentence.subject}</> : null}
                   {sentence.tail ? ` ${sentence.tail}` : null}
-                  {/* H7 slot (authority suffix): row 3 adds "(Architecture team grant)" from summary.authority here. */}
+                  {authority ? <span className="text-text-muted"> ({authority})</span> : null}
                   {via ? <span className="text-text-muted"> {via}</span> : null}
                   {sentence.gone ? <span className="text-text-muted"> (no longer available)</span> : null}
                 </p>

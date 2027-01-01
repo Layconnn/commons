@@ -343,7 +343,6 @@ test("the stub procedures answer that they are not available yet, and only to si
   const caller = api(s.owner.id);
   const stubs = [
     ["team.list", () => caller.team.list(ws)], // row 2
-    ["permissions.matrix", () => caller.permissions.matrix(ws)], // row 3
     ["guest.list", () => caller.guest.list(ws)], // row 4
     ["audit.list", () => caller.audit.list(ws)], // row 5
     ["apiToken.listWorkspace", () => caller.apiToken.listWorkspace(ws)], // row 6

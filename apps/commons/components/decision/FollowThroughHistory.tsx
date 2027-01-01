@@ -12,6 +12,7 @@ import { ErrorState } from "@/components/common/StateNotice";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
 import { useAuth } from "@/hooks/useAuth";
+import { useCapabilities } from "@/hooks/useCapabilities";
 import { useFollowThroughHistory } from "@/hooks/useFollowThrough";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
 import { formatDay, isDue } from "@/lib/follow-through-dates";
@@ -66,11 +67,13 @@ export function FollowThroughHistory({ workspaceId, decisionId, record }: {
   const [open, setOpen] = useState<"revisit" | "outcome" | "supersede" | null>(null);
   const revisitButton = useRef<HTMLButtonElement>(null);
   const outcomeButton = useRef<HTMLButtonElement>(null);
+  const capabilities = useCapabilities(workspaceId);
   const role = workspace.data?.viewerRole;
   const manager = role === "OWNER" || role === "ADMIN";
   // The owner or a manager records them (FRD, Permissions); the server checks too.
   const canRecord = Boolean(user && workspace.data && (manager || record.ownerId === user.id)) && record.status !== "SUPERSEDED";
-  const canSupersede = manager && record.status === "DECIDED";
+  // Replacing takes the finalize permission, by role or grant (H7 FR-17).
+  const canSupersede = capabilities.can("FINALIZE_DECISION", { teamId: record.teamId }) && record.status === "DECIDED";
   const revisits = history.data?.revisits ?? [];
   const outcomes = history.data?.outcomes ?? [];
   const latest = outcomes[0];

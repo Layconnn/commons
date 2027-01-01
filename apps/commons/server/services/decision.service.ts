@@ -19,6 +19,7 @@ import { Prisma } from "../../app/generated/prisma/client";
 
 import { prisma, prismaTx } from "../db/prisma";
 import { currentVia } from "../enterprise/actor-context";
+import { authoritySummary, authorityTeam } from "../permissions/authority";
 import { capabilityAuthority, requireCapability } from "../enterprise/capabilities";
 import { fullMemberWhere, hasFullMember } from "../enterprise/membership";
 import { assertActiveTeam } from "../enterprise/teams";
@@ -486,6 +487,8 @@ export const decisionService = {
     const matrix = readMatrix(record.optionsMatrix);
     return {
       ...withOwner(record),
+      // The team whose grant finalized it, for "(Architecture team grant)" (H7 FR-18).
+      finalizedTeam: await authorityTeam(prismaTx, record.finalizedAuthority),
       templateFields: readTemplateFields(record.templateFields),
       // Totals are computed here, never taken from a client (FR-17).
       matrix: matrix ? summarizeMatrix(matrix) : null,
@@ -797,7 +800,7 @@ export const decisionService = {
         kind: "DECISION_FINALIZED",
         subjectType: "DECISION",
         subjectId: updated.id,
-        summary: { question: updated.question, status: updated.status, authority, ...(overrideReason ? { overrideReason, waitingFor: gate.waitingFor } : {}) },
+        summary: { question: updated.question, status: updated.status, ...(await authoritySummary(tx, authority)), ...(overrideReason ? { overrideReason, waitingFor: gate.waitingFor } : {}) },
       });
       // Work (H5 FR-23, FR-63): rules react to the decision; tasks done before
       // it was decided may make it delivered now.
@@ -872,7 +875,7 @@ export const decisionService = {
           kind: "DECISION_SUPERSEDED",
           subjectType: "DECISION",
           subjectId: old.id,
-          summary: { question: old.question, replacementDecisionId: replacement.id, replacementQuestion: replacement.question, authority },
+          summary: { question: old.question, replacementDecisionId: replacement.id, replacementQuestion: replacement.question, ...(await authoritySummary(tx, authority)) },
         });
         // Work (H5 FR-63): rules react; the old decision keeps its delivery state.
         await recordWorkEvent(tx, {

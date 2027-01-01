@@ -58,7 +58,7 @@ export const SETTING_ENTRIES: SettingEntry[] = [
   { label: "Default workspace", description: "The workspace that's yours by default.", category: "workspaces", href: "/settings/workspaces", keywords: "workspace default primary" },
   { label: "Leave a workspace", description: "Stop being a member of a workspace.", category: "workspaces", href: "/settings/workspaces", keywords: "leave quit exit remove myself membership workspaces" },
   // H7 slots (settings search): enterprise rows replace their own placeholder with one line.
-  // H7 row 3: "Your permissions" (category "workspaces")
+  { label: "Your permissions", description: "What you can do in each workspace, and why.", category: "workspaces", href: "/settings/workspaces", keywords: "permissions role access grant capability allowed finalize" },
   // H7 row 6: "API tokens" (category "api-tokens")
   // /H7 slots
 ];

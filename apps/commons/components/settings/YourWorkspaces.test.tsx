@@ -14,6 +14,8 @@ vi.mock("@/hooks/useWorkspace", () => ({
     { workspaceId: "w3", name: "Design Guild", role: "ADMIN" },
   ] }] } }),
 }));
+// "Your permissions" has its own tests (components/permissions).
+vi.mock("@/components/permissions/YourPermissions", () => ({ YourPermissions: () => null }));
 vi.mock("@/lib/trpc/api-client", () => ({
   trpc: {
     useUtils: () => ({ workspace: { listForUser: { invalidate: vi.fn() } }, preferences: { get: { invalidate: vi.fn() }, notificationLevels: { invalidate: vi.fn() } } }),

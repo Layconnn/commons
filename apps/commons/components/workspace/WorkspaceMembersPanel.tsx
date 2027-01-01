@@ -21,6 +21,7 @@ import { MemberTeams } from "@/components/teams/MemberTeams";
 import { InviteLinks } from "@/components/workspace/InviteLinks";
 import { MessageButton } from "@/components/direct/MessageButton";
 import { useAuth } from "@/hooks/useAuth";
+import { useCapabilities } from "@/hooks/useCapabilities";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
 import { useWorkspaceMembers } from "@/hooks/useWorkspaceMembers";
 import { ErrorState } from "@/components/common/StateNotice";
@@ -64,6 +65,7 @@ export function WorkspaceMembersPanel({
 }) {
   const { user } = useAuth();
   const workspace = useWorkspaceDetail(workspaceId, Boolean(user));
+  const capabilities = useCapabilities(workspaceId, Boolean(user));
   const {
     members,
     resolveMemberCandidate,
@@ -237,6 +239,8 @@ export function WorkspaceMembersPanel({
             title="Member directory unavailable"
             description="This directory is not available to your current role or access may have changed."
           />
+          {/* A member granted Invite members (H7 FR-16) invites from here. */}
+          {capabilities.can("INVITE_MEMBERS") ? <InviteLinks workspaceId={workspaceId} /> : null}
         </div>
       ) : members.isLoading && !members.data ? (
         <div

@@ -63,6 +63,8 @@ vi.mock("@/hooks/useWorkspaceMembers", () => ({ useWorkspaceMembers: () => ({ me
 vi.mock("@/components/saved-views/SaveViewButton", () => ({ SaveViewButton: () => <button type="button">Save view</button> }));
 vi.mock("@/components/saved-views/SavedViewNotice", () => ({ SavedViewNotice: () => null }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: mocks.userId } }) }));
+// Roles as the default policy gives them (H7); the policy has its own tests in components/permissions.
+vi.mock("@/hooks/useCapabilities", () => ({ useCapabilities: () => ({ can: () => mocks.role !== "MEMBER", denies: () => false }) }));
 vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => ({ data: { name: "Open Atlas", viewerRole: mocks.role }, error: mocks.workspaceError }) }));
 // The Review section has its own tests; here it is a stub with a summary the
 // finalize dialog reads.

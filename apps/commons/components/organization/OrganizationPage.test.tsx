@@ -55,7 +55,7 @@ describe("the Organization group (H7 FR-1)", () => {
   });
 
   it("answers can() from roles and team grants", () => {
-    mocks.query.data = answer("MEMBER", [], [{ capability: "FINALIZE_DECISION", allowed: false, teamOwnOnly: ["t1"], reasons: [{ kind: "grant", teamId: "t1", scope: "TEAM_OWN" }] }]);
+    mocks.query.data = answer("MEMBER", [], [{ capability: "FINALIZE_DECISION", allowed: false, teamOwnOnly: ["t1"], reasons: [{ kind: "grant", teamId: "t1", teamHandle: "architecture", scope: "TEAM_OWN" }] }]);
     const seen: boolean[] = [];
     function Probe() {
       const { can } = useCapabilities("w1");

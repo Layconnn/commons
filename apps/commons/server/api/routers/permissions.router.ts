@@ -11,9 +11,11 @@ import {
 } from "@repo/validators/enterprise";
 
 import { RATES } from "../../../lib/enterprise/limits";
-import { AppError, execute } from "../../errors/app-error";
+import { execute } from "../../errors/app-error";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
 import { capabilitySet } from "../../permissions/capability-set";
+import { permissionsService, type PermissionsContext } from "../../permissions/permissions.service";
+import { clientOf } from "../../services/session.service";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 function limited(routeKey: string, limit: number) {
@@ -24,20 +26,19 @@ function limited(routeKey: string, limit: number) {
   });
 }
 
-// Roles and permissions (H7 TDD, APIs; FRD FR-14 to FR-19). mine is complete:
-// the viewer's own capability set, for showing and hiding controls
+// Roles and permissions (H7 TDD, APIs; FRD FR-14 to FR-19). mine is the
+// viewer's own capability set, for showing and hiding controls
 // (hooks/useCapabilities.ts). A guest's answer is NOT_FOUND.
-// Registered by row 1 with final inputs, budgets and output types; row 3
-// replaces each notBuiltYet with its service call and removes the helper.
-async function notBuiltYet<T = never>(): Promise<T> {
-  throw new AppError("SERVICE_UNAVAILABLE", "This isn't available yet.");
-}
+const contextOf = (ctx: { requestId: string; headers: Headers; ip: string | null }): PermissionsContext => ({
+  requestId: ctx.requestId,
+  client: { device: clientOf(ctx.headers).device, ip: ctx.ip },
+});
 
 export const permissionsRouter = createTRPCRouter({
   mine: limited("permissions.mine", RATES.read).input(permissionsMineInputSchema).query(({ ctx, input }) => execute<CapabilityExplain>(() => capabilitySet(input.workspaceId, ctx.user.id))),
-  matrix: limited("permissions.matrix", RATES.read).input(permissionsMatrixInputSchema).query(() => execute<PermissionsMatrix>(notBuiltYet)),
-  setLowestRole: limited("permissions.change", RATES.policy).input(setLowestRoleInputSchema).mutation(() => execute<{ success: true }>(notBuiltYet)),
-  addGrant: limited("permissions.change", RATES.policy).input(addGrantInputSchema).mutation(() => execute<CapabilityGrantView>(notBuiltYet)),
-  removeGrant: limited("permissions.change", RATES.policy).input(removeGrantInputSchema).mutation(() => execute<{ success: true }>(notBuiltYet)),
-  explain: limited("permissions.explain", RATES.read).input(explainPermissionsInputSchema).query(() => execute<CapabilityExplain>(notBuiltYet)),
+  matrix: limited("permissions.matrix", RATES.read).input(permissionsMatrixInputSchema).query(({ ctx, input }) => execute<PermissionsMatrix>(() => permissionsService.matrix(ctx.user.id, input))),
+  setLowestRole: limited("permissions.change", RATES.policy).input(setLowestRoleInputSchema).mutation(({ ctx, input }) => execute<{ success: true }>(() => permissionsService.setLowestRole(ctx.user.id, input, contextOf(ctx)))),
+  addGrant: limited("permissions.change", RATES.policy).input(addGrantInputSchema).mutation(({ ctx, input }) => execute<CapabilityGrantView>(() => permissionsService.addGrant(ctx.user.id, input, contextOf(ctx)))),
+  removeGrant: limited("permissions.change", RATES.policy).input(removeGrantInputSchema).mutation(({ ctx, input }) => execute<{ success: true }>(() => permissionsService.removeGrant(ctx.user.id, input, contextOf(ctx)))),
+  explain: limited("permissions.explain", RATES.read).input(explainPermissionsInputSchema).query(({ ctx, input }) => execute<CapabilityExplain>(() => permissionsService.explain(ctx.user.id, input))),
 });

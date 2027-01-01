@@ -15,6 +15,8 @@ export type FollowThroughDecision = {
   question: string;
   version: number;
   status: "PROPOSED" | "DECIDED" | "SUPERSEDED";
+  // The owning team (H7): its grant may allow replacing this decision.
+  teamId?: string | null;
   ownerId: string | null;
   owner: { id: string; label: string } | null;
   revisitAt: Date | string | null;
