@@ -3,6 +3,7 @@ import { digestBriefsFor, type DigestBrief } from "../../intelligence/digest-bri
 import { captureError } from "../../observability/sentry";
 import { homeService, plainExcerpt, recentDecisions, type NeedItem, type RecentDecision } from "../home.service";
 import { fullMemberWhere } from "../../enterprise/membership";
+import { heldPairs } from "../../two-step/requirement";
 
 // The daily digest (daily digest PRD, FR-1 to FR-4): what needs a member, what
 // was decided in the last day and what changed in their workspaces. It reuses
@@ -75,8 +76,10 @@ export async function buildDigest(userId: string, options: { now?: Date; exclude
     select: { id: true, name: true, username: true, email: true, preference: { select: { aiDigest: true } }, memberships: { where: fullMemberWhere(), select: { workspace: { select: { id: true, name: true } } } } },
   });
   if (!user) return null;
-  // Only workspaces the member belongs to now and has not turned off (FR-2).
-  const workspaces = user.memberships.map((m) => m.workspace).filter((ws) => !excluded.has(ws.id));
+  // Only workspaces the member belongs to now and has not turned off (FR-2),
+  // and none that waits for their two-step sign-in (H7 FR-84).
+  const waiting = await heldPairs([userId]);
+  const workspaces = user.memberships.map((m) => m.workspace).filter((ws) => !excluded.has(ws.id) && !waiting.has(userId, ws.id));
   const included = new Set(workspaces.map((ws) => ws.id));
   const since = new Date(now.getTime() - DIGEST_WINDOW_MS);
 

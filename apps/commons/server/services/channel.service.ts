@@ -28,6 +28,7 @@ import { canPerformWorkspaceAction, WORKSPACE_ACTIONS } from "./workspace.permis
 import { fullMemberWhere } from "../enterprise/membership";
 import { recordAudit } from "../enterprise/audit";
 import { bumpCapabilityVersion } from "../enterprise/capabilities";
+import { notHeldSql } from "../two-step/context";
 
 // Channels (real time FRD, F1 to F3, FR-1 to FR-10; TDD, APIs). Public
 // channels are found in Browse and read by any member; private channels exist
@@ -67,7 +68,7 @@ async function lockMember(tx: Tx, workspaceId: string, userId: string): Promise<
   const rows = await tx.$queryRaw<Array<{ role: WorkspaceRole; name: string | null; username: string }>>`
     SELECT m."role", u."name", u."username"
     FROM "WorkspaceMember" m JOIN "User" u ON u."id" = m."userId" -- membership: full
-    WHERE m."workspaceId" = ${workspaceId} AND m."userId" = ${userId} AND m."role" <> 'GUEST'
+    WHERE m."workspaceId" = ${workspaceId} AND m."userId" = ${userId} AND m."role" <> 'GUEST' AND ${notHeldSql(userId, Prisma.sql`m."workspaceId"`)}
     FOR SHARE OF m
   `;
   const row = rows[0];

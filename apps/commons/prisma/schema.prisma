@@ -283,6 +283,8 @@ model Workspace {
   auditRetentionDays   Int                    @default(365)
   ssoEnabled           Boolean                @default(false)
   ssoRequired          Boolean                @default(false)
+  // Everyone in the workspace needs two-step sign-in to open it (FR-81).
+  twoStepRequired      Boolean                @default(false)
   teams                Team[]
   capabilityPolicies   CapabilityPolicy[]
   capabilityGrants     CapabilityGrant[]
@@ -2798,6 +2800,8 @@ enum AuditAction {
   SCIM_USER_UPDATED
   SCIM_USER_DEACTIVATED
   SCIM_USER_REACTIVATED
+  TWO_STEP_REQUIRED
+  TWO_STEP_NOT_REQUIRED
   RETENTION_CHANGED
   RETENTION_RUN
   WORKSPACE_EXPORTED

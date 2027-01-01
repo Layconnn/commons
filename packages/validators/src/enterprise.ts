@@ -601,6 +601,22 @@ export type SsoView = {
   affectedMembers: number;
 };
 
+// Required two-step (FR-81 to FR-87).
+export const twoStepRuleInputSchema = workspaceInput;
+export const setTwoStepRuleInputSchema = z.object({ workspaceId: id, required: z.boolean() });
+
+export type TwoStepRuleView = {
+  workspaceId: string;
+  required: boolean;
+  // The owner needs two-step on their own account first.
+  ownTwoStep: boolean;
+  // People in the workspace, guests included, and how many have no two-step.
+  people: number;
+  without: number;
+  // Whether single sign-on is on, so the page explains who is exempt (FR-83).
+  ssoEnabled: boolean;
+};
+
 export const scimGetInputSchema = workspaceInput;
 export const createScimTokenInputSchema = z.object({ workspaceId: id, name: tokenName });
 export const revokeScimTokenInputSchema = z.object({ workspaceId: id, tokenId });

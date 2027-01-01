@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 
 import { allowedFileType, FILE_LIMITS, isImageType, STORAGE_KINDS, storageKind, type AttachToPageInput, type CreateUploadInput, type PageAttachmentsInput } from "@repo/validators/files";
-import type { Prisma, WorkspaceRole } from "../../../app/generated/prisma/client";
+import { Prisma, type WorkspaceRole } from "../../../app/generated/prisma/client";
 
 import { prisma, prismaTx } from "../../db/prisma";
 import { AppError } from "../../errors/app-error";
@@ -11,6 +11,7 @@ import { canReadConversation } from "../conversation.access";
 import { getMembershipRole } from "../workspace.access";
 import { canPerformWorkspaceAction, WORKSPACE_ACTIONS } from "../workspace.permissions";
 import { configuredStorage, type FileStorage } from "./storage";
+import { notHeldSql } from "../../two-step/context";
 
 // Attachments (file uploads PRD): upload URLs with limits (FR-2, FR-4, FR-5),
 // checking and claiming uploads for a post (FR-3), downloads through a
@@ -125,7 +126,7 @@ export const attachmentService = {
     const attachment = await prisma.$transaction(async (tx) => {
       const member = await tx.$queryRaw<Array<{ role: WorkspaceRole }>>`
         SELECT "role" FROM "WorkspaceMember" -- membership: full
-        WHERE "workspaceId" = ${input.workspaceId} AND "userId" = ${userId} AND "role" <> 'GUEST'
+        WHERE "workspaceId" = ${input.workspaceId} AND "userId" = ${userId} AND "role" <> 'GUEST' AND ${notHeldSql(userId, Prisma.sql`"workspaceId"`)}
         FOR SHARE
       `;
       if (!member[0] || !canPerformWorkspaceAction(member[0].role, WORKSPACE_ACTIONS.CREATE_COMMENT)) {

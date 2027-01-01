@@ -34,10 +34,11 @@ import { planAutomationNotify } from "./work-notifications/automation";
 import type { IntelligenceNotificationEvent } from "./intelligence-notifications/events";
 import { planDecisionConflict } from "./intelligence-notifications/conflict";
 import { prismaTx } from "../db/prisma";
-import { fullMemberIds, fullMemberWhere } from "../enterprise/membership";
+import { accessMemberWhere, fullMemberIds, fullMemberWhere } from "../enterprise/membership";
 import { teamMentionRecipients } from "../teams/team-mentions";
 import type { EnterpriseNotificationEvent } from "./enterprise-notifications/events";
 import { planEnterpriseNotice } from "./enterprise-notifications/notice";
+import { notHeldWhere } from "../two-step/context";
 
 type RequestContext = {
   requestId: string;
@@ -666,9 +667,7 @@ export const notificationService = {
         // membership: guest-aware (their own notifications)
         workspace: {
           members: {
-            some: {
-              userId,
-            },
+            some: accessMemberWhere(userId),
           },
         },
         ...(input.unreadOnly ? { readAt: null } : {}),
@@ -736,6 +735,7 @@ export const notificationService = {
       where: {
         id: input.notificationId,
         recipientUserId: userId,
+        ...notHeldWhere(userId),
       },
       data: {
         readAt: now,
@@ -781,6 +781,8 @@ export const notificationService = {
       where: {
         recipientUserId: userId,
         readAt: null,
+        // What waits for their two-step sign-in stays unread (H7 FR-84).
+        ...notHeldWhere(userId),
         ...(input.workspaceId ? { workspaceId: input.workspaceId } : {}),
       },
       data: {

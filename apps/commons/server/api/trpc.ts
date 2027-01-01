@@ -16,6 +16,8 @@ import { sessionService } from "../services/session.service";
 import { emitPersonalChange } from "../live/personal";
 import { withLiveChanges } from "../live/publish";
 import { aiStateFromCause } from "../ai/errors";
+import { heldWorkspaces, runWithViewer, twoStepNeededMessage, TwoStepNeeded } from "../two-step/context";
+import { heldWorkspacesOf } from "../two-step/requirement";
 
 export type RequestUser = {
   id: string;
@@ -82,12 +84,18 @@ export async function createTRPCContext(opts: {
   };
 }
 
-const t = initTRPC.context<TRPCContext>().create({
+// heldWorkspace "allow": a person may call it for a workspace that waits for
+// their two-step sign-in, such as leaving it.
+type ProcedureMeta = { heldWorkspace?: "allow" };
+
+const t = initTRPC.context<TRPCContext>().meta<ProcedureMeta>().create({
   transformer: superjson,
   // An AI refusal carries its state (H6 FRD, FR-1): the client shows the exact
   // state, such as which limit was reached, never anything else of the cause.
   errorFormatter({ shape, error }) {
-    return { ...shape, data: { ...shape.data, aiState: aiStateFromCause(error.cause) ?? null } };
+    // A workspace waiting for the person's two-step sign-in (H7 FR-82) names itself.
+    const twoStep = error.cause instanceof TwoStepNeeded ? { workspaceId: error.cause.workspaceId, name: error.cause.workspaceName } : null;
+    return { ...shape, data: { ...shape.data, aiState: aiStateFromCause(error.cause) ?? null, twoStep } };
   },
 });
 
@@ -102,8 +110,38 @@ const liveChanges = t.middleware(({ type, path, ctx, next }) => {
   }, (result) => result.ok);
 });
 
+// Required two-step (H7 TDD; FRD FR-82, FR-84). The membership helpers treat
+// the caller as a non-member of each workspace that holds them back; a call
+// that names such a workspace is refused here, so the client can say why.
+// Calls that arrive together in a batch share one read; it is never kept.
+const reads = new WeakMap<Headers, Promise<Map<string, string>>>();
+function heldOnce(headers: Headers, user: RequestUser): Promise<Map<string, string>> {
+  const running = reads.get(headers);
+  if (running) return running;
+  const reading = heldWorkspacesOf(user.id, user.sessionId).finally(() => reads.delete(headers));
+  reads.set(headers, reading);
+  return reading;
+}
+
+const requiredTwoStep = t.middleware(async ({ ctx, meta, getRawInput, next }) => {
+  const { user } = ctx;
+  if (!user || meta?.heldWorkspace === "allow") return next();
+  const held = await heldOnce(ctx.headers, user);
+  return runWithViewer({ userId: user.id, held }, async () => {
+    if (held.size) {
+      const input = await getRawInput();
+      const named = input && typeof input === "object" && "workspaceId" in input ? input.workspaceId : null;
+      const name = typeof named === "string" ? heldWorkspaces(user.id).get(named) : undefined;
+      if (typeof named === "string" && name !== undefined) {
+        throw new TRPCError({ code: "FORBIDDEN", message: twoStepNeededMessage(name), cause: new TwoStepNeeded(named, name) });
+      }
+    }
+    return next();
+  });
+});
+
 export const createTRPCRouter = t.router;
-export const publicProcedure = t.procedure.use(liveChanges);
+export const publicProcedure = t.procedure.use(liveChanges).use(requiredTwoStep);
 export const protectedProcedure = publicProcedure.use(async ({ ctx, next }) => {
   if (!ctx.user) {
     await trackAuthFailure(ctx.requestId, undefined, "missing_or_invalid_auth_credentials");

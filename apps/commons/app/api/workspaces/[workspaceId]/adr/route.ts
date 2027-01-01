@@ -10,6 +10,7 @@ import { createRateLimitGuard } from "../../../../../server/middleware/rateLimit
 import { captureError } from "../../../../../server/observability/sentry";
 import { adrFilterFromQuery, adrService } from "../../../../../server/services/adr.service";
 import { attachment, plainResponse } from "../../../../../server/work/download";
+import { runAsViewer } from "../../../../../server/two-step/requirement";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -37,7 +38,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ work
   }
   try {
     await limit(user.id, resolveRequestId(request.headers));
-    const zip = await adrService.zip(user.id, { workspaceId, filter: adrFilterFromQuery(query.data), origin: url.origin });
+    const zip = await runAsViewer(user, () => adrService.zip(user.id, { workspaceId, filter: adrFilterFromQuery(query.data), origin: url.origin }));
     return attachment(zip.stream, "application/zip", zip.fileName);
   } catch (error) {
     if (error instanceof AppError && error.code === "NOT_FOUND") return plainResponse(404, NOT_FOUND);
