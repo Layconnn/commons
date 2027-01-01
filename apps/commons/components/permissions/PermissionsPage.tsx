@@ -72,7 +72,7 @@ export function PermissionsPage({ workspaceId }: { workspaceId: string }) {
   };
 
   // Widths follow the space beside the rail, not the window.
-  return <div className="@container min-w-0"><div className="flex min-w-0 flex-col gap-8 @5xl:flex-row @5xl:items-start">
+  return <><div className="@container min-w-0"><div className="flex min-w-0 flex-col gap-8 @5xl:flex-row @5xl:items-start">
     <section aria-labelledby="capabilities-title" className="@container min-w-0 flex-1">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <SectionLabel id="capabilities-title">Who can do what</SectionLabel>
@@ -141,6 +141,7 @@ export function PermissionsPage({ workspaceId }: { workspaceId: string }) {
       <ExplainPanel workspaceId={workspaceId} manager={role === "OWNER" || role === "ADMIN"} />
     </div>
 
+  </div></div>
     {dialogRow ? <GrantDialog workspaceId={workspaceId} row={dialogRow} teams={teams} onClose={() => setGranting(null)} onGranted={() => setSaved(true)} /> : null}
-  </div></div>;
+  </>;
 }
