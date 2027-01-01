@@ -42,8 +42,9 @@ const ANCHORS = 6;
 // Remembers the first items visible at the top of the window and, after the
 // list re-renders, scrolls by however much they moved, so content added or
 // removed above never moves what you are reading. A reply box someone is writing
-// in is what stays still instead: replies land above it. Returns a way to hold
-// one item still while something is loaded above it.
+// in is what stays still instead: replies land above it. Returns `hold`, which
+// keeps one item still while something is loaded above it, and `restore`, for a
+// part of the list with data of its own to call as that data lands.
 export function useScrollAnchor(containerRef: RefObject<HTMLElement | null>, version: unknown) {
   const anchors = useRef<Anchor[]>([]);
   const held = useRef<HTMLElement | null>(null);
@@ -65,13 +66,15 @@ export function useScrollAnchor(containerRef: RefObject<HTMLElement | null>, ver
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(record);
     };
-    soon();
+    // Nothing is kept until the reader has scrolled or is writing: a page still
+    // settling as it opens stays at its top.
+    const onFocus = () => { if (anchors.current.length || writingIn()) soon(); };
     window.addEventListener("scroll", soon, { passive: true });
-    document.addEventListener("focusin", soon);
+    document.addEventListener("focusin", onFocus);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", soon);
-      document.removeEventListener("focusin", soon);
+      document.removeEventListener("focusin", onFocus);
     };
   }, [ready, record]);
 
@@ -93,14 +96,14 @@ export function useScrollAnchor(containerRef: RefObject<HTMLElement | null>, ver
     if (!ready || !container || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver((entries) => {
       if (entries.some((entry) => entry.target === container)) restore();
-      else record();
+      else if (anchors.current.length) record();
     });
     observer.observe(container);
     observer.observe(document.body);
     return () => observer.disconnect();
   }, [containerRef, ready, record, restore]);
 
-  return useCallback(async (id: string | undefined, load: () => Promise<unknown>) => {
+  const hold = useCallback(async (id: string | undefined, load: () => Promise<unknown>) => {
     const element = id ? containerRef.current?.querySelector<HTMLElement>(`[data-live-id="${CSS.escape(id)}"]`) ?? null : null;
     held.current = element;
     record();
@@ -114,6 +117,8 @@ export function useScrollAnchor(containerRef: RefObject<HTMLElement | null>, ver
       }));
     }
   }, [containerRef, record]);
+
+  return { hold, restore };
 }
 
 export type NewItem = { id: string; from: string; own: boolean };

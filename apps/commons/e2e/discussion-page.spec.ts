@@ -61,6 +61,16 @@ test("a proposal joins the open thread live and keeps the reader's words; the pa
     }));
     expect(split, `whole words at ${width} px`).toEqual([]);
   }
+
+  // Pages open at their top, whatever still settles in them.
+  await page.setViewportSize({ width: 390, height: 300 });
+  for (const opened of [path, `/workspace/${workspace.id}/discussions`]) {
+    await page.goto(opened);
+    await expect(page.getByRole("link", { name: "Move sessions to Valkey" }).or(page.getByRole("link", { name: "Where do sessions go?" })).first()).toBeAttached();
+    await waitUntilLive(page);
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => window.scrollY), opened).toBe(0);
+  }
 });
 
 test("the thread reads oldest first: earlier replies load above, a new one lands just above the reply box", async ({ browser }) => {

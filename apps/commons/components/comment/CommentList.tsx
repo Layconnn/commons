@@ -43,8 +43,8 @@ import { PollCard } from "@/components/poll/PollCard";
 
 type CommentItem = inferRouterOutputs<AppRouter>["comment"]["listByDiscussion"]["items"][number];
 type Viewer = { id: string | undefined; canAct: boolean; canManageOthers: boolean };
-// Loads something above one reply while that reply stays where it is on screen.
-type Hold = ReturnType<typeof useScrollAnchor>;
+// Keeps the reader's place in the whole thread, replies to replies included.
+type Place = ReturnType<typeof useScrollAnchor>;
 
 // The queries give the newest page first; a thread reads oldest first, with the
 // newest just above the reply box (arch redesign FR-28).
@@ -52,7 +52,7 @@ const oldestFirst = (pages: Array<{ items: CommentItem[] }> | undefined) => (pag
 
 // Loads the page before the oldest reply shown. The button may go with the last
 // page, so focus moves to the reply that was under it.
-function ShowEarlier({ oldest, query, hold }: { oldest: string | undefined; query: ReturnType<typeof useCommentList>; hold: Hold }) {
+function ShowEarlier({ oldest, query, place }: { oldest: string | undefined; query: ReturnType<typeof useCommentList>; place: Place }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const underRef = useRef(oldest);
   useEffect(() => { underRef.current = oldest; });
@@ -63,7 +63,7 @@ function ShowEarlier({ oldest, query, hold }: { oldest: string | undefined; quer
       document.getElementById(`comment-${underRef.current}`)?.querySelector<HTMLElement>("article")?.focus({ preventScroll: true });
     };
   }, []);
-  return <button ref={buttonRef} type="button" onClick={() => { if (!query.isFetchingNextPage) void hold(oldest, () => query.fetchNextPage()); }} aria-disabled={query.isFetchingNextPage} className={`${tryAgain} aria-disabled:opacity-60`}>
+  return <button ref={buttonRef} type="button" onClick={() => { if (!query.isFetchingNextPage) void place.hold(oldest, () => query.fetchNextPage()); }} aria-disabled={query.isFetchingNextPage} className={`${tryAgain} aria-disabled:opacity-60`}>
     {query.isFetchingNextPage ? "Loading earlier replies..." : "Show earlier replies"}
   </button>;
 }
@@ -90,7 +90,7 @@ function CommentSkeleton({ label }: { label: string }) {
   );
 }
 
-function CommentThread({ comment, discussionId, workspaceId, viewer, hold, onAccessDenied, after }: { comment: CommentItem; discussionId: string; workspaceId: string; viewer: Viewer; hold: Hold; onAccessDenied?: () => void; after?: ReactNode }) {
+function CommentThread({ comment, discussionId, workspaceId, viewer, place, onAccessDenied, after }: { comment: CommentItem; discussionId: string; workspaceId: string; viewer: Viewer; place: Place; onAccessDenied?: () => void; after?: ReactNode }) {
   const { update, remove } = useCommentActions(discussionId, workspaceId);
   // One query for the whole discussion, shared by every reply.
   const reactions = useDiscussionReactions(workspaceId, discussionId);
@@ -122,6 +122,9 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, hold, onAcc
   const canManage = Boolean(viewer.canAct && viewer.id && (comment.author?.id === viewer.id || viewer.canManageOthers));
   const canReply = viewer.canAct && comment.depth < 8;
   const replies = useCommentList(discussionId, comment.id, showReplies && comment.depth < 8);
+  // These replies have a query of their own, so the thread is told when it changes.
+  const { restore } = place;
+  useLayoutEffect(restore, [restore, replies.data]);
   const replyDenied = replies.error?.data?.code === "FORBIDDEN" || replies.error?.data?.code === "UNAUTHORIZED";
   useEffect(() => {
     if (replyDenied) onAccessDenied?.();
@@ -331,8 +334,8 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, hold, onAcc
             </div>
           ) : null}
           {replies.error && replies.data && !replyDenied ? <div className="py-2"><ErrorState title="Could not refresh replies" description="Replies already loaded remain available." onRetry={() => void (replies.isFetchNextPageError ? replies.fetchNextPage() : replies.refetch())} retrying={replies.isFetching} /></div> : null}
-          {replies.hasNextPage && !replyDenied && !replies.isFetchNextPageError ? <div className="py-1"><ShowEarlier oldest={replyItems[0]?.id} query={replies} hold={hold} /></div> : null}
-          {replyItems.length ? <ul>{replyItems.map((reply) => <CommentThread key={reply.id} comment={reply} discussionId={discussionId} workspaceId={workspaceId} viewer={viewer} hold={hold} onAccessDenied={onAccessDenied} />)}</ul> : null}
+          {replies.hasNextPage && !replyDenied && !replies.isFetchNextPageError ? <div className="py-1"><ShowEarlier oldest={replyItems[0]?.id} query={replies} place={place} /></div> : null}
+          {replyItems.length ? <ul>{replyItems.map((reply) => <CommentThread key={reply.id} comment={reply} discussionId={discussionId} workspaceId={workspaceId} viewer={viewer} place={place} onAccessDenied={onAccessDenied} />)}</ul> : null}
         </div>
       ) : null}
 
@@ -365,7 +368,7 @@ export function CommentList({ discussionId, workspaceId, viewer, query, proposal
   const liveItems = (query.data?.pages.flatMap((page) => page.items) ?? []).map((item) => ({
     id: item.id, from: resolveUserIdentity(item.author).label, own: Boolean(viewer.id && item.author?.id === viewer.id),
   }));
-  const hold = useScrollAnchor(listRef, query.data);
+  const place = useScrollAnchor(listRef, query.data);
   const { unseen, jump } = useNewItems(listRef, liveItems, Boolean(query.data), (arrived) => {
     for (const item of arrived) announce({ group: "reply", from: item.from });
   });
@@ -397,9 +400,9 @@ export function CommentList({ discussionId, workspaceId, viewer, query, proposal
           <p className="mt-1 text-text-secondary">Add the first response below.</p>
         </div>
       ) : null}
-      {query.hasNextPage && !query.isFetchNextPageError ? <div className="border-t border-border py-2"><ShowEarlier oldest={items[0]?.id} query={query} hold={hold} /></div> : null}
+      {query.hasNextPage && !query.isFetchNextPageError ? <div className="border-t border-border py-2"><ShowEarlier oldest={items[0]?.id} query={query} place={place} /></div> : null}
       {cardsAfter(-1)}
-      {items.length ? <ul aria-label="Replies" className="canopy-stagger flex flex-col">{items.map((comment, index) => <CommentThread key={comment.id} comment={comment} discussionId={discussionId} workspaceId={workspaceId} viewer={viewer} hold={hold} onAccessDenied={onAccessDenied} after={cardsAfter(index)} />)}</ul> : null}
+      {items.length ? <ul aria-label="Replies" className="canopy-stagger flex flex-col">{items.map((comment, index) => <CommentThread key={comment.id} comment={comment} discussionId={discussionId} workspaceId={workspaceId} viewer={viewer} place={place} onAccessDenied={onAccessDenied} after={cardsAfter(index)} />)}</ul> : null}
       {unseen.length ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-6 z-30 flex justify-center">
           <button type="button" onClick={jump} className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-sm bg-brand-action px-4 text-sm font-semibold text-on-brand-action shadow-float">
