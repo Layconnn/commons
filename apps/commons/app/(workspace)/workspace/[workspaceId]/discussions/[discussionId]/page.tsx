@@ -33,6 +33,7 @@ import { useWorkspaceDetail } from "@/hooks/useWorkspace";
 import { resolveUserIdentity } from "@/lib/user-identity";
 import { CreateDecisionForm } from "@/components/decision/CreateDecisionForm";
 import { timeAgo } from "@/components/activity/RecentActivity";
+import { CreatedVia } from "@/components/integrations/CreatedVia";
 import { DiscussionContext } from "@/components/discussion/DiscussionContext";
 import { TopBarActions } from "@/components/shell/TopBarActions";
 import { Button } from "@/components/ui/Button";
@@ -243,6 +244,7 @@ export default function DiscussionDetailPage() {
             <div className="mt-4 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.8125rem] text-text-muted">
               <UserAvatar name={author.avatarName} photo={author.photo} className="size-[26px] text-[10px]" />
               <span className="font-medium text-text-primary">{author.label}</span>
+              <CreatedVia via={discussion.data.createdVia} />
               {replies !== undefined ? <><span aria-hidden="true">·</span><span>{replies} {replies === 1 ? "reply" : "replies"}</span></> : null}
               {files ? <><span aria-hidden="true">·</span><span>{files} {files === 1 ? "file" : "files"}</span></> : null}
               {discussion.data.editCount ? <><span aria-hidden="true">·</span><EditedButton target={{ discussionId }} at={updatedAt} /></> : null}

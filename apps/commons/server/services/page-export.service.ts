@@ -1,10 +1,11 @@
 import type { JSONContent } from "@tiptap/core";
 
+import type { Prisma } from "../../app/generated/prisma/client";
 import { databaseCsv } from "../../lib/pages/csv";
 import { DECISION_STATUS_LABELS } from "../../lib/pages/database/values";
 import { extractReferences } from "../../lib/pages/derive";
 import { ACCESS_LABELS, pageTitleOrUntitled } from "../../lib/pages/labels";
-import { exportFileName, pageMarkdownFile, type MarkdownLinks, type MarkdownTarget } from "../../lib/pages/markdown";
+import { exportFileName, pageMarkdownFile, pageToMarkdown, type MarkdownLinks, type MarkdownTarget } from "../../lib/pages/markdown";
 import { docToJson } from "../../lib/pages/schema";
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
@@ -58,8 +59,9 @@ function attachmentIds(doc: Json | null): string[] {
 const joinUrl = (origin: string, path: string) => `${origin.replace(/\/+$/, "")}${path}`;
 
 // Names for the links, chips, embeds and files in some pages' content, for
-// one reader. workspaceIds are the pages' workspaces the reader belongs to.
-async function linksFor(userId: string, docs: { workspaceId: string; doc: Json | null }[], memberOf: ReadonlySet<string>, origin: string): Promise<MarkdownLinks> {
+// one reader: readable is the pages they can open (readablePageWhere), memberOf
+// the pages' workspaces they belong to.
+async function linksFor(readable: Prisma.PageWhereInput, docs: { workspaceId: string; doc: Json | null }[], memberOf: ReadonlySet<string>, origin: string): Promise<MarkdownLinks> {
   const pageIds = new Set<string>();
   const decisionIds = new Set<string>();
   const discussionIds = new Set<string>();
@@ -75,7 +77,7 @@ async function linksFor(userId: string, docs: { workspaceId: string; doc: Json |
   }
   const workspaces = [...memberOf];
   const [pages, decisions, discussions, attachments] = await Promise.all([
-    pageIds.size ? prisma.page.findMany({ where: { id: { in: [...pageIds] }, ...readablePageWhere(userId) }, select: { id: true, title: true, workspaceId: true } }) : [],
+    pageIds.size ? prisma.page.findMany({ where: { id: { in: [...pageIds] }, ...readable }, select: { id: true, title: true, workspaceId: true } }) : [],
     decisionIds.size ? prisma.decision.findMany({ where: { id: { in: [...decisionIds] }, workspaceId: { in: workspaces }, deletedAt: null }, select: { id: true, question: true, status: true, workspaceId: true } }) : [],
     discussionIds.size ? prisma.discussion.findMany({ where: { id: { in: [...discussionIds] }, workspaceId: { in: workspaces } }, select: { id: true, title: true, workspaceId: true } }) : [],
     files.size ? prisma.attachment.findMany({ where: { id: { in: [...files] }, workspaceId: { in: workspaces }, status: "ATTACHED" }, select: { id: true, fileName: true } }) : [],
@@ -121,6 +123,13 @@ async function treeOf(workspaceIds: readonly string[]): Promise<Map<string, Tree
 const memberships = async (userId: string) =>
   new Set((await prisma.workspaceMember.findMany({ where: fullMemberWhere(undefined, userId), select: { workspaceId: true } })).map((row) => row.workspaceId));
 
+// A page's text as Markdown, without the file's front matter, for a reader the
+// caller has already checked (the REST API, H7 FR-35).
+export async function pageBodyMarkdown(page: { id: string; workspaceId: string }, readable: Prisma.PageWhereInput, origin: string): Promise<string> {
+  const doc = await contentOf(page.id);
+  return pageToMarkdown(doc, await linksFor(readable, [{ workspaceId: page.workspaceId, doc }], new Set([page.workspaceId]), origin));
+}
+
 export const pageExportService = {
   // "Export as Markdown" (FR-74): any reader of the page.
   async markdown(userId: string, pageId: string, options: { origin: string }): Promise<ExportFile> {
@@ -133,7 +142,7 @@ export const pageExportService = {
     ]);
     const [tree, links] = await Promise.all([
       treeOf([page.workspaceId]),
-      linksFor(userId, [{ workspaceId: page.workspaceId, doc }], new Set([page.workspaceId]), options.origin),
+      linksFor(readablePageWhere(userId), [{ workspaceId: page.workspaceId, doc }], new Set([page.workspaceId]), options.origin),
     ]);
     const self = tree.get(page.id) ?? { id: page.id, title: page.title, parentId: page.parentId, databaseId: page.databaseId, access: page.access, createdById: page.createdById };
     const title = pageTitleOrUntitled(page.title);
@@ -190,7 +199,7 @@ export async function exportKnowledge(userId: string, origin = "") {
   for (const page of docs) contents.set(page.id, await contentOf(page.id));
   const [tree, links] = await Promise.all([
     treeOf([...new Set(pages.map((page) => page.workspaceId))]),
-    linksFor(userId, docs.map((page) => ({ workspaceId: page.workspaceId, doc: contents.get(page.id) ?? null })), memberOf, origin),
+    linksFor(readablePageWhere(userId), docs.map((page) => ({ workspaceId: page.workspaceId, doc: contents.get(page.id) ?? null })), memberOf, origin),
   ]);
 
   const databases = [];

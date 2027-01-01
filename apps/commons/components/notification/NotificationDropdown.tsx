@@ -64,6 +64,7 @@ const titles: Record<NotificationItem["type"], string> = {
   WEBHOOK_DISABLED: "Webhook turned off",
   EXPORT_READY: "Export ready",
   IMPORT_FINISHED: "Import finished",
+  WORKSPACE_ADDED: "Added to a workspace",
   // Public Premises (FR-44): both open the decision.
   DECISION_REOPENED: "Decision reopened",
   DECISION_REOPENING_CORRECTED: "Reopening corrected",
@@ -80,6 +81,7 @@ function enterpriseTarget(item: Pick<NotificationItem, "type"> & { workspaceId: 
     // An audit export belongs to the audit log; a workspace export to Data.
     case "EXPORT_READY": return { href: `${base}/settings/${metadata.exportKind === "AUDIT" ? "audit" : "data"}`, name: "export" };
     case "IMPORT_FINISHED": return { href: `${base}/settings/imports`, name: "imports" };
+    case "WORKSPACE_ADDED": return { href: base, name: "workspace" };
     default: return null;
   }
 }

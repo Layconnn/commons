@@ -49,6 +49,7 @@ export const KINDS: { kind: Kind; label: string; description: string; important?
   { kind: "WEBHOOK_DISABLED", label: "Webhooks turned off", description: "When a webhook endpoint you manage is turned off after failing." },
   { kind: "EXPORT_READY", label: "Exports ready", description: "When an export you started is ready to download." },
   { kind: "IMPORT_FINISHED", label: "Imports finished", description: "When an import you started completes or is undone." },
+  { kind: "WORKSPACE_ADDED", label: "Added to a workspace", description: "When your organization adds you to a workspace." },
   // Public Premises (FR-44): offered once decisions can reopen.
   ...(CHECKS_LIVE ? [
     { kind: "DECISION_REOPENED" as const, label: "Decisions reopened", description: "When a fact that a decision of yours rests on is no longer true." },

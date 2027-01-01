@@ -5,8 +5,8 @@ import type { NotificationType } from "../../../app/generated/prisma/client";
 // (NotificationDropdown's notificationHref reads the metadata):
 // TEAM_ADDED { teamId, teamHandle }, GUEST_EXPIRING { guestUserId },
 // WEBHOOK_DISABLED { endpointId }, EXPORT_READY { exportId, exportKind },
-// IMPORT_FINISHED { importId }.
-export type EnterpriseNoticeType = Extract<NotificationType, "TEAM_ADDED" | "GUEST_EXPIRING" | "WEBHOOK_DISABLED" | "EXPORT_READY" | "IMPORT_FINISHED">;
+// IMPORT_FINISHED { importId }, WORKSPACE_ADDED {} (SCIM, FR-67).
+export type EnterpriseNoticeType = Extract<NotificationType, "TEAM_ADDED" | "GUEST_EXPIRING" | "WEBHOOK_DISABLED" | "EXPORT_READY" | "IMPORT_FINISHED" | "WORKSPACE_ADDED">;
 
 export type EnterpriseNoticeEvent = {
   kind: "enterprise_notice";

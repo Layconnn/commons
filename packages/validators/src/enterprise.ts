@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { decisionTypeSchema } from "./decision";
+
 const id = z.string().cuid();
 // API and SCIM token ids are the 12-character public part of the token.
 const tokenId = z.string().regex(/^[A-Za-z0-9_-]{12}$/);
@@ -342,6 +344,7 @@ export const createPersonalTokenInputSchema = z.object({
   scopes: z.array(z.enum(PERSONAL_TOKEN_SCOPES)).min(1).max(3),
   expiresInDays: tokenExpiry,
 });
+export type CreatePersonalTokenInput = z.infer<typeof createPersonalTokenInputSchema>;
 export const revokeMyTokenInputSchema = z.object({ tokenId });
 export const listWorkspaceTokensInputSchema = workspaceInput;
 export const createWorkspaceTokenInputSchema = z.object({
@@ -350,6 +353,7 @@ export const createWorkspaceTokenInputSchema = z.object({
   scopes: z.array(z.enum(WORKSPACE_TOKEN_SCOPES)).min(1).max(2),
   expiresInDays: tokenExpiry,
 });
+export type CreateWorkspaceTokenInput = z.infer<typeof createWorkspaceTokenInputSchema>;
 export const revokeWorkspaceTokenInputSchema = z.object({ workspaceId: id, tokenId });
 
 export type ApiTokenView = {
@@ -368,9 +372,12 @@ export type ApiTokenView = {
   revokedAt: Date | null;
   // A personal token an admin revoked for this workspace only.
   blockedHere?: boolean;
+  // listMine only: the names of the owner's workspaces where an admin revoked it.
+  blockedIn?: string[];
 };
 
-// The workspace API page: its own tokens, and members' personal tokens that reach it.
+// The workspace API page: its own tokens, and members' personal tokens that
+// reach it (their `workspaces` never names another workspace).
 export type WorkspaceTokensView = { workspaceTokens: ApiTokenView[]; personalTokens: ApiTokenView[] };
 
 // Shown once, at creation.
@@ -648,7 +655,7 @@ export type DataControlsView = {
 // REST API v1 responses (FR-35 to FR-37; row 6). Times are ISO 8601 UTC.
 // ---------------------------------------------------------------------------
 
-const isoTime = z.string();
+const isoTime = z.string().meta({ format: "date-time" });
 const restActor = z.object({ id: z.string().nullable(), name: z.string(), via: z.enum(ACTION_VIAS).optional() });
 
 export const restError = z.object({
@@ -659,6 +666,15 @@ export const restError = z.object({
     fields: z.record(z.string(), z.string()).optional(),
   }),
 });
+
+// The token itself, and who it acts as.
+export const restMe = z.object({
+  kind: z.enum(["person", "workspace"]),
+  token: z.object({ id: z.string(), name: z.string(), scopes: z.array(z.enum(API_SCOPES)), expiresAt: isoTime.nullable() }),
+  user: z.object({ id: z.string(), name: z.string(), username: z.string() }).nullable(),
+  workspace: z.object({ id: z.string(), name: z.string() }).nullable(),
+});
+export const restWorkspace = z.object({ id: z.string(), name: z.string(), slug: z.string(), role: z.enum(["OWNER", "ADMIN", "MEMBER"]).nullable() });
 
 export const restMember = z.object({ id: z.string(), name: z.string(), username: z.string(), role: z.enum(["OWNER", "ADMIN", "MEMBER", "GUEST"]), joinedAt: isoTime });
 export const restTeam = z.object({ id: z.string(), handle: z.string(), name: z.string(), description: z.string().nullable(), memberCount: z.number().int(), archived: z.boolean() });
@@ -682,6 +698,29 @@ export const restDecision = z.object({
   url: z.string(),
 });
 
+const restDecisionRef = z.object({ id: z.string(), number: z.number().int().nullable(), question: z.string(), status: z.enum(["PROPOSED", "DECIDED", "SUPERSEDED"]), url: z.string() });
+
+// GET /decisions/{id}: the whole record (FR-35). `source` names a page or a
+// conversation only when the token may read it.
+export const restDecisionDetail = restDecision.extend({
+  alternatives: z.string().nullable(),
+  followUp: z.string().nullable(),
+  // The type's own fields, such as a Technical decision's "context".
+  fields: z.record(z.string(), z.string()).nullable(),
+  confidence: z.enum(["LOW", "MEDIUM", "HIGH"]).nullable(),
+  reversibility: z.enum(["EASY", "COSTLY", "ONE_WAY"]).nullable(),
+  revisitOn: z.string().nullable(),
+  deliveredAt: isoTime.nullable(),
+  // The owner and everyone asked to review, by name.
+  deciders: z.array(restActor),
+  reviews: z.array(z.object({ reviewer: restActor, state: z.enum(["PENDING", "APPROVED", "OBJECTED", "DISAGREE_COMMIT"]), note: z.string().nullable(), respondedAt: isoTime.nullable() })),
+  dissent: z.array(z.object({ id: z.string(), author: restActor, body: z.string(), createdAt: isoTime, updatedAt: isoTime })),
+  links: z.array(z.object({ type: z.enum(["DEPENDS_ON", "NEEDED_BY", "CONFLICTS_WITH", "RELATES_TO"]), decision: restDecisionRef })),
+  replaces: restDecisionRef.nullable(),
+  replacedBy: z.object({ decision: restDecisionRef, reason: z.string(), at: isoTime }).nullable(),
+  source: z.object({ kind: z.enum(["discussion", "page", "conversation"]), title: z.string(), id: z.string().nullable(), url: z.string().nullable() }).nullable(),
+});
+
 export const restDiscussion = z.object({
   id: z.string(),
   workspaceId: z.string(),
@@ -703,11 +742,18 @@ export const restReply = z.object({
   createdAt: isoTime,
 });
 
+// GET /discussions/{id}: the discussion and a page of its replies, oldest first.
+export const restDiscussionDetail = restDiscussion.extend({ replies: z.object({ data: z.array(restReply), nextCursor: z.string().nullable() }) });
+
 export const restPage = z.object({
   id: z.string(),
   workspaceId: z.string(),
+  kind: z.enum(["page", "database"]),
   title: z.string(),
+  // The page above it, when the token may read that page too.
   parentId: z.string().nullable(),
+  // The database a row belongs to.
+  databaseId: z.string().nullable(),
   markdown: z.string().optional(),
   updatedAt: isoTime,
   url: z.string(),
@@ -723,10 +769,20 @@ export const restTask = z.object({
   assignee: restActor.nullable(),
   team: z.object({ id: z.string(), handle: z.string() }).nullable(),
   decisionId: z.string().nullable(),
-  dueOn: isoTime.nullable(),
+  // A calendar day, "2027-03-31".
+  dueOn: z.string().nullable(),
   createdAt: isoTime,
   updatedAt: isoTime,
   url: z.string(),
+});
+
+export const restTaskDetail = restTask.extend({
+  // Markdown.
+  description: z.string(),
+  estimate: z.number().int().nullable(),
+  project: z.object({ id: z.string(), name: z.string() }).nullable(),
+  createdBy: restActor,
+  completedAt: isoTime.nullable(),
 });
 
 export const restActivity = z.object({
@@ -757,3 +813,56 @@ export const restListQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
   cursor: z.string().max(200).optional(),
 });
+
+// The filters of each list, and the bodies of the writes (FR-35). A team
+// filter takes the team's id or its handle.
+const restTeamFilter = z.string().trim().toLowerCase().min(2).max(40);
+const restInstant = z.string().datetime({ offset: true, message: "Use an ISO 8601 time like 2027-01-31T09:00:00Z." });
+
+export const restDecisionsQuery = restListQuery.extend({
+  status: z.enum(["PROPOSED", "DECIDED", "SUPERSEDED"]).optional(),
+  team: restTeamFilter.optional(),
+  updatedSince: restInstant.optional(),
+  q: z.string().trim().min(1).max(200).optional(),
+});
+
+export const restTasksQuery = restListQuery.extend({
+  status: z.enum(["BACKLOG", "TODO", "IN_PROGRESS", "IN_REVIEW", "DONE", "CANCELED"]).optional(),
+  team: restTeamFilter.optional(),
+  decision: id.optional(),
+});
+
+// The audit log's filters (FR-28). `people`, `actions` and `via` take several
+// values separated by commas.
+const commaList = <T extends z.ZodType<string, string>>(item: T, max: number) =>
+  z.string().max(2000).transform((value) => value.split(",").map((part) => part.trim()).filter(Boolean)).pipe(z.array(item).max(max));
+export const restAuditQuery = restListQuery.extend({
+  people: commaList(id, 20).optional(),
+  team: restTeamFilter.optional(),
+  area: z.enum(AUDIT_LOG_AREA_KEYS).optional(),
+  actions: commaList(z.string().regex(/^[A-Z_]{3,40}$/), 50).optional(),
+  item: z.string().trim().min(1).max(200).optional(),
+  via: commaList(z.enum(ACTION_VIAS), 6).optional(),
+  from: restInstant.optional(),
+  to: restInstant.optional(),
+});
+
+export const restCreateDiscussionBody = z.object({ title: z.string().trim().min(3).max(120), body: z.string().trim().min(1).max(5000) }).strict();
+export const restCreateReplyBody = z.object({ body: z.string().trim().min(1).max(5000), parentId: id.optional() }).strict();
+// A decision always comes from a discussion, as in the app; replyId promotes
+// one of its replies.
+export const restProposeDecisionBody = z.object({
+  discussionId: id,
+  replyId: id.optional(),
+  question: z.string().trim().min(1).max(240),
+  outcome: z.string().trim().min(1).max(5000).optional(),
+  rationale: z.string().trim().min(1).max(5000).optional(),
+  alternatives: z.string().trim().min(1).max(5000).optional(),
+  followUp: z.string().trim().min(1).max(2000).optional(),
+  type: decisionTypeSchema.optional(),
+  fields: z.record(z.string(), z.string()).optional(),
+  confidence: z.enum(["LOW", "MEDIUM", "HIGH"]).optional(),
+  reversibility: z.enum(["EASY", "COSTLY", "ONE_WAY"]).optional(),
+  ownerId: id.optional(),
+  teamId: id.optional(),
+}).strict();

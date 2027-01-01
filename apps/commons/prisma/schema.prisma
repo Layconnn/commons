@@ -63,6 +63,8 @@ enum NotificationType {
   WEBHOOK_DISABLED
   EXPORT_READY
   IMPORT_FINISHED
+  // Added to a workspace by its identity provider (H7 FR-67); counts as "involves me".
+  WORKSPACE_ADDED
   // Public Premises (FR-34, FR-40, FR-44): both count as "involves me".
   DECISION_REOPENED
   DECISION_REOPENING_CORRECTED
@@ -937,6 +939,9 @@ model ActivityEvent {
   @@index([actorUserId])
   // The audit log filters by person (H7 FR-28).
   @@index([workspaceId, actorUserId, createdAt(sort: Desc)])
+  // The audit log searches the words in summary with a trigram index on an
+  // expression, ActivityEvent_words_idx (20270107_audit_search), which Prisma
+  // cannot express.
 }
 
 enum AttachmentStatus {
@@ -2991,6 +2996,8 @@ model AuditEvent {
   @@index([workspaceId, actorUserId, createdAt(sort: Desc)])
   @@index([createdAt])
   @@index([actorUserId])
+  // The audit log searches labels (#505); needs the pg_trgm extension.
+  @@index([targetLabel(ops: raw("gin_trgm_ops"))], type: Gin)
 }
 
 // A bearer token (FR-32 to FR-34, FR-64). id is the public part of

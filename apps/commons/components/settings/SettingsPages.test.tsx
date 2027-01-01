@@ -55,7 +55,7 @@ describe("Settings", () => {
     render(<SettingsFrame><p>Detail</p></SettingsFrame>);
     const nav = screen.getByRole("navigation", { name: "Settings" });
     const links = within(nav).getAllByRole("link");
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/settings/account", "/settings/security", "/settings/notifications", "/settings/workspaces", "/settings/appearance"]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/settings/account", "/settings/security", "/settings/notifications", "/settings/workspaces", "/settings/appearance", "/settings/api-tokens"]);
     expect(links[0]!.getAttribute("aria-current")).toBe("page");
     expect(links[2]!.textContent).toContain("the daily digest");
     expect(screen.getByText("Detail")).toBeTruthy();
@@ -147,7 +147,7 @@ describe("Settings", () => {
     render(<NotificationSettings />);
     const row = screen.getByRole("link", { name: /Daily digest/ });
     expect(row.textContent).toContain("On · 1 of 2 workspaces · 08:00 Africa/Lagos");
-    expect(screen.getByRole("link", { name: /What notifies you/ }).textContent).toContain("27 of 28 on");
+    expect(screen.getByRole("link", { name: /What notifies you/ }).textContent).toContain("28 of 29 on");
     expect(screen.getByRole("link", { name: /Workspaces/ }).textContent).toContain("1 quieter");
     expect(row.getAttribute("href")).toBe("/settings/notifications/digest");
     // Devices and push (real time FR-58).

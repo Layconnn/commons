@@ -14,7 +14,7 @@ describe("Home", () => {
     const { container } = render(<Home />);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1, name: "It was right at the time." })).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: "Start a workspace" }).map((link) => link.getAttribute("href"))).toEqual(["/register", "/register"]);
+    expect(screen.getAllByRole("link", { name: "Start a workspace" }).map((link) => link.getAttribute("href"))).toEqual(["/register", "/register", "/register"]);
     const how = screen.getByRole("link", { name: "See how it works" }).getAttribute("href")!;
     expect(container.querySelector(how)).toBeTruthy();
   });
@@ -24,6 +24,7 @@ describe("Home", () => {
     expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
       "How a decision finds its way back to you",
       "The argument, the answer and the objection, kept together",
+      "What did you decide that is no longer true?",
       "Free while Commons is in early access.",
     ]);
   });
@@ -38,8 +39,17 @@ describe("Home", () => {
 
   it("lists five features in a grid that enters item by item (FR-39)", () => {
     const { container } = render(<Home />);
-    expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual(["Discussions", "Reviews", "Replacements", "Edit history", "Your data"]);
+    expect([...container.querySelectorAll("#record dt")].map((term) => term.textContent)).toEqual(["Discussions", "Reviews", "Replacements", "Edit history", "Your data"]);
     expect(container.querySelector("#record dl")?.hasAttribute("data-stagger")).toBe(true);
+  });
+
+  it("says what we found in public projects, and who was written to, without naming a project (FR-15)", () => {
+    render(<Home />);
+    const found = screen.getByRole("region", { name: "What did you decide that is no longer true?" });
+    expect(within(found).getByText("On 1 January 2027 we checked 20 public projects that write down their decisions. In 5 we found something worth acting on. In 2 of those, a decision relied on software that had already been dropped when it was written.")).toBeTruthy();
+    expect(within(found).getByText("That is our own reading. On 1 January 2027 we wrote to four maintainers, about four of the five findings.")).toBeTruthy();
+    expect(within(found).getAllByRole("definition").map((total) => total.textContent)).toEqual(["20", "5", "2"]);
+    expect(within(found).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/register"]);
   });
 
   it("shows the real product in both themes, with alt text", () => {

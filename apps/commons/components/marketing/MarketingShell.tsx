@@ -30,6 +30,7 @@ export const MARKETING_LINKS = [
 
 const FOOTER_LINKS = [
   ...MARKETING_LINKS,
+  { label: "Developers", href: "/developers" },
   { label: "About", href: "/about" },
   { label: "Terms", href: "/terms" },
   { label: "Privacy", href: "/privacy" },
@@ -143,7 +144,6 @@ export function MarketingShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const { headerRef, hidden } = useHideOnScroll(menuOpen);
-  const home = pathname === "/";
   return <div className="mk-shell relative min-h-dvh min-w-0 overflow-x-clip bg-[var(--mk-bg)] text-[var(--mk-ink)] [--mk-head:5.5rem]">
     <a href="#main-content" className="sr-only z-50 rounded bg-surface px-3 py-2 text-sm font-medium text-text-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
     <header ref={headerRef} data-hidden={hidden ? "true" : "false"} className="mk-navbar sticky top-0 z-30">
@@ -159,9 +159,9 @@ export function MarketingShell({ children }: { children: ReactNode }) {
     </header>
     <main id="main-content" key={pathname} className="mk-page-enter relative">{children}</main>
     <MotionRoot pathname={pathname} />
-    <footer className={`relative bg-sidebar text-stone ${home ? "" : "mt-28"}`}>
+    <footer className={`relative bg-sidebar text-stone mt-28 [main:has([data-closing])+&]:mt-0`}>
       <div className={`${wrap} pb-20 sm:pb-11`}>
-        <div className={`flex flex-wrap items-center justify-between gap-x-10 gap-y-[18px] text-base text-[var(--editorial-stage-muted)] ${home ? "border-t border-reveal pt-9" : "pt-11"}`}>
+        <div className={`flex flex-wrap items-center justify-between gap-x-10 gap-y-[18px] text-base text-[var(--editorial-stage-muted)] border-reveal pt-11 [main:has([data-closing])+footer_&]:border-t [main:has([data-closing])+footer_&]:pt-9`}>
           <p>Open source under the MIT license. Made in Lagos.</p>
           <nav aria-label="Footer">
             <ul className="m-0 flex list-none flex-wrap gap-x-7 gap-y-1 p-0">
