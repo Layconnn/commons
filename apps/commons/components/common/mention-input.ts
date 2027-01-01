@@ -1,13 +1,15 @@
 export type ActiveMention = { start: number; end: number; query: string };
 
+// The "@…" being typed at the caret: a username or a team's handle (which may
+// hold dashes, H7 FR-7).
 export function activeMentionAt(value: string, selectionStart: number, selectionEnd: number): ActiveMention | null {
   if (selectionStart !== selectionEnd) return null;
   const before = value.slice(0, selectionStart);
-  const match = /(?:^|[\s([{,;:!?])@([A-Za-z0-9_]{0,30})$/.exec(before);
+  const match = /(?:^|[\s([{,;:!?])@([A-Za-z0-9_-]{0,30})$/.exec(before);
   if (!match) return null;
   const start = selectionStart - (match[0].length - match[0].lastIndexOf("@"));
   let end = selectionStart;
-  while (end < value.length && /[A-Za-z0-9_]/.test(value[end]) && end - start <= 30) end += 1;
+  while (end < value.length && /[A-Za-z0-9_-]/.test(value[end]) && end - start <= 30) end += 1;
   if (end - start > 31) return null;
   if (value[end] === "@") return null;
   return { start, end, query: match[1] };

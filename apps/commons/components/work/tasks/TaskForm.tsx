@@ -172,7 +172,7 @@ function TaskFormDialog({ workspaceId, onClose, defaults, onCreated, onNotice }:
         <DueDateMenu dueOn={chips.dueOn} onChange={set("dueOn")} open />
         <EstimateMenu estimate={chips.estimate} onChange={set("estimate")} />
         {/* H7 slots (task form): enterprise rows fill their own component's body. */}
-        <TeamSelect workspaceId={workspaceId} value={chips.teamId} onChange={set("teamId")} />
+        <TeamSelect variant="chip" workspaceId={workspaceId} value={chips.teamId} onChange={set("teamId")} />
         {/* /H7 slots */}
       </div>
       {error ? <p id={ids.problem} role="alert" className="m-0 rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}

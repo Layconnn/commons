@@ -26,6 +26,8 @@ export type MessageCreatedEvent = {
   // An edit (FR-18): when it happened, and who it newly mentions.
   editedAt?: string;
   mentionUserIds?: string[];
+  // The teams an edit newly mentions (H7 FR-10).
+  mentionTeamHandles?: string[];
 };
 
 export async function planMessageDeliveries(event: MessageCreatedEvent): Promise<NotificationJobData[]> {
@@ -95,13 +97,14 @@ export async function planMessageDeliveries(event: MessageCreatedEvent): Promise
       message: `${actorLabel} mentioned you in ${placeFor(userId)}.`,
     });
   }
-  // H7 slot (team mentions, FR-10): row 2 fills teamMentionRecipients's body.
-  // Participants only, and not someone who set Nothing (they keep mentions by name).
+  // H7 (team mentions, FR-10): participants only, and not someone who set
+  // Nothing (they keep mentions by name). An edit plans the teams it adds, for
+  // people who had already read past the message too, like a name it adds.
   const teamMentions = await teamMentionRecipients(prismaTx, {
-    workspaceId: event.workspaceId, text: message.body, writerId: message.authorId ?? event.actorUserId, alreadyMentioned: [...mentioned],
+    workspaceId: event.workspaceId, text: event.editedAt ? (event.mentionTeamHandles ?? []).map((handle) => `@${handle}`).join(" ") : message.body, writerId: message.authorId ?? event.actorUserId, alreadyMentioned: [...mentioned],
     canRead: async (userIds) => userIds.filter((userId) => {
       const member = participants.get(userId);
-      return Boolean(member && (member.notifyLevel ?? defaultNotifyLevel(conversation.kind)) !== "NOTHING" && member.lastReadAt.getTime() < message.createdAt.getTime());
+      return Boolean(member && (member.notifyLevel ?? defaultNotifyLevel(conversation.kind)) !== "NOTHING" && (event.editedAt || member.lastReadAt.getTime() < message.createdAt.getTime()));
     }),
   });
   for (const { userId, teamHandle } of teamMentions) {

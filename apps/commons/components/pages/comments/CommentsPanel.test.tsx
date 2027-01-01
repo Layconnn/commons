@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   openPanel: vi.fn(),
 }));
 
+vi.mock("@/components/teams/teamMentionItems", () => ({ useTeamMentionItems: () => [], teamMentionHint: () => "" }));
 vi.mock("@/hooks/useMentionMembers", () => ({
   useMentionMembers: () => ({ data: [], isFetching: false, isError: false, refetch: vi.fn() }),
 }));

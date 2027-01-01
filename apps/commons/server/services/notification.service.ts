@@ -110,7 +110,7 @@ async function resolveMentionUserIds(
       resolved.set(member.userId, null);
     }
   }
-  // H7 slot (team mentions, FR-10): row 2 fills teamMentionRecipients's body. Every full member reads a discussion.
+  // Team mentions (H7 FR-10). Every full member reads a discussion.
   for (const { userId, teamHandle } of await teamMentionRecipients(prismaTx, {
     workspaceId, text, writerId: actorUserId, alreadyMentioned: [...resolved.keys()],
     canRead: (userIds) => fullMemberIds(prismaTx, workspaceId, userIds),

@@ -9,7 +9,7 @@ import { emitLive } from "../live/publish";
 import { isManager, requireTask, requireWorkMember } from "../work/work.access";
 import { activityActorLabel } from "./activity.service";
 import { notificationService } from "./notification.service";
-import { mentionedMemberIds } from "./task-mentions";
+import { newlyMentioned } from "./task-mentions";
 
 type Tx = Prisma.TransactionClient;
 type RequestContext = { requestId: string };
@@ -111,11 +111,11 @@ async function settleNotificationsFor(taskId: string, commentId: string) {
   for (const recipient of new Set(recipients.map((row) => row.recipientUserId))) emitLive({ k: "home.dismissed", u: recipient, by: recipient });
 }
 
-async function notifyMentions(workspaceId: string, taskId: string, actor: { userId: string; label: string }, commentId: string, userIds: string[], context: RequestContext) {
-  if (!userIds.length) return;
+async function notifyMentions(workspaceId: string, taskId: string, actor: { userId: string; label: string }, commentId: string, mentioned: Awaited<ReturnType<typeof newlyMentioned>>, context: RequestContext) {
+  if (!mentioned.userIds.length) return;
   await notificationService.enqueueWorkEvent({
     kind: "task_mentions", requestId: context.requestId, actorUserId: actor.userId, actorLabel: actor.label, workspaceId, taskId,
-    source: { kind: "comment", id: commentId }, userIds,
+    source: { kind: "comment", id: commentId }, ...mentioned,
   });
 }
 
@@ -148,7 +148,7 @@ export const taskCommentService = {
     });
     announce(task.workspaceId, task.id, userId);
     await markTaskRead(userId, task.id);
-    const mentioned = await mentionedMemberIds(task.workspaceId, userId, body);
+    const mentioned = await newlyMentioned(task.workspaceId, userId, "", body);
     await notifyMentions(task.workspaceId, task.id, { userId, label }, comment.id, mentioned, context);
     await notificationService.enqueueWorkEvent({
       kind: "task_comment", requestId: context.requestId, actorUserId: userId, actorLabel: label,
@@ -167,11 +167,7 @@ export const taskCommentService = {
     if (body === comment.body) return commentView(userId, role, comment);
     const updated = await prisma.taskComment.update({ where: { id: comment.id }, data: { body, editedAt: new Date() }, select: commentSelect });
     announce(comment.workspaceId, comment.taskId, userId);
-    const [before, after] = await Promise.all([
-      mentionedMemberIds(comment.workspaceId, userId, comment.body),
-      mentionedMemberIds(comment.workspaceId, userId, body),
-    ]);
-    const added = after.filter((id) => !before.includes(id));
+    const added = await newlyMentioned(comment.workspaceId, userId, comment.body, body);
     const label = updated.author ? activityActorLabel(updated.author) : updated.authorLabel;
     await notifyMentions(comment.workspaceId, comment.taskId, { userId, label }, comment.id, added, context);
     return commentView(userId, role, updated);

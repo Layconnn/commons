@@ -16,6 +16,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/trpc/api-client", () => ({
   trpc: { comment: { getById: { useQuery: () => mocks.comment } } },
 }));
+vi.mock("@/hooks/useTeams", () => ({ useTeams: () => ({ data: [] }), useTeamById: () => null, teamError: () => null }));
 vi.mock("@/hooks/useAttachments", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/useAttachments")>()),
   useAttachmentConfig: () => ({ data: { enabled: false } }),

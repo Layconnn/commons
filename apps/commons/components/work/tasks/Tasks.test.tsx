@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
 
 const mutation = (mutate: (...args: unknown[]) => void) => ({ mutate, isPending: false, error: null });
 
+vi.mock("@/hooks/useTeams", () => ({ useTeams: () => ({ data: [] }), useTeamById: () => null, teamError: () => null }));
 vi.mock("@/hooks/useTask", () => ({
   taskError: (error: unknown, fallback: string) => (error ? fallback : null),
   useTaskActions: () => ({ create: mutation(mocks.create), update: mutation(mocks.update), bulkUpdate: mutation(vi.fn()), remove: mutation(vi.fn()), setPrefix: mutation(mocks.setPrefix) }),
@@ -36,6 +37,7 @@ vi.mock("@/hooks/useTask", () => ({
   useTaskPrefix: () => mocks.prefix,
   useTaskList: () => mocks.list,
 }));
+vi.mock("@/components/teams/teamMentionItems", () => ({ useTeamMentionItems: () => [], teamMentionHint: () => "" }));
 vi.mock("@/hooks/useMentionMembers", () => ({ useMentionMembers: () => ({ data: [], isFetching: false, isError: false }) }));
 vi.mock("@/components/pages/meeting/useMeeting", () => ({
   useTaskDone: () => ({ mutate: mocks.done, isPending: false, error: null }),

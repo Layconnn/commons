@@ -28,6 +28,8 @@ export type TaskMentionsEvent = Base & {
   taskId: string;
   source: { kind: "description" | "comment"; id: string };
   userIds: string[];
+  // People mentioned through a team, and its handle (H7 FR-10).
+  viaTeams?: Record<string, string>;
 };
 
 // FR-15: the assignee, the creator and earlier commenters, dedupe
