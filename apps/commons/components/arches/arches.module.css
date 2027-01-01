@@ -154,6 +154,11 @@
 .detailText + * {
   margin-top: 4px;
 }
+.actions {
+  max-width: 62ch;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
 .empty {
   display: flex;
   flex-wrap: wrap;

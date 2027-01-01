@@ -20,7 +20,7 @@ describe("Arches", () => {
     render(bridge(reasons(count, [0])));
     const list = screen.getByRole("list", { name: "What this rests on" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(count);
-    expect(names(list)).toEqual(Array.from({ length: count }, (_, index) => `Reason ${index + 1} ${index ? "Still true" : "No longer true"}`));
+    expect(names(list)).toEqual(Array.from({ length: count }, (_, index) => `Reason ${index + 1} ${index ? "Marked as holding" : "No longer true"}`));
   });
 
   it("says when nothing is written down, with the action it was given", () => {
@@ -56,7 +56,7 @@ describe("Arches", () => {
     view.rerender(bridge(reasons(3, [1])));
     expect(screen.getByText("“Reason 2” is no longer true.")).toBe(notice);
     view.rerender(bridge(reasons(3)));
-    expect(screen.getByRole("status").textContent).toBe("“Reason 2” is true again.");
+    expect(screen.getByRole("status").textContent).toBe("“Reason 2” is marked as holding again.");
     view.rerender(bridge(reasons(3, [0, 2])));
     expect(screen.getByRole("status").textContent).toBe("2 reasons are no longer true.");
   });
@@ -65,7 +65,7 @@ describe("Arches", () => {
     const view = render(bridge(reasons(3)));
     fireEvent.click(screen.getByRole("button", { name: /Reason 1/ }));
     view.rerender(bridge(reasons(3, [1])));
-    expect(screen.getByRole("status").textContent).toBe("“Reason 2” is no longer true.Reason 1 Still true.Checked on day 1");
+    expect(screen.getByRole("status").textContent).toBe("“Reason 2” is no longer true.Reason 1 Marked as holding.Checked on day 1");
     view.rerender(bridge(reasons(3, [0, 1])));
     expect(screen.getByRole("status").textContent).toContain("Reason 1 No longer true.");
     expect(screen.queryByText("“Reason 1” is no longer true.")).toBeNull();

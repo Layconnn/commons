@@ -16,6 +16,12 @@ export type Pier = {
 
 export const STATE_WORDS: Record<PierState, string> = { HOLDS: "Still true", GAVE_WAY: "No longer true" };
 
+// On a decision, only a public premise says "Still true": nobody checks a
+// private reason, so one that holds is what a member marked it as.
+export function reasonWords(reason: { state: PierState; premise?: unknown }) {
+  return reason.state === "HOLDS" && !reason.premise ? "Marked as holding" : STATE_WORDS[reason.state];
+}
+
 export function joinClasses(...names: Array<string | false | null | undefined>) {
   return names.filter(Boolean).join(" ");
 }
@@ -105,8 +111,10 @@ export function PierDrawing({ stone, hatch, gaveWay, shaded = false }: Patterns 
 }
 
 /** A reason: a button whose name is its text and its state, in words. */
-export function PierButton({ pier, pressed, onPress, patterns, showState, shaded, describedBy }: {
+export function PierButton({ pier, words = STATE_WORDS[pier.state], pressed, onPress, patterns, showState, shaded, describedBy }: {
   pier: Pier;
+  /** The state in words, when it is not the usual ones. */
+  words?: string;
   pressed: boolean;
   onPress: () => void;
   patterns: Patterns;
@@ -121,7 +129,7 @@ export function PierButton({ pier, pressed, onPress, patterns, showState, shaded
       <PierDrawing {...patterns} gaveWay={gaveWay} shaded={shaded} />
       <span className={styles.plaque}>
         <span className={styles.text}>{pier.text}</span>{" "}
-        <span className={joinClasses(styles.state, !showState && !gaveWay && styles.quiet)}>{STATE_WORDS[pier.state]}</span>
+        <span className={joinClasses(styles.state, !showState && !gaveWay && styles.quiet)}>{words}</span>
         {pier.note ? <>{" "}<span className={styles.note}>{pier.note}</span></> : null}
       </span>
     </button>
