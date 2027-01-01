@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, CheckCircle2, ChevronLeft, FolderKanban, Pencil, Plus, Scale, Trash2 } from "lucide-react";
+import { CalendarDays, CheckCircle2, ChevronLeft, Pencil, Plus, Trash2 } from "lucide-react";
 import { useCallback, useId, useState } from "react";
 
 import type { ProjectDetail, ProjectStatusValue } from "@repo/validators/project";
@@ -12,7 +12,7 @@ import { Modal } from "@/components/common/Modal";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/Button";
-import { Card, ContextPanel, SectionLabel, StatusPill } from "@/components/ui/Canopy";
+import { ContextPanel, StatusPill } from "@/components/ui/Canopy";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Board } from "@/components/work/board/Board";
 import { DeliveryChip } from "@/components/work/delivery/DeliveryChip";
@@ -47,15 +47,15 @@ const BAR_COLOURS: Record<string, string> = {
 function ProgressByStatus({ project }: { project: ProjectDetail }) {
   const total = BAR_STATUSES.reduce((sum, status) => sum + project.byStatus[status], 0);
   return <div className="flex flex-col gap-3">
-    <div className="flex h-2 overflow-hidden rounded-full bg-surface-active" aria-hidden="true">
+    <div className="flex h-2 overflow-hidden bg-surface-active" aria-hidden="true">
       {total ? BAR_STATUSES.map((status) => project.byStatus[status]
         ? <span key={status} className={`${BAR_COLOURS[status]} h-full`} style={{ width: `${(project.byStatus[status] / total) * 100}%` }} />
         : null) : null}
     </div>
-    <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[0.8125rem]">
+    <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
       {TASK_STATUSES.map((status) => <div key={status} className="flex items-center justify-between gap-2">
         <dt className="flex items-center gap-2 text-text-secondary">
-          <span aria-hidden="true" className={`size-2 rounded-full ${status === "CANCELED" ? "border border-border" : BAR_COLOURS[status]}`} />{STATUS_LABELS[status]}
+          <span aria-hidden="true" className={`size-2 ${status === "CANCELED" ? "border border-border" : BAR_COLOURS[status]}`} />{STATUS_LABELS[status]}
         </dt>
         <dd className="m-0 tabular-nums text-text-primary">{project.byStatus[status]}</dd>
       </div>)}
@@ -102,20 +102,17 @@ function ProjectView({ workspaceId, project }: { workspaceId: string; project: P
   };
 
   return <div className="w-full min-w-0 max-w-none pb-12">
-    <nav aria-label="Breadcrumb" className="mb-4 text-xs text-text-muted">
+    <nav aria-label="Breadcrumb" className="mb-3 text-sm text-text-muted">
       <Link href={`/workspace/${workspaceId}/projects`} className="inline-flex min-h-6 items-center gap-1 text-brand-link underline-offset-4 hover:underline"><ChevronLeft size={14} aria-hidden="true" />Projects</Link>
     </nav>
-    <header className="canopy-rise flex flex-wrap items-start gap-x-6 gap-y-4 border-b border-border-subtle pb-7">
-      <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl border border-border-subtle bg-surface text-3xl shadow-card">
-        {project.icon ?? <FolderKanban size={24} className="text-text-muted" />}
-      </span>
+    <header className="canopy-rise flex flex-wrap items-start gap-x-6 gap-y-4 border-b border-border pb-7">
       <div className="min-w-0 flex-[1_1_20rem]">
-        <p className="type-canopy-label m-0 text-xs tracking-[0.06em]">Project</p>
-        <h1 className="type-canopy-title mt-1 text-[2.1rem] wrap-anywhere sm:text-[2.6rem]">{project.name}</h1>
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[0.8125rem] text-text-muted">
+        <p className="type-canopy-label m-0">Project</p>
+        <h1 className="type-canopy-title mt-2 text-[2.125rem] wrap-anywhere sm:text-[2.875rem]">{project.icon ? <span aria-hidden="true" className="mr-3">{project.icon}</span> : null}{project.name}</h1>
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-text-muted">
           <StatusPill tone={PROJECT_STATUS_TONES[project.status]}>{PROJECT_STATUS_LABELS[project.status]}</StatusPill>
           <span className="inline-flex items-center gap-1.5">
-            {project.lead ? <><UserAvatar name={project.lead.label} photo={project.lead.avatarKey} className="size-5 text-[9px]" /><span><span className="sr-only">Lead: </span>{project.lead.label}</span></> : "No lead"}
+            {project.lead ? <><UserAvatar name={project.lead.label} photo={project.lead.avatarKey} className="size-6" /><span><span className="sr-only">Lead: </span>{project.lead.label}</span></> : "No lead"}
           </span>
           <span aria-hidden="true">·</span>
           <span className={`inline-flex items-center gap-1 ${late ? "font-medium text-danger" : ""}`}><CalendarDays size={13} aria-hidden="true" />{target ? <>{late ? "Was due" : "Target"} {target}</> : "No target date"}</span>
@@ -138,56 +135,53 @@ function ProjectView({ workspaceId, project }: { workspaceId: string; project: P
     <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
       <SegmentedControl<Tab> label="Project sections" value={tab} onChange={setTab} options={[{ value: "overview", label: "Overview" }, { value: "tasks", label: "Tasks", count: taskCount }]} />
       {tab === "tasks" ? <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 text-xs text-text-secondary">Group by
+        <label className="flex items-center gap-2 text-sm text-text-secondary">Group by
           <select value={group} onChange={(event) => setGroup(event.target.value as BoardGroup)} className={`${fieldClasses} w-auto`}>
             <option value="status">Status</option>
             <option value="assignee">Assignee</option>
             <option value="priority">Priority</option>
           </select>
         </label>
-        <label className="flex min-h-9 items-center gap-2 text-xs text-text-secondary">
+        <label className="flex min-h-9 items-center gap-2 text-sm text-text-secondary">
           <input type="checkbox" checked={showCanceled} onChange={(event) => setShowCanceled(event.target.checked)} className="size-4 accent-[var(--brand-action)]" />Show canceled
         </label>
         <Button variant="primary" icon={<Plus size={15} aria-hidden="true" />} onClick={openTaskForm}>New task</Button>
       </div> : null}
     </div>
 
-    {tab === "overview" ? <div className="mt-6 flex min-w-0 flex-col gap-8 min-[1100px]:flex-row min-[1100px]:items-start">
-      <div className="flex min-w-0 flex-1 flex-col gap-8">
+    {tab === "overview" ? <div className="mt-8 flex min-w-0 flex-col gap-8 min-[1100px]:flex-row min-[1100px]:items-start">
+      <div className="flex min-w-0 flex-1 flex-col gap-12 min-[1100px]:pr-10">
         <section aria-labelledby={`${id}-about`}>
-          <SectionLabel id={`${id}-about`}>About</SectionLabel>
+          <h2 id={`${id}-about`} className="type-section-title m-0">About</h2>
           {project.description.trim()
-            ? <Markdown text={project.description} className="mt-3 max-w-[47.5rem] text-[0.9375rem] leading-7 text-text-primary" />
-            : <p className="mt-3 text-sm text-text-muted">No description yet. <button type="button" onClick={() => setEditing(true)} className="text-brand-link underline-offset-4 hover:underline">Add one</button></p>}
+            ? <Markdown text={project.description} className="mt-3 max-w-[47.5rem] text-base leading-7 text-text-primary" />
+            : <p className="m-0 mt-3 text-text-secondary">No description yet. <button type="button" onClick={() => setEditing(true)} className="text-brand-link underline-offset-4 hover:underline">Add one</button></p>}
         </section>
         <section aria-labelledby={`${id}-decisions`}>
-          <SectionLabel id={`${id}-decisions`}>Decisions served</SectionLabel>
-          {project.decisions.length ? <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
+          <h2 id={`${id}-decisions`} className="type-section-title m-0">Decisions served</h2>
+          {project.decisions.length ? <ul className="m-0 mt-3 list-none border-y border-border p-0">
             {project.decisions.map((decision) => {
               const chip = project.decisionChips.find((candidate) => candidate.decisionId === decision.id) ?? null;
-              return <li key={decision.id}>
-                <Card className="flex min-w-0 flex-wrap items-center gap-3 px-4 py-3">
-                  <Scale size={15} aria-hidden="true" className="shrink-0 text-text-muted" />
-                  {decision.number ? <span className="shrink-0 font-mono text-xs text-text-muted">D{decision.number}</span> : null}
-                  <Link href={`/workspace/${workspaceId}/decisions/${decision.id}`} className="min-w-0 flex-1 break-words text-[0.875rem] font-medium text-text-primary underline-offset-4 hover:underline">{decision.question}</Link>
+              return <li key={decision.id} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 border-t border-border py-4 first:border-t-0">
+                  {decision.number ? <span className="shrink-0 text-sm tabular-nums text-text-muted">D{decision.number}</span> : null}
+                  <Link href={`/workspace/${workspaceId}/decisions/${decision.id}`} className="min-w-0 flex-[1_1_14rem] wrap-anywhere text-base font-medium text-text-primary underline-offset-4 hover:underline">{decision.question}</Link>
                   <DeliveryChip workspaceId={workspaceId} decisionId={decision.id} chip={chip} />
-                  {chip ? <span className="text-xs tabular-nums text-text-muted">{chip.done} of {chip.total - chip.canceled} done</span> : null}
-                </Card>
+                  {chip ? <span className="text-sm tabular-nums text-text-muted">{chip.done} of {chip.total - chip.canceled} done</span> : null}
               </li>;
             })}
-          </ul> : <p className="mt-3 text-sm text-text-muted">This project doesn&apos;t name the decisions it serves. <button type="button" onClick={() => setEditing(true)} className="text-brand-link underline-offset-4 hover:underline">Link decisions</button></p>}
+          </ul> : <p className="m-0 mt-3 text-text-secondary">This project doesn&apos;t name the decisions it serves. <button type="button" onClick={() => setEditing(true)} className="text-brand-link underline-offset-4 hover:underline">Link decisions</button></p>}
         </section>
       </div>
       <ContextPanel label="Project details">
         <section aria-labelledby={`${id}-progress`}>
-          <SectionLabel id={`${id}-progress`}>Progress</SectionLabel>
-          <p className="m-0 mt-3 flex items-baseline justify-between text-[0.8125rem]"><span className="text-text-secondary">{progressLabel(project.progress)}</span><span className="tabular-nums text-text-primary">{percent}%</span></p>
+          <h2 id={`${id}-progress`} className="type-card-title m-0">Progress</h2>
+          <p className="m-0 mt-3 flex items-baseline justify-between text-sm"><span className="text-text-secondary">{progressLabel(project.progress)}</span><span className="tabular-nums text-text-primary">{percent}%</span></p>
           <div className="mt-3"><ProgressByStatus project={project} /></div>
-          {project.overdue ? <p className="m-0 mt-3 text-[0.8125rem] font-medium text-danger">{project.overdue} {project.overdue === 1 ? "task is" : "tasks are"} overdue</p> : null}
+          {project.overdue ? <p className="m-0 mt-3 text-sm font-medium text-danger">{project.overdue} {project.overdue === 1 ? "task is" : "tasks are"} overdue</p> : null}
         </section>
         <section aria-labelledby={`${id}-facts`}>
-          <SectionLabel id={`${id}-facts`}>Details</SectionLabel>
-          <dl className="m-0 mt-3 flex flex-col gap-2 text-[0.8125rem]">
+          <h2 id={`${id}-facts`} className="type-card-title m-0">Details</h2>
+          <dl className="m-0 mt-3 flex flex-col gap-2 text-sm">
             <div className="flex justify-between gap-3"><dt className="text-text-secondary">Created by</dt><dd className="m-0 text-right text-text-primary">{project.createdBy.label}</dd></div>
             <div className="flex justify-between gap-3"><dt className="text-text-secondary">Started</dt><dd className="m-0 text-right text-text-primary">{formatDay(project.startedAt) ?? "Not yet"}</dd></div>
             {project.completedAt ? <div className="flex justify-between gap-3"><dt className="text-text-secondary">Completed</dt><dd className="m-0 text-right text-text-primary">{formatDay(project.completedAt)}</dd></div> : null}

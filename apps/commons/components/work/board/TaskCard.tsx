@@ -69,36 +69,36 @@ export function TaskCard({ workspaceId, task, draggable = false, pickedUp = fals
       onDragStart?.(task.id);
     } : undefined}
     onDragEnd={onDragEnd}
-    className={`group relative flex min-w-0 flex-col gap-2 rounded-lg border bg-surface p-2.5 shadow-card transition-[box-shadow,border-color,transform] duration-150 ease-out motion-reduce:transition-none ${pickedUp ? "z-10 -translate-y-0.5 border-focus-ring shadow-lift" : "border-border-subtle hover:border-border hover:shadow-lift"}`}
+    className={`group relative flex min-w-0 flex-col gap-2.5 rounded-sm border bg-surface p-3 transition-[border-color,transform] duration-150 ease-out motion-reduce:transition-none ${pickedUp ? "z-10 -translate-y-0.5 border-focus-ring" : "border-border hover:border-control-border"}`}
   >
     <div className="flex min-w-0 items-start gap-1.5">
       {draggable ? <GripVertical size={14} aria-hidden="true" className="mt-0.5 shrink-0 cursor-grab text-text-muted" /> : null}
       <div className="min-w-0 flex-1">
-        <p aria-hidden="true" className="m-0 font-mono text-[11px] uppercase tracking-[0.06em] text-text-muted">{task.key}</p>
+        <p aria-hidden="true" className="m-0 text-xs text-text-muted">{task.key}</p>
         <Link
           href={taskHref(workspaceId, task)}
           draggable={false}
           onKeyDown={onKeyDown}
           aria-describedby={describedBy}
-          className={`mt-0.5 block break-words text-[0.8125rem] font-medium leading-5 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring ${closed ? "text-text-secondary" : "text-text-primary"}`}
+          className={`mt-0.5 block break-words text-base font-medium leading-snug underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring ${closed ? "text-text-secondary" : "text-text-primary"}`}
         >
           <span className="sr-only">{task.key} </span>{task.title}
         </Link>
       </div>
       {menu ? <div className="-mr-1 -mt-1 shrink-0">{menu}</div> : null}
     </div>
-    <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-text-secondary">
-      <span className="inline-flex items-center gap-1 rounded-md bg-surface-subtle px-1.5 py-0.5" title={PRIORITY_LABELS[task.priority]}>
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-text-secondary">
+      <span className="inline-flex items-center gap-1" title={PRIORITY_LABELS[task.priority]}>
         <PriorityIcon size={12} aria-hidden="true" />
         <span className={task.priority === "NONE" ? "sr-only" : ""}>{PRIORITY_LABELS[task.priority]}</span>
       </span>
       {task.decision
-        ? <span className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-md bg-callout px-1.5 py-0.5" title={task.decision.question}>
+        ? <span className="inline-flex min-w-0 max-w-full items-center gap-1" title={task.decision.question}>
           <span className="sr-only">Serves decision </span>
-          <span className="shrink-0 font-mono text-[11px]">{task.decision.number ? `D${task.decision.number}` : "D"}</span>
+          <span className="shrink-0 text-xs tabular-nums">{task.decision.number ? `D${task.decision.number}` : "D"}</span>
           <span className="min-w-0 truncate">{task.decision.question}</span>
         </span>
-        : <span className="rounded-md border border-dashed border-border px-1.5 py-0.5 text-text-muted">{CHIP_COPY.noDecision}</span>}
+        : <span className="text-text-muted">{CHIP_COPY.noDecision}</span>}
       {/* H5 slots (task card badges): work rows replace their own placeholder with one line. */}
       <PullRequestBadge pullRequest={task.pullRequest} />
       {/* /H5 slots */}
@@ -110,7 +110,7 @@ export function TaskCard({ workspaceId, task, draggable = false, pickedUp = fals
         </span> : null}
         {task.assignee
           ? <span className="inline-flex items-center" title={task.assignee.label}>
-            <UserAvatar name={task.assignee.label} photo={task.assignee.avatarKey} className="size-5 text-[9px]" />
+            <UserAvatar name={task.assignee.label} photo={task.assignee.avatarKey} className="size-6" />
             <span className="sr-only">Assigned to {task.assignee.label}</span>
           </span>
           : null}

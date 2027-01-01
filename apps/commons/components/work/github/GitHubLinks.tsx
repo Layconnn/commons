@@ -39,7 +39,7 @@ export function linkLabel(link: Pick<GitHubLinkView, "title" | "repoFullName" | 
 function Author({ author }: { author: GitHubLinkView["author"] }) {
   if (author.member) {
     return <span className="inline-flex min-w-0 items-center gap-1.5">
-      <UserAvatar name={author.member.label} photo={author.member.avatarKey} className="size-5 text-xs" />
+      <UserAvatar name={author.member.label} photo={author.member.avatarKey} className="size-6" />
       <span className="min-w-0 truncate">{author.member.label}</span>
     </span>;
   }
@@ -51,7 +51,7 @@ function LinkRow({ link, workspaceId, onRemoved }: { link: GitHubLinkView; works
   const label = linkLabel(link);
   const noun = KIND_NOUN[link.kind];
   const error = githubError(remove.error, "Could not remove the link. Please try again.") ?? githubError(refreshLink.error, "Could not refresh the link. Please try again.");
-  return <li className="flex min-w-0 items-start gap-3 px-3.5 py-3">
+  return <li className="flex min-w-0 items-start gap-3 py-3.5">
     <KindIcon kind={link.kind} />
     <div className="min-w-0 flex-1">
       <a href={link.url} target="_blank" rel="noreferrer noopener" className="group inline text-sm font-medium text-text-primary wrap-anywhere hover:text-brand-link hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">
@@ -99,15 +99,15 @@ export function GitHubLinks({ workspaceId, target }: GitHubLinksProps) {
 
   return <section aria-labelledby={headingId} className="min-w-0">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 id={headingId} className={isTask ? "type-canopy-label m-0" : recordHeading}>{items.length ? `GitHub · ${items.length}` : "GitHub"}</h2>
+      <h2 id={headingId} className={isTask ? "type-section-title m-0" : recordHeading}>{items.length ? `GitHub · ${items.length}` : "GitHub"}</h2>
       {links.data ? <Button ref={addButton} variant="secondary" size="sm" icon={<Plus size={14} aria-hidden="true" />} onClick={() => setAdding(true)}>Add link</Button> : null}
     </div>
     {links.isLoading ? <div className="py-4"><LoadingState label="Loading GitHub links…" /></div> : null}
     {links.error && !links.data ? <div className="py-4"><ErrorState title="Could not load GitHub links" onRetry={() => void links.refetch()} retrying={links.isFetching} /></div> : null}
-    {links.data && !items.length ? <p className="m-0 mt-2 max-w-[62ch] text-sm leading-6 text-text-secondary">
+    {links.data && !items.length ? <p className="m-0 mt-3 max-w-[62ch] text-text-secondary">
       {isTask ? "No pull requests, issues or commits yet. Put the task key in a pull request title or branch, or add a link." : "No pull requests, issues or commits link to this decision yet. Paste this decision's link in a pull request description, or add a link."}
     </p> : null}
-    {items.length ? <ul aria-label="GitHub links" className="mt-3 divide-y divide-border-subtle rounded-sm border border-border-subtle bg-surface">
+    {items.length ? <ul aria-label="GitHub links" className="mt-3 m-0 list-none divide-y divide-border border-y border-border p-0">
       {items.map((link) => <LinkRow key={link.id} link={link} workspaceId={workspaceId} onRemoved={focusAdd} />)}
     </ul> : null}
     {status.data && !configured ? <p className="m-0 mt-2 text-xs leading-5 text-text-muted">{EMPTY_COPY.githubNotSetUp}</p> : null}

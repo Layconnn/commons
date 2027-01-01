@@ -25,7 +25,7 @@ export type ConditionRowProps = {
 
 type RowType = Exclude<RuleConditionType, "statusChange">;
 
-export const iconButtonClasses = "grid size-9 shrink-0 place-items-center rounded-[9px] text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:pointer-events-none disabled:opacity-40";
+export const iconButtonClasses = "grid size-9 shrink-0 place-items-center rounded-sm text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:pointer-events-none disabled:opacity-40";
 
 export function ConditionRow({ id, index, condition, trigger, options, error, onChange, onRemove }: ConditionRowProps) {
   const n = index + 1;
@@ -106,7 +106,7 @@ export function ConditionRow({ id, index, condition, trigger, options, error, on
   })();
 
   return <li className="flex min-w-0 flex-col gap-1">
-    <div className="flex min-w-0 flex-col gap-2 rounded-[10px] border border-border-subtle bg-surface-subtle p-2 sm:flex-row sm:items-center">
+    <div className="flex min-w-0 flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-center">
       <select
         aria-label={`Condition ${n}`}
         value={condition.type}

@@ -35,16 +35,16 @@ export function TrashList({ items }: { items: PageListItem[] }) {
   };
 
   return <div className="space-y-3">
-    <p className="text-[0.8125rem] text-text-muted">Pages in the trash are deleted forever after {TRASH_DAYS} days.</p>
+    <p className="text-sm text-text-muted">Pages in the trash are deleted forever after {TRASH_DAYS} days.</p>
     {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
     <p role="status" className="text-sm text-text-secondary empty:hidden">{status}</p>
-    {items.length ? <ul aria-label="Trash" className="canopy-rise overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card">
+    {items.length ? <ul aria-label="Trash" className="canopy-rise border-y border-border">
       {items.map((item) => {
         const title = pageTitleOrUntitled(item.title);
         return <li key={item.id} className="canopy-row flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 border-t border-border-subtle px-5 py-3.5 first:border-t-0">
-          <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-active text-base">{item.icon ?? <FileText size={15} className="text-text-muted" />}</span>
+          <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center text-lg leading-none">{item.icon ?? <FileText size={15} className="text-text-muted" />}</span>
           <div className="min-w-0 flex-[1_1_14rem]">
-            <p className="truncate text-[0.9375rem] font-medium text-text-primary">{title}</p>
+            <p className="truncate text-base font-medium text-text-primary">{title}</p>
             <p className="mt-0.5 text-xs text-text-muted">
               Trashed by {item.archivedByLabel ?? "someone"}{item.archivedAt ? <> · <time dateTime={new Date(item.archivedAt).toISOString()}>{timeAgo(item.archivedAt)}</time></> : null}
               {item.location ? <> · was in {item.location}</> : null}

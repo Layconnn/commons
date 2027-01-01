@@ -28,7 +28,7 @@ const FACES = 3;
 
 function Face({ person, size = "size-7" }: { person: Collaborator; size?: string }) {
   return <span className="relative inline-flex shrink-0 rounded-full bg-surface p-[2px]" style={{ boxShadow: `inset 0 0 0 2px ${person.color}` }}>
-    <UserAvatar name={person.name} className={`${size} text-[10px]`} />
+    <UserAvatar name={person.name} className={`${size} text-xs`} />
   </span>;
 }
 
@@ -100,11 +100,11 @@ export function Collaborators({ pageId }: CollaboratorsProps) {
         <button
           type="button"
           aria-label={`${line}. Show who is here`}
-          className="inline-flex min-h-10 min-w-10 items-center gap-2 rounded-full border border-border-subtle bg-surface py-1 pl-1 pr-1 text-[0.8125rem] font-medium text-text-secondary transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring motion-reduce:transition-none sm:pr-3"
+          className="inline-flex min-h-10 min-w-10 items-center gap-2 rounded-sm border border-control-border bg-surface py-1 pl-1 pr-1 text-sm font-medium text-text-secondary transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring motion-reduce:transition-none sm:pr-3"
         >
           <span aria-hidden="true" className="flex items-center">
             {shown.map((person, index) => <span key={person.userId} className={index ? "-ml-2" : ""}><Face person={person} /></span>)}
-            {rest > 0 ? <span className="-ml-2 grid size-8 place-items-center rounded-full border-2 border-surface bg-surface-active text-[11px] font-semibold text-text-secondary">+{rest}</span> : null}
+            {rest > 0 ? <span className="-ml-2 grid size-8 place-items-center rounded-full border-2 border-surface bg-surface-active text-xs font-semibold text-text-secondary">+{rest}</span> : null}
           </span>
           <span aria-hidden="true" className="hidden max-w-[14rem] truncate sm:inline">{line}</span>
         </button>
@@ -116,7 +116,7 @@ export function Collaborators({ pageId }: CollaboratorsProps) {
             <ul aria-label="People on this page" className="flex max-h-72 flex-col overflow-y-auto">
               {people.map((person) => <li key={person.userId} className="flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 py-1.5">
                 <Face person={person} size="size-6" />
-                <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-medium text-text-primary">{person.name}</span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary">{person.name}</span>
                 <span className="inline-flex shrink-0 items-center gap-1 text-xs text-text-muted">
                   {person.mode === "edit" ? <PencilLine aria-hidden="true" size={13} /> : <Eye aria-hidden="true" size={13} />}
                   {presenceMode(person.mode)}

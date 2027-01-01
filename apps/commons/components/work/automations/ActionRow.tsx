@@ -44,7 +44,7 @@ export function ActionRow({ id, index, count, action, trigger, options, error, o
 
   const text = (label: string, value: string, onText: (value: string) => void, max: number) => <div className="flex min-w-0 flex-1 flex-col gap-1">
     <textarea aria-label={label} value={value} onChange={(event) => onText(event.target.value)} rows={2} maxLength={max} className={`${fieldClasses} py-2 leading-5`} aria-invalid={error ? true : undefined} aria-describedby={describedBy} />
-    <span id={`${base}-placeholders`} className="text-[0.6875rem] text-text-muted">Placeholders: {placeholders}</span>
+    <span id={`${base}-placeholders`} className="text-xs text-text-muted">Placeholders: {placeholders}</span>
   </div>;
 
   const value = (() => {
@@ -118,8 +118,8 @@ export function ActionRow({ id, index, count, action, trigger, options, error, o
   })();
 
   return <li className="flex min-w-0 flex-col gap-1">
-    <div className="flex min-w-0 flex-col gap-2 rounded-[10px] border border-border-subtle bg-surface-subtle p-2 sm:flex-row sm:items-start">
-      <span aria-hidden="true" className="hidden h-9 w-5 shrink-0 place-items-center font-mono text-xs text-text-muted sm:grid">{n}</span>
+    <div className="flex min-w-0 flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-start">
+      <span aria-hidden="true" className="hidden h-9 w-5 shrink-0 place-items-center text-xs tabular-nums text-text-muted sm:grid">{n}</span>
       <select aria-label={`Action ${n}`} value={action.type} onChange={(event) => onChange(defaultAction(event.target.value as RuleActionType, trigger, options))} className={`${fieldClasses} sm:w-52`}>
         {actionTypesFor(trigger).map((type) => <option key={type} value={type}>{ACTION_LABELS[type]}</option>)}
       </select>

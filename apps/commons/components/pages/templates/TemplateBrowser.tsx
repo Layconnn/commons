@@ -20,7 +20,7 @@ import { templateError, useTemplateActions, useTemplateList, useTemplatePreview 
 // edit (open it as a page) and delete it here. Used by the gallery dialog and
 // the Templates page. A split view from tablet width up; stacked on phones.
 
-const fieldClasses = "w-full min-w-0 rounded-[10px] border border-control-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25";
+const fieldClasses = "w-full min-w-0 rounded-sm border border-control-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25";
 
 export type TemplateBrowserProps = {
   workspaceId: string;
@@ -39,8 +39,8 @@ export type TemplateBrowserProps = {
 function TemplateRow({ template, selected, onSelect }: { template: TemplateItem; selected: boolean; onSelect: () => void }) {
   return <li>
     <button type="button" onClick={onSelect} aria-pressed={selected}
-      className={`group flex min-h-12 w-full items-start gap-3 rounded-[10px] border px-3 py-2.5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring ${selected ? "border-brand-link bg-callout" : "border-transparent hover:bg-surface-hover"}`}>
-      <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-active text-base">{template.icon ?? "📄"}</span>
+      className={`group flex min-h-12 w-full items-start gap-3 rounded-sm border px-3 py-2.5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring ${selected ? "border-brand-link bg-callout" : "border-transparent hover:bg-surface-hover"}`}>
+      <span aria-hidden="true" className="w-7 shrink-0 text-center text-xl leading-7">{template.icon ?? "📄"}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium text-text-primary">{template.name}</span>
         {template.description ? <span className="mt-0.5 line-clamp-2 block text-xs leading-5 text-text-muted">{template.description}</span> : null}
@@ -63,7 +63,7 @@ function EditTemplateForm({ workspaceId, template, onClose }: { workspaceId: str
     update.mutate({ templateId: template.key, name: name.trim(), description: description.trim() || null }, { onSuccess: onClose });
   };
   const error = problem ?? templateError(update.error, "Could not save the template. Please try again.");
-  return <form onSubmit={submit} noValidate aria-label={`Rename ${template.name}`} className="space-y-3 rounded-[12px] border border-border-subtle bg-surface-subtle p-3.5">
+  return <form onSubmit={submit} noValidate aria-label={`Rename ${template.name}`} className="space-y-3 rounded-sm border border-border-subtle bg-surface-subtle p-3.5">
     <div>
       <label htmlFor={ids.name} className="block text-sm font-medium text-text-primary">Name</label>
       <input id={ids.name} value={name} maxLength={TEMPLATE_NAME_MAX} autoComplete="off" autoFocus onChange={(event) => { setName(event.target.value); setProblem(null); }}
@@ -107,10 +107,10 @@ function TemplatePreviewPane({ workspaceId, template, props, Heading }: {
   const error = templateError(createPage.error, "Could not create the page. Please try again.")
     ?? templateError(remove.error, "Could not delete the template. Please try again.");
 
-  return <section aria-labelledby={headingId} className="canopy-rise flex min-h-0 min-w-0 flex-col rounded-[14px] border border-border-subtle bg-surface shadow-card">
+  return <section aria-labelledby={headingId} className="canopy-rise flex min-h-0 min-w-0 flex-col border-border max-lg:border-t lg:border-l">
     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border-subtle px-4 py-3.5 sm:px-5">
       <div className="flex min-w-0 flex-[1_1_16rem] items-start gap-3">
-        <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-active text-xl">{template.icon ?? "📄"}</span>
+        <span aria-hidden="true" className="shrink-0 text-[1.75rem] leading-9">{template.icon ?? "📄"}</span>
         <div className="min-w-0">
           <Heading id={headingId} className="m-0 text-base font-semibold text-text-primary wrap-anywhere">{template.name}</Heading>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
@@ -127,7 +127,7 @@ function TemplatePreviewPane({ workspaceId, template, props, Heading }: {
     {template.description ? <p className="m-0 px-4 pt-3 text-sm leading-6 text-text-secondary sm:px-5">{template.description}</p> : null}
     {template.can.edit || template.can.delete ? <div className="px-4 pt-3 sm:px-5">
       {editing ? <EditTemplateForm workspaceId={workspaceId} template={template} onClose={() => setEditing(false)} />
-        : confirmDelete ? <div role="group" aria-label="Delete template" className="flex flex-wrap items-center gap-2 rounded-[12px] border border-danger/35 bg-surface-subtle p-3 text-sm">
+        : confirmDelete ? <div role="group" aria-label="Delete template" className="flex flex-wrap items-center gap-2 rounded-sm border border-danger/35 bg-surface-subtle p-3 text-sm">
           <p className="m-0 min-w-0 flex-[1_1_14rem] text-text-primary">Delete “{template.name}”? Pages made from it keep their content.</p>
           <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(false)} disabled={remove.isPending}>Cancel</Button>
           <Button variant="danger" size="sm" disabled={remove.isPending} onClick={() => remove.mutate({ templateId: template.key }, { onSuccess: () => setConfirmDelete(false) })}>
@@ -138,7 +138,7 @@ function TemplatePreviewPane({ workspaceId, template, props, Heading }: {
             {template.can.edit ? <>
               <Button variant="secondary" size="sm" onClick={() => setEditing(true)} icon={<PencilLine aria-hidden="true" className="size-3.5" />}>Rename</Button>
               <Link href={`/workspace/${workspaceId}/pages/${template.key}`} onClick={() => props.onDone?.()}
-                className="inline-flex min-h-8 items-center gap-2 rounded-[9px] border border-border bg-surface px-3 text-xs font-medium text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">
+                className="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-2 rounded-sm border border-border bg-surface px-3 text-xs font-medium text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">
                 Edit content
               </Link>
             </> : null}
@@ -147,7 +147,7 @@ function TemplatePreviewPane({ workspaceId, template, props, Heading }: {
     </div> : null}
     {error ? <p role="alert" className="m-0 px-4 pt-3 text-sm text-danger sm:px-5">{error}</p> : null}
     <div className="min-h-0 flex-1 px-4 pb-5 pt-4 sm:px-5" aria-label={`Preview of ${template.name}`} role="region">
-      <div className="rounded-[12px] border border-border-subtle bg-canvas px-4 py-4 sm:px-6 sm:py-5">
+      <div className="rounded-sm border border-border-subtle bg-canvas px-4 py-4 sm:px-6 sm:py-5">
         {preview.data ? <TemplatePreviewBody content={preview.data.content} headingBase={Heading === "h2" ? 2 : 3} />
           : preview.error ? <p className="m-0 text-sm text-text-muted">{templateError(preview.error, "The preview could not load.")}</p>
             : <LoadingState label="Loading preview…" />}
@@ -173,16 +173,16 @@ export function TemplateBrowser(props: TemplateBrowserProps) {
   return <div className="grid min-w-0 gap-5 md:grid-cols-[minmax(15rem,20rem)_minmax(0,1fr)] md:items-start">
     <nav aria-label="Templates" className="min-w-0 space-y-5">
       <div>
-        <Heading className="type-canopy-label m-0 mb-2 text-xs tracking-[0.06em]">Built in</Heading>
+        <Heading className="type-canopy-label m-0 mb-2 text-xs">Built in</Heading>
         <ul className="m-0 list-none space-y-1 p-0">
           {builtIns.map((item) => <TemplateRow key={item.key} template={item} selected={selected?.key === item.key} onSelect={() => setSelectedKey(item.key)} />)}
         </ul>
       </div>
       <div>
-        <Heading className="type-canopy-label m-0 mb-2 text-xs tracking-[0.06em]">This workspace</Heading>
+        <Heading className="type-canopy-label m-0 mb-2 text-xs">This workspace</Heading>
         {mine.length ? <ul className="m-0 list-none space-y-1 p-0">
           {mine.map((item) => <TemplateRow key={item.key} template={item} selected={selected?.key === item.key} onSelect={() => setSelectedKey(item.key)} />)}
-        </ul> : <p className="m-0 rounded-[10px] border border-dashed border-border px-3 py-3 text-xs leading-5 text-text-muted">No workspace templates yet. Choose Save as template in a page&rsquo;s menu to share its layout with everyone here.</p>}
+        </ul> : <p className="m-0 border-y border-border py-3.5 text-sm text-text-secondary">No workspace templates yet. Choose Save as template in a page&rsquo;s menu to share its layout with everyone here.</p>}
       </div>
     </nav>
     {selected ? <TemplatePreviewPane key={selected.key} workspaceId={workspaceId} template={selected} props={props} Heading={Heading} /> : null}

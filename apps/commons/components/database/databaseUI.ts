@@ -3,16 +3,16 @@ import type { DatabaseFilter, DatabaseSort, DatabaseViewDef } from "@repo/valida
 // Shared words and classes for the database screens (knowledge FRD, F11,
 // FR-44 to FR-51; States and copy).
 
-export const fieldClasses = "w-full min-w-0 rounded-[10px] border border-control-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:border-focus-ring focus-visible:!outline-none focus-visible:ring-2 focus-visible:ring-focus-ring/25 disabled:opacity-70";
+export const fieldClasses = "w-full min-w-0 rounded-sm border border-control-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:border-focus-ring focus-visible:!outline-none focus-visible:ring-2 focus-visible:ring-focus-ring/25 disabled:opacity-70";
 
 // A compact field inside a toolbar row or a cell.
-export const compactFieldClasses = "min-h-8 min-w-0 rounded-lg border border-control-border bg-surface px-2 py-1 text-[0.8125rem] text-text-primary placeholder:text-text-muted focus-visible:border-focus-ring focus-visible:!outline-none focus-visible:ring-2 focus-visible:ring-focus-ring/25 disabled:opacity-70";
+export const compactFieldClasses = "min-h-8 pointer-coarse:min-h-11 min-w-0 rounded-lg border border-control-border bg-surface px-2 py-1 text-sm text-text-primary placeholder:text-text-muted focus-visible:border-focus-ring focus-visible:!outline-none focus-visible:ring-2 focus-visible:ring-focus-ring/25 disabled:opacity-70";
 
 // A small square icon button (at least 24 by 24 px, NFR-4).
-export const iconButtonClasses = "grid size-8 shrink-0 place-items-center rounded-lg text-text-muted transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50";
+export const iconButtonClasses = "grid size-9 pointer-coarse:size-11 shrink-0 place-items-center rounded-lg text-text-muted transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50";
 
 // A quiet toolbar button with an optional count ("Filter 2").
-export const toolbarButtonClasses = "inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 text-[0.8125rem] text-text-secondary transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring aria-expanded:bg-surface-active aria-expanded:text-text-primary disabled:opacity-50";
+export const toolbarButtonClasses = "inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm text-text-secondary transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring aria-expanded:bg-surface-active aria-expanded:text-text-primary disabled:opacity-50";
 
 type TrpcLikeError = { message: string; data?: { code?: string } | null } | null | undefined;
 

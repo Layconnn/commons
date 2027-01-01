@@ -16,7 +16,7 @@ export type BreadcrumbsProps = { workspaceId: string; items: PageBreadcrumb[]; c
 export function Breadcrumbs({ workspaceId, items, current, private: isPrivate = false }: BreadcrumbsProps) {
   const root = { href: `/workspace/${workspaceId}/pages${isPrivate ? "?filter=mine" : ""}`, label: isPrivate ? "Private" : "Pages" };
   return <nav aria-label="Breadcrumb" className="mb-5 min-w-0">
-    <ol className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1 text-[0.8125rem] text-text-muted">
+    <ol className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1 text-sm text-text-muted">
       <li className="flex min-w-0 items-center">
         <Link href={root.href} className="truncate rounded-md px-1 py-0.5 hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">{root.label}</Link>
       </li>

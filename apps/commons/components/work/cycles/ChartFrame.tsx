@@ -21,7 +21,7 @@ export function ChartFrame({ title, titleId, summary, legend, chart, table }: {
   const [mode, setMode] = useState<Mode>("chart");
   return <section aria-labelledby={titleId} className="min-w-0">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 id={titleId} className="m-0 font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted">{title}</h3>
+      <h3 id={titleId} className="type-card-title m-0">{title}</h3>
       <SegmentedControl<Mode> label={`${title}: show as`} value={mode} onChange={setMode} options={[{ value: "chart", label: "Chart" }, { value: "table", label: "Table" }]} />
     </div>
     {mode === "chart"

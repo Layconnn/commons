@@ -93,11 +93,11 @@ export function Board({ workspaceId, filters, group, showCanceled = false, newTa
     <p id={hintId} className="sr-only">Press Space to pick up a card, the arrow keys to move it, Space to drop it and Escape to cancel. Each card also has a Move to menu.</p>
     <div aria-live="polite" aria-atomic="true" className="sr-only">{keyboard.announcement}</div>
     {error ? <p role="alert" className="m-0 rounded-lg border border-danger/30 bg-surface-subtle px-3.5 py-2.5 text-sm text-danger">{error}</p> : null}
-    {board.data?.truncated ? <p className="m-0 rounded-lg border border-callout-line bg-callout px-3.5 py-2.5 text-sm text-text-secondary">This board shows the first 500 tasks. Narrow the filters to see the rest.</p> : null}
+    {board.data?.truncated ? <p className="m-0 border-y border-border py-3 text-text-secondary">This board shows the first 500 tasks. Narrow the filters to see the rest.</p> : null}
 
-    <label className="flex items-center gap-2 text-xs text-text-secondary sm:hidden">
+    <label className="flex items-center gap-2 text-sm text-text-secondary sm:hidden">
       <span className="shrink-0">Column</span>
-      <select value={visiblePhone ?? ""} onChange={(event) => setPhoneColumn(event.target.value)} className="min-h-9 w-full min-w-0 rounded-[9px] border border-control-border bg-surface px-2.5 text-[0.8125rem] text-text-primary">
+      <select value={visiblePhone ?? ""} onChange={(event) => setPhoneColumn(event.target.value)} className="min-h-9 pointer-coarse:min-h-11 w-full min-w-0 rounded-sm border border-control-border bg-surface px-2.5 text-sm text-text-primary">
         {shown.map((column) => <option key={columnKey(column.value)} value={columnKey(column.value)}>{column.label} ({column.count})</option>)}
       </select>
     </label>
@@ -107,7 +107,7 @@ export function Board({ workspaceId, filters, group, showCanceled = false, newTa
       role="region"
       aria-label={`${label}, grouped by ${GROUP_NAMES[group]}, ${total} ${total === 1 ? "task" : "tasks"}`}
       tabIndex={0}
-      className="relative flex min-w-0 items-start gap-3 overflow-x-auto pb-3 focus-visible:outline-2 focus-visible:outline-focus-ring"
+      className="relative flex min-w-0 items-start gap-5 overflow-x-auto pb-3 focus-visible:outline-2 focus-visible:outline-focus-ring"
     >
       {shown.map((column) => {
         const key = columnKey(column.value);

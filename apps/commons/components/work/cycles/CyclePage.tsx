@@ -35,19 +35,19 @@ const STATE: Record<CycleState, { label: string; tone: StatusTone }> = {
 };
 
 function TaskTable({ workspaceId, tasks }: { workspaceId: string; tasks: CycleTaskItem[] }) {
-  return <div className="overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card"><TableFrame label="Tasks in this cycle">
+  return <div className="border-y border-border"><TableFrame label="Tasks in this cycle">
     <table className={tableClasses.table}>
       <thead><tr>
-        <th scope="col" className={`${tableClasses.th} sm:pl-5`}>Task</th>
+        <th scope="col" className={`${tableClasses.th} !pl-0`}>Task</th>
         <th scope="col" className={tableClasses.th}>Status</th>
         <th scope="col" className={`${tableClasses.th} hidden md:table-cell`}>Priority</th>
         <th scope="col" className={`${tableClasses.th} hidden lg:table-cell`}>Decision</th>
-        <th scope="col" className={`${tableClasses.th} hidden sm:table-cell sm:pr-5`}>Assignee</th>
+        <th scope="col" className={`${tableClasses.th} hidden sm:table-cell`}>Assignee</th>
       </tr></thead>
       <tbody>{tasks.map((task) => <tr key={task.id} className={`${tableClasses.row} ${task.status === "CANCELED" ? "text-text-muted" : ""}`}>
-        <th scope="row" className={`${tableClasses.td} min-w-[14rem] text-left font-normal sm:pl-5`}>
+        <th scope="row" className={`${tableClasses.td} min-w-[14rem] text-left font-normal !pl-0`}>
           <Link href={`/workspace/${workspaceId}/tasks/${encodeURIComponent(task.key)}`} className="group flex min-w-0 items-baseline gap-2">
-            <span className="shrink-0 font-mono text-[11px] text-text-muted">{task.key}</span>
+            <span className="shrink-0 whitespace-nowrap text-sm tabular-nums text-text-muted">{task.key}</span>
             <span className={`min-w-0 wrap-anywhere text-text-primary group-hover:text-brand-link group-hover:underline ${task.status === "CANCELED" ? "line-through" : ""}`}>{task.title}</span>
           </Link>
         </th>
@@ -58,9 +58,9 @@ function TaskTable({ workspaceId, tasks }: { workspaceId: string; tasks: CycleTa
             ? <Link href={`/workspace/${workspaceId}/decisions/${task.decision.id}`} className="line-clamp-1 text-text-secondary underline-offset-4 hover:text-brand-link hover:underline">{task.decision.question}</Link>
             : <span className="text-text-muted">No decision</span>}
         </td>
-        <td className={`${tableClasses.td} hidden sm:table-cell sm:pr-5`}>
+        <td className={`${tableClasses.td} hidden sm:table-cell`}>
           {task.assignee
-            ? <span className="flex min-w-0 items-center gap-2"><UserAvatar name={task.assignee.label} photo={task.assignee.avatarKey} className="size-6 text-[10px]" /><span className="truncate">{task.assignee.label}</span></span>
+            ? <span className="flex min-w-0 items-center gap-2"><UserAvatar name={task.assignee.label} photo={task.assignee.avatarKey} className="size-6" /><span className="truncate">{task.assignee.label}</span></span>
             : <span className="text-text-muted">No one</span>}
         </td>
       </tr>)}</tbody>
@@ -73,7 +73,7 @@ function CycleTasks({ workspaceId, cycle }: { workspaceId: string; cycle: CycleD
   const titleId = useId();
   return <section aria-labelledby={titleId} className="min-w-0">
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-      <h2 id={titleId} className="m-0 font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted">Tasks · {cycle.tasks.length}</h2>
+      <h2 id={titleId} className="type-section-title m-0">Tasks · {cycle.tasks.length}</h2>
       <SegmentedControl<TaskView> label="Show tasks as" value={view} onChange={setView} options={[{ value: "list", label: "List" }, { value: "board", label: "Board" }]} />
     </div>
     {view === "board"
@@ -93,15 +93,15 @@ function CycleLayout({ workspaceId, cycle }: { workspaceId: string; cycle: Cycle
   const state = STATE[cycle.state];
   const timing = cycle.state === "current" ? daysLeftLabel(cycle.daysLeft) : cycle.state === "upcoming" ? startsInLabel(cycle.startsAt) : null;
   const base = `/workspace/${workspaceId}/cycles`;
-  const arrow = buttonClasses({ variant: "secondary", size: "sm", className: "!px-2" });
+  const arrow = buttonClasses({ variant: "secondary", size: "sm", className: "!px-2 pointer-coarse:min-w-11" });
 
   return <div className="w-full min-w-0 max-w-none pb-12">
     <PageIntro
-      eyebrow={<Link href={base} className="font-sans normal-case tracking-normal text-brand-link hover:underline">Cycles</Link>}
+      eyebrow={<Link href={base} className="text-brand-link">Cycles</Link>}
       title={cycleName(cycle.number)}
       titleId="cycle-title"
       meta={<>
-        <StatusPill tone={state.tone} className="!py-px text-[11px]">{state.label}</StatusPill>
+        <StatusPill tone={state.tone} className="!py-px text-xs">{state.label}</StatusPill>
         <span>{cycleDates(cycle.startsAt, cycle.endsAt, cycle.timeZone)}</span>
         {timing ? <><span aria-hidden="true">·</span><span>{timing}</span></> : null}
         <span aria-hidden="true">·</span>

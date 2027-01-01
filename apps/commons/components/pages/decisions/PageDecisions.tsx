@@ -32,16 +32,16 @@ export function PageDecisions({ page }: PageDecisionsProps) {
 
   return <section aria-labelledby="page-decisions-heading" className="min-w-0 border-t border-border-subtle pt-6">
     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h2 id="page-decisions-heading" className="type-canopy-label m-0">Decisions from this page</h2>
+      <h2 id="page-decisions-heading" className="type-section-title m-0">Decisions from this page</h2>
       {items.length ? <p className="text-xs text-text-muted">{decisionCountLine(items)}</p> : null}
     </div>
-    {proposed ? <p role="status" className="mt-3 rounded-[10px] border-l-2 border-live bg-surface-subtle px-3.5 py-2.5 text-sm text-text-secondary">
+    {proposed ? <p role="status" className="mt-3 rounded-sm border-l-2 border-live bg-surface-subtle px-3.5 py-2.5 text-sm text-text-secondary">
       Proposal saved and embedded after the text. <Link href={`/workspace/${page.workspaceId}/decisions/${proposed}`} className="font-semibold text-brand-link underline">Open decision</Link>
     </p> : null}
     {decisions.isLoading ? <div className="py-4"><LoadingState label="Loading decisions…" /></div> : null}
     {decisions.error && !decisions.data && !unavailable ? <div className="py-4"><ErrorState title="Could not load decisions" onRetry={() => void decisions.refetch()} retrying={decisions.isFetching} /></div> : null}
     {decisions.data && !items.length ? <p className="mt-2 max-w-[62ch] text-sm leading-6 text-text-secondary">{EMPTY_COPY.decisions}</p> : null}
-    {items.length ? <ul aria-label="Decisions from this page" className="mt-3 divide-y divide-border-subtle overflow-hidden rounded-xl border border-border-subtle bg-surface">
+    {items.length ? <ul aria-label="Decisions from this page" className="m-0 mt-3 list-none divide-y divide-border border-y border-border p-0">
       {items.map((item) => <PageDecisionRow key={item.decision.id} workspaceId={page.workspaceId} item={item} />)}
     </ul> : null}
     {dialog}

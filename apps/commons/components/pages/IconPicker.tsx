@@ -50,14 +50,14 @@ export function IconPicker({ icon, onChange, disabled = false, pageTitle }: Icon
     <Popover.Trigger asChild>
       {icon
         ? <button type="button" aria-label={`Change the icon of ${pageTitle}`} title="Change icon" className="grid size-14 place-items-center rounded-xl text-[2.75rem] leading-none transition-colors duration-150 ease-out hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">{icon}</button>
-        : <button type="button" className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-[0.8125rem] text-text-muted transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"><SmilePlus size={15} aria-hidden="true" />Add icon</button>}
+        : <button type="button" className="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm text-text-muted transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"><SmilePlus size={15} aria-hidden="true" />Add icon</button>}
     </Popover.Trigger>
     <Portal>
       <Popover.Positioner className="z-50">
         <Popover.Content unstyled className={`${floatPanelClasses} w-[min(20rem,calc(100vw-1rem))] p-3`}>
           <div className="flex items-center justify-between gap-2">
-            <Popover.Title className="text-[0.8125rem] font-medium text-text-primary">Page icon</Popover.Title>
-            {icon ? <button type="button" onClick={() => choose(null)} className="min-h-8 rounded-lg px-2 text-xs font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">Remove</button> : null}
+            <Popover.Title className="text-sm font-medium text-text-primary">Page icon</Popover.Title>
+            {icon ? <button type="button" onClick={() => choose(null)} className="min-h-9 pointer-coarse:min-h-11 rounded-lg px-2 text-xs font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">Remove</button> : null}
           </div>
           <div id={ids.grid} role="group" aria-label="Common icons" className="mt-2 grid grid-cols-6 gap-1">
             {COMMON_ICONS.map((emoji) => <button key={emoji} type="button" onClick={() => choose(emoji)} aria-label={`Use ${emoji}`} aria-pressed={icon === emoji}
@@ -70,7 +70,7 @@ export function IconPicker({ icon, onChange, disabled = false, pageTitle }: Icon
                 aria-invalid={Boolean(problem)} aria-describedby={problem ? ids.problem : undefined} className={fieldClasses} />
               {problem ? <p id={ids.problem} role="alert" className="mt-1 text-xs text-danger">{problem}</p> : null}
             </div>
-            <button type="submit" className="min-h-9 shrink-0 rounded-[9px] border border-border bg-surface px-3 text-[0.8125rem] font-medium text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">Use</button>
+            <button type="submit" className="min-h-9 pointer-coarse:min-h-11 shrink-0 rounded-sm border border-border bg-surface px-3 text-sm font-medium text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">Use</button>
           </form>
         </Popover.Content>
       </Popover.Positioner>

@@ -25,40 +25,40 @@ import { useCycleList, useCycleSettings } from "./useCycles";
 const progressOf = (cycle: CycleListItem) => (cycle.scope > 0 ? Math.round((cycle.completed / cycle.scope) * 100) : null);
 
 function ProgressBar({ value, label }: { value: number | null; label: string }) {
-  return <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value ?? 0} aria-valuetext={value === null ? "No tasks yet" : `${value}% complete`} className="h-2 w-full overflow-hidden rounded-full bg-surface-active">
-    <span className="canopy-grow block h-full rounded-full bg-brand-action" style={{ width: `${value ?? 0}%` }} />
+  return <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value ?? 0} aria-valuetext={value === null ? "No tasks yet" : `${value}% complete`} className="h-2 w-full overflow-hidden bg-surface-active">
+    <span className="canopy-grow block h-full bg-brand-action" style={{ width: `${value ?? 0}%` }} />
   </div>;
 }
 
 function CurrentCycle({ workspaceId, cycle, timeZone }: { workspaceId: string; cycle: CycleListItem; timeZone: string | null }) {
   const titleId = useId();
   const progress = progressOf(cycle);
-  return <section aria-labelledby={titleId} className="canopy-rise min-w-0 rounded-2xl border border-border-subtle bg-surface p-5 shadow-card sm:p-6">
+  return <section aria-labelledby={titleId} className="canopy-rise min-w-0">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <p className="m-0 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted"><LiveDot />Current</p>
-        <h2 id={titleId} className="m-0 mt-1.5 font-serif text-[1.75rem] leading-tight text-text-primary">
+        <p className="m-0 flex items-center gap-2 text-sm text-text-secondary"><LiveDot />Current</p>
+        <h2 id={titleId} className="type-section-title m-0 mt-1.5">
           <Link href={`/workspace/${workspaceId}/cycles/${cycle.number}`} className="underline-offset-4 hover:underline">{cycleName(cycle.number)}</Link>
         </h2>
-        <p className="m-0 mt-1 text-[0.8125rem] text-text-muted">{cycleDates(cycle.startsAt, cycle.endsAt, timeZone)}{cycle.daysLeft !== null ? ` · ${daysLeftLabel(cycle.daysLeft)}` : ""}</p>
+        <p className="m-0 mt-1 text-text-secondary">{cycleDates(cycle.startsAt, cycle.endsAt, timeZone)}{cycle.daysLeft !== null ? ` · ${daysLeftLabel(cycle.daysLeft)}` : ""}</p>
       </div>
       <ButtonLink href={`/workspace/${workspaceId}/cycles/${cycle.number}`} size="sm">Open cycle</ButtonLink>
     </div>
     <div className="mt-5">
-      <div className="mb-1.5 flex items-baseline justify-between gap-2 text-xs text-text-secondary">
+      <div className="mb-1.5 flex items-baseline justify-between gap-2 text-sm text-text-secondary">
         <span>{cycle.completed} of {cycle.scope} tasks done</span>
         <span className="tabular-nums">{percentLabel(progress)}</span>
       </div>
       <ProgressBar value={progress} label={`${cycleName(cycle.number)} progress`} />
     </div>
-    <dl className="m-0 mt-5 grid grid-cols-3 gap-2.5">
+    <dl className="m-0 mt-6 grid grid-cols-3 gap-x-5">
       {[
         { label: "Scope", value: cycle.scope },
         { label: "Completed", value: cycle.completed },
         { label: "Decisions delivered", value: cycle.decisionsDelivered },
-      ].map((item) => <div key={item.label} className="min-w-0 rounded-xl border border-border-subtle bg-surface-subtle px-3 py-2.5">
-        <dt className="truncate text-xs text-text-muted">{item.label}</dt>
-        <dd className="m-0 mt-0.5 text-lg font-semibold tabular-nums text-text-primary">{item.value}</dd>
+      ].map((item) => <div key={item.label} className="min-w-0">
+        <dt className="text-sm text-text-secondary">{item.label}</dt>
+        <dd className="m-0 mt-1 font-serif text-[1.875rem] leading-none tabular-nums text-text-primary">{item.value}</dd>
       </div>)}
     </dl>
   </section>;
@@ -68,14 +68,14 @@ function Upcoming({ workspaceId, cycles, timeZone }: { workspaceId: string; cycl
   const titleId = useId();
   if (!cycles.length) return null;
   return <section aria-labelledby={titleId} className="min-w-0">
-    <h2 id={titleId} className="m-0 mb-2.5 font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted">Upcoming · {cycles.length}</h2>
-    <ul aria-label="Upcoming cycles" className="m-0 grid list-none gap-2.5 p-0 sm:grid-cols-2">
-      {cycles.map((cycle) => <li key={cycle.id} className="canopy-row min-w-0 rounded-xl border border-border-subtle bg-surface px-4 py-3.5 shadow-card">
+    <h2 id={titleId} className="type-section-title m-0 mb-3">Upcoming · {cycles.length}</h2>
+    <ul aria-label="Upcoming cycles" className="m-0 list-none border-y border-border p-0">
+      {cycles.map((cycle) => <li key={cycle.id} className="canopy-row min-w-0 border-t border-border py-4 first:border-t-0">
         <div className="flex items-baseline justify-between gap-2">
-          <Link href={`/workspace/${workspaceId}/cycles/${cycle.number}`} className="text-sm font-medium text-text-primary underline-offset-4 hover:underline">{cycleName(cycle.number)}</Link>
-          <span className="text-xs text-text-muted">{startsInLabel(cycle.startsAt)}</span>
+          <Link href={`/workspace/${workspaceId}/cycles/${cycle.number}`} className="text-base font-semibold text-text-primary underline-offset-4 hover:underline">{cycleName(cycle.number)}</Link>
+          <span className="text-sm text-text-muted">{startsInLabel(cycle.startsAt)}</span>
         </div>
-        <p className="m-0 mt-1 text-xs text-text-secondary">{cycleDates(cycle.startsAt, cycle.endsAt, timeZone)} · {cycle.scope === 1 ? "1 task planned" : `${cycle.scope} tasks planned`}</p>
+        <p className="m-0 mt-1 text-sm text-text-secondary">{cycleDates(cycle.startsAt, cycle.endsAt, timeZone)} · {cycle.scope === 1 ? "1 task planned" : `${cycle.scope} tasks planned`}</p>
       </li>)}
     </ul>
   </section>;
@@ -84,18 +84,18 @@ function Upcoming({ workspaceId, cycles, timeZone }: { workspaceId: string; cycl
 function Past({ workspaceId, cycles, timeZone }: { workspaceId: string; cycles: CycleListItem[]; timeZone: string | null }) {
   const titleId = useId();
   return <section aria-labelledby={titleId} className="min-w-0">
-    <h2 id={titleId} className="m-0 mb-2.5 font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted">Completed · {cycles.length}</h2>
+    <h2 id={titleId} className="type-section-title m-0 mb-3">Completed · {cycles.length}</h2>
     {cycles.length
-      ? <div className="overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card"><TableFrame label="Completed cycles">
+      ? <div className="border-y border-border"><TableFrame label="Completed cycles">
         <table className={tableClasses.table}>
           <thead><tr>
-            <th scope="col" className={tableClasses.th}>Cycle</th>
+            <th scope="col" className={`${tableClasses.th} !pl-0`}>Cycle</th>
             <th scope="col" className={`${tableClasses.th} hidden sm:table-cell`}>Dates</th>
             <th scope="col" className={`${tableClasses.th} text-right`}>Tasks completed</th>
             <th scope="col" className={`${tableClasses.th} text-right`}>Decisions delivered</th>
           </tr></thead>
           <tbody>{cycles.map((cycle) => <tr key={cycle.id} className={tableClasses.row}>
-            <th scope="row" className={`${tableClasses.td} text-left font-normal`}>
+            <th scope="row" className={`${tableClasses.td} !pl-0 text-left font-normal`}>
               <Link href={`/workspace/${workspaceId}/cycles/${cycle.number}`} className="font-medium text-text-primary underline-offset-4 hover:text-brand-link hover:underline">{cycleName(cycle.number)}</Link>
               <span className="mt-0.5 block text-xs text-text-muted sm:hidden">{cycleDates(cycle.startsAt, cycle.endsAt, timeZone)}</span>
             </th>
@@ -105,19 +105,19 @@ function Past({ workspaceId, cycles, timeZone }: { workspaceId: string; cycles: 
           </tr>)}</tbody>
         </table>
       </TableFrame></div>
-      : <p className="m-0 rounded-xl border border-dashed border-border px-4 py-3.5 text-[0.8125rem] text-text-muted">No completed cycles yet. The first report appears when the current cycle ends.</p>}
+      : <p className="m-0 border-y border-border py-5 text-text-secondary">No completed cycles yet. The first report appears when the current cycle ends.</p>}
   </section>;
 }
 
 function Trend({ workspaceId, timeZone }: { workspaceId: string; timeZone: string | null }) {
   const titleId = useId();
   const trend = trpc.cycle.trend.useQuery({ workspaceId }, { staleTime: 30_000, retry: false });
-  return <section aria-labelledby={titleId} className="min-w-0 rounded-2xl border border-border-subtle bg-surface p-5 shadow-card sm:p-6">
-    <h2 id={titleId} className="type-canopy-label m-0">Last six cycles</h2>
-    <p className="m-0 mt-1 text-[0.8125rem] leading-5 text-text-muted">Decisions delivered and tasks completed per completed cycle.</p>
+  return <section aria-labelledby={titleId} className="min-w-0 max-xl:border-t max-xl:border-border max-xl:pt-8 xl:border-l xl:border-border xl:pl-10">
+    <h2 id={titleId} className="type-card-title m-0">Last six cycles</h2>
+    <p className="m-0 mt-1.5 text-sm text-text-secondary">Decisions delivered and tasks completed per completed cycle.</p>
     <div className="mt-4">
       {trend.data
-        ? trend.data.length ? <TrendChart points={trend.data} timeZone={timeZone} /> : <p className="m-0 text-[0.8125rem] text-text-muted">The trend starts after the first completed cycle.</p>
+        ? trend.data.length ? <TrendChart points={trend.data} timeZone={timeZone} /> : <p className="m-0 text-sm text-text-muted">The trend starts after the first completed cycle.</p>
         : trend.error ? <ErrorState title="Could not load the trend" onRetry={() => void trend.refetch()} retrying={trend.isFetching} /> : <LoadingState label="Loading the trend…" />}
     </div>
   </section>;
@@ -129,14 +129,14 @@ export function CyclesOverview({ workspaceId }: { workspaceId: string }) {
   const data = list.data;
   const meta = data?.enabled && settings.data
     ? <>
-      <StatusPill tone="decided" className="!py-px text-[11px]">On</StatusPill>
+      <StatusPill tone="decided" className="!py-px text-xs">On</StatusPill>
       <span>{lengthLabel(settings.data.weeks)} from {WEEKDAY_LABELS[settings.data.startDay]}</span>
       <span aria-hidden="true">·</span>
       <span>{(settings.data.timeZone ?? "UTC").replaceAll("_", " ")}</span>
       <span aria-hidden="true">·</span>
       <span>{settings.data.rollover ? "Unfinished tasks carry over" : "Unfinished tasks stay"}</span>
     </>
-    : data ? <StatusPill tone="neutral" className="!py-px text-[11px]">Off</StatusPill> : null;
+    : data ? <StatusPill tone="neutral" className="!py-px text-xs">Off</StatusPill> : null;
 
   return <div className="w-full min-w-0 max-w-none pb-12">
     <PageIntro
@@ -145,7 +145,7 @@ export function CyclesOverview({ workspaceId }: { workspaceId: string }) {
       meta={meta}
       actions={settings.data?.canManage ? <ButtonLink href={`/workspace/${workspaceId}/settings#cycles-title`} size="sm">Cycle settings</ButtonLink> : null}
     />
-    <div className="mt-6 min-w-0">
+    <div className="mt-8 min-w-0">
       {!data
         ? list.error
           ? list.error.data?.code === "NOT_FOUND"
@@ -154,9 +154,9 @@ export function CyclesOverview({ workspaceId }: { workspaceId: string }) {
           : <LoadingState label="Loading cycles…" />
         : !data.enabled && !data.past.length
           ? <EmptyState title="Cycles are off" description={EMPTY_COPY.cyclesOff} />
-          : <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(20rem,1fr)]">
-            <div className="flex min-w-0 flex-col gap-7">
-              {!data.enabled ? <p role="status" className="m-0 rounded-xl border border-callout-line bg-callout px-4 py-3 text-[0.8125rem] text-text-primary">{EMPTY_COPY.cyclesOff} Past reports stay readable.</p> : null}
+          : <div className="grid min-w-0 gap-10 xl:grid-cols-[minmax(0,1.6fr)_minmax(20rem,1fr)]">
+            <div className="flex min-w-0 flex-col gap-12">
+              {!data.enabled ? <p role="status" className="m-0 border-y border-border py-4 text-text-primary">{EMPTY_COPY.cyclesOff} Past reports stay readable.</p> : null}
               {data.current ? <CurrentCycle workspaceId={workspaceId} cycle={data.current} timeZone={data.timeZone} /> : null}
               <Upcoming workspaceId={workspaceId} cycles={data.upcoming} timeZone={data.timeZone} />
               <Past workspaceId={workspaceId} cycles={data.past} timeZone={data.timeZone} />

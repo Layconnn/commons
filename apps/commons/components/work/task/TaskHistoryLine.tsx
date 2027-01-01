@@ -16,9 +16,9 @@ const ICONS = { member: CircleDot, rule: Bot, github: GitPullRequest, system: Sp
 export function TaskHistoryLine({ item }: { item: TaskHistoryItem }) {
   const Icon = ICONS[item.actor.kind];
   const at = new Date(item.at);
-  return <li className="relative flex min-w-0 items-start gap-3 py-0.5 text-[0.8125rem] leading-6 text-text-secondary">
+  return <li className="relative flex min-w-0 items-start gap-3 py-0.5 text-sm leading-6 text-text-secondary">
     <span aria-hidden="true" className="relative z-[1] grid size-8 shrink-0 place-items-center">
-      <span className="grid size-6 place-items-center rounded-full border border-border-subtle bg-surface text-text-muted"><Icon size={12} /></span>
+      <span className="grid size-6 place-items-center bg-canvas text-text-muted"><Icon size={14} /></span>
     </span>
     <p className="min-w-0 flex-1 pt-1 wrap-anywhere">
       <span className="font-semibold text-text-primary">{item.actor.label}</span>{" "}

@@ -30,6 +30,6 @@ export function FromTheseNotesButton({ page, onOpen }: FromTheseNotesButtonProps
     icon={<ClipboardList size={15} aria-hidden="true" />}
   >
     From these notes
-    {waiting ? <><span aria-hidden="true" className="rounded-full bg-callout px-1.5 text-[11px] font-semibold text-brand-link">{waiting}</span><span className="sr-only">, {waiting} open</span></> : null}
+    {waiting ? <><span aria-hidden="true" className="rounded-full bg-callout px-1.5 text-xs font-semibold text-brand-link">{waiting}</span><span className="sr-only">, {waiting} open</span></> : null}
   </Button>;
 }

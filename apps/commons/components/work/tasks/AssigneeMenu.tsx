@@ -42,7 +42,7 @@ export function AssigneeMenu({ workspaceId, assigneeId, onChange, disabled, labe
       label: person.label,
       keywords: `${person.username}${person.id === viewerId ? " me" : ""}`,
       hint: person.id === viewerId ? "Me" : undefined,
-      icon: <UserAvatar name={person.label} photo={person.avatarKey} className="size-4 text-[8px]" />,
+      icon: <UserAvatar name={person.label} photo={person.avatarKey} className="size-6" />,
     })),
   ], [people, viewerId]);
   const current = assigneeId ? people.find((person) => person.id === assigneeId) : undefined;
@@ -58,7 +58,7 @@ export function AssigneeMenu({ workspaceId, assigneeId, onChange, disabled, labe
     filterPlaceholder="Assign to…"
     emptyText="No member matches"
     trigger={<>
-      {assigneeId ? <UserAvatar name={name} photo={current?.avatarKey} className="size-5 text-[9px]" textless /> : <UserRound size={14} aria-hidden="true" className="shrink-0 text-text-muted" />}
+      {assigneeId ? <UserAvatar name={name} photo={current?.avatarKey} className="size-6" textless /> : <UserRound size={14} aria-hidden="true" className="shrink-0 text-text-muted" />}
       {iconOnly ? null : <span className="truncate">{name}</span>}
     </>}
   />;

@@ -59,7 +59,7 @@ export function MoveDialog({ page, onClose, onMoved }: { page: MovablePage; onCl
       <input id={ids.input} role="combobox" aria-expanded="true" aria-controls={ids.list} aria-autocomplete="list" aria-activedescendant={options.length ? optionId(current) : undefined}
         value={text} onChange={(event) => { setText(event.target.value); setActive(0); move.reset(); }} onKeyDown={onKeyDown}
         placeholder="Search pages by title" autoComplete="off" className={fieldClasses} />
-      <ul id={ids.list} role="listbox" aria-label="Destinations" className="max-h-[min(20rem,50dvh)] overflow-y-auto rounded-[10px] border border-border-subtle">
+      <ul id={ids.list} role="listbox" aria-label="Destinations" className="max-h-[min(20rem,50dvh)] overflow-y-auto rounded-sm border border-border-subtle">
         {options.map((option, index) => <li key={option.id ?? "top"} id={optionId(index)} role="option" aria-selected={index === current}
           onMouseEnter={() => setActive(index)} onClick={() => choose(option)}
           className={`flex min-h-11 cursor-pointer items-center gap-2.5 border-t border-border-subtle px-3 text-sm first:border-t-0 ${index === current ? "bg-surface-hover text-text-primary" : "text-text-secondary"}`}>

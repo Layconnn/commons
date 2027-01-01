@@ -19,7 +19,7 @@ export function TemplatesPage({ workspaceId }: { workspaceId: string }) {
   const saved = list.data ? list.data.length - builtIn : null;
   return <div className="w-full min-w-0 max-w-none pb-10">
     <PageIntro
-      eyebrow={workspace.data ? <Link href={`/workspace/${workspaceId}`} className="font-sans normal-case tracking-normal text-brand-link hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{workspace.data.name}</Link> : "Workspace"}
+      eyebrow={workspace.data ? <Link href={`/workspace/${workspaceId}`} className="text-brand-link hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{workspace.data.name}</Link> : "Workspace"}
       title="Templates"
       meta={<>
         <span>Start a page from a proven layout.</span>

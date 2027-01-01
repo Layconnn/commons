@@ -41,7 +41,7 @@ export function DecisionPagesPanel({ workspaceId, decisionId }: DecisionPagesPan
           <span aria-hidden="true" className="inline-flex size-5 shrink-0 items-center justify-center text-[15px] leading-none text-text-muted">{data.source.icon ?? <FileText size={15} />}</span>
           <span className="min-w-0 flex-1 text-sm font-medium text-text-primary wrap-anywhere">{pageTitleOrUntitled(data.source.title)}</span>
         </Link>
-        : <p className="mt-1.5 flex items-center gap-2 rounded-sm border border-dashed border-border px-3.5 py-3 text-sm text-text-secondary">
+        : <p className="mt-1.5 flex items-center gap-2 border-y border-border py-3.5 text-sm text-text-secondary">
           <Lock size={15} aria-hidden="true" className="shrink-0 text-text-muted" /> From a private page
         </p>}
     </div> : null}

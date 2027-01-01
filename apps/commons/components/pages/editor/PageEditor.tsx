@@ -293,7 +293,7 @@ function LoadedEditor({ page, session, onReload }: { page: PageMeta; session: Do
       {readOnlyNote ? <p className="text-text-muted">{readOnlyNote}</p> : <span />}
       {session.canEdit && page.viewer.canEdit ? <SaveState state={saveState} problem={provider.problem} onRetry={() => provider.retry()} /> : null}
     </div>
-    {notice ? <p className="mb-3 rounded-lg border border-border-subtle bg-surface-subtle px-3 py-2 text-[0.8125rem] text-text-secondary">{notice}
+    {notice ? <p className="mb-3 rounded-lg border border-border-subtle bg-surface-subtle px-3 py-2 text-sm text-text-secondary">{notice}
       <button type="button" onClick={() => setNotice(null)} className="ml-2 font-medium text-brand-link hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">Dismiss</button>
     </p> : null}
     <EditorContext.Provider value={{ editor }}>

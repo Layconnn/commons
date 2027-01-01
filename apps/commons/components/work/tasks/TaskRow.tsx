@@ -32,7 +32,7 @@ function focusSibling(row: HTMLElement, step: 1 | -1) {
   next?.focus();
 }
 
-const chip = "inline-flex min-h-6 max-w-[12rem] items-center gap-1 rounded-md border border-border-subtle px-1.5 text-xs text-text-secondary";
+const chip = "inline-flex min-h-6 max-w-[12rem] items-center gap-1.5 text-sm text-text-secondary";
 
 export function TaskRow({ task, onChange, disabled = false, focusable }: {
   task: TaskListItem;
@@ -69,18 +69,18 @@ export function TaskRow({ task, onChange, disabled = false, focusable }: {
     aria-label={`${task.key}: ${task.title}`}
     aria-keyshortcuts="Enter S P A D"
     onKeyDown={onKeyDown}
-    className="canopy-row group flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-border-subtle px-3 py-2 first:rounded-t-2xl first:border-t-0 last:rounded-b-2xl hover:bg-surface-subtle focus-visible:bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring sm:flex-nowrap sm:px-4"
+    className="canopy-row group flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-border py-1.5 first:border-t-0 hover:bg-surface-subtle focus-visible:bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring @3xl:flex-nowrap"
   >
-    <div className="flex min-w-0 flex-[1_1_100%] items-center gap-1.5 sm:flex-1">
+    <div className="flex min-w-0 flex-[1_1_100%] items-center gap-1.5 @3xl:flex-1">
       <PriorityMenu priority={task.priority} onChange={(priority) => onChange(task, { priority })} disabled={disabled} label={`Priority of ${name}`} variant="ghost" iconOnly menuRef={priorityMenu} />
-      <span className="w-[4.5rem] shrink-0 truncate font-mono text-xs text-text-muted">{task.key}</span>
+      <span className="w-[4.5rem] shrink-0 truncate text-sm tabular-nums text-text-muted">{task.key}</span>
       <StatusMenu status={task.status} onChange={(status) => onChange(task, { status })} disabled={disabled} label={`Status of ${name}`} variant="ghost" iconOnly menuRef={statusMenu} />
-      <Link href={taskHref(task)} tabIndex={-1} className={`min-w-0 flex-1 truncate text-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring ${open ? "text-text-primary" : "text-text-muted line-through decoration-text-muted/50"}`}>
+      <Link href={taskHref(task)} tabIndex={-1} className={`line-clamp-2 min-w-0 flex-1 wrap-anywhere text-base underline-offset-4 @3xl:line-clamp-1 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring ${open ? "text-text-primary" : "text-text-muted line-through decoration-text-muted/50"}`}>
         {task.title}
       </Link>
     </div>
-    <div className="flex min-w-0 flex-wrap items-center gap-1.5 pl-7 sm:shrink-0 sm:flex-nowrap sm:pl-0">
-      {task.decision ? <Link href={`/workspace/${task.workspaceId}/decisions/${task.decision.id}`} tabIndex={-1} title={task.decision.question} className={`${chip} hover:bg-surface-hover`}>
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 pl-8 @3xl:shrink-0 @3xl:flex-nowrap @3xl:pl-0">
+      {task.decision ? <Link href={`/workspace/${task.workspaceId}/decisions/${task.decision.id}`} tabIndex={-1} title={task.decision.question} className={`${chip} underline-offset-4 hover:text-text-primary hover:underline`}>
         <Scale size={12} aria-hidden="true" /><span className="sr-only">Decision: </span><span className="truncate">{task.decision.number ? `D${task.decision.number}` : "Decision"}</span>
       </Link> : null}
       {task.project ? <span className={chip}><FolderKanban size={12} aria-hidden="true" /><span className="sr-only">Project: </span><span className="truncate">{task.project.icon ? `${task.project.icon} ` : ""}{task.project.name}</span></span> : null}

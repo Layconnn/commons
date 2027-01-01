@@ -33,8 +33,8 @@ export function ProjectField({ workspaceId, taskId, projectId }: ProjectFieldPro
 
   return <div className="flex min-w-0 flex-col gap-1.5">
     <div className="flex items-center justify-between gap-2">
-      <label htmlFor={`${id}-project`} className="text-xs font-medium text-text-secondary">Project</label>
-      {current ? <Link href={`/workspace/${workspaceId}/projects/${current.id}`} className="inline-flex min-w-0 items-center gap-1 text-xs text-brand-link underline-offset-4 hover:underline">
+      <label htmlFor={`${id}-project`} className="text-sm text-text-muted">Project</label>
+      {current ? <Link href={`/workspace/${workspaceId}/projects/${current.id}`} className="inline-flex min-w-0 items-center gap-1 text-sm text-brand-link underline-offset-4 hover:underline">
         <FolderKanban size={12} aria-hidden="true" /><span className="truncate">Open project</span>
       </Link> : null}
     </div>
@@ -44,7 +44,7 @@ export function ProjectField({ workspaceId, taskId, projectId }: ProjectFieldPro
       disabled={update.isPending || projects.isLoading}
       aria-describedby={error ? `${id}-error` : undefined}
       onChange={(event) => update.mutate({ workspaceId, taskId, projectId: event.target.value || null })}
-      className="min-h-9 w-full min-w-0 rounded-[9px] border border-control-border bg-surface px-2.5 text-[0.8125rem] text-text-primary disabled:opacity-60"
+      className="min-h-9 pointer-coarse:min-h-11 w-full min-w-0 rounded-sm border border-control-border bg-surface px-2.5 text-sm text-text-primary disabled:opacity-60"
     >
       <option value={NONE}>No project</option>
       {/* A project that is no longer listed (deleted meanwhile) still shows as chosen. */}

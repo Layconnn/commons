@@ -49,7 +49,7 @@ function HistoryBody({ page }: { page: PageMeta }) {
     <p role="status" className={notice ? "m-0 rounded-lg bg-surface-subtle px-3 py-2 text-xs text-text-secondary" : "sr-only"}>{notice}</p>
     {versions.isLoading ? <LoadingState label="Loading the history…" /> : null}
     {versions.error && !versions.data ? <ErrorState title="Could not load the history" description="Please try again in a moment." onRetry={() => void versions.refetch()} retrying={versions.isFetching} /> : null}
-    {versions.data && !items.length ? <div className="flex flex-col items-center gap-2 px-2 py-8 text-center">
+    {versions.data && !items.length ? <div className="flex flex-col items-start gap-2 py-6">
       <History size={20} aria-hidden="true" className="text-text-muted" />
       <p className="m-0 text-sm text-text-secondary">{EMPTY_COPY.history}</p>
     </div> : null}
@@ -86,7 +86,7 @@ function VersionRow({ version, onOpen }: { version: VersionItem; onOpen: () => v
       <span className={`min-w-0 truncate text-sm text-text-primary ${version.kind === "NAMED" ? "font-semibold" : "font-medium"}`}>
         {version.kind === "NAMED" ? versionHeading(version) : time}
       </span>
-      {badge ? <StatusPill tone="neutral" className="!px-1.5 text-[0.6875rem]">{badge}</StatusPill> : null}
+      {badge ? <StatusPill tone="neutral" className="!px-1.5 text-xs">{badge}</StatusPill> : null}
     </span>
     {version.kind === "NAMED" ? <span className="text-xs text-text-muted">{time}</span> : null}
     <span className="min-w-0 truncate text-xs text-text-secondary">{versionAuthors(version)}</span>
@@ -122,7 +122,7 @@ function SaveVersion({ pageId, onSaved }: { pageId: string; onSaved: (name: stri
     });
   };
 
-  return <form onSubmit={submit} noValidate className="flex flex-col gap-2 rounded-xl border border-border-subtle bg-surface-subtle p-3" aria-label="Save version">
+  return <form onSubmit={submit} noValidate className="flex flex-col gap-2 border-y border-border py-4" aria-label="Save version">
     <label htmlFor={fieldId} className="text-xs font-medium text-text-secondary">Version name</label>
     <input
       id={fieldId}
@@ -183,7 +183,7 @@ function VersionDialog({ page, version, onClose, onRestored }: { page: PageMeta;
         />
         {canEdit && !confirming ? <Button size="sm" variant="secondary" icon={<RotateCcw size={14} aria-hidden="true" />} onClick={() => setConfirming(true)}>Restore this version</Button> : null}
       </div>
-      {confirming ? <div role="group" aria-label="Restore this version" className="flex flex-col gap-3 rounded-xl border border-border bg-surface-subtle p-4">
+      {confirming ? <div role="group" aria-label="Restore this version" className="flex flex-col gap-3 border-y border-border py-4">
         <p className="m-0 text-sm leading-6 text-text-primary">
           The page will show this version’s content for everyone, including anyone editing it now. The current page is kept as a “Before restore” version first, so this can be undone.
         </p>
@@ -193,7 +193,7 @@ function VersionDialog({ page, version, onClose, onRestored }: { page: PageMeta;
           <Button size="sm" variant="ghost" disabled={restore.isPending} onClick={() => { setConfirming(false); setError(""); }}>Cancel</Button>
         </div>
       </div> : null}
-      <div className="min-h-40 rounded-xl border border-border-subtle bg-canvas px-4 py-3 sm:px-6 sm:py-5">
+      <div className="min-h-40 border-t border-border pt-5">
         {tab === "view" ? <>
           {content.isLoading ? <LoadingState label="Loading this version…" /> : null}
           {content.error ? <ErrorState title="Could not load this version" description={errorText(content.error)} onRetry={() => void content.refetch()} retrying={content.isFetching} /> : null}

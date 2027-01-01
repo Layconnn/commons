@@ -115,7 +115,7 @@ function TitleField({ page }: { page: PageMeta }) {
   };
 
   return <>
-    <h1 className="type-canopy-title text-[2.35rem] wrap-anywhere sm:text-[2.875rem]">
+    <h1 className="type-canopy-title text-[2.125rem] wrap-anywhere sm:text-[2.875rem]">
       <span ref={ref} role="textbox" aria-label="Page title" aria-multiline="false" aria-invalid={Boolean(problem)} contentEditable suppressContentEditableWarning spellCheck
         data-placeholder={UNTITLED} onInput={onInput} onKeyDown={onKeyDown} onPaste={onPaste} onBlur={save}
         className="block min-w-[4ch] cursor-text rounded-md outline-none empty:before:pointer-events-none empty:before:text-text-muted empty:before:content-[attr(data-placeholder)] focus-visible:ring-2 focus-visible:ring-focus-ring/40" />
@@ -157,7 +157,7 @@ export function PageHeader({ page, badges, actions, workspaceName = "the workspa
   };
 
   return <header className="canopy-rise min-w-0">
-    {trashed ? <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[12px] border border-attention/40 bg-attention-soft px-4 py-3 text-sm text-attention-text">
+    {trashed ? <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-sm border border-attention/40 bg-attention-soft px-4 py-3 text-sm text-attention-text">
       <Trash2 size={16} aria-hidden="true" className="shrink-0" />
       <p className="min-w-0 flex-1 font-medium">{BADGE_COPY.inTrash}: this page is in the trash{page.archivedAt ? <> since <time dateTime={new Date(page.archivedAt).toISOString()}>{timeAgo(page.archivedAt)}</time></> : null}.</p>
       {page.viewer.canTrash ? <Button variant="secondary" size="sm" onClick={restore} disabled={pageActions.restore.isPending}><RotateCcw size={14} aria-hidden="true" />Restore</Button> : null}
@@ -170,8 +170,8 @@ export function PageHeader({ page, badges, actions, workspaceName = "the workspa
           <IconPicker icon={page.icon} pageTitle={title} disabled={!canEdit} onChange={(icon) => pageActions.update.mutate({ pageId: page.id, icon })} />
         </div>
         {canEdit ? <TitleField page={page} />
-          : <h1 className={`type-canopy-title text-[2.35rem] wrap-anywhere sm:text-[2.875rem] ${page.title.trim() ? "" : "text-text-muted"}`}>{title}</h1>}
-        <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[0.8125rem] text-text-muted">
+          : <h1 className={`type-canopy-title text-[2.125rem] wrap-anywhere sm:text-[2.875rem] ${page.title.trim() ? "" : "text-text-muted"}`}>{title}</h1>}
+        <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-text-muted">
           <StatusPill tone="neutral">{guest ? page.viewer.canComment ? "Read and comment" : "Read only" : ACCESS_LABELS[page.access]}</StatusPill>
           {page.isTemplate ? <StatusPill tone="neutral">{BADGE_COPY.template}</StatusPill> : null}
           {trashed ? <StatusPill tone="attention">{BADGE_COPY.inTrash}</StatusPill> : null}
@@ -190,7 +190,7 @@ export function PageHeader({ page, badges, actions, workspaceName = "the workspa
         <SavePageButton workspaceId={page.workspaceId} pageId={page.id} />
         <Menu.Root positioning={{ placement: "bottom-end", strategy: "fixed" }}>
           <Menu.Trigger asChild>
-            <button type="button" aria-label="Page menu" title="Page menu" className="grid size-8 place-items-center rounded-[9px] text-text-secondary transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"><MoreHorizontal size={16} aria-hidden="true" /></button>
+            <button type="button" aria-label="Page menu" title="Page menu" className="grid size-9 pointer-coarse:size-11 place-items-center rounded-sm text-text-secondary transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"><MoreHorizontal size={16} aria-hidden="true" /></button>
           </Menu.Trigger>
           <Portal>
             <Menu.Positioner className="z-50">

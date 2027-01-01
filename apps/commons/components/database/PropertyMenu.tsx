@@ -46,7 +46,7 @@ export function PropertyMenu({ databaseId, property, canEdit, actions, children,
   return <>
     <Menu.Root positioning={{ placement: "bottom-start", strategy: "fixed" }}>
       <Menu.Trigger asChild>
-        <button type="button" tabIndex={-1} aria-label={`${property.name}, ${PROPERTY_TYPE_LABELS[property.type]}. Column menu`} className="flex min-h-8 w-full min-w-0 items-center gap-1.5 rounded-md px-1 text-left text-xs font-medium text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">
+        <button type="button" tabIndex={-1} aria-label={`${property.name}, ${PROPERTY_TYPE_LABELS[property.type]}. Column menu`} className="flex min-h-9 pointer-coarse:min-h-11 w-full min-w-0 items-center gap-1.5 rounded-md px-1 text-left text-xs font-medium text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">
           {children}
         </button>
       </Menu.Trigger>

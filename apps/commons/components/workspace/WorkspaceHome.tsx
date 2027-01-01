@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, MessageSquareText, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { inferRouterOutputs } from "@trpc/server";
 
 import type { AppRouter } from "@/server/api/root";
@@ -13,12 +13,13 @@ import { RecentActivity } from "@/components/activity/RecentActivity";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
 import { useWorkspaceMembers } from "@/hooks/useWorkspaceMembers";
 import { resolveUserIdentity } from "@/lib/user-identity";
-import { workspaceInitials } from "@/lib/workspace-identity";
 import { timeAgo } from "@/components/activity/RecentActivity";
 import { dailySummary, type PulseCard } from "@/components/home/WorkspaceActivity";
+import { textAction } from "@/components/home/styles";
 import { TopBarActions } from "@/components/shell/TopBarActions";
 import { ButtonLink } from "@/components/ui/Button";
-import { ContextPanel, SectionLabel, StatusPill } from "@/components/ui/Canopy";
+import { PageIntro } from "@/components/ui/PageIntro";
+import { ContextPanel, StatusPill } from "@/components/ui/Canopy";
 import { useDecisionList } from "@/hooks/useDecision";
 import { useWorkspacePulse } from "@/hooks/useHome";
 
@@ -48,7 +49,7 @@ function WorkspaceHomeSkeleton() {
     <div
       role="status"
       aria-live="polite"
-      className="mx-auto w-full max-w-[1320px]"
+      className="w-full max-w-none"
     >
       <span className="sr-only">Loading workspace home...</span>
       <div aria-hidden="true" className="border-b border-border-subtle pb-8">
@@ -69,7 +70,7 @@ function WorkspaceHomeSkeleton() {
                 key={item}
                 className="flex items-center gap-4 border-b border-border-subtle py-5"
               >
-                <div className="size-9 shrink-0 animate-pulse rounded-full bg-surface-subtle" />
+                <div className="size-9 shrink-0 animate-pulse rounded-full bg-surface-active" />
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="h-4 w-3/4 animate-pulse rounded-sm bg-surface-active" />
                   <div className="h-3 w-1/2 animate-pulse rounded-sm bg-surface-subtle" />
@@ -92,7 +93,7 @@ function MemberRow({ member }: { member: Member }) {
   const identity = resolveUserIdentity(member.user);
   return (
     <li className="flex min-w-0 items-center gap-2.5 py-1.5">
-      <UserAvatar name={identity.avatarName} photo={identity.photo} className="size-7 text-[10px]" />
+      <UserAvatar name={identity.avatarName} photo={identity.photo} className="size-7" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium text-text-primary">
           {identity.label}
@@ -118,18 +119,18 @@ function ThisWeek({ card }: { card: PulseCard }) {
     ["Replies", card.replies],
     ["People active", card.activePeople],
   ];
-  return <section aria-labelledby="week-heading" className="canopy-rise rounded-2xl border border-border-subtle bg-surface p-5 shadow-card sm:px-6">
-    <SectionLabel id="week-heading">This week</SectionLabel>
-    <div className="mt-3 flex flex-wrap items-end justify-between gap-6">
-      <dl className="flex flex-wrap gap-x-8 gap-y-3">
+  return <section aria-labelledby="week-heading" className="canopy-rise min-w-0">
+    <h2 id="week-heading" className="type-section-title m-0">This week</h2>
+    <div className="mt-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+      <dl className="m-0 grid grid-cols-2 gap-x-10 gap-y-5 min-[500px]:grid-cols-3 min-[1280px]:flex min-[1280px]:flex-wrap">
         {figures.map(([label, value]) => <div key={label}>
-          <dt className="text-xs text-text-muted">{label}</dt>
-          <dd className="mt-0.5 font-serif text-[1.875rem] leading-none tabular-nums text-text-primary">{value}</dd>
+          <dt className="text-sm text-text-secondary">{label}</dt>
+          <dd className="m-0 mt-1.5 font-serif text-[1.875rem] leading-none tabular-nums text-text-primary">{value}</dd>
         </div>)}
       </dl>
       <figure className="min-w-0">
         <div aria-hidden="true" className="flex h-12 items-end gap-1">
-          {card.daily.map((events, index) => <span key={index} className={`w-3 rounded-t-[3px] ${index === card.daily.length - 1 && events ? "bg-live" : events ? "bg-brand-link/50" : "bg-border"}`} style={{ height: events ? `${Math.max(12, Math.round((events / max) * 100))}%` : "2px" }} />)}
+          {card.daily.map((events, index) => <span key={index} className={`w-3 ${index === card.daily.length - 1 && events ? "bg-live" : events ? "bg-text-muted" : "bg-border"}`} style={{ height: events ? `${Math.max(12, Math.round((events / max) * 100))}%` : "2px" }} />)}
         </div>
         <figcaption className="sr-only">Activity per day over the last seven days. {dailySummary(card.daily)}.</figcaption>
       </figure>
@@ -149,19 +150,21 @@ function LatestDecisions({ workspaceId }: { workspaceId: string }) {
   const items: DecisionItem[] = (decisions.data?.pages.flatMap((page) => page.items) ?? []).slice(0, 4);
   if (decisions.error || (decisions.data && !items.length)) return null;
   return <section aria-labelledby="latest-decisions-heading" className="min-w-0">
-    <div className="mb-3.5 flex items-center justify-between gap-3">
-      <SectionLabel id="latest-decisions-heading">Latest decisions</SectionLabel>
-      <Link href={`/workspace/${workspaceId}/decisions`} className="inline-flex min-h-9 items-center gap-1.5 text-[0.8125rem] font-medium text-brand-link hover:underline">All decisions <ArrowRight size={14} aria-hidden="true" /></Link>
+    <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1">
+      <h2 id="latest-decisions-heading" className="type-section-title m-0">Latest decisions</h2>
+      <Link href={`/workspace/${workspaceId}/decisions`} className={`${textAction} text-sm`}>All decisions</Link>
     </div>
-    {decisions.isLoading && !decisions.data ? <div role="status" aria-label="Loading decisions" className="grid gap-3 sm:grid-cols-2">{[1, 2].map((row) => <span key={row} aria-hidden="true" className="block h-24 animate-pulse rounded-[14px] bg-surface-active" />)}</div> : null}
-    {items.length ? <ul className="canopy-stagger grid gap-3 sm:grid-cols-2">
+    {decisions.isLoading && !decisions.data ? <div role="status" aria-label="Loading decisions" className="grid gap-3">{[1, 2].map((row) => <span key={row} aria-hidden="true" className="block h-16 animate-pulse rounded-sm bg-surface-active" />)}</div> : null}
+    {items.length ? <ul className="canopy-stagger m-0 list-none border-y border-border p-0">
       {items.map((decision) => {
         const pill = DECISION_PILL[decision.status];
-        return <li key={decision.id} className="min-w-0">
-          <Link href={`/workspace/${workspaceId}/decisions/${decision.id}`} className="canopy-lift block h-full rounded-[14px] border border-border-subtle bg-surface p-4 focus-visible:outline-2 focus-visible:outline-focus-ring">
-            <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
-            <span className={`mt-2 block wrap-anywhere font-medium leading-snug ${decision.status === "SUPERSEDED" ? "text-text-secondary line-through decoration-text-muted/60" : "text-text-primary"}`}>{decision.question}</span>
-            <span className="mt-2 block text-xs text-text-muted">{decision.createdByLabel} · updated {timeAgo(decision.updatedAt)}</span>
+        return <li key={decision.id} className="min-w-0 border-t border-border first:border-t-0">
+          <Link href={`/workspace/${workspaceId}/decisions/${decision.id}`} className="group flex min-w-0 flex-wrap items-start justify-between gap-x-6 gap-y-2 py-4">
+            <span className="order-last shrink-0"><StatusPill tone={pill.tone}>{pill.label}</StatusPill></span>
+            <span className="min-w-0 flex-[1_1_16rem]">
+              <span className={`type-card-title block wrap-anywhere underline-offset-4 group-hover:underline ${decision.status === "SUPERSEDED" ? "!text-text-secondary line-through decoration-text-muted/60" : ""}`}>{decision.question}</span>
+              <span className="mt-1 block text-sm text-text-muted">{decision.createdByLabel} · updated {timeAgo(decision.updatedAt)}</span>
+            </span>
           </Link>
         </li>;
       })}
@@ -186,7 +189,7 @@ export function WorkspaceHome({ workspaceId }: { workspaceId: string }) {
     return <WorkspaceHomeSkeleton />;
   if (workspaceDenied || workspaceMissing || !workspace.data) {
     return (
-      <div className="mx-auto max-w-2xl space-y-5 py-8">
+      <div className="max-w-2xl space-y-5 py-8">
         <ErrorState
           title={
             workspaceDenied
@@ -244,36 +247,33 @@ export function WorkspaceHome({ workspaceId }: { workspaceId: string }) {
   return (
     <div className="min-w-0">
       <TopBarActions>
-        <ButtonLink href={discussionsHref} variant="secondary">Browse discussions</ButtonLink>
+        <ButtonLink href={discussionsHref} variant="ghost">Browse discussions</ButtonLink>
         <ButtonLink href={`${discussionsHref}#new-discussion`} variant="primary" icon={<Plus size={15} aria-hidden="true" />}>Start a discussion</ButtonLink>
       </TopBarActions>
       <div className="flex min-w-0 flex-col gap-8 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:gap-0">
-        <div className="min-w-0 flex-1 space-y-9 min-[1100px]:pr-10">
-          <header className="canopy-rise flex min-w-0 flex-wrap items-end gap-x-5 gap-y-4 border-b border-border-subtle pb-7">
-            <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl bg-editorial-cream font-serif text-[1.5rem] text-brand-primary">{workspaceInitials(workspace.data.name)}</span>
-            <div className="min-w-0 flex-1">
-              <p className="type-canopy-label m-0 text-xs tracking-[0.06em]">Workspace · /{workspace.data.slug}</p>
-              <h1 className="type-canopy-title mt-1.5 text-[2.35rem] wrap-anywhere sm:text-[2.875rem]">{workspace.data.name}</h1>
-              <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.8125rem] text-text-muted">
-                {roleLabel ? <><span>You are {roleLabel === "Owner" ? "the owner" : `${roleLabel === "Admin" ? "an admin" : "a member"}`}</span><span aria-hidden="true">·</span></> : null}
-                <span>Created {dateLabel(workspace.data.createdAt)}</span>
-                {!discussions.isLoading && !discussions.isError ? <><span aria-hidden="true">·</span><span>{countLabel(discussionItems.length, Boolean(discussions.hasNextPage), "discussion", "discussions")}</span></> : null}
-              </div>
-            </div>
-          </header>
+        <div className="min-w-0 flex-1 space-y-14 min-[1100px]:pr-12">
+          <PageIntro
+            eyebrow={`Workspace · /${workspace.data.slug}`}
+            title={workspace.data.name}
+            meta={<>
+              {roleLabel ? <><span>You are {roleLabel === "Owner" ? "the owner" : `${roleLabel === "Admin" ? "an admin" : "a member"}`}</span><span aria-hidden="true">·</span></> : null}
+              <span>Created {dateLabel(workspace.data.createdAt)}</span>
+              {!discussions.isLoading && !discussions.isError ? <><span aria-hidden="true">·</span><span>{countLabel(discussionItems.length, Boolean(discussions.hasNextPage), "discussion", "discussions")}</span></> : null}
+            </>}
+          />
 
           {week ? <ThisWeek card={week} /> : null}
 
           <section aria-labelledby="recent-discussions-heading" className="min-w-0">
-            <div className="mb-3.5 flex items-center justify-between gap-3">
-              <SectionLabel id="recent-discussions-heading">Recent discussions</SectionLabel>
-              {recent.length > 0 ? <Link href={discussionsHref} className="inline-flex min-h-9 items-center gap-1.5 text-[0.8125rem] font-medium text-brand-link hover:underline">View all discussions <ArrowRight size={14} aria-hidden="true" /></Link> : null}
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1">
+              <h2 id="recent-discussions-heading" className="type-section-title m-0">Recent discussions</h2>
+              {recent.length > 0 ? <Link href={discussionsHref} className={`${textAction} text-sm`}>View all discussions</Link> : null}
             </div>
             {discussions.isLoading && !discussions.data ? (
-              <div role="status" aria-label="Loading recent discussions" className="overflow-hidden rounded-2xl border border-border-subtle bg-surface">
+              <div role="status" aria-label="Loading recent discussions" className="border-y border-border">
                 {[1, 2, 3, 4].map((item) => (
-                  <div key={item} aria-hidden="true" className="flex items-center gap-3 border-t border-border-subtle px-5 py-4 first:border-t-0">
-                    <span className="size-8 shrink-0 animate-pulse rounded-full bg-surface-active" />
+                  <div key={item} aria-hidden="true" className="flex items-center gap-3 border-t border-border py-4 first:border-t-0">
+                    <span className="size-8 shrink-0 animate-pulse bg-surface-active" />
                     <span className="flex-1 space-y-2">
                       <span className="block h-4 w-2/3 animate-pulse rounded-sm bg-surface-active" />
                       <span className="block h-3 w-1/3 animate-pulse rounded-sm bg-surface-subtle" />
@@ -292,15 +292,14 @@ export function WorkspaceHome({ workspaceId }: { workspaceId: string }) {
               </div>
             ) : null}
             {!discussions.isLoading && !discussions.error && discussionItems.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-border px-6 py-9 sm:px-8">
-                <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-callout text-brand-link"><MessageSquareText size={20} /></span>
-                <h3 className="mt-5 font-serif text-[1.625rem] leading-tight text-text-primary">Begin with a clear question.</h3>
-                <p className="mt-2 max-w-[48ch] text-sm leading-6 text-text-secondary">No discussions yet. Share an update or ask what the project needs next; the replies will stay with it.</p>
+              <div className="border-y border-border py-10">
+                <h3 className="type-card-title m-0">Begin with a clear question.</h3>
+                <p className="m-0 mt-2 max-w-[60ch] text-text-secondary">No discussions yet. Share an update or ask what the project needs next; the replies will stay with it.</p>
                 <ButtonLink href={`${discussionsHref}#new-discussion`} variant="primary" className="mt-5" icon={<Plus size={15} aria-hidden="true" />}>Start the first discussion</ButtonLink>
               </div>
             ) : null}
             {recent.length > 0 ? (
-              <ol className="canopy-rise overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card">
+              <ol className="canopy-rise m-0 list-none border-y border-border p-0">
                 {recent.map((item) => <DiscussionRow key={item.id} discussion={item} workspaceId={workspaceId} />)}
               </ol>
             ) : null}
@@ -313,7 +312,7 @@ export function WorkspaceHome({ workspaceId }: { workspaceId: string }) {
         <ContextPanel label="Workspace context" className="canopy-rise">
           {canViewMembers ? (
             <section aria-labelledby="home-members-heading">
-              <h2 id="home-members-heading" className="type-canopy-label m-0 mb-2.5">Contributors</h2>
+              <h2 id="home-members-heading" className="type-card-title m-0 mb-2">Contributors</h2>
               {members.isLoading && !members.data ? (
                 <div role="status" aria-label="Loading contributors" className="space-y-3">
                   <span className="block h-4 w-3/4 animate-pulse rounded-sm bg-surface-active" />
@@ -331,19 +330,18 @@ export function WorkspaceHome({ workspaceId }: { workspaceId: string }) {
               ) : null}
               {members.data && !members.error ? (
                 <>
-                  <p className="text-xs text-text-muted">{countLabel(memberItems.length, Boolean(members.hasNextPage), "contributor", "contributors")}</p>
-                  <ul className="mt-2 flex flex-col">
+                  <p className="m-0 text-sm text-text-secondary">{countLabel(memberItems.length, Boolean(members.hasNextPage), "contributor", "contributors")}</p>
+                  <ul className="m-0 mt-2 flex list-none flex-col p-0">
                     {memberItems.slice(0, 6).map((member) => <MemberRow key={member.id} member={member} />)}
                   </ul>
-                  <Link href={membersHref} className="mt-2 inline-flex min-h-9 items-center gap-1.5 text-[0.8125rem] font-medium text-brand-link hover:underline">View contributors <ArrowRight size={14} aria-hidden="true" /></Link>
+                  <Link href={membersHref} className={`${textAction} text-sm`}>View contributors</Link>
                 </>
               ) : null}
             </section>
           ) : null}
-          <section aria-labelledby="home-note-heading" className="rounded-xl border border-callout-line bg-callout px-4 py-4">
-            <p className="type-canopy-label m-0">Good conversations start here</p>
-            <h2 id="home-note-heading" className="mt-2 font-serif text-[1.25rem] leading-snug text-text-primary">Give each question a place to grow.</h2>
-            <p className="mt-1.5 leading-relaxed text-text-secondary">Share enough context to invite a useful reply. Keep follow-up decisions in the same discussion so others can find them later.</p>
+          <section aria-labelledby="home-note-heading" className="border-t border-border pt-7">
+            <h2 id="home-note-heading" className="type-card-title m-0">Give each question a place to grow.</h2>
+            <p className="m-0 mt-2 text-text-secondary">Share enough context to invite a useful reply. Keep follow-up decisions in the same discussion so others can find them later.</p>
           </section>
         </ContextPanel>
       </div>
