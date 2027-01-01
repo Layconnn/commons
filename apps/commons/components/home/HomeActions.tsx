@@ -18,6 +18,8 @@ const code = (error: ErrorLike) => error?.data?.code;
 
 // The two answers are the row's main action, so they keep the full height.
 const big = "min-h-11";
+// An answer and what can follow it need the whole row, or the words beside them are squeezed.
+const below = "flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2.5 @2xl:col-span-full";
 const ANSWER = { APPROVED: "You approved this", OBJECTED: "You objected", DISAGREE_COMMIT: "You disagreed and committed" } as const;
 
 // `answered`: the list keeps the item after an answer. It then says what the
@@ -67,7 +69,7 @@ export function ReviewActions({ workspaceId, decisionId, version, href, title, a
   if (answered && step === "answered") {
     const viewer = reviews.data?.viewer;
     const state = viewer?.review?.state;
-    return <div className={itemActions}>
+    return <div className={below}>
       <p id={answerId} role="status" className="m-0 font-semibold text-success">{ANSWER[state && state in ANSWER ? state as keyof typeof ANSWER : answer]}</p>
       {/* Focus follows the button that was pressed, which is gone. */}
       {viewer && !viewer.canRespond ? null : <button type="button" autoFocus aria-describedby={answerId} className={textAction} aria-label={`Change my answer: ${title}`} onClick={() => { respond.reset(); setStep("choose"); }}>Change my answer</button>}
@@ -96,7 +98,7 @@ export function ReviewActions({ workspaceId, decisionId, version, href, title, a
     </form>;
   }
 
-  return <div className={itemActions}>
+  return <div className={answered ? below : itemActions}>
     {alert}
     {answered ? <Button variant="ghost" autoFocus disabled={respond.isPending} onClick={() => { respond.reset(); setStep("answered"); }}>Keep my answer</Button> : null}
     <Button variant="secondary" className={big} disabled={respond.isPending} aria-label={`Object to ${title}`} onClick={() => { respond.reset(); setStep("object"); }}>Object</Button>
