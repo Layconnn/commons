@@ -1,4 +1,5 @@
 import type { DismissNeedsInput, NeedsYouInput } from "@repo/validators/home";
+import type { PremiseFindingRow } from "@repo/validators/premise";
 
 import { prisma } from "../db/prisma";
 import { emitLive } from "../live/publish";
@@ -10,6 +11,7 @@ import { verificationNeeds } from "./home.page-verification";
 import { reminderNeeds } from "./home.reminder-needs";
 import { taskNeeds } from "./home.task-needs";
 import { hasFullMember } from "../enterprise/membership";
+import { findingsForHome } from "../premises/open-findings";
 
 // "Needs you": what is waiting on a member across all their workspaces.
 // Each provider returns items of one kind; the Home combines and orders them.
@@ -331,12 +333,16 @@ export function rankNeeds(items: NeedItem[], now: Date): NeedItem[] {
 const HOME_LIMIT = 20;
 
 export const homeService = {
-  async needsYou(userId: string, input: NeedsYouInput, now = new Date()): Promise<{ items: NeedItem[]; total: number }> {
+  async needsYou(userId: string, input: NeedsYouInput, now = new Date()): Promise<{ items: NeedItem[]; total: number; premiseFindings?: PremiseFindingRow[] }> {
     const preference = await prisma.userPreference.findUnique({ where: { userId }, select: { timeZone: true } });
     const today = zoneDay(now, preference?.timeZone);
-    const groups = await Promise.all(PROVIDERS.map((provider) => provider({ userId, now, today })));
+    const [groups, findings] = await Promise.all([
+      Promise.all(PROVIDERS.map((provider) => provider({ userId, now, today }))),
+      // A public premise belongs to no workspace, so its findings stand beside the items (Public Premises FR-18).
+      findingsForHome(userId),
+    ]);
     const ranked = rankNeeds(groups.flat(), now);
-    return { items: input.all ? ranked : ranked.slice(0, HOME_LIMIT), total: ranked.length };
+    return { items: input.all ? ranked : ranked.slice(0, HOME_LIMIT), total: ranked.length, ...(findings.length ? { premiseFindings: findings } : {}) };
   },
 
   // Marks notification-based items done. Only the user's own notifications of

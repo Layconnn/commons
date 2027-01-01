@@ -22,6 +22,7 @@ import { VerifyNeedActions } from "@/components/pages/verify/VerifyNeedActions";
 import { TaskNeedActions as WorkTaskNeedActions } from "@/components/work/tasks/TaskNeedActions";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { DeliveryChip } from "@/components/work/delivery/DeliveryChip";
+import { FindingsNeed } from "@/components/premises/curate/FindingsNeed";
 import { CatchUpCards } from "@/components/intelligence/catch-up/CatchUpCards";
 import { useAuth } from "@/hooks/useAuth";
 import { useDismissNeeds, useNeedsYou, useRecentDecisions, useWorkspacePulse } from "@/hooks/useHome";
@@ -223,12 +224,13 @@ function NeedsYou({ now }: { now: number }) {
   const { dismiss, dismissAll } = useDismissNeeds();
   const items: NeedItem[] = needs.data?.items ?? [];
   const total = needs.data?.total ?? 0;
+  const found = needs.data?.premiseFindings?.length ?? 0;
   const dismissable = items.some((item) => item.notificationId);
   const done = (item: NeedItem) => { if (item.notificationId) dismiss.mutate({ notificationIds: [item.notificationId] }); };
 
   return <section aria-labelledby="needs-you-heading" className="min-w-0 pt-6">
     <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
-      <SectionLabel id="needs-you-heading">Needs you{needs.data ? ` · ${total}` : ""}</SectionLabel>
+      <SectionLabel id="needs-you-heading">Needs you{needs.data ? ` · ${total + found}` : ""}</SectionLabel>
       {dismissable ? <Button variant="ghost" size="sm" disabled={dismissAll.isPending} onClick={() => dismissAll.mutate()}>{dismissAll.isPending ? "Marking..." : "Mark all done"}</Button> : null}
     </div>
 
@@ -236,11 +238,12 @@ function NeedsYou({ now }: { now: number }) {
       {[1, 2].map((row) => <span key={row} aria-hidden="true" className="block h-36 animate-pulse rounded-2xl bg-surface-active" />)}
     </div> : null}
     {needs.error ? <ErrorState title="Could not load what needs you" description="Please try again in a moment." onRetry={() => void needs.refetch()} retrying={needs.isFetching} /> : null}
-    {needs.data && !items.length ? <div className="rounded-2xl border border-dashed border-border px-5 py-6">
+    {needs.data && !items.length && !found ? <div className="rounded-2xl border border-dashed border-border px-5 py-6">
       <p className="font-serif text-[1.375rem] text-text-primary">You&apos;re all caught up</p>
       <p className="mt-1 text-[0.8125rem] text-text-secondary">Mentions, replies to your discussions and proposals waiting for a decision will appear here.</p>
     </div> : null}
 
+    <FindingsNeed findings={needs.data?.premiseFindings} />
     {items.length ? <ul aria-label="Needs you" className="canopy-stagger flex flex-col gap-3.5">
       {items.map((item) => <li key={item.id} className="min-w-0">
         <NeedCard item={item} now={now} onDone={() => done(item)} doneDisabled={dismiss.isPending} />
@@ -370,7 +373,7 @@ export function HomePage() {
   const recent = useRecentDecisions();
   const firstRun = Boolean(pulse.data && !pulse.data.workspaces.length);
   const date = new Intl.DateTimeFormat("en", { weekday: "long", day: "numeric", month: "long" }).format(now);
-  const needCount = needs.data?.total;
+  const needCount = needs.data ? needs.data.total + (needs.data.premiseFindings?.length ?? 0) : undefined;
   const decidedCount = recent.data?.decisions.length;
   const workspaceCount = pulse.data?.workspaces.length;
 

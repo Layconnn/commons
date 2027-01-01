@@ -434,6 +434,26 @@ export const pushService = {
     return { count: (await badgeCounts([userId])).get(userId) ?? 0 };
   },
 
+  // One message to one person that belongs to no workspace, such as a finding
+  // for a curator (Public Premises FR-18). The same devices and the same quiet
+  // hours, do not disturb and visibility as below. Never throws.
+  async sendToUser(userId: string, message: { title: string; body: string; url: string; tag: string }, now: Date = new Date()): Promise<void> {
+    try {
+      const keys = vapid();
+      if (!keys) return;
+      const devices = await prisma.pushSubscription.findMany({ where: { userId }, select: { id: true, endpoint: true, p256dh: true, auth: true } });
+      if (!devices.length) return;
+      const [preference, visible] = await Promise.all([
+        prisma.userPreference.findUnique({ where: { userId }, select: { dndUntil: true, timeZone: true, quietStart: true, quietEnd: true } }),
+        visibleUsers([userId]),
+      ]);
+      if (visible.has(userId) || isHeld(preference, now)) return;
+      await sendToDevices(keys, devices, { ...message, title: previewText(message.title, 80), body: previewText(message.body), notificationId: "" }, { urgency: "normal" });
+    } catch (error) {
+      captureError(error, { area: "push", step: "send-to-user" });
+    }
+  },
+
   // Sends newly written notifications of push kinds to the recipients'
   // devices, unless they are visible, in do not disturb or in quiet hours.
   // Never throws: in-app delivery is never blocked (FR-63).
