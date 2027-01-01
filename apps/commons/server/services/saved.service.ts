@@ -8,6 +8,7 @@ import { excerpt } from "./pin.service";
 import { emitLive } from "../live/publish";
 import { readablePageWhere, requirePage } from "../pages/page.access";
 import { pageTitleOrUntitled } from "../../lib/pages/labels";
+import { fullMemberWhere, hasFullMember } from "../enterprise/membership";
 
 // Saved items (Markdown, reactions, follow and pin PRD, FR-16 to FR-18): a
 // member's private list of discussions, replies, decisions and pages
@@ -17,7 +18,7 @@ import { pageTitleOrUntitled } from "../../lib/pages/labels";
 const IDS_LIMIT = 500;
 
 async function requireMember(workspaceId: string, userId: string) {
-  const member = await prisma.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId } }, select: { id: true } });
+  const member = await prisma.workspaceMember.findFirst({ where: fullMemberWhere(workspaceId, userId), select: { id: true } });
   if (!member) throw new AppError("NOT_FOUND", "Not found.");
 }
 
@@ -70,7 +71,7 @@ export const savedService = {
     const rows = await prisma.savedItem.findMany({
       where: {
         userId,
-        workspace: { members: { some: { userId } } },
+        workspace: { members: hasFullMember(userId) },
         AND: [
           { OR: [{ decisionId: null }, { decision: { deletedAt: null } }] },
           { OR: [{ pageId: null }, { page: readablePageWhere(userId) }] },

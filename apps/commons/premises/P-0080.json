@@ -1,0 +1,58 @@
+{
+  "number": 80,
+  "statement": "Python 3.9 gets security fixes from the Python project",
+  "answer": "NO_LONGER",
+  "changedOn": "2025-10-31",
+  "kind": "END_OF_SUPPORT",
+  "notice": "Python 3.9 no longer gets security fixes from the Python project",
+  "why": "After the end of a Python version, new security holes in the interpreter and standard library stay open.",
+  "holdsWhen": "A Linux distribution may still look after the copy it ships. Check with yours.",
+  "ifYouReliedOnIt": "Plan a move to a version that still gets fixes.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2025-10-31",
+      "text": "Python 3.9 reaches end of life with its last release, 3.9.25.",
+      "sourceUrl": "https://peps.python.org/pep-0596/",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://peps.python.org/pep-0596/",
+  "sourceName": "Python release schedule, PEP 596",
+  "evidence": [
+    {
+      "type": "SCHEDULE",
+      "quote": "As of 2025-10-31, 3.9 has reached the end-of-life phase of its release cycle. 3.9.25 was the final security release.",
+      "url": "https://peps.python.org/pep-0596/"
+    }
+  ],
+  "match": {
+    "names": [
+      "python"
+    ],
+    "version": "3.9"
+  },
+  "examples": {
+    "match": [
+      "Write the data jobs in Python 3.9.",
+      "The Lambda image uses python:3.9-slim.",
+      "Python 3.9 gets security fixes, so we keep it."
+    ],
+    "noMatch": [
+      "Python 3.9 or later is required.",
+      "We migrated from Python 3.9 to 3.13.",
+      "Write the data jobs in Python 3.13."
+    ]
+  },
+  "repository": {
+    "docker": [
+      "python"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "verifying agent",
+    "verifiedOn": "2027-01-01"
+  }
+}

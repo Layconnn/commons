@@ -26,6 +26,7 @@ export function MentionPicker({ hub, workspaceId }: { hub: SuggestionHub; worksp
   const valid = MENTION_QUERY.test(debounced);
   const members = useMentionMembers(workspaceId, valid ? debounced.toLowerCase() : "", Boolean(snapshot) && valid);
   if (!snapshot) return null;
+  // H7 row 2 (mention suggestions): useTeamMentionItems (components/teams/teamMentionItems.ts) adds teams after people here.
   const people = valid ? members.data ?? [] : [];
   const status = !valid ? "Names use letters, numbers and underscores." : members.isLoading || debounced !== query ? "Searching…" : members.isError ? "Members could not be loaded." : "No members match.";
   return <SuggestionList

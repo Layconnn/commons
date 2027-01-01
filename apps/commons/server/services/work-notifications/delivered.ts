@@ -1,6 +1,7 @@
 import { prisma } from "../../db/prisma";
 import type { NotificationJobData } from "../../queue/notification.queue";
 import type { DecisionDeliveredEvent } from "./events";
+import { fullMemberWhere } from "../../enterprise/membership";
 
 // DECISION_DELIVERED to the decision's owner, or its creator when it has no
 // owner (work FRD, FR-23; F6.3): "All work for "<question>" is done. Record
@@ -21,8 +22,8 @@ export async function planDecisionDelivered(event: DecisionDeliveredEvent): Prom
   if (decision.deliveredAt.toISOString() !== event.deliveredAt) return [];
   const recipientUserId = decision.ownerId ?? decision.createdById;
   if (!recipientUserId) return [];
-  const member = await prisma.workspaceMember.findUnique({
-    where: { workspaceId_userId: { workspaceId: decision.workspaceId, userId: recipientUserId } },
+  const member = await prisma.workspaceMember.findFirst({
+    where: fullMemberWhere(decision.workspaceId, recipientUserId),
     select: { userId: true },
   });
   if (!member) return [];

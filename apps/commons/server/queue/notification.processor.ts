@@ -22,6 +22,7 @@ import { pushService } from "../services/push.service";
 export async function deliverNotification(payload: NotificationJobData): Promise<void> {
   const timestamp = new Date().toISOString();
 
+  // membership: guest-aware (the planners choose who may hear; a guest is told about what was shared with them)
   const membership = await prisma.workspaceMember.findUnique({
     where: {
       workspaceId_userId: {

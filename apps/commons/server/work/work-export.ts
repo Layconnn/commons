@@ -1,5 +1,6 @@
 import { formatKey } from "../../lib/work/keys";
 import { prisma } from "../db/prisma";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Work in an account export (work FRD, FR-80; TDD, row 11): the tasks the
 // person created or is assigned (key, title, description, status, dates,
@@ -23,7 +24,7 @@ const day = (value: Date | null) => (value ? value.toISOString().slice(0, 10) : 
 const keyOf = (task: { number: number; workspace: { taskPrefix: string | null } }) => formatKey(task.workspace.taskPrefix ?? "TASK", task.number);
 
 export async function exportWork(userId: string) {
-  const memberOf = (await prisma.workspaceMember.findMany({ where: { userId }, select: { workspaceId: true } })).map((row) => row.workspaceId);
+  const memberOf = (await prisma.workspaceMember.findMany({ where: fullMemberWhere(undefined, userId), select: { workspaceId: true } })).map((row) => row.workspaceId);
   const [tasks, comments, projects, rules] = await Promise.all([
     prisma.task.findMany({
       where: { OR: [{ createdById: userId }, { assigneeId: userId, workspaceId: { in: memberOf } }] },

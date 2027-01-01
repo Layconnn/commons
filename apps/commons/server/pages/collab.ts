@@ -14,6 +14,7 @@ export async function revokePageChannels(page: { workspaceId: string; createdByI
   const driver = liveDriver();
   if (!driver) return;
   try {
+    // membership: guest-aware (a guest may have the page open through a grant)
     const members = await prisma.workspaceMember.findMany({
       where: { workspaceId: page.workspaceId, ...(page.createdById ? { userId: { not: page.createdById } } : {}) },
       select: { userId: true },

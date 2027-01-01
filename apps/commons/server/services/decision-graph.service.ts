@@ -4,6 +4,7 @@ import type { DecisionLinkType } from "@repo/validators/decision-link";
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { decisionFilterWhere } from "./decision.service";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // The decision graph's data (signature depth FRD, F10, FR-31; TDD,
 // Performance): the most recently updated decisions as nodes, with ids and
@@ -30,8 +31,8 @@ export type GraphEdge = { id: string; from: string; to: string; type: GraphEdgeT
 
 export const decisionGraphService = {
   async graph(userId: string, input: DecisionGraphInput) {
-    const member = await prisma.workspaceMember.findUnique({
-      where: { workspaceId_userId: { workspaceId: input.workspaceId, userId } },
+    const member = await prisma.workspaceMember.findFirst({
+      where: fullMemberWhere(input.workspaceId, userId),
       select: { id: true },
     });
     if (!member) throw new AppError("NOT_FOUND", "Workspace not found.");

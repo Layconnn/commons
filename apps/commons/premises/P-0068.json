@@ -1,0 +1,58 @@
+{
+  "number": 68,
+  "statement": "numo-tiny_linalg is developed",
+  "answer": "NO_LONGER",
+  "changedOn": "2025-10-01",
+  "kind": "RETIRED",
+  "notice": "numo-tiny_linalg is no longer developed",
+  "why": "Ruby projects use it for linear algebra, and depend on it following new Ruby and Numo versions.",
+  "holdsWhen": null,
+  "ifYouReliedOnIt": "Look at Numo::Linalg Alternative, where its author continues the work.",
+  "instead": "Numo::Linalg Alternative",
+  "history": [
+    {
+      "on": "2025-10-01",
+      "text": "Its author adds a notice that the project is discontinued.",
+      "sourceUrl": "https://github.com/yoshoku/numo-tiny_linalg/commit/34198e0bd",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://github.com/yoshoku/numo-tiny_linalg",
+  "sourceName": "numo-tiny_linalg README",
+  "evidence": [
+    {
+      "type": "NOTICE",
+      "quote": "This project is discontinued. Development has been moved to Numo::Linalg Alternative.",
+      "url": "https://github.com/yoshoku/numo-tiny_linalg"
+    }
+  ],
+  "match": {
+    "ids": [
+      "numo-tiny_linalg",
+      "numo::tinylinalg"
+    ]
+  },
+  "examples": {
+    "match": [
+      "The optimizer depends on numo-tiny_linalg.",
+      "Use numo-tiny_linalg (~> 0.4) for the matrix work.",
+      "Numo::TinyLinalg covers the functions we need."
+    ],
+    "noMatch": [
+      "We replaced numo-tiny_linalg with numo-linalg-alt.",
+      "Use numo-linalg-alt for the matrix work.",
+      "We will remove numo-tiny_linalg from the gemspec."
+    ]
+  },
+  "repository": {
+    "gem": [
+      "numo-tiny_linalg"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "verifying agent",
+    "verifiedOn": "2027-01-01"
+  }
+}

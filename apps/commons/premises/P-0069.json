@@ -1,0 +1,63 @@
+{
+  "number": 69,
+  "statement": "serde_yaml is maintained",
+  "answer": "NO_LONGER",
+  "changedOn": "2024-03-25",
+  "kind": "RETIRED",
+  "notice": "serde_yaml is no longer maintained",
+  "why": "Many Rust programs read their configuration with it.",
+  "holdsWhen": null,
+  "ifYouReliedOnIt": "Choose another YAML library. The author names no official replacement.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2024-03-25",
+      "text": "Its author publishes 0.9.34 as the last release and archives the repository.",
+      "sourceUrl": "https://github.com/dtolnay/serde-yaml/releases/tag/0.9.34",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://github.com/dtolnay/serde-yaml/releases/tag/0.9.34",
+  "sourceName": "serde_yaml release notes",
+  "evidence": [
+    {
+      "type": "NOTICE",
+      "quote": "As of this release, I am not planning to publish further versions of `serde_yaml`",
+      "url": "https://github.com/dtolnay/serde-yaml/releases/tag/0.9.34"
+    },
+    {
+      "type": "NOTICE",
+      "quote": "(This project is no longer maintained.)",
+      "url": "https://github.com/dtolnay/serde-yaml"
+    }
+  ],
+  "match": {
+    "ids": [
+      "serde_yaml",
+      "serde-yaml"
+    ]
+  },
+  "examples": {
+    "match": [
+      "Parse the settings file with serde_yaml.",
+      "Add serde_yaml = \"0.9\" to the CLI.",
+      "serde-yaml is maintained by a well-known author."
+    ],
+    "noMatch": [
+      "We replaced serde_yaml with TOML files.",
+      "Parse the settings file with the toml crate.",
+      "We should not use serde_yaml in new code."
+    ]
+  },
+  "repository": {
+    "cargo": [
+      "serde_yaml"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "verifying agent",
+    "verifiedOn": "2027-01-01"
+  }
+}

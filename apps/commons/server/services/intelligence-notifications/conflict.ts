@@ -1,6 +1,7 @@
 import { prisma } from "../../db/prisma";
 import type { NotificationJobData } from "../../queue/notification.queue";
 import type { DecisionConflictEvent } from "./events";
+import { fullMemberWhere } from "../../enterprise/membership";
 
 // DECISION_CONFLICT to the candidate decision's owner, or its creator when it
 // has no owner (FRD FR-41, FR-47): "A new proposal may contradict your
@@ -25,8 +26,8 @@ export async function planDecisionConflict(event: DecisionConflictEvent): Promis
   if (decision.deletedAt || candidate.deletedAt || candidate.status !== "DECIDED") return [];
   const recipientUserId = candidate.ownerId ?? candidate.createdById;
   if (!recipientUserId || recipientUserId === event.actorUserId) return [];
-  const member = await prisma.workspaceMember.findUnique({
-    where: { workspaceId_userId: { workspaceId: event.workspaceId, userId: recipientUserId } },
+  const member = await prisma.workspaceMember.findFirst({
+    where: fullMemberWhere(event.workspaceId, recipientUserId),
     select: { userId: true },
   });
   if (!member) return [];

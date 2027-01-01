@@ -13,6 +13,7 @@ import { AppError } from "../errors/app-error";
 import { activityActorLabel, recordActivity } from "./activity.service";
 import { notificationService } from "./notification.service";
 import { canManageDecisions } from "./workspace.permissions";
+import { fullMemberWhere, hasFullMember } from "../enterprise/membership";
 
 // Decision reviews (decision reviews PRD): a proposal's author or a manager
 // asks members to review it; each reviewer approves or objects. A review row
@@ -85,8 +86,8 @@ export function summarizeReviews(
 async function requireMutationMember(tx: Tx, workspaceId: string, userId: string): Promise<WorkspaceRole> {
   // Held through commit, so a member removed meanwhile cannot commit a change.
   const rows = await tx.$queryRaw<Array<{ role: WorkspaceRole }>>`
-    SELECT "role" FROM "WorkspaceMember"
-    WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId}
+    SELECT "role" FROM "WorkspaceMember" -- membership: full
+    WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId} AND "role" <> 'GUEST'
     FOR SHARE
   `;
   if (!rows[0]) throw new AppError("NOT_FOUND", "Decision not found.");
@@ -161,7 +162,7 @@ async function applyRule(
 
 // Withdraws every open request a member has in a workspace, recorded as done
 // by the person who removed them. Called inside the removal's transaction.
-export async function withdrawReviewsForMember(tx: Tx, workspaceId: string, memberId: string, actor: { userId: string; label: string }) {
+export async function withdrawReviewsForMember(tx: Tx, workspaceId: string, memberId: string, actor: { userId: string | null; label: string }) {
   const reviews = await tx.decisionReview.findMany({
     where: { workspaceId, reviewerId: memberId, state: { in: ACTIVE_STATES }, decision: { status: "PROPOSED", deletedAt: null } },
     select: { id: true, reviewerLabel: true, decision: { select: { id: true, question: true, reviewRule: true, requiredApprovals: true } } },
@@ -234,13 +235,13 @@ export async function reviewGate(
 
 export const decisionReviewService = {
   async list(userId: string, input: DecisionByIdInput) {
-    const membership = await prisma.workspaceMember.findUnique({
-      where: { workspaceId_userId: { workspaceId: input.workspaceId, userId } },
+    const membership = await prisma.workspaceMember.findFirst({
+      where: fullMemberWhere(input.workspaceId, userId),
       select: { role: true },
     });
     if (!membership) throw new AppError("NOT_FOUND", "Decision not found.");
     const decision = await prisma.decision.findFirst({
-      where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null, workspace: { members: { some: { userId } } } },
+      where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null, workspace: { members: hasFullMember(userId) } },
       select: { id: true, status: true, version: true, createdById: true, reviewRule: true, requiredApprovals: true },
     });
     if (!decision) throw new AppError("NOT_FOUND", "Decision not found.");
@@ -287,7 +288,7 @@ export const decisionReviewService = {
         throw new AppError("BAD_REQUEST", "The author cannot review their own proposal.");
       }
       const members = await tx.workspaceMember.findMany({
-        where: { workspaceId: input.workspaceId, userId: { in: input.reviewerIds } },
+        where: { ...fullMemberWhere(input.workspaceId), userId: { in: input.reviewerIds } },
         select: { userId: true, user: { select: { name: true, username: true } } },
       });
       if (members.length !== input.reviewerIds.length) throw new AppError("BAD_REQUEST", "Reviewers must be members of this workspace.");

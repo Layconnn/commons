@@ -215,7 +215,7 @@ export type ChannelBrowseItem = {
 };
 
 export type ChannelMemberItem = ConversationPerson & {
-  role: "OWNER" | "ADMIN" | "MEMBER";
+  role: "OWNER" | "ADMIN" | "MEMBER" | "GUEST";
   joinedAt: Date;
   steward: boolean;
 };

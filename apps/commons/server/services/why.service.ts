@@ -22,6 +22,7 @@ import { requireWorkMember } from "../work/work.access";
 import { activityActorLabel } from "./activity.service";
 import { canReadConversation } from "./conversation.access";
 import { conversationSourceFor, pageSourceFor } from "./decision.sources";
+import { fullMemberWhere, isFullMemberOf } from "../enterprise/membership";
 
 // "Why is this here?" (work FRD, F3.2, F14, FR-56 to FR-58; TDD, Why is this
 // here?): from a task, or from a GitHub pull request, issue or commit, back
@@ -80,7 +81,7 @@ export function decisionExcerpt(decision: Pick<ChainDecision, "type" | "rational
 async function memberIds(db: Db, workspaceId: string, userIds: string[]): Promise<Set<string>> {
   const ids = [...new Set(userIds)];
   if (!ids.length) return new Set();
-  const rows = await db.workspaceMember.findMany({ where: { workspaceId, userId: { in: ids } }, select: { userId: true } });
+  const rows = await db.workspaceMember.findMany({ where: { ...fullMemberWhere(workspaceId), userId: { in: ids } }, select: { userId: true } });
   return new Set(rows.map((row) => row.userId));
 }
 
@@ -273,7 +274,7 @@ async function githubMembers(db: Db, workspaceId: string, ids: (bigint | null)[]
   const wanted = [...new Set(ids.filter((id): id is bigint => id !== null).map(String))];
   if (!wanted.length) return new Map();
   const rows = await db.oAuthAccount.findMany({
-    where: { provider: "GITHUB", providerUserId: { in: wanted }, user: { memberships: { some: { workspaceId } } } },
+    where: { provider: "GITHUB", providerUserId: { in: wanted }, user: { memberships: isFullMemberOf(workspaceId) } },
     select: { providerUserId: true, user: { select: USER_SELECT } },
   });
   return new Map(rows.map((row) => [row.providerUserId, { id: row.user.id, label: activityActorLabel(row.user), avatarKey: row.user.avatarKey, member: true }]));
@@ -406,7 +407,7 @@ async function matchesFor(userId: string, ids: string[]): Promise<WhyMatch[]> {
 // decision chains; FR-58 for commits no link names yet.
 async function lookup(userId: string, input: WhyLookupInput): Promise<WhyResult> {
   const parsed = parseWhyInput(input);
-  const memberships = await prisma.workspaceMember.findMany({ where: { userId }, select: { workspaceId: true } });
+  const memberships = await prisma.workspaceMember.findMany({ where: fullMemberWhere(undefined, userId), select: { workspaceId: true } });
   const workspaceIds = memberships.map((membership) => membership.workspaceId);
   const configured = githubConfigured();
   const result: WhyResult = {

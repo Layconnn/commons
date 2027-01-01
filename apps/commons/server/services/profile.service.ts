@@ -32,6 +32,7 @@ export function usernameChangeableAt(changedAt: Date | null, now = new Date()): 
 
 // Member lists are cached per workspace and show names and usernames.
 async function refreshMemberLists(userId: string) {
+  // membership: guest-aware (their name shows in every workspace they are in)
   const memberships = await prisma.workspaceMember.findMany({ where: { userId }, select: { workspaceId: true } });
   await Promise.all(memberships.map((membership) => invalidateMembershipCaches(membership.workspaceId, userId)));
 }

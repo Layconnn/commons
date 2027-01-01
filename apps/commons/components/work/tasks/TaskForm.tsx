@@ -9,6 +9,7 @@ import { TASK_TITLE_MAX, TASK_DESCRIPTION_MAX, type CreateTaskResult, type TaskE
 import { MarkdownField } from "@/components/common/MarkdownField";
 import { MentionTextarea } from "@/components/common/MentionTextarea";
 import { Modal } from "@/components/common/Modal";
+import { TeamSelect } from "@/components/teams/TeamSelect";
 import { Button } from "@/components/ui/Button";
 import { taskError, useTaskActions } from "@/hooks/useTask";
 
@@ -47,7 +48,7 @@ export type TaskFormProps = {
 };
 
 type Draft = { title: string; description: string };
-type Chips = { status: TaskStatusValue; priority: TaskPriorityValue; assigneeId: string | null; dueOn: string | null; estimate: TaskEstimate | null; decisionId: string | null };
+type Chips = { status: TaskStatusValue; priority: TaskPriorityValue; assigneeId: string | null; dueOn: string | null; estimate: TaskEstimate | null; decisionId: string | null; teamId: string | null };
 
 const newKey = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 const TOAST_MS = 8_000;
@@ -59,6 +60,7 @@ const chipsFrom = (defaults: TaskFormDefaults = {}): Chips => ({
   dueOn: defaults.dueOn ?? null,
   estimate: null,
   decisionId: defaults.decisionId ?? null,
+  teamId: null,
 });
 
 // "COM-42 created" with Open: a polite notice that stays a few seconds.
@@ -98,6 +100,7 @@ function TaskFormDialog({ workspaceId, onClose, defaults, onCreated, onNotice }:
       workspaceId, title, description: form.getValues("description"), status: chips.status, priority: chips.priority,
       assigneeId: chips.assigneeId, dueOn: chips.dueOn, estimate: chips.estimate, decisionId: chips.decisionId,
       projectId: defaults?.projectId ?? null, cycleId: defaults?.cycleId ?? null,
+      ...(chips.teamId ? { teamId: chips.teamId } : {}),
       ...(defaults?.source ? { source: defaults.source } : {}),
       idempotencyKey: keyRef.current,
     }, {
@@ -168,6 +171,9 @@ function TaskFormDialog({ workspaceId, onClose, defaults, onCreated, onNotice }:
         <AssigneeMenu workspaceId={workspaceId} assigneeId={chips.assigneeId} onChange={set("assigneeId")} />
         <DueDateMenu dueOn={chips.dueOn} onChange={set("dueOn")} open />
         <EstimateMenu estimate={chips.estimate} onChange={set("estimate")} />
+        {/* H7 slots (task form): enterprise rows fill their own component's body. */}
+        <TeamSelect workspaceId={workspaceId} value={chips.teamId} onChange={set("teamId")} />
+        {/* /H7 slots */}
       </div>
       {error ? <p id={ids.problem} role="alert" className="m-0 rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
       {created ? <p role="status" className="m-0 text-sm text-text-secondary">

@@ -2,6 +2,7 @@ import type { CycleReport } from "@repo/validators/cycle";
 import type { Prisma } from "../../app/generated/prisma/client";
 
 import { daysApart, median, percent } from "./cycles";
+import { fullMemberWhere } from "../enterprise/membership";
 
 type Db = Prisma.TransactionClient;
 
@@ -93,7 +94,7 @@ export async function computeCycleReport(db: Db, cycle: ReportCycle, options: { 
   const userIds = [...byPerson.keys()].filter((id): id is string => Boolean(id));
   const [users, members] = userIds.length ? await Promise.all([
     db.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true, username: true, avatarKey: true } }),
-    db.workspaceMember.findMany({ where: { workspaceId: cycle.workspaceId, userId: { in: userIds } }, select: { userId: true } }),
+    db.workspaceMember.findMany({ where: { ...fullMemberWhere(cycle.workspaceId), userId: { in: userIds } }, select: { userId: true } }),
   ]) : [[], []];
   const user = new Map(users.map((row) => [row.id, row]));
   const member = new Set(members.map((row) => row.userId));

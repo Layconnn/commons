@@ -83,9 +83,18 @@ const KIND: Record<ActivityKind, LiveKind> = {
   // Intelligence (H6 TDD, Live updates): the workspace switch and its terms.
   AI_ENABLED: "intelligence.changed",
   AI_DISABLED: "intelligence.changed",
+  // Enterprise (H7 TDD, Live updates). An import also changes the page tree
+  // (noticesFromActivity adds page.changed).
+  TEAM_CREATED: "team.changed",
+  TEAM_UPDATED: "team.changed",
+  TEAM_ARCHIVED: "team.changed",
+  TEAM_RESTORED: "team.changed",
+  TEAM_MEMBERS_CHANGED: "team.changed",
+  IMPORT_COMPLETED: "import.changed",
+  IMPORT_UNDONE: "import.changed",
 };
 
-export function noticeFromActivity(input: {
+export type ActivityNoticeSource = {
   workspaceId: string;
   // Null for a rule, GitHub or Commons: no `by`, so every tab announces it (H5 FR-70).
   actorUserId: string | null;
@@ -93,7 +102,23 @@ export function noticeFromActivity(input: {
   subjectType: string;
   subjectId: string;
   summary?: Record<string, unknown>;
-}): LiveNoticeInput {
+};
+
+// Every notice one event sends: its own, and the ones H7 adds beside it.
+export function noticesFromActivity(input: ActivityNoticeSource): LiveNoticeInput[] {
+  const notice = noticeFromActivity(input);
+  const by = input.actorUserId ? { by: input.actorUserId } : {};
+  // Imported pages and databases appear in the tree, and leave it on undo.
+  if (input.kind === "IMPORT_COMPLETED" || input.kind === "IMPORT_UNDONE") {
+    return [notice, { k: "page.changed", w: input.workspaceId, ...by }];
+  }
+  // A guest joining or leaving moves the Guests page (FR-26).
+  const role = input.kind === "MEMBER_ADDED" ? input.summary?.role : input.kind === "MEMBER_REMOVED" ? input.summary?.previousRole : undefined;
+  if (role === "GUEST") return [notice, { k: "guest.changed", w: input.workspaceId, ...by }];
+  return [notice];
+}
+
+export function noticeFromActivity(input: ActivityNoticeSource): LiveNoticeInput {
   const notice: LiveNoticeInput = { k: KIND[input.kind], w: input.workspaceId, ...(input.actorUserId ? { by: input.actorUserId } : {}) };
   const discussionId = typeof input.summary?.discussionId === "string" ? input.summary.discussionId : undefined;
   const decisionId = typeof input.summary?.decisionId === "string" ? input.summary.decisionId : undefined;
@@ -115,6 +140,8 @@ export function noticeFromActivity(input: {
     // A task names its decision, so the decision's Delivery and chips refresh.
     case "TASK": return { ...notice, i: input.subjectId, ...(decisionId ? { x: decisionId } : {}) };
     case "PROJECT": return { ...notice, j: input.subjectId };
+    case "TEAM":
+    case "IMPORT": return { ...notice, x: input.subjectId };
     default: return notice;
   }
 }

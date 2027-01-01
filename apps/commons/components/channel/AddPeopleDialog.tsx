@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 
 import { CHANNEL_ADD_MAX } from "@repo/validators/conversation";
 import { Modal } from "@/components/common/Modal";
+import { GuestLabel } from "@/components/common/GuestLabel";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/Button";
 import { useChannelActions, useChannelMembers } from "@/hooks/useChannels";
@@ -71,7 +72,7 @@ export function AddPeopleDialog({ workspaceId, conversationId, channelName, onCl
               className={`flex min-h-12 w-full items-center gap-3 px-3 text-left text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-default ${selected ? "bg-callout" : "hover:bg-surface-hover"}`}>
               <UserAvatar name={person.label} photo={person.avatarKey} className="size-7" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium text-text-primary">{person.label}</span>
+                <span className="block truncate font-medium text-text-primary">{person.label}<GuestLabel workspaceId={workspaceId} member={person} /></span>
                 <span className="block truncate text-xs text-text-muted">@{person.username}</span>
               </span>
               {member ? <span className="shrink-0 text-xs text-text-muted">In channel</span> : selected ? <Check size={16} aria-hidden="true" className="shrink-0 text-brand-link" /> : null}

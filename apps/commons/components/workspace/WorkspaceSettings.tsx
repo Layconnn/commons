@@ -6,6 +6,7 @@ import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { ChannelCreationSetting } from "@/components/channel/ChannelCreationSetting";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { DeleteWorkspace } from "@/components/workspace/DeleteWorkspace";
+import { OrganizationNav } from "@/components/organization/OrganizationNav";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
 import { useUpdateWorkspace, useWorkspaceDetail } from "@/hooks/useWorkspace";
@@ -107,6 +108,7 @@ export function WorkspaceSettings({ workspaceId, children }: { workspaceId: stri
       </p>
       <h1 className="type-canopy-title mt-2 text-[2.35rem] sm:text-[2.875rem]">Settings</h1>
       <p className="mt-3 max-w-[60ch] text-[0.8125rem] leading-6 text-text-muted">The workspace&rsquo;s name and address, and how much file storage it uses.</p>
+      <OrganizationNav workspaceId={workspaceId} className="mt-6" />
     </header>
     <div className="max-w-[48rem]">
       <WorkspaceSection id="general-title" title="General">

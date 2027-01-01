@@ -7,6 +7,7 @@ import type { ActivityFilter } from "@repo/validators/activity";
 import { EmptyState, ErrorState } from "@/components/common/StateNotice";
 import { useWorkspaceActivity } from "@/hooks/useActivity";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { viaSuffix, type ViaKind } from "@/lib/enterprise/audit-labels";
 import { PROJECT_STATUS_LABELS } from "@/lib/work/labels";
 
 type Summary = Record<string, string | number | boolean | null> | null;
@@ -20,6 +21,8 @@ export type ActivityEntry = {
   available: boolean;
   discussion: { id: string; title: string } | null;
   summary: Summary;
+  // How it was made (H7 FR-3); null or absent for the app.
+  via?: { kind: ViaKind; label: string | null } | null;
 };
 
 const FILTERS: Array<{ value: ActivityFilter; label: string }> = [
@@ -33,7 +36,7 @@ const FILTERS: Array<{ value: ActivityFilter; label: string }> = [
   { value: "members", label: "Members" },
 ];
 
-const ROLE_LABELS: Record<string, string> = { OWNER: "owner", ADMIN: "admin", MEMBER: "member" };
+const ROLE_LABELS: Record<string, string> = { OWNER: "owner", ADMIN: "admin", MEMBER: "member", GUEST: "guest" };
 const roleLabel = (value: unknown) => (typeof value === "string" ? ROLE_LABELS[value] ?? value.toLowerCase() : "member");
 const summaryText = (summary: Summary, key: string, fallback: string) => {
   const value = summary?.[key];
@@ -248,6 +251,38 @@ export function describeActivity(item: ActivityEntry, workspaceId: string): { le
       ? { lead: "accepted the new AI terms", subject: "" }
       : { lead: "turned on AI", subject: "" };
     case "AI_DISABLED": return { lead: "turned off AI", subject: "" };
+    // Teams and imports (H7 FRD, FR-78): names and counts only.
+    case "TEAM_CREATED":
+    case "TEAM_UPDATED":
+    case "TEAM_ARCHIVED":
+    case "TEAM_RESTORED":
+    case "TEAM_MEMBERS_CHANGED": {
+      const handle = summaryText(item.summary, "handle", "");
+      const name = summaryText(item.summary, "name", handle || "a team");
+      const team = handle ? subjectLink(`${base}/teams/${encodeURIComponent(handle)}`, name) : plain(name);
+      if (item.kind === "TEAM_CREATED") return { lead: "created the team", subject: team, gone };
+      if (item.kind === "TEAM_UPDATED") return { lead: "changed the team", subject: team, gone };
+      if (item.kind === "TEAM_ARCHIVED") return { lead: "archived the team", subject: team, gone };
+      if (item.kind === "TEAM_RESTORED") return { lead: "restored the team", subject: team, gone };
+      const added = typeof item.summary?.added === "number" ? item.summary.added : 0;
+      const removed = typeof item.summary?.removed === "number" ? item.summary.removed : 0;
+      const people = (count: number) => `${count} ${count === 1 ? "person" : "people"}`;
+      if (added && removed) return { lead: `added ${people(added)} to and removed ${people(removed)} from`, subject: team, gone };
+      if (added) return { lead: `added ${people(added)} to`, subject: team, gone };
+      if (removed) return { lead: `removed ${people(removed)} from`, subject: team, gone };
+      return { lead: "changed the members of", subject: team, gone };
+    }
+    case "IMPORT_COMPLETED":
+    case "IMPORT_UNDONE": {
+      const source = plain(summaryText(item.summary, "name", "an import"));
+      const parts = ([["pages", "page"], ["databases", "database"], ["tasks", "task"]] as const).flatMap(([key, one]) => {
+        const count = item.summary?.[key];
+        return typeof count === "number" && count > 0 ? [`${count} ${count === 1 ? one : key}`] : [];
+      });
+      return item.kind === "IMPORT_COMPLETED"
+        ? { lead: "imported", subject: source, ...(parts.length ? { tail: `(${parts.join(", ")})` } : {}) }
+        : { lead: "undid the import", subject: source };
+    }
     default: return { lead: "made a change", subject: null };
   }
 }
@@ -301,11 +336,14 @@ export function RecentActivity({ workspaceId }: { workspaceId: string }) {
         <ol className="mt-5 border-t border-border-subtle" aria-label="Recent activity">
           {items.map((item) => {
             const sentence = describeActivity(item, workspaceId);
+            const via = viaSuffix(item.via?.kind, item.via?.label);
             return (
               <li key={item.id} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border-subtle py-3.5 text-sm">
                 <p className="min-w-0 flex-1 wrap-anywhere text-text-secondary">
                   <span className="font-semibold text-text-primary">{item.actor.label}</span> {sentence.lead}{sentence.subject ? <> {sentence.subject}</> : null}
                   {sentence.tail ? ` ${sentence.tail}` : null}
+                  {/* H7 slot (authority suffix): row 3 adds "(Architecture team grant)" from summary.authority here. */}
+                  {via ? <span className="text-text-muted"> {via}</span> : null}
                   {sentence.gone ? <span className="text-text-muted"> (no longer available)</span> : null}
                 </p>
                 <time dateTime={new Date(item.createdAt).toISOString()} className="shrink-0 text-xs text-text-muted">{timeAgo(item.createdAt)}</time>

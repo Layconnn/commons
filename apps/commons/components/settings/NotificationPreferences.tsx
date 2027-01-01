@@ -42,6 +42,12 @@ export const KINDS: { kind: Kind; label: string; description: string; important?
   { kind: "AUTOMATION_NOTIFY", label: "Automations", description: "Messages your workspace's rules send you." },
   // Intelligence (H6 FRD, FR-47).
   { kind: "DECISION_CONFLICT", label: "Possible contradictions", description: "When a new proposal may contradict a decision you own." },
+  // Enterprise (H7 FRD, FR-77).
+  { kind: "TEAM_ADDED", label: "Added to a team", description: "When someone adds you to a team." },
+  { kind: "GUEST_EXPIRING", label: "Guest access ending", description: "Three days before the access of a guest you invited ends." },
+  { kind: "WEBHOOK_DISABLED", label: "Webhooks turned off", description: "When a webhook endpoint you manage is turned off after failing." },
+  { kind: "EXPORT_READY", label: "Exports ready", description: "When an export you started is ready to download." },
+  { kind: "IMPORT_FINISHED", label: "Imports finished", description: "When an import you started completes or is undone." },
 ];
 
 export const LEVELS: { level: Level; label: string }[] = [

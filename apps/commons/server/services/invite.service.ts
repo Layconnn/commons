@@ -8,6 +8,7 @@ import { AppError } from "../errors/app-error";
 import { activityActorLabel, memberLabel, recordActivity } from "./activity.service";
 import { notificationService } from "./notification.service";
 import { requireWorkspaceAction } from "./workspace.access";
+import { applyGuestInvite } from "../guests/guest-invite";
 import { assertCanAssignRoleOnAddMember, WORKSPACE_ACTIONS } from "./workspace.permissions";
 import { invalidateMembershipCaches } from "./workspace.service";
 import { joinDefaultChannels } from "./conversation-membership";
@@ -58,7 +59,7 @@ export const inviteService = {
   // FR-1, FR-2, FR-5: the token is returned here and never again.
   async create(userId: string, input: CreateInviteInput, context: RequestContext, now = new Date()) {
     const role = await requireWorkspaceAction(input.workspaceId, userId, WORKSPACE_ACTIONS.ADD_MEMBER, context.requestId);
-    assertCanAssignRoleOnAddMember(role, input.role);
+    assertCanAssignRoleOnAddMember(role, input.role, true);
     if (!(INVITE_EXPIRY_DAYS as readonly number[]).includes(input.expiresInDays)) throw new AppError("BAD_REQUEST", "Choose 1, 7 or 30 days.");
     const token = randomBytes(32).toString("base64url");
 
@@ -112,6 +113,7 @@ export const inviteService = {
     });
     if (!invite || usedUp(invite)) throw new AppError("NOT_FOUND", NOT_WORKING);
     const alreadyMember = viewerUserId
+      // membership: guest-aware (a guest is already in the workspace; join keeps their role)
       ? Boolean(await prisma.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId: invite.workspace.id, userId: viewerUserId } }, select: { id: true } }))
       : false;
     return {
@@ -134,8 +136,19 @@ export const inviteService = {
       `;
       const invite = locked[0];
       if (!invite || usedUp(invite)) throw new AppError("NOT_FOUND", NOT_WORKING);
+      // membership: guest-aware (anyone already in the workspace, a guest included, keeps their role)
       const existing = await tx.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId: invite.workspaceId, userId } }, select: { id: true } });
       if (existing) return { workspaceId: invite.workspaceId, joined: false as const, invite };
+      // H7 slot (guest invites, row 4): a GUEST invite applies its grants and end date.
+      if (invite.role === "GUEST") {
+        const guestInvite = await tx.workspaceInvite.findUniqueOrThrow({ where: { id: invite.id }, select: { id: true, workspaceId: true, createdById: true, guestGrants: true, guestExpiresAt: true } });
+        const applied = await applyGuestInvite(tx, guestInvite, userId);
+        if (!applied.joined) return { workspaceId: invite.workspaceId, joined: false as const, invite };
+        await tx.workspaceInvite.update({ where: { id: invite.id }, data: { uses: { increment: 1 } } });
+        await tx.workspaceInviteUse.create({ data: { inviteId: invite.id, userId } });
+        return { workspaceId: invite.workspaceId, joined: true as const, invite, label: await memberLabel(tx, userId) };
+      }
+      // membership: full (a write; guest invites returned above)
       await tx.workspaceMember.create({ data: { workspaceId: invite.workspaceId, userId, role: invite.role } });
       await tx.workspaceInvite.update({ where: { id: invite.id }, data: { uses: { increment: 1 } } });
       await tx.workspaceInviteUse.create({ data: { inviteId: invite.id, userId } });

@@ -7,6 +7,7 @@ import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { actorLabel } from "./decision-record";
 import { decisionFilterWhere } from "./decision.service";
+import { fullMemberWhere, hasFullMember } from "../enterprise/membership";
 
 // Read models for the timeline and decision health (signature depth TDD,
 // "Read models"; FRD FR-33 to FR-36). Indexed reads only: no cache, the
@@ -117,8 +118,8 @@ export function eventsInMonth(
 }
 
 async function requireMember(workspaceId: string, userId: string) {
-  const member = await prisma.workspaceMember.findUnique({
-    where: { workspaceId_userId: { workspaceId, userId } },
+  const member = await prisma.workspaceMember.findFirst({
+    where: fullMemberWhere(workspaceId, userId),
     select: { role: true },
   });
   if (!member) throw new AppError("NOT_FOUND", "Workspace not found.");
@@ -150,7 +151,7 @@ export const decisionInsightsService = {
     const where: Prisma.DecisionWhereInput = {
       workspaceId: input.workspaceId,
       deletedAt: null,
-      workspace: { members: { some: { userId } } },
+      workspace: { members: hasFullMember(userId) },
       // Type, owner, status, confidence (and health) filters, as on the list (FR-34).
       AND: decisionFilterWhere(input),
     };
@@ -216,7 +217,7 @@ export const decisionInsightsService = {
   // non-zero count, the most in need first. One grouped count per measure.
   async healthForHome(userId: string) {
     const memberships = await prisma.workspaceMember.findMany({
-      where: { userId },
+      where: fullMemberWhere(undefined, userId),
       select: { workspace: { select: { id: true, name: true } } },
     });
     if (!memberships.length) return { workspaces: [] };

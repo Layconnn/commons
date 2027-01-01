@@ -2,6 +2,7 @@ import { prisma } from "../db/prisma";
 import { readablePageWhere } from "../pages/page.access";
 import { activityActorLabel } from "./activity.service";
 import type { NeedItem, NeedProvider } from "./home.service";
+import { hasFullMember } from "../enterprise/membership";
 
 // "Needs you" items for pages (knowledge TDD, Background work; FRD FR-38):
 // unread PAGE_MENTION and PAGE_COMMENT notifications as PAGE_MENTION items
@@ -38,7 +39,7 @@ export const pageMentionNeeds: NeedProvider = async ({ userId }) => {
       recipientUserId: userId,
       readAt: null,
       type: { in: ["PAGE_MENTION", "PAGE_COMMENT"] },
-      workspace: { members: { some: { userId } } },
+      workspace: { members: hasFullMember(userId) },
       page: { is: readablePageWhere(userId) },
     },
     orderBy: { id: "desc" },

@@ -8,6 +8,7 @@ import { ArrowRight, LoaderCircle } from "lucide-react";
 
 import { registerInputSchema, type RegisterInput } from "@repo/validators/auth";
 import { useAuth } from "@/hooks/useAuth";
+import { SsoButton } from "@/components/auth/SsoButton";
 import { AuthField } from "@/components/auth/AuthField";
 import { authErrorMessage } from "@/components/auth/authError";
 import { safeNextPath } from "@/lib/safe-next";
@@ -61,6 +62,9 @@ export function RegisterForm() {
         {redirecting ? "Opening workspace..." : busy ? "Creating account..." : "Create account"}
         {!busy ? <ArrowRight size={17} aria-hidden="true" /> : null}
       </button>
+      {/* H7 slots (sign up): enterprise rows fill their own component's body. */}
+      <SsoButton intent="register" disabled={busy} />
+      {/* /H7 slots */}
     </form>
   );
 }

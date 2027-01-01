@@ -74,6 +74,11 @@ function linkState(value: Value): string {
   return state in LINK_STATE_LABELS ? LINK_STATE_LABELS[state as keyof typeof LINK_STATE_LABELS] : "Unknown";
 }
 
+function team(value: Value): string {
+  const row = record(value) as { handle?: string | null; name?: string } | null;
+  return row?.handle ? `@${row.handle}` : row?.name ?? "a team";
+}
+
 // The sentence after the actor's name.
 export function historySentence(item: Pick<TaskHistoryItem, "field" | "from" | "to">): string {
   const { field, from, to } = item;
@@ -103,6 +108,10 @@ export function historySentence(item: Pick<TaskHistoryItem, "field" | "from" | "
       if (to === null || to === undefined) return `removed the task from ${cycle(from)}`;
       return from === null || from === undefined ? `added the task to ${cycle(to)}` : `moved the task from ${cycle(from)} to ${cycle(to)}`;
     case "carried_over": return `carried the task over from ${cycle(from)} to ${cycle(to)}`;
+    // Enterprise (H7 FR-12): the owning team.
+    case "team":
+      if (to === null || to === undefined) return `removed the owning team ${team(from)}`;
+      return from === null || from === undefined ? `set the owning team to ${team(to)}` : `changed the owning team from ${team(from)} to ${team(to)}`;
     case "comment": return "commented";
     case "link_added":
     case "link": return to === null || to === undefined ? `unlinked ${linkName(from)}` : `linked ${linkName(to)}`;

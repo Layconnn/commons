@@ -58,7 +58,28 @@ const titles: Record<NotificationItem["type"], string> = {
   AUTOMATION_NOTIFY: "From an automation",
   // Intelligence (H6 FRD, FR-41, FR-47).
   DECISION_CONFLICT: "Possible contradiction",
+  // Enterprise (H7 FRD, FR-77).
+  TEAM_ADDED: "Added to a team",
+  GUEST_EXPIRING: "Guest access ending",
+  WEBHOOK_DISABLED: "Webhook turned off",
+  EXPORT_READY: "Export ready",
+  IMPORT_FINISHED: "Import finished",
 };
+
+// Where an enterprise notice opens (H7 FR-77): its Organization page, or the team.
+function enterpriseTarget(item: Pick<NotificationItem, "type"> & { workspaceId: string; metadata?: unknown }): { href: string; name: string } | null {
+  const metadata = item.metadata && typeof item.metadata === "object" && !Array.isArray(item.metadata) ? item.metadata as Record<string, unknown> : {};
+  const base = `/workspace/${item.workspaceId}`;
+  switch (item.type) {
+    case "TEAM_ADDED": return { href: typeof metadata.teamHandle === "string" ? `${base}/teams/${encodeURIComponent(metadata.teamHandle)}` : `${base}/teams`, name: "team" };
+    case "GUEST_EXPIRING": return { href: `${base}/settings/guests`, name: "guests" };
+    case "WEBHOOK_DISABLED": return { href: `${base}/settings/webhooks`, name: "webhooks" };
+    // An audit export belongs to the audit log; a workspace export to Data.
+    case "EXPORT_READY": return { href: `${base}/settings/${metadata.exportKind === "AUDIT" ? "audit" : "data"}`, name: "export" };
+    case "IMPORT_FINISHED": return { href: `${base}/settings/imports`, name: "imports" };
+    default: return null;
+  }
+}
 
 // Where a notification opens (H3 adds conversations, reminders and scheduled
 // messages; H4 pages, at the block or thread when the notification names one;
@@ -67,6 +88,8 @@ export function notificationHref(item: Pick<NotificationItem, "type" | "workspac
   const metadata = item.metadata && typeof item.metadata === "object" && !Array.isArray(item.metadata) ? item.metadata as Record<string, unknown> : {};
   const decisionId = metadata.decisionId;
   if (item.type === "SCHEDULED_SEND_FAILED") return "/scheduled";
+  const enterprise = enterpriseTarget(item);
+  if (enterprise) return enterprise.href;
   if (item.taskId) {
     const ref = typeof metadata.taskKey === "string" ? metadata.taskKey : item.taskId;
     const comment = typeof metadata.commentId === "string" ? `#c-${encodeURIComponent(metadata.commentId)}` : "";
@@ -94,6 +117,8 @@ const hasDecision = (item: { metadata?: unknown }) => Boolean(item.metadata && t
 
 function notificationTarget(item: Pick<NotificationItem, "type" | "discussionId" | "conversationId"> & { pageId?: string | null; taskId?: string | null; metadata?: unknown }): string {
   if (item.type === "SCHEDULED_SEND_FAILED") return "scheduled messages";
+  const enterprise = enterpriseTarget({ ...item, workspaceId: "" });
+  if (enterprise) return enterprise.name;
   if (item.taskId) return "task";
   if (item.pageId) return "page";
   if (item.conversationId) return "conversation";

@@ -1,0 +1,68 @@
+{
+  "number": 62,
+  "statement": "ESLint 9 is supported",
+  "answer": "NO_LONGER",
+  "changedOn": "2026-08-06",
+  "kind": "END_OF_SUPPORT",
+  "notice": "ESLint 9 is no longer supported",
+  "why": "After a release line ends, the ESLint team sends it no more updates, including security fixes.",
+  "holdsWhen": "ESLint names HeroDevs as a source of paid support for this line.",
+  "ifYouReliedOnIt": "Move to ESLint 10, the current line.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2026-07-10",
+      "text": "The last release of the ESLint 9 line.",
+      "sourceUrl": "https://eslint.org/version-support/"
+    },
+    {
+      "on": "2026-08-06",
+      "text": "The ESLint 9 line reaches end of life.",
+      "sourceUrl": "https://eslint.org/version-support/",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://eslint.org/version-support/",
+  "sourceName": "ESLint version support",
+  "evidence": [
+    {
+      "type": "SCHEDULE",
+      "quote": "v9.0.0-v9.39.5 EOL 2024-04-05 2026-07-10 2026-08-06",
+      "url": "https://eslint.org/version-support/"
+    },
+    {
+      "type": "NOTICE",
+      "quote": "When a release line falls out of maintenance mode it receives no further updates from the ESLint team.",
+      "url": "https://eslint.org/version-support/"
+    }
+  ],
+  "match": {
+    "names": [
+      "eslint"
+    ],
+    "version": "9"
+  },
+  "examples": {
+    "match": [
+      "Pin eslint@9 in the shared config.",
+      "ESLint 9 is supported, so we keep it.",
+      "Lint every package with ESLint v9.28."
+    ],
+    "noMatch": [
+      "We replaced ESLint 9 with ESLint 10.",
+      "ESLint 9+ is required by the plugin.",
+      "Use ESLint 10 for the new repository."
+    ]
+  },
+  "repository": {
+    "npm": [
+      "eslint"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "verifying agent",
+    "verifiedOn": "2027-01-01"
+  }
+}

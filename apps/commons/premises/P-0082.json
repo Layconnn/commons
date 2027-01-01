@@ -1,0 +1,64 @@
+{
+  "number": 82,
+  "statement": "Ruby 3.2 gets security fixes from the Ruby team",
+  "answer": "NO_LONGER",
+  "changedOn": "2026-04-01",
+  "kind": "END_OF_SUPPORT",
+  "notice": "Ruby 3.2 no longer gets security fixes from the Ruby team",
+  "why": "After a Ruby branch ends, the core team makes no more patch releases for it.",
+  "holdsWhen": "A Linux distribution may still look after the copy it ships. Check with yours.",
+  "ifYouReliedOnIt": "Plan a move to a branch that is still maintained. The page lists Ruby 3.4 and 4.0 in normal maintenance.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2022-12-25",
+      "text": "Ruby 3.2 is released.",
+      "sourceUrl": "https://www.ruby-lang.org/en/downloads/branches/",
+      "answer": "HOLDS"
+    },
+    {
+      "on": "2026-04-01",
+      "text": "Ruby 3.2 reaches end of life.",
+      "sourceUrl": "https://www.ruby-lang.org/en/downloads/branches/",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://www.ruby-lang.org/en/downloads/branches/",
+  "sourceName": "Ruby maintenance branches",
+  "evidence": [
+    {
+      "type": "SCHEDULE",
+      "quote": "Ruby 3.2 status: eol release date: 2022-12-25 normal maintenance until: 2025-04-01 EOL: 2026-04-01",
+      "url": "https://www.ruby-lang.org/en/downloads/branches/"
+    }
+  ],
+  "match": {
+    "names": [
+      "ruby"
+    ],
+    "version": "3.2"
+  },
+  "examples": {
+    "match": [
+      "Run the Rails app on Ruby 3.2.",
+      "CI uses ruby:3.2-slim.",
+      "Ruby 3.2 gets security fixes until the next upgrade."
+    ],
+    "noMatch": [
+      "The gem needs Ruby >= 3.2.",
+      "We upgraded from Ruby 3.2 to 3.4.",
+      "Run the Rails app on Ruby 3.4."
+    ]
+  },
+  "repository": {
+    "docker": [
+      "ruby"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "verifying agent",
+    "verifiedOn": "2027-01-01"
+  }
+}

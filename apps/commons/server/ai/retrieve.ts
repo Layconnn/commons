@@ -7,6 +7,7 @@ import { termsOf } from "../services/search.service";
 import { eligibleConversationWhere, eligibleMessageSql, eligiblePageSql, eligiblePageWhere, memberOfWorkspaceSql } from "./eligible";
 import { decisionCardText, trimTo } from "./prompt";
 import { decisionSource, loadDecisionCards, numberSources, sourceHref, type Source } from "./sources";
+import { hasFullMember } from "../enterprise/membership";
 
 // Retrieval (H6 TDD, AI core; FRD FR-13, FR-14, FR-26, NFR-4). Full-text
 // search over the stored, GIN-indexed searchVector columns, with an answer
@@ -262,7 +263,7 @@ const SCOPE_BLOCK_CHARS = 2_000;
 // links to or replaces. Dissent is part of the card. [] when not readable.
 export async function decisionScope(db: Db, viewer: { userId: string; terms: AiTerms }, decisionId: string): Promise<Candidate[]> {
   const decision = await db.decision.findFirst({
-    where: { id: decisionId, deletedAt: null, workspace: { members: { some: { userId: viewer.userId } } } },
+    where: { id: decisionId, deletedAt: null, workspace: { members: hasFullMember(viewer.userId) } },
     select: {
       id: true, workspaceId: true, sourceDiscussionId: true, sourceMessageId: true, sourceConversationId: true, sourcePageId: true,
       linksFrom: { select: { toId: true } }, linksTo: { select: { fromId: true } },

@@ -1,6 +1,10 @@
+import type { Metadata } from "next";
+
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { AuthSwitchLink } from "@/components/auth/AuthSwitchLink";
 import { ConnectExisting } from "@/components/auth/ProviderContinue";
+
+export const metadata: Metadata = { title: "Connect your account | Commons", robots: { index: false } };
 
 // The provider's email already has an account: prove it's yours before the
 // provider is connected (Google and GitHub sign-in FRD, F3).

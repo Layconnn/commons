@@ -38,6 +38,17 @@ const catchUp: LiveTarget[] = [
   { path: "catchUp.cachedBrief", match: ws },
 ];
 
+// Enterprise (H7 TDD, Live updates): a team (x).
+const tm = { teamId: "x" } as const;
+const teamOwned: LiveTarget = { path: "team.owned" };
+// What a member's capabilities decide, for the navigation and both
+// permissions pages.
+const permissions: LiveTarget[] = [
+  { path: "permissions.mine", match: ws },
+  { path: "permissions.matrix", match: ws },
+  { path: "permissions.explain", match: ws },
+];
+
 const pulse: LiveTarget[] = [
   { path: "home.pulse" },
   { path: "activity.listByWorkspace", match: ws },
@@ -98,6 +109,8 @@ const decision: LiveTarget[] = [
   // Intelligence (H6): the Checks panel and Similar decisions.
   { path: "decisionCheck.list", match: dec },
   { path: "decisionCheck.similar", match: ws },
+  // Enterprise (H7): a team's page lists the decisions it owns.
+  teamOwned,
   ...pulse,
 ];
 
@@ -121,6 +134,8 @@ const conversation: LiveTarget[] = [
   { path: "channel.browse", match: ws },
   { path: "channel.members", match: conv },
   { path: "search.query" },
+  // Enterprise (H7): a team's page lists its channels.
+  { path: "team.get", match: ws },
 ];
 
 const presence: LiveTarget[] = [
@@ -143,6 +158,15 @@ const membership: LiveTarget[] = [
   { path: "channel.members" },
   { path: "direct.candidates", match: ws },
   { path: "presence.statuses", match: ws },
+  // Enterprise (H7): guests, teams, what the member may do, and the counts of
+  // members Require SSO would change.
+  { path: "guest.list", match: ws },
+  { path: "team.list", match: ws },
+  { path: "team.get", match: ws },
+  { path: "permissions.mine", match: ws },
+  { path: "permissions.explain", match: ws },
+  { path: "sso.get", match: ws },
+  { path: "scim.get", match: ws },
   ...pulse,
 ];
 
@@ -203,6 +227,8 @@ const taskChanged: LiveTarget[] = [
   { path: "why.lookup" },
   { path: "search.query" },
   { path: "home.needsYou" },
+  // Enterprise (H7): a team's page lists the tasks it owns.
+  teamOwned,
   // Created, completed and deleted tasks show in the activity feed (FR-76).
   ...pulse,
 ];
@@ -256,7 +282,32 @@ const workspace: LiveTarget[] = [
   { path: "preferences.get" },
   // Who can create channels (H3 FR-9) is a workspace setting.
   { path: "channel.creationPolicy", match: ws },
+  // It is also the CREATE_CHANNEL capability (H7 FR-14).
+  ...permissions,
   ...pulse,
+];
+
+// Enterprise (H7 TDD, Live updates; FR-76).
+const teamChanged: LiveTarget[] = [
+  { path: "team.list", match: ws },
+  // The page is opened by handle, so it follows the workspace.
+  { path: "team.get", match: ws },
+  { path: "team.owned", match: tm },
+  { path: "team.mentionable", match: ws },
+  ...permissions,
+  { path: "audit.filterOptions", match: ws },
+  // Team events show in the activity feed (FR-78).
+  ...pulse,
+];
+
+const guestChanged: LiveTarget[] = [
+  { path: "guest.list", match: ws },
+  { path: "guest.sharedWithMe", match: ws },
+  { path: "workspace.listMembers", match: ws },
+  // The guest's own pages, when what is shared with them changes.
+  { path: "conversation.list", match: ws },
+  { path: "page.tree", match: ws },
+  { path: "decision.getById", match: ws },
 ];
 
 export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
@@ -340,6 +391,22 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   // Personal: a new brief was saved; the member's other tabs show it.
   "catchup.brief": [{ path: "catchUp.cachedBrief", match: ws }],
   "decision.checked": [{ path: "decisionCheck.list", match: dec }, { path: "decision.getById", match: dec }],
+  // Enterprise (H7 TDD, Live updates).
+  "team.changed": teamChanged,
+  "permissions.changed": permissions,
+  "guest.changed": guestChanged,
+  // The page shows a "new events" count; the open list keeps its order (F5).
+  "audit.appended": [{ path: "audit.list", match: ws }],
+  "apitoken.changed": [{ path: "apiToken.listMine" }, { path: "apiToken.listWorkspace", match: ws }],
+  "webhook.changed": [
+    { path: "webhook.list", match: ws },
+    { path: "webhook.get", match: { endpointId: "x" } },
+    { path: "webhook.deliveries", match: { endpointId: "x" } },
+    { path: "webhook.delivery" },
+  ],
+  "import.changed": [{ path: "importer.list", match: ws }, { path: "importer.get", match: { jobId: "x" } }],
+  "sso.changed": [{ path: "sso.get", match: ws }, { path: "scim.get", match: ws }],
+  "data.changed": [{ path: "dataControls.get", match: ws }, { path: "dataControls.exports", match: ws }],
   "notification.created": [{ path: "notification.listForUser" }, { path: "home.needsYou" }],
   "notification.read": [{ path: "notification.listForUser" }, { path: "home.needsYou" }],
   "saved.changed": [{ path: "saved.list" }, { path: "saved.idsInWorkspace" }],

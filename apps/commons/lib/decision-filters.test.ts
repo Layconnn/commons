@@ -20,6 +20,13 @@ describe("decision filters", () => {
     expect(parseFilters("type=ADR&type=RFC").filters).toEqual({ type: "ADR" });
   });
 
+  it("filters by owning team, or by none (H7 FR-12)", () => {
+    expect(parseFilters(`team=${member}`)).toEqual({ filters: { team: member }, dropped: [] });
+    expect(parseFilters("team=none").filters).toEqual({ team: "none" });
+    expect(parseFilters("team=Architecture").filters).toEqual({});
+    expect(serializeFilters({ team: "none" })).toBe("team=none");
+  });
+
   it("keeps only the page's filters", () => {
     expect(parseFilters("type=ADR&health=no-owner&confidence=LOW", "GRAPH")).toEqual({ filters: { type: "ADR" }, dropped: ["health", "confidence"] });
     expect(serializeFilters({ type: "ADR", health: "no-owner" }, "TIMELINE")).toBe("type=ADR");

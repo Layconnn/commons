@@ -202,13 +202,16 @@ async function resolveMentions(db: Db, conversation: AccessibleConversation, aut
   const [participants, named] = await Promise.all([
     participantIds(db, conversation.id),
     usernames.length
-      ? db.workspaceMember.findMany({ where: { workspaceId: conversation.workspaceId, user: { username: { in: usernames } } }, select: { user: { select: personSelect } } })
+      // membership: guest-aware (a guest is mentioned only where they take part; checked below)
+      ? db.workspaceMember.findMany({ where: { workspaceId: conversation.workspaceId, user: { username: { in: usernames } } }, select: { role: true, user: { select: personSelect } } })
       : Promise.resolve([]),
   ]);
   const inConversation = new Set(participants);
   const mentioned = new Set<string>();
-  for (const { user } of named) {
+  for (const { user, role } of named) {
     if (user.id === authorId) continue;
+    // A guest outside the conversation is not named, like anyone who is not a member (H7 FR-2).
+    if (role === "GUEST" && !inConversation.has(user.id)) continue;
     const person = { id: user.id, label: activityActorLabel(user), username: user.username, avatarKey: user.avatarKey };
     if (inConversation.has(user.id)) mentioned.add(user.id);
     else if (conversation.kind === "PUBLIC_CHANNEL") { mentioned.add(user.id); notices.notInConversation.push(person); }

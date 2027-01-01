@@ -1,6 +1,7 @@
 import type { MemberRef } from "@repo/validators/task";
 
 import type { Prisma } from "../../app/generated/prisma/client";
+import { isFullMemberOf } from "../enterprise/membership";
 
 type Db = Prisma.TransactionClient;
 
@@ -14,7 +15,7 @@ export async function membersForGitHubIds(db: Db, workspaceId: string, ids: read
   const found = new Map<string, MemberRef>();
   if (!wanted.length) return found;
   const accounts = await db.oAuthAccount.findMany({
-    where: { provider: "GITHUB", providerUserId: { in: wanted }, user: { memberships: { some: { workspaceId } } } },
+    where: { provider: "GITHUB", providerUserId: { in: wanted }, user: { memberships: isFullMemberOf(workspaceId) } },
     select: { providerUserId: true, user: { select: { id: true, name: true, username: true, avatarKey: true } } },
   });
   for (const account of accounts) {

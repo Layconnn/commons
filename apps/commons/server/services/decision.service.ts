@@ -17,7 +17,12 @@ import {
 import { REVIEW_WAIT_DAYS } from "@repo/validators/decision-insights";
 import { Prisma } from "../../app/generated/prisma/client";
 
-import { prisma } from "../db/prisma";
+import { prisma, prismaTx } from "../db/prisma";
+import { currentVia } from "../enterprise/actor-context";
+import { capabilityAuthority, requireCapability } from "../enterprise/capabilities";
+import { fullMemberWhere, hasFullMember } from "../enterprise/membership";
+import { assertActiveTeam } from "../enterprise/teams";
+import { guestDecisionAccess } from "../guests/guest-access";
 import { AppError } from "../errors/app-error";
 import { normalizeMatrix, readMatrix, summarizeMatrix } from "../../lib/options-matrix";
 import { toPaginatedResult } from "../../src/common/utils/pagination";
@@ -54,13 +59,17 @@ import { recomputeDelivery } from "../work/delivery";
 import { recordWorkEvent } from "../work/events";
 import { emitPage } from "../pages/page-live";
 import { captureError } from "../observability/sentry";
-import { assertCanDeleteDecision, assertCanSteward, canManageDecisions } from "./workspace.permissions";
+import { assertCanDeleteDecision, assertCanSteward } from "./workspace.permissions";
 import { draftTokenMatches } from "../ai/draft-token";
 import { afterDecisionChecked, type AfterCheck } from "../intelligence/check-store";
 
 const decisionSelect = {
   id: true,
   workspaceId: true,
+  // Enterprise (H7 FR-12, FR-18, FR-39).
+  teamId: true,
+  finalizedAuthority: true,
+  createdVia: true,
   sourceDiscussionId: true,
   sourceDiscussionTitle: true,
   createdById: true,
@@ -139,9 +148,10 @@ function withOwner<T extends { owner: { id: string; name: string | null; usernam
   return { ...rest, owner: owner ? { id: owner.id, label: actorLabel(owner) } : null };
 }
 
+// A full member (a guest is refused like a non-member, H7 FR-2).
 async function requireMember(db: Tx, workspaceId: string, userId: string) {
-  const member = await db.workspaceMember.findUnique({
-    where: { workspaceId_userId: { workspaceId, userId } },
+  const member = await db.workspaceMember.findFirst({
+    where: fullMemberWhere(workspaceId, userId),
     select: { role: true },
   });
   if (!member) throw new AppError("NOT_FOUND", "Decision not found.");
@@ -184,6 +194,8 @@ export function decisionFilterWhere(filters: DecisionFilters, now = new Date()):
   if (filters.status) where.push({ status: filters.status });
   if (filters.confidence) where.push({ confidence: filters.confidence });
   if (filters.owner) where.push({ ownerId: filters.owner === "none" ? null : filters.owner });
+  // The owning team (H7 FR-12).
+  if (filters.team) where.push({ teamId: filters.team === "none" ? null : filters.team });
   switch (filters.health) {
     case "overdue-revisit": where.push({ revisitAt: { lte: today }, ...notReplaced }); break;
     case "waiting-review": where.push({ status: "PROPOSED", reviews: { some: { state: "PENDING", createdAt: { lt: addUtcDays(now, -REVIEW_WAIT_DAYS) } } } }); break;
@@ -240,6 +252,9 @@ function isUniqueViolation(error: unknown) {
 export const decisionService = {
   async create(userId: string, input: CreateDecisionInput) {
     await requireMember(prisma, input.workspaceId, userId);
+    // Proposing is a capability (H7 FR-17); promotions from a reply, a message
+    // or a page come through here too.
+    await requireCapability(input.workspaceId, userId, "PROPOSE_DECISION", "decision.create");
     const storedKey = hash([input.workspaceId, userId, input.idempotencyKey]);
     const fingerprint = creationFingerprint(input);
 
@@ -248,7 +263,7 @@ export const decisionService = {
         where: {
           idempotencyKey: storedKey,
           workspaceId: input.workspaceId,
-          workspace: { members: { some: { userId } } },
+          workspace: { members: hasFullMember(userId) },
         },
         select: { ...decisionSelect, creationPayloadHash: true, deletedAt: true },
       });
@@ -296,6 +311,7 @@ export const decisionService = {
         const { comment } = source;
         if (!user) throw new AppError("UNAUTHORIZED", "Authentication required.");
         if (input.ownerId && input.ownerId !== userId) await requireOwnerCandidate(tx, input.workspaceId, input.ownerId);
+        const teamId = await assertActiveTeam(tx, input.workspaceId, input.teamId);
         // The next number in the workspace, in this transaction (work FR-71).
         const number = await nextDecisionNumber(tx, input.workspaceId);
         const created = await tx.decision.create({
@@ -331,6 +347,8 @@ export const decisionService = {
             sourcePageId: source.page?.id,
             sourcePageBlockId: source.page?.blockId,
             aiAssisted,
+            teamId: teamId ?? null,
+            createdVia: currentVia().via,
           },
           select: decisionSelect,
         });
@@ -451,8 +469,10 @@ export const decisionService = {
   },
 
   async getById(userId: string, input: DecisionByIdInput) {
+    // H7 slot (guest hook, row 4): a guest reads a decision only through its grant.
+    const guest = await guestDecisionAccess(prismaTx, userId, input.decisionId);
     const decision = await prisma.decision.findFirst({
-      where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null, workspace: { members: { some: { userId } } } },
+      where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null, ...(guest ? {} : { workspace: { members: hasFullMember(userId) } }) },
       select: {
         ...decisionSelect,
         predecessorLink: { select: { previousDecision: { select: linkedDecisionSelect } } },
@@ -492,12 +512,14 @@ export const decisionService = {
   },
 
   async replacementCandidates(userId: string, input: ReplacementCandidatesInput) {
-    const role = await requireMember(prisma, input.workspaceId, userId);
-    if (!canManageDecisions(role)) throw new AppError("FORBIDDEN", "Only workspace managers can replace decisions.");
+    await requireMember(prisma, input.workspaceId, userId);
     const old = await prisma.decision.findFirst({
-      where: { id: input.oldDecisionId, workspaceId: input.workspaceId, deletedAt: null, workspace: { members: { some: { userId, role: { in: ["OWNER", "ADMIN"] } } } } },
-      select: { id: true, status: true, replacementLink: { select: { id: true } } },
+      where: { id: input.oldDecisionId, workspaceId: input.workspaceId, deletedAt: null, workspace: { members: hasFullMember(userId) } },
+      select: { id: true, status: true, teamId: true, replacementLink: { select: { id: true } } },
     });
+    // Replacing needs FINALIZE_DECISION (H7 FR-17), for this decision's team when the grant is scoped to it.
+    const authority = await capabilityAuthority(prismaTx, input.workspaceId, userId, "FINALIZE_DECISION", { decisionTeamId: old?.teamId });
+    if (!authority) throw new AppError("FORBIDDEN", "Only workspace managers can replace decisions.");
     if (!old) throw new AppError("NOT_FOUND", "Decision not found.");
     if (old.status !== "DECIDED" || old.replacementLink) throw new AppError("CONFLICT", "Only a current finalized decision can be replaced.");
     const rows = await prisma.decision.findMany({
@@ -505,7 +527,7 @@ export const decisionService = {
         workspaceId: input.workspaceId, deletedAt: null, status: "DECIDED",
         id: { not: input.oldDecisionId, ...(input.cursor ? { lt: input.cursor } : {}) },
         predecessorLink: null, replacementLink: null,
-        workspace: { members: { some: { userId, role: { in: ["OWNER", "ADMIN"] } } } },
+        workspace: { members: hasFullMember(userId) },
       },
       select: { id: true, question: true, outcome: true, sourceDiscussionTitle: true, version: true, decidedAt: true },
       orderBy: { id: "desc" },
@@ -543,7 +565,7 @@ export const decisionService = {
     }
     const ids = [...before.reverse(), input.decisionId, ...after];
     const [decisions, links] = await Promise.all([
-      prisma.decision.findMany({ where: { id: { in: ids }, workspaceId: input.workspaceId, deletedAt: null, workspace: { members: { some: { userId } } } }, select: { id: true, question: true, status: true } }),
+      prisma.decision.findMany({ where: { id: { in: ids }, workspaceId: input.workspaceId, deletedAt: null, workspace: { members: hasFullMember(userId) } }, select: { id: true, question: true, status: true } }),
       prisma.decisionSupersession.findMany({ where: { workspaceId: input.workspaceId, previousDecisionId: { in: ids } }, select: { previousDecisionId: true, replacementDecisionId: true, reason: true, authorizedByLabel: true, createdAt: true } }),
     ]);
     const byId = new Map(decisions.map((item) => [item.id, item]));
@@ -571,7 +593,7 @@ export const decisionService = {
       where: {
         workspaceId: input.workspaceId,
         deletedAt: null,
-        workspace: { members: { some: { userId } } },
+        workspace: { members: hasFullMember(userId) },
         id: input.cursor ? { lt: input.cursor } : undefined,
         // Type, owner, status, confidence and health filters (FR-16, FR-19, FR-34, FR-35).
         AND: [
@@ -597,7 +619,7 @@ export const decisionService = {
 
   async revisions(userId: string, input: DecisionRevisionsInput) {
     const decision = await prisma.decision.findFirst({
-      where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null, workspace: { members: { some: { userId } } } },
+      where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null, workspace: { members: hasFullMember(userId) } },
       select: { id: true },
     });
     if (!decision) throw new AppError("NOT_FOUND", "Decision not found.");
@@ -605,7 +627,7 @@ export const decisionService = {
       where: {
         decisionId: decision.id,
         version: input.cursor ? { gt: input.cursor } : undefined,
-        decision: { workspaceId: input.workspaceId, deletedAt: null, workspace: { members: { some: { userId } } } },
+        decision: { workspaceId: input.workspaceId, deletedAt: null, workspace: { members: hasFullMember(userId) } },
       },
       orderBy: { version: "asc" },
       select: revisionSelect,
@@ -620,7 +642,7 @@ export const decisionService = {
     let editorLabel = "";
     const target = { decisionId: input.decisionId };
     if (input.attachmentIds) {
-      const member = await prisma.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId: input.workspaceId, userId } }, select: { id: true } });
+      const member = await prisma.workspaceMember.findFirst({ where: fullMemberWhere(input.workspaceId, userId), select: { id: true } });
       if (!member) throw new AppError("NOT_FOUND", "Decision not found.");
       await attachmentService.verifyUploads(userId, input.workspaceId, await newUploadIds(target, input.attachmentIds));
     }
@@ -643,6 +665,8 @@ export const decisionService = {
       if (current.version !== input.expectedVersion) throw new AppError("CONFLICT", "Decision changed. Reload and try again.");
       const fields = nextTemplate(current, input);
       if (input.ownerId && input.ownerId !== current.ownerId) await requireOwnerCandidate(tx, input.workspaceId, input.ownerId);
+      // The owning team (H7 FR-12): an active team of the workspace, or none.
+      const teamId = await assertActiveTeam(tx, input.workspaceId, input.teamId);
       const files = input.attachmentIds
         ? await attachmentService.sync(tx, { userId, workspaceId: input.workspaceId, target, desired: input.attachmentIds })
         : null;
@@ -659,6 +683,7 @@ export const decisionService = {
           ownerId: input.ownerId,
           revisitAt,
           outcomeReviewAt,
+          teamId,
           version: { increment: 1 },
         },
       });
@@ -713,14 +738,17 @@ export const decisionService = {
     // Conflict notices from the check dialog's choice, sent after commit (H6 FR-41).
     let afterCheck: AfterCheck | null = null;
     const finalized = await prisma.$transaction(async (tx) => {
-      const role = await requireMutationMember(tx, input.workspaceId, userId);
+      await requireMutationMember(tx, input.workspaceId, userId);
       await lockDecision(tx, input.workspaceId, input.decisionId);
       const current = await tx.decision.findFirst({
         where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null },
-        select: { status: true, outcome: true, rationale: true, version: true, reviewRule: true, requiredApprovals: true, type: true, templateFields: true, outcomeReviewAt: true },
+        select: { status: true, outcome: true, rationale: true, version: true, reviewRule: true, requiredApprovals: true, type: true, templateFields: true, outcomeReviewAt: true, teamId: true },
       });
       if (!current) throw new AppError("NOT_FOUND", "Decision not found.");
-      if (!canManageDecisions(role)) throw new AppError("FORBIDDEN", "Only a workspace manager can finalize decisions.");
+      // FINALIZE_DECISION (H7 FR-17, FR-18): by role, a person grant, or a team
+      // grant (for this decision's team when scoped); the authority is stored.
+      const authority = await capabilityAuthority(tx, input.workspaceId, userId, "FINALIZE_DECISION", { decisionTeamId: current.teamId });
+      if (!authority) throw new AppError("FORBIDDEN", "Only a workspace manager can finalize decisions.");
       if (current.status !== "PROPOSED") throw new AppError("CONFLICT", "Only proposals can be finalized.");
       if (current.version !== input.expectedVersion) throw new AppError("CONFLICT", "Decision changed. Reload and try again.");
       // A General decision needs its rationale; other types need their
@@ -743,7 +771,7 @@ export const decisionService = {
         : current.outcomeReviewAt ?? addUtcDays(startOfUtcDay(now), OUTCOME_REVIEW_DEFAULT_DAYS);
       const updatedCount = await tx.decision.updateMany({
         where: { id: input.decisionId, workspaceId: input.workspaceId, status: "PROPOSED", deletedAt: null, version: input.expectedVersion },
-        data: { status: "DECIDED", decidedAt: now, outcomeReviewAt, version: { increment: 1 } },
+        data: { status: "DECIDED", decidedAt: now, outcomeReviewAt, finalizedAuthority: authority, version: { increment: 1 } },
       });
       if (updatedCount.count !== 1) throw new AppError("CONFLICT", "Decision changed. Reload and try again.");
       const [updatedRecord, user] = await Promise.all([
@@ -769,7 +797,7 @@ export const decisionService = {
         kind: "DECISION_FINALIZED",
         subjectType: "DECISION",
         subjectId: updated.id,
-        summary: { question: updated.question, status: updated.status, ...(overrideReason ? { overrideReason, waitingFor: gate.waitingFor } : {}) },
+        summary: { question: updated.question, status: updated.status, authority, ...(overrideReason ? { overrideReason, waitingFor: gate.waitingFor } : {}) },
       });
       // Work (H5 FR-23, FR-63): rules react to the decision; tasks done before
       // it was decided may make it delivered now.
@@ -788,8 +816,12 @@ export const decisionService = {
     if (input.oldDecisionId === input.replacementDecisionId) throw new AppError("BAD_REQUEST", "A decision cannot replace itself.");
     try {
       return await prisma.$transaction(async (tx) => {
-        const role = await requireMutationMember(tx, input.workspaceId, userId);
-        if (!canManageDecisions(role)) throw new AppError("FORBIDDEN", "Only workspace managers can replace decisions.");
+        await requireMutationMember(tx, input.workspaceId, userId);
+        // Replacing needs FINALIZE_DECISION (H7 FR-17, FR-18), for the old
+        // decision's team when the grant is scoped to it.
+        const owning = await tx.decision.findFirst({ where: { id: input.oldDecisionId, workspaceId: input.workspaceId }, select: { teamId: true } });
+        const authority = await capabilityAuthority(tx, input.workspaceId, userId, "FINALIZE_DECISION", { decisionTeamId: owning?.teamId });
+        if (!authority) throw new AppError("FORBIDDEN", "Only workspace managers can replace decisions.");
         // Lock both rows in a deterministic order across API processes. The
         // version predicates below remain the final optimistic concurrency gate.
         const locked = await tx.$queryRaw<Array<{ id: string }>>`
@@ -840,7 +872,7 @@ export const decisionService = {
           kind: "DECISION_SUPERSEDED",
           subjectType: "DECISION",
           subjectId: old.id,
-          summary: { question: old.question, replacementDecisionId: replacement.id, replacementQuestion: replacement.question },
+          summary: { question: old.question, replacementDecisionId: replacement.id, replacementQuestion: replacement.question, authority },
         });
         // Work (H5 FR-63): rules react; the old decision keeps its delivery state.
         await recordWorkEvent(tx, {

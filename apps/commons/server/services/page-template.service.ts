@@ -24,6 +24,8 @@ import { checkDocument, editPageDoc, loadDoc } from "../pages/doc-store";
 import { requirePage } from "../pages/page.access";
 import { emitPage } from "../pages/page-live";
 import { activityActorLabel, recordActivity } from "./activity.service";
+import { fullMemberWhere, isFullRole, type FullRole } from "../enterprise/membership";
+import { requireCapability } from "../enterprise/capabilities";
 
 // Templates (knowledge FRD, F6, FR-23 to FR-26; TDD, APIs). Six built-ins
 // live in code (lib/pages/templates); workspace templates are pages marked
@@ -48,12 +50,12 @@ const CANT_NEST_HERE = "Pages can't be added here.";
 // A template resolved for the member: what the new page starts with.
 type ResolvedTemplate = { key: string; name: string; icon: string | null; title: string; content: PageJson };
 
-async function membership(userId: string, workspaceId: string): Promise<{ role: WorkspaceRole; filler: TemplateFiller; label: string }> {
-  const member = await prisma.workspaceMember.findUnique({
-    where: { workspaceId_userId: { workspaceId, userId } },
+async function membership(userId: string, workspaceId: string): Promise<{ role: FullRole; filler: TemplateFiller; label: string }> {
+  const member = await prisma.workspaceMember.findFirst({
+    where: fullMemberWhere(workspaceId, userId),
     select: { role: true, user: { select: { name: true, username: true, preference: { select: { timeZone: true } } } } },
   });
-  if (!member) throw new AppError("FORBIDDEN", NOT_A_MEMBER);
+  if (!member || !isFullRole(member.role)) throw new AppError("FORBIDDEN", NOT_A_MEMBER);
   const label = activityActorLabel(member.user);
   return { role: member.role, label, filler: { date: templateDate(new Date(), member.user.preference?.timeZone), me: label, userId } };
 }
@@ -239,6 +241,8 @@ export const pageTemplateService = {
     const content = withFreshBlockIds(fillContent(template.content, filler));
     const title = fillTitle(template.title, filler);
     if (input.pageId) return fillEmptyPage(userId, input.workspaceId, input.pageId, { ...template, title, content });
+    // H7 FR-17: a new page from a template is a new page.
+    await requireCapability(input.workspaceId, userId, "CREATE_PAGE", "pageTemplate.createPage");
 
     // Where it goes (FR-1): a child takes Locked or Private from its parent;
     // a page under Private is private.

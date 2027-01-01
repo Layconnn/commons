@@ -1,14 +1,10 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Download, FileText, History, Inbox, KeyRound, Mail, MessageSquare, Scale, Search, ShieldCheck, Users } from "lucide-react";
 
 import { Band, Card, Chip, Ticks, display, eyebrow, h2, label, primary, secondary, wrap } from "@/components/marketing/landing";
 import { ProductShot } from "@/components/marketing/ProductShot";
 
-export const metadata: Metadata = {
-  title: "Commons | Where your team's reasoning lives",
-  description: "Discuss, decide and keep the why. Decisions in Commons link to the conversation that produced them, with reviews and a full edit history.",
-};
+// The title and description are the site's own, in app/layout.tsx.
 
 // Home (landing pages PRD, FR-4). Every claim here matches shipped code.
 const LOOP = ["Discuss", "Decide", "Document", "Do", "Review"];

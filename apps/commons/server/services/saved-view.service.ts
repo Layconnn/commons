@@ -15,6 +15,7 @@ import { AppError } from "../errors/app-error";
 import type { Tx } from "./decision-record";
 import { requireWorkspaceAction } from "./workspace.access";
 import { WORKSPACE_ACTIONS, canChangeSavedView, canPerformWorkspaceAction } from "./workspace.permissions";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Saved views (signature depth FRD, F13, FR-37, FR-38): a member keeps the
 // pages and filters they return to, listed in the sidebar under the
@@ -39,8 +40,8 @@ type ViewRow = { id: string; name: string; page: SavedViewPage; query: string };
 // and a save have a clear order.
 async function lockMember(tx: Tx, workspaceId: string, userId: string): Promise<WorkspaceRole> {
   const rows = await tx.$queryRaw<Array<{ role: WorkspaceRole }>>`
-    SELECT "role" FROM "WorkspaceMember"
-    WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId}
+    SELECT "role" FROM "WorkspaceMember" -- membership: full
+    WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId} AND "role" <> 'GUEST'
     FOR UPDATE
   `;
   const role = rows[0]?.role;
@@ -88,7 +89,7 @@ async function knownOwners(db: Pick<Tx, "workspaceMember">, workspaceId: string,
     return owner && owner !== "none" ? [owner] : [];
   }))];
   if (!ownerIds.length) return new Set<string>();
-  const members = await db.workspaceMember.findMany({ where: { workspaceId, userId: { in: ownerIds } }, select: { userId: true } });
+  const members = await db.workspaceMember.findMany({ where: { ...fullMemberWhere(workspaceId), userId: { in: ownerIds } }, select: { userId: true } });
   return new Set(members.map((member) => member.userId));
 }
 

@@ -78,4 +78,11 @@ describe("the digest email's In brief", () => {
     const withBriefs = renderDigest(base({ briefs }), links);
     expect(withBriefs.subject).toBe(without.subject);
   });
+
+  it("carries the mark and the redesign's colours", () => {
+    const { html } = renderDigest(base({ briefs }), links);
+    expect(html).toContain('src="https://commons.example/icons/email-mark.png"');
+    for (const color of ["#F7F7F2", "#192D20", "#8F3026"]) expect(html).toContain(color);
+    for (const color of ["#F6F2E8", "#FFFDF7", "#B44F45", "#D9D2BF", "#55665A"]) expect(html).not.toContain(color);
+  });
 });

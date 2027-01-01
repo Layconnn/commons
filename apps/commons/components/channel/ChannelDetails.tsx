@@ -11,6 +11,8 @@ import {
   type ConversationNotifyLevel,
 } from "@repo/validators/conversation";
 import { Modal } from "@/components/common/Modal";
+import { GuestLabel } from "@/components/common/GuestLabel";
+import { AddTeamToChannel } from "@/components/teams/AddTeamToChannel";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/Button";
 import { useChannelActions, useChannelMembers } from "@/hooks/useChannels";
@@ -33,7 +35,7 @@ const LEVELS: Array<{ value: ConversationNotifyLevel; label: string; hint: strin
   { value: "NOTHING", label: "Nothing", hint: "Muted: only mentions of you by name." },
 ];
 
-const ROLE_LABEL = { OWNER: "Owner", ADMIN: "Admin", MEMBER: "Member" } as const;
+const ROLE_LABEL = { OWNER: "Owner", ADMIN: "Admin", MEMBER: "Member", GUEST: "Guest" } as const;
 const dateOf = (value: Date | string) => new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long", year: "numeric" }).format(new Date(value));
 
 // One field of About that participants (topic, description) or stewards
@@ -127,6 +129,9 @@ function PeopleTab({ workspaceId, conversation, onAddPeople }: { workspaceId: st
     {error ? <p role="alert" className="mb-2 text-sm text-danger">{error}</p> : null}
     {members.isLoading ? <p role="status" className="text-sm text-text-muted">Loading people…</p> : null}
     {members.error ? <p role="alert" className="text-sm text-danger">{channelError(members.error, "Could not load people.")}</p> : null}
+    {/* H7 slots (channel people): enterprise rows fill their own component's body. */}
+    <AddTeamToChannel workspaceId={workspaceId} conversationId={conversation.id} canManage={conversation.can.addPeople && !conversation.archivedAt} />
+    {/* /H7 slots */}
     <ul aria-label="People in this channel" className="max-h-[50dvh] overflow-y-auto rounded-xl border border-border-subtle">
       {(members.data ?? []).map((member) => {
         const self = member.id === user?.id;

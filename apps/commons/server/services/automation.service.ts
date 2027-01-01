@@ -23,6 +23,7 @@ import { AppError } from "../errors/app-error";
 import { emitLive } from "../live/publish";
 import { isManager, requireManager, requireWorkMember } from "../work/work.access";
 import { activityActorLabel, memberLabel, recordActivity } from "./activity.service";
+import { fullMemberWhere } from "../enterprise/membership";
 
 type Tx = Prisma.TransactionClient;
 type Db = Tx;
@@ -87,7 +88,7 @@ type Lookup = {
 async function lookup(db: Db, workspaceId: string, refs: References): Promise<Lookup> {
   const [users, members, projects, channels] = await Promise.all([
     refs.members.size ? db.user.findMany({ where: { id: { in: [...refs.members] } }, select: { id: true, name: true, username: true } }) : [],
-    refs.members.size ? db.workspaceMember.findMany({ where: { workspaceId, userId: { in: [...refs.members] } }, select: { userId: true } }) : [],
+    refs.members.size ? db.workspaceMember.findMany({ where: { ...fullMemberWhere(workspaceId), userId: { in: [...refs.members] } }, select: { userId: true } }) : [],
     refs.projects.size ? db.project.findMany({ where: { workspaceId, id: { in: [...refs.projects] } }, select: { id: true, name: true } }) : [],
     refs.channels.size ? db.conversation.findMany({ where: { workspaceId, id: { in: [...refs.channels] } }, select: { id: true, name: true, kind: true, archivedAt: true } }) : [],
   ]);

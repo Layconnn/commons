@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 
 import { Modal } from "@/components/common/Modal";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { GuestsTabLink } from "@/components/guests/GuestsTabLink";
 import { useInvites } from "@/hooks/useInvites";
 
 type Created = { url: string; role: "MEMBER" | "ADMIN"; expiresAt: Date | string };
@@ -56,6 +57,9 @@ export function InviteLinks({ workspaceId }: { workspaceId: string }) {
       <p className="type-canopy-label m-0">Invite</p>
       <h2 className="mt-1.5 font-serif text-[1.375rem] leading-tight text-text-primary">Invite with a link</h2>
       <p className="mt-2 text-sm leading-6 text-text-secondary">Anyone with the link can join, with or without a Commons account, until it expires or you revoke it.</p>
+      {/* H7 slots (invite links): enterprise rows fill their own component's body. */}
+      <GuestsTabLink workspaceId={workspaceId} kind="invites" />
+      {/* /H7 slots */}
     </div>
     <button type="button" onClick={openDialog} className="inline-flex min-h-10 items-center gap-2 rounded-[9px] bg-brand-action px-4 text-sm font-semibold text-on-brand-action hover:bg-brand-action-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
       <Plus size={16} aria-hidden="true" /> Invite people

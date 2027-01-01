@@ -325,3 +325,30 @@ test("intelligence kinds validate; the AI switch maps to intelligence.changed; c
   });
   assert.deepEqual(fake.sent.map((batch) => [batch.channel, batch.notices.map((notice) => notice.k)]), [["user:u1", ["catchup.changed"]]]);
 });
+
+test("enterprise kinds validate; team, import and guest activity maps to them; token changes stay personal (H7)", async () => {
+  const { liveNoticeSchema, LIVE_KINDS } = jiti("../../../../packages/validators/src/live.ts");
+  const { noticesFromActivity } = jiti("./fromActivity.ts");
+  for (const k of ["team.changed", "permissions.changed", "guest.changed", "audit.appended", "apitoken.changed", "webhook.changed", "import.changed", "sso.changed", "data.changed"]) {
+    assert.ok(LIVE_KINDS.includes(k), k);
+    assert.ok(liveNoticeSchema.safeParse({ k, w: "w1", x: "x1", at: 1 }).success, k);
+  }
+  const activity = (kind, subjectType, subjectId, summary) => noticesFromActivity({ workspaceId: "w", actorUserId: "a", kind, subjectType, subjectId, summary });
+  for (const kind of ["TEAM_CREATED", "TEAM_UPDATED", "TEAM_ARCHIVED", "TEAM_RESTORED", "TEAM_MEMBERS_CHANGED"]) {
+    assert.deepEqual(activity(kind, "TEAM", "t", { name: "Architecture" }), [{ k: "team.changed", w: "w", by: "a", x: "t" }]);
+  }
+  // Imported pages appear in the tree, and leave it on undo.
+  for (const kind of ["IMPORT_COMPLETED", "IMPORT_UNDONE"]) {
+    assert.deepEqual(activity(kind, "IMPORT", "j", {}), [{ k: "import.changed", w: "w", by: "a", x: "j" }, { k: "page.changed", w: "w", by: "a" }]);
+  }
+  // A guest also moves the Guests page; a member does not.
+  assert.deepEqual(activity("MEMBER_ADDED", "MEMBER", "g", { role: "GUEST" }).map((notice) => notice.k), ["membership.added", "guest.changed"]);
+  assert.deepEqual(activity("MEMBER_REMOVED", "MEMBER", "g", { previousRole: "GUEST" }).map((notice) => notice.k), ["membership.removed", "guest.changed"]);
+  assert.equal(activity("MEMBER_ADDED", "MEMBER", "m", { role: "MEMBER" }).length, 1);
+
+  const { emitPersonalChange } = jiti("./personal.ts");
+  const fake = fakeDriver();
+  setLiveDriverForTests(fake.driver);
+  await withLiveChanges(async () => { await emitPersonalChange("apiToken.createPersonal", "u1"); });
+  assert.deepEqual(fake.sent.map((batch) => [batch.channel, batch.notices.map((notice) => notice.k)]), [["user:u1", ["apitoken.changed"]]]);
+});

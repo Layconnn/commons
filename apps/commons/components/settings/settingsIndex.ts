@@ -26,6 +26,9 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
   { id: "notifications", name: "Notifications", description: "What reaches your Inbox, per workspace, and the daily digest.", icon: "inbox", href: "/settings/notifications" },
   { id: "workspaces", name: "Workspaces", description: "Where Commons opens, your default workspace, and leaving one.", icon: "workspaces", href: "/settings/workspaces" },
   { id: "appearance", name: "Appearance", description: "Theme, motion and density, on every device.", icon: "appearance", href: "/settings/appearance" },
+  // H7 slots (settings categories): enterprise rows replace their own placeholder with one line.
+  // H7 row 6: { id: "api-tokens", name: "API tokens", href: "/settings/api-tokens", ... }
+  // /H7 slots
 ];
 
 // Every setting, for search: matched by label, description and keywords.
@@ -54,6 +57,10 @@ export const SETTING_ENTRIES: SettingEntry[] = [
   { label: "Start page", description: "Where Commons opens when you sign in.", category: "workspaces", href: "/settings/workspaces", keywords: "open home landing first page sign in" },
   { label: "Default workspace", description: "The workspace that's yours by default.", category: "workspaces", href: "/settings/workspaces", keywords: "workspace default primary" },
   { label: "Leave a workspace", description: "Stop being a member of a workspace.", category: "workspaces", href: "/settings/workspaces", keywords: "leave quit exit remove myself membership workspaces" },
+  // H7 slots (settings search): enterprise rows replace their own placeholder with one line.
+  // H7 row 3: "Your permissions" (category "workspaces")
+  // H7 row 6: "API tokens" (category "api-tokens")
+  // /H7 slots
 ];
 
 export function categoryOf(id: string) {

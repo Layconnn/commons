@@ -6,6 +6,7 @@ import { appBaseUrl, renderDigest } from "./digest.email";
 import { digestSettingsFor, silencedWorkspaceIds } from "./digest.preferences";
 import { createUnsubscribeToken } from "./digest.tokens";
 import { buildDigest } from "./digest.service";
+import { fullMemberWhere } from "../../enterprise/membership";
 
 // The digest run (daily digest PRD, FR-5 to FR-8). It runs every hour and
 // takes the members whose chosen hour it now is in their own time zone
@@ -139,7 +140,7 @@ export async function runDigest(options: DigestRunOptions): Promise<DigestRunRes
     // Members with a workspace and no finished row for today (or a retryable failure).
     const batch = await prisma.user.findMany({
       where: {
-        memberships: { some: {} },
+        memberships: { some: fullMemberWhere() }, // membership: full
         // Closed accounts get no email during their grace period.
         closedAt: null,
         id: { ...(cursor ? { gt: cursor } : {}), ...(options.onlyUserIds ? { in: options.onlyUserIds } : {}) },

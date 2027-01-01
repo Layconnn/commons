@@ -3,6 +3,7 @@
 import { MessageSquareWarning } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 
+import { GuestLabel } from "@/components/common/GuestLabel";
 import { Markdown } from "@/components/common/Markdown";
 import { Modal } from "@/components/common/Modal";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
@@ -120,6 +121,9 @@ export function DecisionDissent({ workspaceId, decisionId, record }: { workspace
         {data.notes.map((note) => <li key={note.id} className="rounded-xl border border-attention/35 bg-surface px-3.5 py-3">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-sm font-medium text-text-primary">{note.authorLabel}</span>
+            {/* H7 slots (author): enterprise rows fill their own component's body. */}
+            <GuestLabel workspaceId={workspaceId} member={{ id: note.authorId }} />
+            {/* /H7 slots */}
             {note.mine ? <span className="text-xs text-text-muted">(you)</span> : null}
             <span className="text-xs text-text-muted"><DecisionDate value={note.createdAt} /></span>
             {note.mine && editing !== note.id ? <span className="ml-auto flex gap-1">

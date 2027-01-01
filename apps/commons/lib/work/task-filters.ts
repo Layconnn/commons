@@ -22,7 +22,7 @@ import { PRIORITY_LABELS, STATUS_LABELS } from "./labels";
 // and unknown keys or values are dropped and reported, like the decision
 // filters.
 //
-// Keys: tab, status, assignee, priority, decision, project, cycle, due, q,
+// Keys: tab, status, assignee, priority, decision, project, cycle, due, team, q,
 // group, sort, layout. Lists are comma-separated ("status=TODO,IN_PROGRESS").
 
 export type TaskLayout = "list" | "board";
@@ -37,7 +37,7 @@ export type TaskPageState = {
 
 export const DEFAULT_TASK_STATE: TaskPageState = { tab: "all", filters: {}, group: "status", sort: "manual", layout: "list" };
 
-export const TASK_QUERY_KEYS = ["tab", "status", "assignee", "priority", "decision", "project", "cycle", "due", "q", "group", "sort", "layout"] as const;
+export const TASK_QUERY_KEYS = ["tab", "status", "assignee", "priority", "decision", "project", "cycle", "due", "team", "q", "group", "sort", "layout"] as const;
 
 const CUID = /^c[a-z0-9]{20,32}$/;
 const LAYOUTS: readonly TaskLayout[] = ["list", "board"];
@@ -77,6 +77,8 @@ export function parseTaskQuery(query: QueryLike): { state: TaskPageState; droppe
       case "project": ok = value === "none" || CUID.test(value); if (ok) state.filters.project = value; break;
       case "cycle": ok = value === "none" || value === "current" || CUID.test(value); if (ok) state.filters.cycle = value; break;
       case "due": ok = (TASK_DUE_FILTERS as readonly string[]).includes(value); if (ok) state.filters.due = value as TaskFilters["due"]; break;
+      // The owning team (H7 FR-12).
+      case "team": ok = value === "none" || CUID.test(value); if (ok) state.filters.team = value; break;
       case "q": ok = value.length > 0 && value.length <= 200; if (ok) state.filters.query = value; break;
       case "group": ok = (TASK_GROUPS as readonly string[]).includes(value); if (ok) state.group = value as TaskGroup; break;
       case "sort": ok = (TASK_SORTS as readonly string[]).includes(value); if (ok) state.sort = value as TaskSort; break;
@@ -100,6 +102,7 @@ export function serializeTaskQuery(state: TaskPageState): string {
   if (filters.project) params.set("project", filters.project);
   if (filters.cycle) params.set("cycle", filters.cycle);
   if (filters.due) params.set("due", filters.due);
+  if (filters.team) params.set("team", filters.team);
   if (filters.query?.trim()) params.set("q", filters.query.trim());
   if (state.group !== DEFAULT_TASK_STATE.group) params.set("group", state.group);
   if (state.sort !== DEFAULT_TASK_STATE.sort) params.set("sort", state.sort);
@@ -108,7 +111,7 @@ export function serializeTaskQuery(state: TaskPageState): string {
 }
 
 export function activeFilterCount(filters: TaskFilters): number {
-  return [filters.statuses?.length, filters.assignee, filters.priorities?.length, filters.decision, filters.project, filters.cycle, filters.due, filters.query?.trim()].filter(Boolean).length;
+  return [filters.statuses?.length, filters.assignee, filters.priorities?.length, filters.decision, filters.project, filters.cycle, filters.due, filters.team, filters.query?.trim()].filter(Boolean).length;
 }
 
 export const TAB_LABELS: Record<TaskTab, string> = { all: "All", active: "Active", backlog: "Backlog" };

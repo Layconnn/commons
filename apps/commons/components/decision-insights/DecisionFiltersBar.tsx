@@ -12,6 +12,7 @@ import {
 import type { SavedViewPage } from "@repo/validators/saved-view";
 
 import { HEALTH_FILTER_LABELS } from "@/components/decision-insights/healthMeta";
+import { TeamFilter } from "@/components/teams/TeamFilter";
 import type { useDecisionFilters } from "@/hooks/useDecisionFilters";
 import { PAGE_FILTERS, hasFilters } from "@/lib/decision-filters";
 import { trpc } from "@/lib/trpc/api-client";
@@ -73,6 +74,9 @@ export function DecisionFiltersBar({ workspaceId, page, state, compact = false, 
         <option value="">Any confidence</option>
         {DECISION_CONFIDENCES.map((confidence) => <option key={confidence} value={confidence}>{CONFIDENCE_LABELS[confidence]}</option>)}
       </select>)}
+      {/* H7 slots (decision filters): enterprise rows fill their own component's body. */}
+      {offered.has("team") ? <TeamFilter workspaceId={workspaceId} value={filters.team} onChange={(team) => setFilter("team", team)} variant="decisions" /> : null}
+      {/* /H7 slots */}
     </div>
 
     {filters.health || hasFilters(filters) || stale.length || resultLabel ? <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2 text-xs text-text-muted">

@@ -1,6 +1,7 @@
 import type { ConversationKind, ConversationNotifyLevel, Prisma, WorkspaceRole } from "../../app/generated/prisma/client";
 
 import { AppError } from "../errors/app-error";
+import { guestConversationAccess } from "../guests/guest-access";
 
 // Who may see and post in a conversation (real time TDD, "Shared server
 // modules"; FRD Permissions, NFR-7). Every H3 service goes through
@@ -44,12 +45,16 @@ export async function requireConversation(
     select: {
       id: true, workspaceId: true, kind: true, name: true, isGeneral: true, archivedAt: true, createdById: true, memberCount: true,
       members: { where: { userId }, select: { lastReadAt: true, notifyLevel: true, hiddenAt: true } },
+      // membership: guest-aware (a guest needs a grant, checked below)
       workspace: { select: { members: { where: { userId }, select: { role: true } } } },
     },
   });
   if (!row || (options.workspaceId && row.workspaceId !== options.workspaceId)) throw new AppError("NOT_FOUND", CONVERSATION_NOT_FOUND);
-  const role = row.workspace.members[0]?.role;
+  const role = row.workspace.members[0]?.role; // membership: guest-aware
   if (!role) throw new AppError("NOT_FOUND", CONVERSATION_NOT_FOUND);
+  // H7 slot (guest hook, row 4): a guest takes part only through a channel
+  // grant; the public-channel read path is closed to them (FR-20).
+  if (role === "GUEST" && !(row.members[0] && await guestConversationAccess(db, userId, row.id))) throw new AppError("NOT_FOUND", CONVERSATION_NOT_FOUND);
   const membership = row.members[0] ?? null;
   // Managers have no read bypass (PRD decision).
   if (!membership && row.kind !== "PUBLIC_CHANNEL") throw new AppError("NOT_FOUND", CONVERSATION_NOT_FOUND);
@@ -93,9 +98,11 @@ export async function participantIds(db: Db, conversationId: string): Promise<st
   return rows.map((row) => row.userId);
 }
 
+// Never a guest, even one who created the channel while a member (H7 FR-24).
 // A channel steward: the creator or a manager (FRD Permissions). Managers act
 // on private channels only as participants, which requireConversation ensures.
 export function isChannelSteward(conversation: Pick<AccessibleConversation, "createdById" | "role">, userId: string): boolean {
+  if (conversation.role === "GUEST") return false;
   return conversation.createdById === userId || conversation.role === "OWNER" || conversation.role === "ADMIN";
 }
 

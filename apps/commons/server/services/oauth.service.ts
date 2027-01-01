@@ -27,6 +27,7 @@ import { profileService } from "./profile.service";
 import { startSession, type AuthTokens } from "./auth.service";
 import { recordSecurityEvent, type Client } from "./session.service";
 import { twoStepService } from "./two-step.service";
+import { assertSignInAllowed } from "../sso/enforcement";
 
 // Sign up and sign in with Google and GitHub (Google and GitHub sign-in TDD).
 // A flow starts in tRPC (start), comes back through the callback route
@@ -224,6 +225,8 @@ export const oauthService = {
 
     // Signing in.
     if (connected) {
+      // H7 slot (Require SSO, row 9).
+      await assertSignInAllowed(connected.userId, method);
       // Another identity of the account waiting to connect (FR-9, F3.5): this
       // sign-in proves the account is theirs.
       const waiting = input.pendingId ? await this.pending(input.pendingId).catch(() => null) : null;
@@ -326,6 +329,8 @@ export const oauthService = {
       if (user?.passwordHash) await recordSecurityEvent(user.id, "SIGN_IN_FAILED", { client });
       throw new AppError("UNAUTHORIZED", "That password isn't right.");
     }
+    // H7 slot (Require SSO, row 9).
+    await assertSignInAllowed(user.id, "PASSWORD");
     await this.consume(pendingId!);
     if (await twoStepService.isEnabled(user.id)) {
       const challengeToken = await twoStepService.createChallenge(user.id);

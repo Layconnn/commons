@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { ConversationKind } from "@repo/validators/conversation";
 import { MESSAGE_MAX, type MessageItem as MessageData, type SystemMetadata } from "@repo/validators/message";
 import { Markdown } from "@/components/common/Markdown";
+import { GuestLabel } from "@/components/common/GuestLabel";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Attachments } from "@/components/files/Attachments";
 import { menuItemClasses, floatPanelClasses } from "@/components/ui/overlay";
@@ -144,6 +145,9 @@ export function MessageItem({ workspaceId, conversationKind, message, grouped, v
     <div className="min-w-0 flex-1">
       {grouped ? null : <p className="m-0 flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm leading-6">
         <span className="font-semibold text-text-primary wrap-anywhere">{message.author.label}</span>
+        {/* H7 slots (author): enterprise rows fill their own component's body. */}
+        <GuestLabel workspaceId={workspaceId} member={message.author} />
+        {/* /H7 slots */}
         <time dateTime={new Date(message.createdAt).toISOString()} title={fullDateOf(message.createdAt)} className="text-xs text-text-muted">{timeOf(message.createdAt)}</time>
       </p>}
       {message.replyTo ? <QuoteBlock quote={message.replyTo} onOpen={onOpenMessage} /> : null}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { LEVELS } from "@/components/settings/NotificationPreferences";
+import { YourPermissions } from "@/components/permissions/YourPermissions";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
 import { useWorkspaceSwitcherList } from "@/hooks/useWorkspace";
@@ -13,7 +14,7 @@ import { workspaceInitials } from "@/lib/workspace-identity";
 // Settings PRD, FR-14: every workspace you're in, how much of it reaches you,
 // and leaving it. An owner hands the workspace on before leaving.
 
-const ROLE = { OWNER: "Owner", ADMIN: "Admin", MEMBER: "Member" } as const;
+const ROLE = { OWNER: "Owner", ADMIN: "Admin", MEMBER: "Member", GUEST: "Guest" } as const;
 const notice = "rounded-[10px] border-l-2 px-3 py-2 text-sm";
 
 export function YourWorkspaces({ titleId }: { titleId: string }) {
@@ -71,6 +72,9 @@ export function YourWorkspaces({ titleId }: { titleId: string }) {
           {isOwner ? <p id={`owner-${item.workspaceId}`} className="m-0 mt-2 text-[0.8125rem] text-text-muted sm:pl-14">
             You own this workspace. To leave, first <Link href={`/workspace/${item.workspaceId}/members`} className="text-brand-link underline underline-offset-2 hover:decoration-2">transfer ownership</Link> to another member.
           </p> : null}
+          {/* H7 slots (your workspaces): row 3 fills YourPermissions's body. */}
+          {item.guest ? null : <YourPermissions workspaceId={item.workspaceId} workspaceName={item.name} />}
+          {/* /H7 slots */}
           {open ? <div role="group" aria-label={`Confirm leaving ${item.name}`} className="mt-3 flex flex-wrap items-center gap-3 rounded-[12px] border border-attention/40 bg-surface-subtle px-4 py-3">
             <p className="m-0 min-w-0 flex-1 basis-64 text-sm text-text-primary">Leave {item.name}? You’ll lose access to its discussions and decisions, and open review requests to you are withdrawn. An admin can add you back.</p>
             <Button size="sm" variant="ghost" onClick={() => setConfirming(null)}>Cancel</Button>

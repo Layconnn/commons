@@ -3,6 +3,7 @@ import { OPEN_STATUSES } from "../../lib/work/statuses";
 import { prisma } from "../db/prisma";
 import { activityActorLabel } from "./activity.service";
 import type { NeedItem, NeedProvider } from "./home.service";
+import { hasFullMember } from "../enterprise/membership";
 
 // "Needs you" items for tasks (work FRD, FR-11): the member's open tasks due
 // today or overdue in their time zone, across their workspaces, as TASK
@@ -25,7 +26,7 @@ export const taskNeeds: NeedProvider = async ({ userId, today }) => {
       assigneeId: userId,
       status: { in: [...OPEN_STATUSES] },
       dueOn: { lte: today },
-      workspace: { members: { some: { userId } } },
+      workspace: { members: hasFullMember(userId) },
     },
     orderBy: [{ dueOn: "asc" }, { number: "asc" }],
     take: LIMIT,

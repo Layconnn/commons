@@ -1,0 +1,59 @@
+{
+  "number": 83,
+  "statement": "CentOS Linux 8 gets updates",
+  "answer": "NO_LONGER",
+  "changedOn": "2021-12-31",
+  "kind": "END_OF_SUPPORT",
+  "notice": "CentOS Linux 8 no longer gets updates",
+  "why": "Servers and images on CentOS Linux relied on its free security updates.",
+  "holdsWhen": null,
+  "ifYouReliedOnIt": "Move to a system that still gets updates.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2021-12-31",
+      "text": "CentOS Linux 8 reaches end of life.",
+      "sourceUrl": "https://www.centos.org/centos-linux-eol/",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://www.centos.org/centos-linux-eol/",
+  "sourceName": "The CentOS Project",
+  "evidence": [
+    {
+      "type": "NOTICE",
+      "quote": "CentOS Linux 8 will reach End Of Life (EOL) on December 31st, 2021.",
+      "url": "https://www.centos.org/centos-linux-eol/"
+    }
+  ],
+  "match": {
+    "names": [
+      "centos",
+      "centos linux"
+    ],
+    "version": "8"
+  },
+  "examples": {
+    "match": [
+      "Build the relay image from centos:8.",
+      "The servers run CentOS Linux 8.",
+      "CentOS 8 gets updates, so we use it for the agents."
+    ],
+    "noMatch": [
+      "We replaced CentOS 8 with Rocky Linux.",
+      "Use CentOS Stream 10 for the build hosts.",
+      "CentOS 8 or later is required."
+    ]
+  },
+  "repository": {
+    "docker": [
+      "centos"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "verifying agent",
+    "verifiedOn": "2027-01-01"
+  }
+}

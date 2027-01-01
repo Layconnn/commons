@@ -1,0 +1,60 @@
+{
+  "number": 84,
+  "statement": "Vue 2 gets updates and fixes",
+  "answer": "NO_LONGER",
+  "changedOn": "2023-12-31",
+  "kind": "END_OF_SUPPORT",
+  "notice": "Vue 2 no longer gets updates or fixes",
+  "why": "A front end on Vue 2 has to live with any new bug or security hole in the framework.",
+  "holdsWhen": "The Vue team names HeroDevs as a source of security updates for Vue 2.",
+  "ifYouReliedOnIt": "Plan a move to Vue 3. Packages already published stay available to install.",
+  "instead": "Vue 3",
+  "history": [
+    {
+      "on": "2023-12-31",
+      "text": "Vue 2 reaches end of life.",
+      "sourceUrl": "https://v2.vuejs.org/eol/",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://v2.vuejs.org/eol/",
+  "sourceName": "Vue",
+  "evidence": [
+    {
+      "type": "NOTICE",
+      "quote": "Vue 2 has reached End of Life on December 31st, 2023. It no longer receives new features, updates, or fixes.",
+      "url": "https://v2.vuejs.org/eol/"
+    }
+  ],
+  "match": {
+    "names": [
+      "vue",
+      "vue.js",
+      "vuejs"
+    ],
+    "version": "2"
+  },
+  "examples": {
+    "match": [
+      "Build the admin screens in Vue 2.",
+      "Pin vue@2.7 in the shared library.",
+      "Vue.js 2 gets fixes, so the rewrite can wait."
+    ],
+    "noMatch": [
+      "We migrated from Vue 2 to Vue 3.",
+      "The component works with Vue 2 or later.",
+      "Build the admin screens in Vue 3."
+    ]
+  },
+  "repository": {
+    "npm": [
+      "vue"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "verifying agent",
+    "verifiedOn": "2027-01-01"
+  }
+}

@@ -1,21 +1,22 @@
 import type { MetadataRoute } from "next";
 
+import { BRAND } from "@/components/brand/paths";
+
 // The web app manifest (real time FRD, FR-56): what browsers check before
 // offering to install Commons. Installed, it opens to Home (/workspace).
-// Colours follow the forest sidebar and the light canvas.
-const APP_THEME = { light: "#f3f3ef", dark: "#0c110e", brand: "#13231a" } as const;
+// The icons are drawn by scripts/make-icons.mjs.
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/workspace",
     name: "Commons",
     short_name: "Commons",
-    description: "Discussions, decisions and conversations for your team, in one place.",
+    description: "Your team's decisions, the reasons behind them and the conversations they came from.",
     start_url: "/workspace",
     scope: "/",
     display: "standalone",
-    background_color: APP_THEME.light,
-    theme_color: APP_THEME.brand,
+    background_color: BRAND.paper,
+    theme_color: BRAND.forest,
     categories: ["productivity", "business"],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

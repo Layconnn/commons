@@ -12,6 +12,7 @@ import { editPageDoc } from "../pages/doc-store";
 import { PAGE_IN_TRASH, readablePageWhere, requirePage } from "../pages/page.access";
 import { formatKey } from "../../lib/work/keys";
 import { activityActorLabel } from "./activity.service";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Action items (knowledge FRD, F14; FR-67 to FR-69). A to-do in a page is an
 // action item; derive keeps the PageTask projection (owner = first mention,
@@ -48,7 +49,7 @@ export async function toActionItems(db: Db, userId: string, rows: TaskRow[], can
   const decisionIds = [...new Set(rows.flatMap((row) => (row.decisionId ? [row.decisionId] : [])))];
   const [users, members, decisions] = await Promise.all([
     ownerIds.length ? db.user.findMany({ where: { id: { in: ownerIds } }, select: { id: true, name: true, username: true } }) : [],
-    ownerIds.length ? db.workspaceMember.findMany({ where: { userId: { in: ownerIds }, workspaceId: { in: [...new Set(rows.map((row) => row.workspaceId))] } }, select: { userId: true, workspaceId: true } }) : [],
+    ownerIds.length ? db.workspaceMember.findMany({ where: { ...fullMemberWhere(), userId: { in: ownerIds }, workspaceId: { in: [...new Set(rows.map((row) => row.workspaceId))] } }, select: { userId: true, workspaceId: true } }) : [],
     decisionIds.length ? db.decision.findMany({ where: { id: { in: decisionIds }, deletedAt: null }, select: { id: true, workspaceId: true, question: true, status: true } }) : [],
   ]);
   const userById = new Map(users.map((user) => [user.id, user]));
@@ -170,7 +171,7 @@ export const pageTaskService = {
   // A decision's Follow-ups (FR-68): to-dos marked "Follow-up for" it, in
   // pages the viewer can read, open ones first, then by due date.
   async forDecision(userId: string, input: FollowUpsInput): Promise<ActionItem[]> {
-    const member = await prisma.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId: input.workspaceId, userId } }, select: { role: true } });
+    const member = await prisma.workspaceMember.findFirst({ where: fullMemberWhere(input.workspaceId, userId), select: { role: true } });
     if (!member) throw new AppError("NOT_FOUND", "Decision not found.");
     const rows = await prisma.pageTask.findMany({
       where: { decisionId: input.decisionId, workspaceId: input.workspaceId, page: readablePageWhere(userId) },

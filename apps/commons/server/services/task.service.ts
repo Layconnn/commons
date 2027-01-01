@@ -48,6 +48,7 @@ import { recordWorkEvent } from "../work/events";
 import { nextTaskNumber } from "../work/numbering";
 import { applyTaskChanges, checkValues, emitTaskChanged, statusTimestamps, TASK_WRITE_SELECT, type TaskChanges } from "../work/task-write";
 import { canDeleteTask, isManager, requireManager, requireTask, requireWorkMember } from "../work/work.access";
+import { fullMemberWhere } from "../enterprise/membership";
 
 type Tx = Prisma.TransactionClient;
 
@@ -91,7 +92,7 @@ async function mentionedMembers(workspaceId: string, authorId: string, text: str
   const usernames = extractMentions(text);
   if (!usernames.length) return new Set();
   const rows = await prisma.workspaceMember.findMany({
-    where: { workspaceId, userId: { not: authorId }, user: { username: { in: usernames } } },
+    where: { ...fullMemberWhere(workspaceId), userId: { not: authorId }, user: { username: { in: usernames } } },
     select: { userId: true, user: { select: { username: true } } },
   });
   return new Set(rows.filter((row) => usernames.includes(normalizeUsername(row.user.username ?? ""))).map((row) => row.userId));
@@ -151,6 +152,7 @@ function toChanges(input: Omit<UpdateTaskInput, "workspaceId" | "taskId" | "expe
   if (input.decisionId !== undefined) changes.decisionId = input.decisionId;
   if (input.projectId !== undefined) changes.projectId = input.projectId;
   if (input.cycleId !== undefined) changes.cycleId = input.cycleId;
+  if (input.teamId !== undefined) changes.teamId = input.teamId;
   return changes;
 }
 
@@ -221,7 +223,7 @@ async function describeSource(userId: string, task: {
 }
 
 const DETAIL_SELECT = {
-  ...TASK_LIST_SELECT, description: true, createdById: true, createdByLabel: true, createdByRuleId: true, startedAt: true, completedAt: true, canceledAt: true,
+  ...TASK_LIST_SELECT, teamId: true, description: true, createdById: true, createdByLabel: true, createdByRuleId: true, startedAt: true, completedAt: true, canceledAt: true,
   sourceKind: true, sourceQuote: true, sourcePageId: true, sourcePageBlockId: true, sourceMessageId: true, sourceConversationId: true, sourceCommentId: true,
   workspace: { select: { taskPrefix: true, taskPrefixAliases: true } },
 } as const satisfies Prisma.TaskSelect;
@@ -229,7 +231,7 @@ const DETAIL_SELECT = {
 async function detailOf(userId: string, role: WorkspaceRole, taskId: string): Promise<TaskDetail> {
   const row = await prisma.task.findUnique({ where: { id: taskId }, select: DETAIL_SELECT });
   if (!row) throw new AppError("NOT_FOUND", ERROR_COPY.taskDeleted);
-  const { workspace, description, createdById, createdByLabel, createdByRuleId, startedAt, completedAt, canceledAt, ...rest } = row;
+  const { workspace, description, teamId, createdById, createdByLabel, createdByRuleId, startedAt, completedAt, canceledAt, ...rest } = row;
   const [[item], decisions, source] = await Promise.all([
     toTaskListItems(prisma, [rest]),
     decisionSummaries(prisma, row.workspaceId, row.decisionId ? [row.decisionId] : []),
@@ -242,6 +244,7 @@ async function detailOf(userId: string, role: WorkspaceRole, taskId: string): Pr
     createdBy: { id: createdById, label: createdByLabel, ruleId: createdByRuleId },
     source,
     decision: decision ? { id: decision.id, number: decision.number, question: decision.question, status: decision.status, deliveredAt: decision.deliveredAt, replacement: decision.replacement } : null,
+    teamId,
     startedAt,
     completedAt,
     canceledAt,
@@ -299,6 +302,7 @@ export const taskService = {
       projectId: input.projectId ?? null,
       cycleId: input.cycleId ?? null,
       estimate: input.estimate ?? null,
+      teamId: input.teamId ?? null,
     };
     const result = await prisma.$transaction(async (tx) => {
       const actor = await memberActor(tx, userId);
@@ -310,7 +314,7 @@ export const taskService = {
         data: {
           workspaceId: input.workspaceId, number, title: input.title, description: input.description ?? "", status, priority: input.priority ?? "NONE",
           estimate: fields.estimate, position, assigneeId: fields.assigneeId, dueOn: fields.dueOn, decisionId: fields.decisionId,
-          projectId: fields.projectId, cycleId: fields.cycleId, addedToCycleAt: fields.cycleId ? now : null,
+          projectId: fields.projectId, cycleId: fields.cycleId, addedToCycleAt: fields.cycleId ? now : null, teamId: fields.teamId,
           createdById: userId, createdByLabel: actor.label, idempotencyKey, ...source,
           ...statusTimestamps({ status: "TODO", startedAt: null, completedAt: null, canceledAt: null }, status, now),
         },
@@ -432,7 +436,7 @@ export const taskService = {
   // items in pages I can read, grouped by when they are due in my zone.
   async mine(userId: string, input: MyTasksInput, now = new Date()): Promise<MyTasksResult> {
     const memberships = await prisma.workspaceMember.findMany({
-      where: { userId, ...(input.workspaceId ? { workspaceId: input.workspaceId } : {}) },
+      where: fullMemberWhere(input.workspaceId, userId),
       select: { workspace: { select: { id: true, name: true } } },
     });
     const workspaces = new Map(memberships.map((row) => [row.workspace.id, row.workspace]));
