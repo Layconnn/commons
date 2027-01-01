@@ -316,14 +316,15 @@ Four agents each take a folder: settings and auth; channels, direct messages, se
 | B2 | Logo, icons, metadata, social image, emails | `components/brand/*`, `app/icon.svg`, `favicon.ico`, `opengraph-image.tsx`, `manifest.ts`, metadata in `layout.tsx`, `public/icons/*`, `scripts/make-icons.mjs`, email templates | FR-9 to FR-14 | **Now** |
 | B3 | The bridge | `components/arches/*`, `lib/arches/*` | FR-30 to FR-37 | **Now** |
 | B4 | Landing page, public navbar and footer | `app/(marketing)/page.tsx`, `layout.tsx`, `components/marketing/*`, `e2e/landing-*` | FR-15 to FR-18, FR-21, FR-38 to FR-41 | **Now**, on B1 and B3. Without the premise sections |
+| B4b | Every other public page at the same quality as the landing page, and the "no longer true" section | `/features`, `/decisions`, `/about`, `/security`, `/changelog`, `/roadmap`, `/privacy`, `/terms`, sign-in, register, join, unsubscribe, `/start`, `/offline`; `premises/examples.json` | FR-15 (section 3), FR-20, FR-38 to FR-41 | After B4 |
 | B5 | Rail, drawer, top bar | `components/shell/*`, `components/workspace/WorkspaceNavigation.tsx`, `WorkspaceSwitcher.tsx` | FR-22 to FR-24 | After H7's Teams and Guests rows |
 | B6 | Decision record | `decisions/[decisionId]/page.tsx`, `decisions/layout.tsx`, record components | FR-27 | After H7's Permissions row, and Public Premises A8 or with its slot empty |
 | B7 | Home | `components/home/*` | FR-25, FR-26 | After H7's foundation |
 | B8 | Discussion page | The discussion page and `components/discussion/*` | FR-28 | After H7's Teams row |
-| B10 | The landing page's premise sections | `components/marketing/premises/*`, `premises/examples.json`, their place in `page.tsx` | FR-15 (the three sections), FR-39 | Section 3 after B4. Sections 1 and 2 after Public Premises A7, with its first release |
+| B10 | The landing page's premise sections | `components/marketing/premises/*`, `premises/examples.json`, their place in `page.tsx` | FR-15 (the three sections), FR-39 | Section 3 ships with B4b. Sections 1 and 2 after Public Premises A7, with its first release |
 | B9 | Sweep, pictures, tests, the guide's final text | Class names elsewhere; `public/landing/*`; `e2e/a11y.spec.ts` | FR-19, FR-20, FR-29, NFR-1, NFR-2 | Last, after H7's finish row |
 
-**Launchable subset:** B1, B2, B3, B4, B5 and B9. **Cut in this order:** B8, B7, then B6 down to only the bridge in today's record.
+**Scope:** the author wants the new design on every public page and across the whole app, so all rows ship. Nothing is cut without asking the author.
 
 ## Alternatives considered
 
@@ -336,7 +337,6 @@ Four agents each take a folder: settings and auth; channels, direct messages, se
 
 ## January list
 
-- Move the public pages other than landing to full mock-up quality.
 - Illustrated empty states using the arch.
 - High contrast theme.
 - A page in the app that shows every component in both themes.

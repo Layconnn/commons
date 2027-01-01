@@ -49,7 +49,7 @@ Words used here: **paper** is the page colour; **field** a raised surface; **ink
 | FR-17 | The story and sample results are labelled "Example" | G2 | |
 | FR-18 | The navbar keeps every public link: Product, Decisions, Public Premises (when live), Security, Changelog, Roadmap, Developers (H7), GitHub, Sign in, Start a workspace. It hides while scrolling down and returns on scrolling up, as today (FR-38) | G6, G7 | All are reachable on a phone |
 | FR-19 | Product pictures are retaken from the new app in both themes | G2 | No picture of the old look remains |
-| FR-20 | All other public pages take the new look with their content unchanged | G1 | |
+| FR-20 | All other public pages, sign-in included, get the same quality of design as the landing page, with their content kept | G1 | |
 | FR-21 | The pages read in order without JavaScript | G5 | The bridge shows its dropped state |
 
 ### Scroll animation
