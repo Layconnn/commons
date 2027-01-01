@@ -177,6 +177,18 @@ describe("You already have an account (F3, FR-8, FR-9)", () => {
     expect(mocks.replace).toHaveBeenCalledWith("/login/continue");
   });
 
+  it("connects a workspace's single sign-on the same way (H7 FR-61)", async () => {
+    mocks.pending = { data: link({ provider: "sso", workspaceName: "Acme", linkWith: { password: true, providers: ["github"] } }), isError: false };
+    mocks.connect.mockResolvedValue({ success: true, twoStep: false, csrfToken: "csrf-3", next: "/inbox", connected: "sso" });
+    render(<ConnectExisting />);
+    expect(screen.getByText(/You already have a Commons account with/).textContent).toContain("for Acme.");
+    expect(screen.getByRole("button", { name: "Continue with GitHub to connect single sign-on" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "correct-horse-42" } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Sign in and connect single sign-on" })); });
+    expect(mocks.connect).toHaveBeenCalledWith({ password: "correct-horse-42" });
+    expect(sessionStorage.getItem("provider_connected")).toBe("sso");
+  });
+
   it("without a password, offers the account's other provider instead (F3.5)", async () => {
     mocks.pending = { data: link({ linkWith: { password: false, providers: ["github"] } }), isError: false };
     const assign = vi.fn();

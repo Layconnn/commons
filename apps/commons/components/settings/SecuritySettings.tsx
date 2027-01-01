@@ -24,7 +24,7 @@ export function countryName(code: string | null | undefined): string | null {
 
 const isPhone = (device: string) => /iPhone|Android|iPad/.test(device);
 // How a session began (Google and GitHub sign-in FRD, FR-22).
-const METHOD_LABEL: Record<string, string> = { GOOGLE: "with Google ", GITHUB: "with GitHub " };
+const METHOD_LABEL: Record<string, string> = { GOOGLE: "with Google ", GITHUB: "with GitHub ", SSO: "with single sign-on " };
 const notice = "rounded-[10px] border-l-2 px-3 py-2 text-sm";
 
 export function SecurityOverview() {
@@ -123,10 +123,12 @@ const EVENTS = {
   // Google and GitHub sign-in FRD, FR-23.
   PROVIDER_CONNECTED: { title: "Connected", Icon: Link2, warn: false },
   PROVIDER_DISCONNECTED: { title: "Disconnected", Icon: Unlink, warn: true },
+  // H7 FR-61.
+  SSO_LINKED: { title: "Connected single sign-on", Icon: Link2, warn: false },
   PASSWORD_ADDED: { title: "Password added", Icon: KeyRound, warn: false },
 } as const;
 
-const PROVIDER_NAME: Record<string, string> = { GOOGLE: "Google", GITHUB: "GitHub" };
+const PROVIDER_NAME: Record<string, string> = { GOOGLE: "Google", GITHUB: "GitHub", SSO: "single sign-on" };
 
 // "Signed in with Google", "Connected GitHub", "Account created with Google".
 export function eventTitle(kind: keyof typeof EVENTS, method: string | null | undefined): string {

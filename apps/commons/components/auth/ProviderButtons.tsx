@@ -6,6 +6,7 @@ import { LoaderCircle } from "lucide-react";
 import type { Provider } from "@repo/validators/auth";
 
 import { trpc } from "@/lib/trpc/api-client";
+import { AUTH_NOTICE_KEY, SSO_ERROR_PREFIX, SSO_FAILURES, isSsoFailure } from "@/lib/enterprise/sso-messages";
 import { safeNextPath } from "@/lib/safe-next";
 
 // "Continue with Google" and "Continue with GitHub" (Google and GitHub sign-in
@@ -43,6 +44,9 @@ const STYLE: Record<Provider, string> = {
 
 // The F9 messages, from the callback's ?error= and ?provider= (FRD F9).
 export function providerErrorMessage(code: string | null, provider: string | null): string | null {
+  // A workspace's single sign-on (H7 FR-60): only the codes Commons knows.
+  const failure = code?.startsWith(SSO_ERROR_PREFIX) ? code.slice(SSO_ERROR_PREFIX.length) : null;
+  if (isSsoFailure(failure)) return SSO_FAILURES[failure];
   const name = provider === "google" || provider === "github" ? PROVIDER_LABEL[provider] : "the provider";
   switch (code) {
     case "cancelled": return `Sign-in with ${name} was cancelled. You can try again or use another way.`;
@@ -57,8 +61,18 @@ export function providerErrorMessage(code: string | null, provider: string | nul
 }
 
 const noSubscription = () => () => undefined;
+// The callback leaves a sentence that names the workspace in this tab's
+// storage; the address alone can't put words on the page.
+const noticeFor = (code: string | null): string | null => {
+  try {
+    const notice = JSON.parse(sessionStorage.getItem(AUTH_NOTICE_KEY) ?? "null") as { code?: unknown; message?: unknown } | null;
+    return code && notice?.code === code && typeof notice.message === "string" ? notice.message : null;
+  } catch { return null; }
+};
 const errorFromUrl = () => {
   const params = new URLSearchParams(window.location.search);
+  const notice = noticeFor(params.get("error"));
+  if (notice) return notice;
   return providerErrorMessage(params.get("error"), params.get("provider"));
 };
 
@@ -70,7 +84,7 @@ export function ProviderError() {
 
 // next: where to land afterwards (FR-19); defaults to this page's ?next=.
 // only and connecting: "Continue with GitHub to connect Google" (FRD F3.5).
-export function ProviderButtons({ next, divider = true, only, connecting }: { next?: string; divider?: boolean; only?: Provider[]; connecting?: Provider }) {
+export function ProviderButtons({ next, divider = true, only, connecting }: { next?: string; divider?: boolean; only?: Provider[]; connecting?: Provider | "sso" }) {
   const providers = trpc.auth.providers.useQuery(undefined, { staleTime: Infinity, retry: false });
   const start = trpc.auth.providerStart.useMutation();
   const [chosen, setChosen] = useState<Provider | null>(null);
@@ -97,7 +111,7 @@ export function ProviderButtons({ next, divider = true, only, connecting }: { ne
       {list.map((provider) => (
         <button key={provider} type="button" disabled={chosen !== null} aria-busy={chosen === provider || undefined} onClick={() => void go(provider)} className={`${buttonClass} ${STYLE[provider]}`}>
           {chosen === provider ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : provider === "google" ? <GoogleMark /> : <GitHubMark />}
-          Continue with {PROVIDER_LABEL[provider]}{connecting ? ` to connect ${PROVIDER_LABEL[connecting]}` : ""}
+          Continue with {PROVIDER_LABEL[provider]}{connecting ? ` to connect ${connecting === "sso" ? "single sign-on" : PROVIDER_LABEL[connecting]}` : ""}
         </button>
       ))}
       {chosen ? <span role="status" className="sr-only">Opening {PROVIDER_LABEL[chosen]}…</span> : null}

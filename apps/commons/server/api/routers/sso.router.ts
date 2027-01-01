@@ -6,13 +6,18 @@ import {
   ssoLookupInputSchema,
   ssoRequiredInputSchema,
   ssoToggleInputSchema,
-  type DomainView,
-  type SsoView,
 } from "@repo/validators/enterprise";
 
 import { RATES } from "../../../lib/enterprise/limits";
-import { AppError, execute } from "../../errors/app-error";
+import { execute } from "../../errors/app-error";
 import { createRateLimitGuard, createRateLimitGuardByKey, UNKNOWN_CLIENT } from "../../middleware/rateLimit";
+import { clientOf } from "../../services/session.service";
+import { domainService } from "../../sso/domains";
+import { lookupSso } from "../../sso/flow";
+import type { SsoContext } from "../../sso/owner";
+import { ssoService } from "../../sso/sso.service";
+import { siteOrigin } from "../../utils/site-origin";
+import { buildSsoFlowCookie } from "../../utils/sso-cookies";
 import { createTRPCRouter, protectedProcedure, publicProcedure } from "../trpc";
 
 function limited(routeKey: string, limit: number) {
@@ -32,23 +37,35 @@ const lookupProcedure = publicProcedure.input(ssoLookupInputSchema).use(async ({
   return next();
 });
 
-// Domains and single sign-on (H7 TDD, APIs; FRD FR-56 to FR-63). Owner only
-// (MANAGE_SECURITY), except lookup, which anyone signing in may ask.
-// Registered by row 1 with final inputs, budgets and output types; row 9
-// replaces each notBuiltYet with its service call and removes the helper.
-async function notBuiltYet<T = never>(): Promise<T> {
-  throw new AppError("SERVICE_UNAVAILABLE", "This isn't available yet.");
-}
+const contextOf = (ctx: { requestId: string; headers: Headers; ip: string | null }): SsoContext =>
+  ({ requestId: ctx.requestId, origin: siteOrigin(ctx.headers), client: { device: clientOf(ctx.headers).device, ip: ctx.ip } });
 
+// Domains and single sign-on (H7 TDD, APIs; FRD FR-56 to FR-63). Owner only
+// (MANAGE_SECURITY), except lookup, which anyone signing in may ask and
+// which answers only whether SSO is set up for the address.
 export const ssoRouter = createTRPCRouter({
-  get: limited("sso.get", RATES.read).input(ssoGetInputSchema).query(() => execute<SsoView>(notBuiltYet)),
-  addDomain: limited("sso.change", RATES.ssoSettings).input(addDomainInputSchema).mutation(() => execute<DomainView>(notBuiltYet)),
-  checkDomain: limited("sso.check", RATES.domainCheck).input(domainInputSchema).mutation(() => execute<DomainView>(notBuiltYet)),
-  removeDomain: limited("sso.change", RATES.ssoSettings).input(domainInputSchema).mutation(() => execute<{ success: true }>(notBuiltYet)),
-  saveConnection: limited("sso.change", RATES.ssoSettings).input(saveSsoConnectionInputSchema).mutation(() => execute<SsoView>(notBuiltYet)),
-  removeConnection: limited("sso.change", RATES.ssoSettings).input(ssoGetInputSchema).mutation(() => execute<SsoView>(notBuiltYet)),
-  startTest: limited("sso.start", RATES.ssoStart).input(ssoGetInputSchema).mutation(() => execute<{ url: string }>(notBuiltYet)),
-  setEnabled: limited("sso.change", RATES.ssoSettings).input(ssoToggleInputSchema).mutation(() => execute<SsoView>(notBuiltYet)),
-  setRequired: limited("sso.change", RATES.ssoSettings).input(ssoRequiredInputSchema).mutation(() => execute<SsoView>(notBuiltYet)),
-  lookup: lookupProcedure.query(() => execute<{ sso: boolean }>(notBuiltYet)),
+  get: limited("sso.get", RATES.read).input(ssoGetInputSchema)
+    .query(({ ctx, input }) => execute(() => ssoService.get(ctx.user.id, input.workspaceId, contextOf(ctx)))),
+  addDomain: limited("sso.change", RATES.ssoSettings).input(addDomainInputSchema)
+    .mutation(({ ctx, input }) => execute(() => domainService.addDomain(ctx.user.id, input, contextOf(ctx)))),
+  checkDomain: limited("sso.check", RATES.domainCheck).input(domainInputSchema)
+    .mutation(({ ctx, input }) => execute(() => domainService.checkDomain(ctx.user.id, input, contextOf(ctx)))),
+  removeDomain: limited("sso.change", RATES.ssoSettings).input(domainInputSchema)
+    .mutation(({ ctx, input }) => execute(() => domainService.removeDomain(ctx.user.id, input, contextOf(ctx)))),
+  saveConnection: limited("sso.change", RATES.ssoSettings).input(saveSsoConnectionInputSchema)
+    .mutation(({ ctx, input }) => execute(() => ssoService.saveConnection(ctx.user.id, input, contextOf(ctx)))),
+  removeConnection: limited("sso.change", RATES.ssoSettings).input(ssoGetInputSchema)
+    .mutation(({ ctx, input }) => execute(() => ssoService.removeConnection(ctx.user.id, input.workspaceId, contextOf(ctx)))),
+  // Where to send the owner's browser; the state cookie brings them back.
+  startTest: limited("sso.start", RATES.ssoStart).input(ssoGetInputSchema)
+    .mutation(({ ctx, input }) => execute(async () => {
+      const { url, state } = await ssoService.startTest(ctx.user.id, input.workspaceId, contextOf(ctx));
+      ctx.responseHeaders.append("set-cookie", buildSsoFlowCookie(state));
+      return { url };
+    })),
+  setEnabled: limited("sso.change", RATES.ssoSettings).input(ssoToggleInputSchema)
+    .mutation(({ ctx, input }) => execute(() => ssoService.setEnabled(ctx.user.id, input, contextOf(ctx)))),
+  setRequired: limited("sso.change", RATES.ssoSettings).input(ssoRequiredInputSchema)
+    .mutation(({ ctx, input }) => execute(() => ssoService.setRequired(ctx.user.id, input, contextOf(ctx)))),
+  lookup: lookupProcedure.query(({ input }) => execute(() => lookupSso(input.email))),
 });

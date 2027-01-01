@@ -399,6 +399,8 @@ Each run registers a new, uniquely named user, so tests never depend on existing
 
 Google and GitHub sign-in (`e2e/oauth.spec.ts`) runs against a stand-in provider, `e2e/helpers/oauth-provider.mjs`, which Playwright starts on port 3199 (`OAUTH_STANDIN_PORT`). Playwright also starts the app with `OAUTH_TEST_ISSUER` pointing at it and test-only client ids, so no real Google or GitHub account is used. Tests choose who signs in next with `POST /next`. The app refuses `OAUTH_TEST_ISSUER` in production.
 
+A workspace's single sign-on (`e2e/enterprise/sso.spec.ts`, `server/api/sso.integration.test.mjs`) uses the same process as its OpenID Connect issuer, at `/sso` (discovery, keys, authorize, token, userinfo, RS256). `POST /next` with `provider: "sso"` chooses the identity and can break an answer on purpose (`claims`, `badSignature`, `emailFromUserInfo`). Domain checks are never sent to real DNS in tests: the integration suite injects a resolver with `setTxtResolverForTests`.
+
 ### Testing GitHub locally
 
 Nothing about work needs GitHub to run: without the six `GITHUB_APP_*` and `GITHUB_WEBHOOK_SECRET` variables, GitHub settings say GitHub is not set up and manual links still work. The automated suites never call GitHub either: real-database suites set a fake client with `setGitHubClientForTests` (`server/github/fake-client.ts`) and a test webhook secret inside the test process, and Playwright posts signed deliveries itself (`e2e/helpers/github.ts`, `deliverWebhook`).

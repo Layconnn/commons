@@ -78,9 +78,10 @@ export function allowTestOrigin(origin: string): void {
 }
 
 function isTestOrigin(url: URL): boolean {
-  if (env.NODE_ENV === "production") return false;
-  if (testOrigins.has(url.origin)) return true;
-  return Boolean(env.OAUTH_TEST_ISSUER) && new URL(env.OAUTH_TEST_ISSUER!).origin === url.origin;
+  // The browser tests run a production build, so the stand-in issuer follows
+  // the rule of server/auth/providers.ts: never on Vercel Production.
+  if (env.OAUTH_TEST_ISSUER && process.env.VERCEL_ENV !== "production" && new URL(env.OAUTH_TEST_ISSUER).origin === url.origin) return true;
+  return env.NODE_ENV !== "production" && testOrigins.has(url.origin);
 }
 
 export type CheckedUrl = { ok: true; url: URL; test: boolean } | { ok: false; reason: "invalid" | "scheme" | "credentials" | "port" | "address" };
