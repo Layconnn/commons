@@ -3,7 +3,7 @@ import type { LucideIcon } from "lucide-react";
 
 // Shared pieces of the landing pages (landing pages and liquid glass PRD):
 // type styles, buttons, glass cards, tick lists and status chips.
-export const display = "font-[family-name:var(--font-cormorant-display),Georgia,serif] font-semibold leading-[1.04] tracking-[-0.01em] [font-variant-numeric:lining-nums] text-balance";
+export const display = "font-display font-medium leading-[1.04] tracking-[-0.025em] [font-variant-numeric:lining-nums] text-balance";
 export const h2 = `${display} text-[clamp(2.25rem,4.4vw,3.375rem)]`;
 export const eyebrow = "inline-flex items-center gap-2.5 font-mono text-xs font-medium uppercase tracking-[0.14em] text-[var(--mk-coral)] before:size-[7px] before:rounded-full before:bg-[var(--mk-coral)] before:content-['']";
 export const label = "font-mono text-xs font-medium uppercase tracking-[0.12em] text-[var(--mk-faint)]";

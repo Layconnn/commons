@@ -7,12 +7,25 @@ const brandScale = Object.fromEntries(
   ]),
 );
 
+// Corners are 2 px, as in Tailwind (app/globals.css); "full" keeps its value.
+const corners = Object.fromEntries(
+  ["2xs", "xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl"].map((step) => [step, { value: "2px" }]),
+);
+
 export const uiSystem = createSystem(
   defaultConfig,
   defineConfig({
     preflight: false,
     theme: {
-      tokens: { colors: { brand: brandScale } },
+      tokens: {
+        colors: { brand: brandScale },
+        fonts: {
+          heading: { value: "var(--font-besley), Georgia, serif" },
+          body: { value: "var(--font-libre-franklin), 'Franklin Gothic Medium', Arial, sans-serif" },
+          mono: { value: "var(--font-courier-prime), 'Courier New', monospace" },
+        },
+        radii: corners,
+      },
       semanticTokens: {
         colors: {
           brand: {

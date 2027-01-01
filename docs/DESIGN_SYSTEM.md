@@ -1,101 +1,217 @@
-# Commons Brand System
+# Commons design guide
 
-Commons' canonical primary brand color is forest green `#192D20`. It replaces
-`#105D47` as the product's identity color. The single source in the web app is
-`--brand-primary` in `apps/commons/styles/globals.css`; Tailwind v4 and Chakra v3
-map to the same semantic CSS variables. Chakra preflight remains disabled.
+Commons has one look: flat stone and forest colours, a slab serif for titles,
+and one drawing, a bridge whose piers are the reasons a decision rests on. It
+was decided in the arch redesign
+([PRD, FRD and TDD](../apps/commons/documentation/projects/2027-01-01-arch-redesign/PRD.md)).
+This guide says how to build with it.
 
-In light mode, brand marks and primary actions use forest with white text.
-Links, hover/active controls and focus rings use contrast-tested companion
-greens. In dark mode, the canonical forest still anchors editorial surfaces,
-while interactive marks and actions use a lighter mint with forest text so they
-remain distinguishable against dark application surfaces. Components should use
-`brand-accent`, `brand-action`, `brand-link`, `focus-ring` and their foreground
-and state companions rather than assuming one palette shade works everywhere.
+Colours, type and corners are set in two files and nowhere else:
 
-Cream `#EEE5D2`, coral `#CD6055` and paper `#F7F7F2` support the botanical
-editorial identity. Coral is decorative unless a contrast-safe text companion
-is used; it does not replace danger, warning or success semantics. Marketing
-and authentication can use the expressive forest stage. Authenticated
-workspaces should retain neutral, information-dense surfaces for daily use.
+- `apps/commons/styles/globals.css`: every value, light in `:root` and dark in
+  `[data-theme="dark"]`.
+- `apps/commons/app/globals.css`: their Tailwind names.
 
-## Dashboard layout
+`lib/ui-system.ts` maps Chakra to the same variables. Chakra's preflight stays
+off. A page that needs its own colour is a mistake.
 
-Decided by the author on 2026-11-25. These rules apply to every page in the
-signed-in dashboard (`/workspace/**`, `/search`, `/saved`, `/settings/**` and
-any page added beside them).
+Two tests hold the rules. `components/theme/BrandTokens.test.tsx` checks every
+value and every pair of colours for contrast, in both themes.
+`styles/rules.test.ts` checks the source for hex colours, old fonts, glass,
+corners and small type. Its `SWEPT` list names the folders already checked for
+corners and small type set by hand: add yours when you have swept it.
 
-1. **Full width.** A dashboard page uses all the space beside the sidebar: its
-   outer container is `max-w-none`, never a page-level cap such as
-   `max-w-[52rem]`, `max-w-2xl` or `mx-auto max-w-…`. Use the width the way
-   Slack, Notion and GitHub do: columns, side panels, tables and split views,
-   not one narrow centred column.
-2. **The bar is Slack, Notion and GitHub.** Today's pages are too minimal to give
-   people anything to remember. Every page is to be redesigned so it holds up
-   next to those products: clear information hierarchy, dense but calm
-   surfaces, purposeful panels and toolbars, rich empty, loading and error
-   states, considered motion, and the same quality on a phone and in dark mode.
-   A new or changed dashboard page should be built to this bar now rather
-   than to the current minimal style.
-3. **Until each page is redesigned**, pages that still carry a width cap are
-   known debt for the dashboard redesign project (see the roadmap); do not
-   copy their layout into new pages.
+## Rules
 
-4. **One header everywhere.** The approved reference is the discussion page of
-   the "Canopy" redesign: a glass top bar (breadcrumb left, actions right), then
-   a small Geist Mono uppercase label, an Instrument Serif page title and one
-   plain meta line, with mono uppercase section labels below. Every dashboard
-   page uses this pattern. The forest sidebar is final and the same on every
-   page.
-5. **Settings follow X's web settings.** A category list (with search and a
-   one-line description per category) beside the selected category's grouped
-   setting rows, with deeper pages inside that column and a single column on
-   phones. See the redesign PRD,
-   [`apps/commons/documentation/projects/2026-11-25-dashboard-redesign/PRD.md`](../apps/commons/documentation/projects/2026-11-25-dashboard-redesign/PRD.md).
+1. **Colours come from tokens.** No hex value in a component, except the arch
+   drawing (`components/arches`) and the logo (`components/brand`).
+2. **Titles are Besley 500. Everything else is Libre Franklin. Code is Courier
+   Prime.** No capitals or wide letter spacing set by hand, and no mono for
+   labels.
+3. **Corners are 2 px.** `rounded-sm`, or any named step: they are all 2 px.
+   `rounded-full` is for avatars, count badges, switches and radio buttons. Never
+   `rounded-[…]`.
+4. **Flat.** No glass, blur, glow, tilt or drifting light. A layer that floats is
+   solid with an edge.
+5. **Nothing under 13 px.** `text-xs` is the floor.
+6. **44 px on a touch screen, 36 px at least with a mouse,** for buttons and
+   fields. In Tailwind: `pointer-coarse:min-h-11`.
+7. **One focus ring:** 3 px, 2 px away, 3:1 or more against what is behind it.
+8. **Colour is never the only sign.** A state also has a word, an icon or a
+   shape. In greyscale each state can still be told apart.
+9. **Coral is a fill with dark text.** It is never text and never the only sign.
+10. **The scroll animation stays.** See "Motion".
 
-### Canopy tokens and building blocks
-
-Defined in `apps/commons/styles/globals.css` (light in `:root`, dark in
-`[data-theme="dark"]`) and named for Tailwind in `apps/commons/app/globals.css`.
-`components/theme/BrandTokens.test.tsx` checks every text pair below for AA
-contrast in both themes.
+## Colours
 
 | Purpose | Tailwind names |
 | --- | --- |
-| Work surfaces | `bg-canvas`, `bg-surface`, `bg-surface-subtle`, `bg-surface-hover`, `bg-surface-active`, `border-border`, `border-border-subtle` |
-| Text | `text-text-primary`, `text-text-secondary`, `text-text-muted` |
-| Forest sidebar | `bg-sidebar`, `text-sidebar-text`, `text-sidebar-text-strong`, `text-sidebar-muted`, `bg-sidebar-hover`, `bg-sidebar-active`, `bg-sidebar-field`, `border-sidebar-line`, `bg-sidebar-live` |
-| Needs you (coral) | `bg-attention` + `text-on-attention` (badges), `bg-attention-soft` + `text-attention-text` (pills, waiting states) |
-| Decision status | `bg-status-proposal` + `text-on-status-proposal`, `bg-status-decided` + `text-on-status-decided`, `bg-status-replaced` + `text-on-status-replaced` |
-| Live and callouts | `bg-live`, `bg-callout`, `border-callout-line` |
-| Elevation | `shadow-card`, `shadow-lift`, `shadow-float` |
-| Type | `font-serif` (Instrument Serif, page titles only), `type-canopy-title`, `type-canopy-label` (mono section labels) |
-| Glass | Dashboard glass is quieter than the landing pages' `.glass` (22px blur, sheen, moving lights): at most 14px blur, opaque fills, no sheen, nothing that moves. `glass-bar` (top bar, 12px), `glass-float` (floating composers and action bars, menus and popovers over page content), `glass-sheet` (near-solid, for dialogs and the command palette over a scrim). All fall back to solid without `backdrop-filter` or under reduced transparency. Menus over the forest sidebar stay solid, where glass loses contrast. `e2e/performance.spec.ts` checks the 14px ceiling and at most 4 glass surfaces on screen |
-| Motion | `canopy-rise`, `canopy-stagger` (children rise in 40 ms steps), `canopy-lift`, `canopy-zoom`, `canopy-row`, `canopy-live`, `canopy-grow`; all off under reduced motion |
-| Overlays | `canopy-scrim` (the layer behind dialogs and the palette, `--scrim`), `canopy-fade`, `canopy-pop` (anything that opens), `canopy-panel` (overlay frames: no focus ring on the frame, its rows show focus) |
-| Form fields | Global in `styles/globals.css` (#193): inputs, textareas and selects never draw an outline (`!outline-none`); focus shows as a `--focus-ring` border and a soft ring, or on the frame for a field marked `canopy-inset`. Every select gets the same chevron (`--select-chevron`), inset by `0.85em` with `2.6em` kept on the right, so it scales with the field. Don't add per-field outline or arrow styles |
-| Changes | `history-removed` and `history-added` (`styles/globals.css`) mark what an edit removed and added: line-through or underline plus a tint of `--danger` or `--success`, on `<del>` and `<ins>` with a visually hidden "removed:" or "added:". Compute the parts with `wordDiff` in `lib/word-diff.ts`, which folds short shared words into one removed passage and one added passage (edit history, #201) |
-| Accessibility | `apps/commons/e2e/a11y.spec.ts` runs axe (WCAG 2.2 AA) on every signed-in page in light and dark with reduced motion, in CI with the smoke journey (#177). Every page has one `h1` (Settings and Decisions name the page itself when the list column is hidden); headings don't skip levels; muted sidebar text keeps 4.5:1 on hover and active rows (`BrandTokens.test.tsx`). A new page joins the list in that spec |
+| Paper, the page | `bg-canvas` |
+| Field, a raised surface | `bg-surface`, `bg-surface-subtle`, `bg-surface-hover`, `bg-surface-active` |
+| Text: ink, soft, muted | `text-text-primary`, `text-text-secondary`, `text-text-muted` |
+| Line, a hairline between things | `border-border`, `border-border-subtle` (the same colour) |
+| Edge, the border of a control or a floating layer | `border-control-border` |
+| Main action | `bg-brand-action`, `bg-brand-action-hover`, `bg-brand-action-active` with `text-on-brand-action` |
+| Links | `text-brand-link`, `text-brand-link-hover` |
+| Needs you | `bg-attention` with `text-on-attention`; `bg-attention-soft` with `text-attention-text` |
+| Decision status | `bg-status-proposal`, `bg-status-decided`, `bg-status-replaced`, each with its `text-on-status-…` |
+| Rail | `bg-sidebar`, `text-sidebar-text`, `text-sidebar-text-strong`, `text-sidebar-muted`, `bg-sidebar-hover`, `bg-sidebar-field`, `border-sidebar-line` |
+| The current page in the rail | `bg-sidebar-active` with `text-sidebar-active-text` |
+| The bridge | `bg-stone`, `bg-plaque`, `bg-pier-broken`, `bg-reveal` |
+| Mint bands and cards | `bg-mint` with `text-on-mint` |
+| Live, callouts | `bg-live`, `bg-callout`, `border-callout-line` |
+| Errors and results | `text-danger`, `bg-danger-action` with `text-on-danger-action`, `text-warning`, `text-success`, `text-info` |
 
-Building blocks in `apps/commons/components/ui/`: `Button` and `ButtonLink`
-(primary, secondary, ghost, danger), `PageIntro` (the standard page header),
-`StatusPill`, `CountBadge`, `LiveDot`, `SectionLabel`, `Kbd`, `Card`,
-`ContextPanel`, `SegmentedControl`, `AvatarStack`, `TableFrame` and
-`tableClasses`. Use them before writing new styles; add to them when a page
-needs something they lack.
+- **Line or edge.** The line is about 1.6:1 on paper, so it is decoration. What a
+  person must find to use, such as a field, a secondary button or a menu, has an
+  edge, which is 3:1 or more.
+- **The bridge, mint and coral are the same in light and dark.** Text on them is
+  forest in both themes. Never put `text-text-…` or `text-brand-link` on them: in
+  dark those are cream or mint and disappear.
+- **The rail is forest in both themes.** `bg-sidebar-active` turns the row into
+  paper and changes the `text-sidebar-…` colours inside it by itself.
+- **`text-attention`** gives the readable companion colour, because coral is
+  2.8:1 on paper. Write `text-attention-text` in new code.
 
-Everything that floats uses the classes in `components/ui/overlay.ts`:
-`floatPanelClasses` (glass menus and popovers), `solidPanelClasses` (sidebar
-menus), `palettePanelClasses` (the command palette, glass sheet),
-`menuItemClasses` (one row), `scrimClasses`,
-`dialogPanelClasses`, `dialogTitleClasses` (serif, like page titles) and
-`overlayLabelClasses` (the mono label above a dialog title). Dialogs build on
-`components/common/Modal.tsx`, which handles focus, Escape, the scrim and the
-phone bottom sheet.
+## Focus
 
-Marketing and authentication pages (the landing page, sign-in, registration,
-the join and unsubscribe cards) are outside these rules.
+`:focus-visible` in `globals.css` draws the ring, and wins over utilities. Don't
+add a ring to a component. The colour is `--focus-ring`: dark green on light,
+mint on dark. A surface that is not paper names its own:
 
-The complete frontend architecture and design conventions remain in
-`docs/FRONTEND_CONTEXT.md` on the local machine. That file is currently
-Git-ignored, so this note records the brand decision in version control.
+| On | Class | Ring |
+| --- | --- | --- |
+| A forest band or card | `on-forest` (`bg-sidebar` and `bg-auth-stage` have it) | mint |
+| A coral band or card | `on-coral` | forest |
+| A mint band or card | `on-mint` | forest |
+| A panel opened from one of these | `canopy-panel` | the page's |
+
+Put the class on the band, not on the button: the ring is drawn outside the
+button, on the band.
+
+**Form fields** (#193) never draw an outline. Focus is the field's border and a
+solid ring around it, 3 px together, in the ring's colour; or the same on the
+frame, for a field marked `canopy-inset` in a `canopy-field-frame`. Every select
+gets the same arrow (`--select-chevron`), `0.85em` from the right with `2.6em`
+kept free, so it scales with the field. Don't add outline or arrow styles to a
+field. The arrow's colour is written inside an address, so it is changed by hand
+when `--text-muted` changes; a test checks it.
+
+## Type
+
+| Use | Size / line | Weight, spacing | In code |
+| --- | --- | --- | --- |
+| Page title | 46 px, 34 on phones / 1.1 | 500, -.025em | `PageIntro`, or `type-canopy-title` with a size |
+| Section title | 25 px / 1.25 | 500, -.01em | `type-section-title`, or `font-serif` with a size |
+| Side section, card title | 21 px / 1.25 | 500, -.01em | `type-card-title` |
+| Body | 16 px, 18 on public pages / 1.55 | 400 | the default |
+| Label, button, menu row, table | 15 px / 1.45 | 600 for labels and buttons | `text-sm`, `type-canopy-label` |
+| Small | 13 px / 1.45 | 400 or 600 | `text-xs` |
+| Code | 15 px | 400 or 700 | `font-mono`, code only |
+
+`font-serif` and `font-display` are both Besley, and take weight 500 by
+themselves. Besley is wide: check the longest title at 360 px. Sizes are in rem,
+so they follow the reader's text size and the compact density; `text-xs` stops at
+13 px in both.
+
+Two font files are preloaded, one each for Besley and Libre Franklin. Courier
+Prime and the other alphabets load when a page uses them.
+
+## Layers
+
+| Class | Use |
+| --- | --- |
+| `glass-bar` | The top bar: paper with a line under it |
+| `glass-float` | Menus, popovers, composers, action bars: a field with an edge |
+| `glass-sheet` | Dialogs and the command palette |
+| `canopy-scrim` | The layer behind a dialog, `--scrim`, with no blur |
+| `glass` | A flat card on the public pages |
+
+The names are from the earlier look. They stay so that 20 files did not have to
+change with the colours. `shadow-card` and `shadow-lift` are empty;
+`shadow-float` is for what floats.
+
+Everything that floats uses `components/ui/overlay.ts`: `floatPanelClasses`
+(menus and popovers), `solidPanelClasses` (menus over the rail),
+`palettePanelClasses`, `menuItemClasses` (one row), `scrimClasses`,
+`dialogPanelClasses`, `dialogTitleClasses` and `overlayLabelClasses`. Dialogs
+build on `components/common/Modal.tsx`, which handles focus, Escape, the scrim
+and the phone's bottom sheet.
+
+## Motion
+
+**The scroll animation is part of the look. The author decided on 2027-01-01 that
+it stays, with its timing.** Removing or retiming any of it needs their word.
+
+| What | Where |
+| --- | --- |
+| Eased wheel scrolling (Lenis), public pages and the app | `components/common/SmoothScroll.tsx`, `html.lenis` |
+| Sections enter once as they scroll in, 560 ms | `MotionRoot`, `data-reveal` |
+| Lists and grids enter one item after another, 480 ms, 60 ms apart | `MotionRoot`, `data-reveal-stagger` |
+| Product pictures drift, 24 px at most | `mk-parallax` |
+| The navbar hides on the way down and returns on the way up, 240 ms | `mk-navbar` |
+| Headings arrive in phrases | `TextReveal`, `text-reveal` |
+
+`MotionRoot` finds a grid to stagger when all its items are `li` or have the class
+`glass`. **Don't remove `glass` from a card on a public page** until `MotionRoot`
+reads an attribute instead (row B4 of the redesign): the cards would stop entering
+one by one, and nothing else would show it.
+
+In the app: `canopy-rise`, `canopy-stagger` (40 ms steps), `canopy-lift` (a card
+that opens something: 1 px up and a darker edge), `canopy-zoom`, `canopy-row`,
+`canopy-grow`, `canopy-fade` and `canopy-pop` (anything that opens).
+
+Nothing answers the pointer by tilting or glowing, and nothing runs by itself for
+ever. Only `transform` and `opacity` animate. With reduced motion, from the system
+or from Commons' own setting, everything is simply there.
+`e2e/landing-motion.spec.ts` and `e2e/performance.spec.ts` check this.
+
+## Building blocks
+
+In `apps/commons/components/ui/`: `Button` and `ButtonLink` (primary, secondary,
+ghost, danger; `sm` for dense rows), `PageIntro` (the page header), `StatusPill`,
+`CountBadge`, `LiveDot`, `SectionLabel`, `Kbd`, `Card`, `ContextPanel`,
+`SegmentedControl`, `AvatarStack`, `TableFrame` and `tableClasses`. Use them
+before writing new styles; add to them when a page needs something they lack.
+
+`history-removed` and `history-added` mark what an edit removed and added:
+line-through or underline as well as a tint, on `<del>` and `<ins>` with a
+visually hidden "removed:" or "added:". `wordDiff` in `lib/word-diff.ts` computes
+the parts (edit history, #201).
+
+## Dashboard layout
+
+Decided by the author on 2026-11-25, for every signed-in page (`/workspace/**`,
+`/search`, `/saved`, `/settings/**` and any page added beside them).
+
+1. **Full width.** A page uses all the space beside the rail: its outer container
+   is `max-w-none`, never a page-level cap such as `max-w-2xl` or
+   `mx-auto max-w-…`. Use the width the way Slack, Notion and GitHub do: columns,
+   side panels, tables and split views. Running text stops at about 72 characters.
+2. **The bar is Slack, Notion and GitHub.** Clear hierarchy, dense but calm
+   surfaces, purposeful panels and toolbars, full empty, loading and error states,
+   and the same quality on a phone and in dark mode.
+3. **One header everywhere.** The top bar (breadcrumb left, actions right), then
+   the page title in Besley and one plain line of facts. A label above the title
+   is optional. Use `PageIntro`.
+4. **Settings follow X's web settings.** A category list, with search and one line
+   about each, beside the chosen category's grouped rows; deeper pages open inside
+   that column, and a phone has one column. See the
+   [dashboard redesign PRD](../apps/commons/documentation/projects/2026-11-25-dashboard-redesign/PRD.md).
+
+Pages that still have a width cap are known debt. Don't copy their layout.
+
+## Accessibility
+
+`apps/commons/e2e/a11y.spec.ts` runs axe (WCAG 2.2 AA) on every page in light and
+dark, in CI (#177). A new page joins its list. Every page has one `h1`, and
+headings don't skip levels. In forced colours, fields draw an outline, because
+shadows are dropped there.
+
+## Still to come in the redesign
+
+The logo and icons (B2), the bridge (B3), the public pages (B4), the rail (B5),
+the decision record (B6), Home (B7) and the discussion page (B8) each land in
+their own pull request. Until the sweep (B9), pages outside `components/ui` still
+set some corners, small sizes and capitals by hand. Fix them where you are
+working; don't copy them.
