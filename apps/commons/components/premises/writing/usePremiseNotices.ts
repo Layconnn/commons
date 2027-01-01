@@ -156,6 +156,7 @@ export function premisePayload(reasons: Reason[], prefix: string, answers: Given
   }
   return {
     reasons: reasons.filter((reason) => reason.text.trim()).map((reason) => ({
+      ...(reason.id ? { id: reason.id } : {}),
       text: reason.text.trim(),
       ...(reason.premise !== null ? { premise: reason.premise } : {}),
       ...onReason.get(reason.key),
@@ -168,4 +169,12 @@ export function premisePayload(reasons: Reason[], prefix: string, answers: Given
 export const reasonId = (prefix: string, key: string) => `${prefix}-reason-${key}`;
 export function reasonFields(prefix: string, reasons: Reason[]): WrittenField[] {
   return reasons.map((reason) => ({ id: reasonId(prefix, reason.key), field: REASON_FIELD, text: reason.text, premise: reason.premise }));
+}
+
+// Only what there is to send: a decision without reasons or answers is sent as before.
+export function sentPremises(payload: ReturnType<typeof premisePayload> | undefined) {
+  return {
+    ...(payload?.reasons.length ? { reasons: payload.reasons } : {}),
+    ...(payload?.premiseAnswers.length ? { premiseAnswers: payload.premiseAnswers } : {}),
+  };
 }

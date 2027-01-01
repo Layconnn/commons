@@ -2,6 +2,8 @@ import type { FieldErrors, UseFormRegister } from "react-hook-form";
 
 import { Markdown } from "@/components/common/Markdown";
 import { MarkdownField } from "@/components/common/MarkdownField";
+import { FieldNotices } from "@/components/premises/writing/FieldNotices";
+import type { PremiseNotices } from "@/components/premises/writing/usePremiseNotices";
 import { SectionLabel } from "@/components/ui/Canopy";
 import { DECISION_TYPE_LABELS, fieldsForType, requiredFieldLabel, requiredTemplateKey, templateValues, type DecisionType } from "@/lib/decision-templates";
 import type { DecisionDraft } from "./decisionFields";
@@ -35,12 +37,13 @@ const HINTS: Record<string, string> = {
 
 const control = "mt-2 w-full rounded-[10px] border border-control-border bg-surface px-3.5 py-2.5 text-sm leading-6 text-text-primary placeholder:text-text-muted disabled:opacity-60";
 
-export function TemplateFieldsEditor({ prefix, type, register, errors, disabled = false }: {
+export function TemplateFieldsEditor({ prefix, type, register, errors, disabled = false, premises }: {
   prefix: string;
   type: DecisionType;
   register: UseFormRegister<DecisionDraft>;
   errors: FieldErrors<DecisionDraft>;
   disabled?: boolean;
+  premises: PremiseNotices;
 }) {
   const items = fieldsForType(type);
   return <div className="grid min-w-0 gap-4 md:grid-cols-2">
@@ -66,6 +69,7 @@ export function TemplateFieldsEditor({ prefix, type, register, errors, disabled 
           className={`${control} min-h-20 resize-y`}
         /></MarkdownField></div>
         {error ? <p id={`${id}-error`} role="alert" className="mt-1 text-sm text-danger">{error}</p> : null}
+        <FieldNotices premises={premises} fieldId={id} />
       </div>;
     })}
   </div>;

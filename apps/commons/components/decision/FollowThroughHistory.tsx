@@ -19,8 +19,11 @@ import { formatDay, isDue } from "@/lib/follow-through-dates";
 
 // "An assumption failed" (FRD, F8, FR-25): shown on the record until a later
 // revisit marks it holding or the decision is superseded.
-export function FailedAssumptionWarning({ record }: { record: Pick<FollowThroughDecision, "status" | "assumptions"> }) {
-  const failed = record.assumptions.filter((item) => item.state === "FAILED");
+// A reason that someone relied on anyway, or whose premise has its own notice
+// on the record, is not said twice (Public Premises FR-62, FR-68).
+export function FailedAssumptionWarning({ record }: { record: Pick<FollowThroughDecision, "status" | "assumptions"> & { premiseNotices?: readonly { premise: { number: number } }[] } }) {
+  const noticed = new Set((record.premiseNotices ?? []).map((notice) => notice.premise.number));
+  const failed = record.assumptions.filter((item) => item.state === "FAILED" && !item.acknowledgedAt && !(item.premise && noticed.has(item.premise.number)));
   if (!failed.length || record.status === "SUPERSEDED") return null;
   return <section aria-labelledby="failed-assumption-heading" className="mt-7 rounded-2xl border border-attention/45 bg-attention-soft/50 px-4 py-3.5 sm:px-5">
     <h2 id="failed-assumption-heading" className="flex items-center gap-2 text-sm font-semibold text-attention-text">

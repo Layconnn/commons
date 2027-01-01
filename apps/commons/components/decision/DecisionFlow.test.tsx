@@ -58,6 +58,12 @@ vi.mock("@/components/decision-insights/DecisionFiltersBar", () => ({ DecisionFi
 vi.mock("@/hooks/useDecisionDetails", () => ({
   useDecisionDetailsActions: () => Object.fromEntries(["setOwner", "setBadges", "setDates", "setAssumptions"].map((name) => [name, { mutate: vi.fn(), isPending: false, error: null }])),
 }));
+// Linking and answering have their own tests (components/premises).
+vi.mock("@/hooks/usePremiseActions", () => ({
+  usePremiseActions: () => Object.fromEntries(["link", "unlink", "answer"].map((name) => [name, { mutate: vi.fn(), isPending: false, error: null }])),
+  usePremiseRecheck: () => ({ data: [] }),
+  usePremiseSearch: () => ({ data: undefined, error: null, isLoading: false }),
+}));
 vi.mock("@/hooks/useWorkspaceMembers", () => ({ useWorkspaceMembers: () => ({ members: { data: { pages: [{ items: [] }] }, hasNextPage: false } }) }));
 // Saved views have their own tests (components/saved-views).
 vi.mock("@/components/saved-views/SaveViewButton", () => ({ SaveViewButton: () => <button type="button">Save view</button> }));

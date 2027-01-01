@@ -62,6 +62,8 @@ import { recordWorkEvent } from "../work/events";
 import { canReadPage } from "../pages/page.access";
 import { emitPage } from "../pages/page-live";
 import { captureError } from "../observability/sentry";
+import { entriesForSave, givenAnswers, noticeSelect, noticeViews, reasonPremise, saveReasons, syncNotices } from "../premises/writing";
+import { premiseRefSelect } from "../premises/register";
 import { assertCanDeleteDecision, assertCanSteward } from "./workspace.permissions";
 import { draftTokenMatches } from "../ai/draft-token";
 import { afterDecisionChecked, type AfterCheck } from "../intelligence/check-store";
@@ -209,6 +211,8 @@ function creationFingerprint(input: CreateDecisionInput) {
   ];
   // Knowledge sources (H4) join only when used, so earlier keys still replay.
   if (input.sourcePageId) depth.push(input.sourcePageId, input.sourcePageBlockId ?? null);
+  // Public Premises: the reasons and answers join the same way.
+  if (input.reasons?.length || input.premiseAnswers?.length) depth.push(JSON.stringify([input.reasons ?? [], input.premiseAnswers ?? []]));
   return hash(depth.some((value) => value !== null) ? [...base, ...depth] : base);
 }
 
@@ -324,6 +328,7 @@ export const decisionService = {
     // Intelligence (H6 FR-35): AI-assisted only with a draft token issued to
     // this member for this source within the hour; anything else is ignored.
     const aiAssisted = draftTokenMatches(input.aiDraftToken, userId, input);
+    const entries = await entriesForSave();
 
     // A question answered by this proposal, so its asker hears after commit (FR-6).
     let answeredQuestion: { askerId: string | null; title: string; actorLabel: string } | null = null;
@@ -386,6 +391,11 @@ export const decisionService = {
           await attachmentService.attach(tx, { userId, workspaceId: input.workspaceId, attachmentIds, target: { decisionId: created.id } });
           created.attachments = await tx.attachment.findMany({ where: { decisionId: created.id }, ...attachmentsSelect });
         }
+        // What it rests on, and the facts in its text that are no longer true
+        // (Public Premises FR-57 to FR-62, FR-68), for every way in.
+        const place = { workspaceId: input.workspaceId, decisionId: created.id };
+        if (input.reasons?.length) await saveReasons(tx, place, input.reasons);
+        await syncNotices(tx, place, { actor: { userId, label: actorLabel(user) }, entries, answers: givenAnswers(input.premiseAnswers, input.reasons) });
         await tx.decisionRevision.create({
           data: {
             decisionId: created.id,
@@ -508,7 +518,9 @@ export const decisionService = {
         ...decisionSelect,
         predecessorLink: { select: { previousDecision: { select: linkedDecisionSelect } } },
         replacementLink: { select: { reason: true, authorizedByLabel: true, createdAt: true, replacementDecision: { select: linkedDecisionSelect } } },
-        assumptions: { orderBy: { position: "asc" }, select: { id: true, text: true, state: true, note: true, checkedAt: true } },
+        assumptions: { orderBy: { position: "asc" }, select: { id: true, text: true, state: true, note: true, checkedAt: true, acknowledgedAt: true, premise: { select: premiseRefSelect } } },
+        // Public Premises (FR-62, FR-68).
+        premiseNotices: { orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: noticeSelect },
         sourceComment: { select: { id: true, createdAt: true, author: { select: { name: true, username: true } } } },
       },
     });
@@ -526,6 +538,9 @@ export const decisionService = {
       ...withOwner(record),
       // The team whose grant finalized it, for "(Architecture team grant)" (H7 FR-18).
       finalizedTeam: await authorityTeam(prismaTx, record.finalizedAuthority),
+      assumptions: record.assumptions.map(({ premise, ...item }) => ({ ...item, premise: reasonPremise(premise) })),
+      // A guest was given the record, not its members' answers about it.
+      premiseNotices: guest ? [] : noticeViews(record.premiseNotices),
       templateFields: readTemplateFields(record.templateFields),
       // Totals are computed here, never taken from a client (FR-17).
       matrix: matrix ? summarizeMatrix(matrix) : null,
@@ -688,6 +703,7 @@ export const decisionService = {
     }
     const revisitAt = futureDay(input.revisitAt);
     const outcomeReviewAt = futureDay(input.outcomeReviewAt);
+    const entries = await entriesForSave();
     const result = await prisma.$transaction(async (tx) => {
       const role = await requireMutationMember(tx, input.workspaceId, userId);
       await lockDecision(tx, input.workspaceId, input.decisionId);
@@ -733,6 +749,12 @@ export const decisionService = {
         tx.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true, username: true } }),
       ]);
       const updated = withOwner(updatedRecord);
+      // Public Premises: reasons left out are removed, and one sent without a
+      // premise is not linked. The text may have changed, so it is checked again.
+      const place = { workspaceId: input.workspaceId, decisionId: updated.id };
+      const reasons = input.reasons?.map((reason) => ({ ...reason, premise: reason.premise ?? null }));
+      const { unlinked } = reasons ? await saveReasons(tx, place, reasons) : { unlinked: [] };
+      await syncNotices(tx, place, { actor: { userId, label: actorLabel(user) }, entries, answers: givenAnswers(input.premiseAnswers, reasons), unlinked });
       await tx.decisionRevision.create({
         data: {
           decisionId: updated.id,
@@ -777,6 +799,7 @@ export const decisionService = {
   async finalize(userId: string, input: FinalizeDecisionInput) {
     // Conflict notices from the check dialog's choice, sent after commit (H6 FR-41).
     let afterCheck: AfterCheck | null = null;
+    const entries = await entriesForSave();
     const finalized = await prisma.$transaction(async (tx) => {
       await requireMutationMember(tx, input.workspaceId, userId);
       await lockDecision(tx, input.workspaceId, input.decisionId);
@@ -819,6 +842,9 @@ export const decisionService = {
         tx.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true, username: true } }),
       ]);
       const updated = withOwner(updatedRecord);
+      // A fact that changed since the proposal stays on the record as an open
+      // notice; it never stops the decision (Public Premises FR-61, FR-69).
+      await syncNotices(tx, { workspaceId: input.workspaceId, decisionId: updated.id }, { actor: { userId, label: actorLabel(user) }, entries });
       await tx.decisionRevision.create({
         data: {
           decisionId: updated.id,
