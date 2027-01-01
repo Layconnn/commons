@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useForm } from "react-hook-form";
-import { ArrowRight, Check, LoaderCircle, X } from "lucide-react";
+import { ArrowRight, Check, KeyRound, LoaderCircle, X } from "lucide-react";
 
 import { AuthField } from "@/components/auth/AuthField";
 import { TwoStepCode } from "@/components/auth/LoginForm";
@@ -23,6 +23,9 @@ const EXPIRED = "/login?error=expired";
 const PAGE = { signup: "/register/continue", link: "/login/connect", "two-step": "/login/continue" } as const;
 
 const codeOf = (error: unknown) => (error as { data?: { code?: string } | null } | null)?.data?.code;
+
+// What is being connected: a provider, or a workspace's single sign-on (H7 FR-61).
+type Connecting = "google" | "github" | "sso";
 
 // The pending step, or a move to where the person should be instead.
 function usePending(kind: keyof typeof PAGE) {
@@ -56,13 +59,14 @@ function Waiting() {
   return <p role="status" className="flex items-center gap-2 text-base text-text-secondary"><LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />Loading…</p>;
 }
 
-function ProviderBadge({ provider }: { provider: "google" | "github" }) {
+function ProviderBadge({ provider }: { provider: Connecting }) {
+  if (provider === "sso") return <span className="inline-flex items-baseline gap-1.5 font-semibold text-text-primary [&>svg]:translate-y-0.5"><KeyRound size={15} aria-hidden="true" />single sign-on</span>;
   return <span className="inline-flex items-baseline gap-1.5 font-semibold text-text-primary [&>svg]:translate-y-0.5">{provider === "google" ? <GoogleMark size={15} /> : <GitHubMark size={15} />}{PROVIDER_LABEL[provider]}</span>;
 }
 
 export function ChooseUsername() {
   const pending = usePending("signup");
-  if (!pending) return <Waiting />;
+  if (!pending || pending.provider === "sso") return <Waiting />;
   return <ChooseUsernameForm provider={pending.provider} email={pending.email ?? ""} suggested={pending.suggestedUsername ?? ""} photoUrl={pending.photoUrl ?? null} />;
 }
 
@@ -162,10 +166,10 @@ function ChooseUsernameForm({ provider, email, suggested, photoUrl }: { provider
 export function ConnectExisting() {
   const pending = usePending("link");
   if (!pending) return <Waiting />;
-  return <ConnectExistingForm provider={pending.provider} email={pending.email ?? ""} password={pending.linkWith?.password ?? false} others={pending.linkWith?.providers ?? []} next={pending.next ?? "/start"} />;
+  return <ConnectExistingForm provider={pending.provider} email={pending.email ?? ""} password={pending.linkWith?.password ?? false} others={pending.linkWith?.providers ?? []} workspaceName={pending.workspaceName} next={pending.next ?? "/start"} />;
 }
 
-function ConnectExistingForm({ provider, email, password, others, next }: { provider: "google" | "github"; email: string; password: boolean; others: Array<"google" | "github">; next: string }) {
+function ConnectExistingForm({ provider, email, password, others, workspaceName, next }: { provider: Connecting; email: string; password: boolean; others: Array<"google" | "github">; workspaceName?: string; next: string }) {
   const router = useRouter();
   const signedIn = useSignedIn();
   const connect = trpc.auth.connectWithPassword.useMutation();
@@ -174,7 +178,8 @@ function ConnectExistingForm({ provider, email, password, others, next }: { prov
   const [opening, setOpening] = useState(false);
   const errorRef = useRef<HTMLParagraphElement>(null);
   const busy = connect.isPending || opening;
-  const name = PROVIDER_LABEL[provider];
+  const sso = provider === "sso";
+  const name = sso ? "single sign-on" : PROVIDER_LABEL[provider];
 
   useEffect(() => { if (problem) errorRef.current?.focus(); }, [problem]);
 
@@ -195,14 +200,17 @@ function ConnectExistingForm({ provider, email, password, others, next }: { prov
       form.setValue("password", "");
       setProblem(code === "UNAUTHORIZED" ? "That password isn’t right."
         : code === "TOO_MANY_REQUESTS" ? "Too many attempts. Please wait a moment and try again."
-          : code === "CONFLICT" ? `That ${name} account is already connected to another Commons account.`
+          : code === "FORBIDDEN" && error instanceof Error ? error.message
+          : code === "CONFLICT" ? sso ? "That identity is already connected to another Commons account." : `That ${name} account is already connected to another Commons account.`
             : "We couldn't connect it. Please try again in a moment.");
     }
   };
 
   return (
     <div className="space-y-5">
-      <p className="text-pretty text-base text-text-secondary"><span className="font-semibold text-text-primary">{email}</span> already has a Commons account. To keep it safe, Commons connects <ProviderBadge provider={provider} /> only once you show it’s yours.</p>
+      {sso
+        ? <p className="text-pretty text-base text-text-secondary">You already have a Commons account with <span className="font-semibold text-text-primary">{email}</span>. Sign in the usual way once to connect <ProviderBadge provider="sso" />{workspaceName ? ` for ${workspaceName}` : ""}.</p>
+        : <p className="text-pretty text-base text-text-secondary"><span className="font-semibold text-text-primary">{email}</span> already has a Commons account. To keep it safe, Commons connects <ProviderBadge provider={provider} /> only once you show it’s yours.</p>}
       {password ? (
         <form onSubmit={submit} noValidate className="space-y-5" aria-label={`Sign in with your password to connect ${name}`}>
           <p className="text-lg font-semibold text-text-primary">Sign in with your password to connect {name}</p>
@@ -232,7 +240,7 @@ export function ProviderTwoStep() {
   if (!pending) return <Waiting />;
   return (
     <div className="space-y-4">
-      <p className="text-pretty text-base text-text-secondary">You signed in with <ProviderBadge provider={pending.provider} />. One more step.</p>
+      <p className="text-pretty text-base text-text-secondary">{pending.provider === "sso" ? <>One more step before Commons connects <ProviderBadge provider="sso" />.</> : <>You signed in with <ProviderBadge provider={pending.provider} />. One more step.</>}</p>
       <TwoStepCode
         sendCode={async (code) => { next.current = await verify.mutateAsync({ code }); }}
         onSignedIn={() => { if (next.current) void signedIn(next.current); }}

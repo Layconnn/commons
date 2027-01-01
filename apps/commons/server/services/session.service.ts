@@ -34,8 +34,8 @@ export async function recordSecurityEvent(userId: string, kind: SecurityEventKin
   emitLive({ k: "session.changed", u: userId, by: userId });
 }
 
-export async function recordSessionStart(userId: string, sessionId: string, client: Client, signInMethod: SignInMethod = "PASSWORD") {
-  await prisma.userSession.create({ data: { id: sessionId, userId, device: client.device, userAgent: client.userAgent, country: client.country, signInMethod } });
+export async function recordSessionStart(userId: string, sessionId: string, client: Client, signInMethod: SignInMethod = "PASSWORD", ssoWorkspaceId: string | null = null) {
+  await prisma.userSession.create({ data: { id: sessionId, userId, device: client.device, userAgent: client.userAgent, country: client.country, signInMethod, ssoWorkspaceId } });
 }
 
 async function endSessions(userId: string, sessionIds: string[]) {

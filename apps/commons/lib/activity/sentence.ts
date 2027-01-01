@@ -209,6 +209,8 @@ export function activitySentence(item: ActivityEntry, workspaceId: string): Acti
     }
     case "MEMBER_ADDED": return item.summary?.via === "invite"
       ? { lead: "joined with an invite link", subject: null, tail: `as ${roleLabel(item.summary?.role)}` }
+      // H7 FR-61: a first single sign-on.
+      : item.summary?.via === "sso" ? { lead: "joined with single sign-on", subject: null, tail: `as ${roleLabel(item.summary?.role)}` }
       : { lead: "added", subject: plain(member), tail: `as ${roleLabel(item.summary?.role)}` };
     case "MEMBER_ROLE_CHANGED": return { lead: "changed the role of", subject: plain(member), tail: `from ${roleLabel(item.summary?.previousRole)} to ${roleLabel(item.summary?.role)}` };
     case "MEMBER_REMOVED": return item.summary?.left === true

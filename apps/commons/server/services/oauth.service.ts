@@ -27,7 +27,8 @@ import { profileService } from "./profile.service";
 import { startSession, type AuthTokens } from "./auth.service";
 import { recordSecurityEvent, type Client } from "./session.service";
 import { twoStepService } from "./two-step.service";
-import { assertSignInAllowed } from "../sso/enforcement";
+import { SsoRequiredError, assertSignInAllowed } from "../sso/enforcement";
+import { finishSsoLink, type SsoIdentityClaim } from "../sso/sign-in";
 
 // Sign up and sign in with Google and GitHub (Google and GitHub sign-in TDD).
 // A flow starts in tRPC (start), comes back through the callback route
@@ -54,20 +55,27 @@ type Flow = {
 export type Pending =
   | { kind: "signup"; identity: ProviderIdentity; next: string }
   | { kind: "link"; identity: ProviderIdentity; userId: string; next: string }
+  // The same step for a workspace's single sign-on (H7 FR-61).
+  | { kind: "sso-link"; identity: SsoIdentityClaim; userId: string; next: string }
   // After a provider sign-in, or after the password on "You already have an
   // account" (then `connect` is the identity to connect once the code passes,
   // and `method` is PASSWORD).
-  | { kind: "two-step"; provider: ProviderName; userId: string; challengeToken: string; next: string; connect?: ProviderIdentity; method?: SignInMethod };
+  | { kind: "two-step"; provider: ProviderName; userId: string; challengeToken: string; next: string; connect?: ProviderIdentity; method?: SignInMethod }
+  // The code after the password or provider that proves the account for SSO.
+  | { kind: "sso-two-step"; userId: string; challengeToken: string; next: string; connect: SsoIdentityClaim };
 
 // pendingId: a "You already have an account" step waiting in this browser,
 // which a sign-in with another connected identity can finish (FR-9).
 type CallbackInput = { provider: string; code: string | null; state: string | null; cookieState: string | null; error: string | null; client: Client; pendingId?: string | null };
 
+// What signing in also connected, for the notice afterwards.
+export type Connected = ProviderName | "sso";
+
 export type CallbackOutcome =
-  | { kind: "signed-in"; tokens: AuthTokens; to: string; connected?: ProviderName }
+  | { kind: "signed-in"; tokens: AuthTokens; to: string; connected?: Connected }
   | { kind: "pending"; pendingId: string; to: string }
   | { kind: "done"; to: string }
-  | { kind: "error"; code: ProviderErrorCode | "expired" | "taken" | "wrong_account"; to: string };
+  | { kind: "error"; code: ProviderErrorCode | "expired" | "taken" | "wrong_account" | "sso_required" | "sso_changed"; to: string; message?: string };
 
 const flowKey = (state: string) => `auth:oauth:flow:${state}`;
 const pendingKey = (id: string) => `auth:oauth:pending:${id}`;
@@ -78,8 +86,10 @@ const NAME: Record<OAuthProvider, ProviderName> = { GOOGLE: "google", GITHUB: "g
 
 // What the continue pages show (TDD, auth.providerPending).
 export type PendingView = {
-  kind: Pending["kind"];
-  provider: ProviderName;
+  kind: "signup" | "link" | "two-step";
+  // "sso" for a workspace's single sign-on, which workspaceName names.
+  provider: Connected;
+  workspaceName?: string;
   email: string | null;
   suggestedUsername?: string;
   photoUrl?: string | null;
@@ -141,13 +151,14 @@ async function connectIdentity(userId: string, identity: ProviderIdentity, clien
   await recordSecurityEvent(userId, "PROVIDER_CONNECTED", { client, method });
 }
 
-async function savePending(pending: Pending): Promise<string> {
-  const id = randomBytes(32).toString("base64url");
-  await redis.set(pendingKey(id), JSON.stringify(pending), "EX", FLOW_TTL_SECONDS);
-  return id;
-}
-
 export const oauthService = {
+  // Also where single sign-on leaves its link step (server/sso/flow.ts).
+  async savePending(pending: Pending): Promise<string> {
+    const id = randomBytes(32).toString("base64url");
+    await redis.set(pendingKey(id), JSON.stringify(pending), "EX", FLOW_TTL_SECONDS);
+    return id;
+  },
+
   providers(): ProviderName[] {
     return configuredProviders();
   },
@@ -225,16 +236,26 @@ export const oauthService = {
 
     // Signing in.
     if (connected) {
-      // H7 slot (Require SSO, row 9).
-      await assertSignInAllowed(connected.userId, method);
       // Another identity of the account waiting to connect (FR-9, F3.5): this
       // sign-in proves the account is theirs.
       const waiting = input.pendingId ? await this.pending(input.pendingId).catch(() => null) : null;
+      // Waiting for single sign-on (H7 FR-61): the session will be an SSO
+      // one, so a workspace that requires SSO lets this proof through.
+      if (waiting?.kind === "sso-link" && waiting.userId === connected.userId) {
+        await this.consume(input.pendingId!);
+        return this.proveForSso(waiting, input.client);
+      }
+      try {
+        await assertSignInAllowed(connected.userId, method);
+      } catch (error) {
+        if (error instanceof SsoRequiredError) return { kind: "error", code: "sso_required", to: "/login", message: error.message };
+        throw error;
+      }
       const link = waiting?.kind === "link" && waiting.userId === connected.userId && waiting.identity.provider !== flow.provider ? waiting : null;
       if (link) await this.consume(input.pendingId!);
       if (await twoStepService.isEnabled(connected.userId)) {
         const challengeToken = await twoStepService.createChallenge(connected.userId);
-        const pendingId = await savePending({ kind: "two-step", provider: flow.provider, userId: connected.userId, challengeToken, next: link?.next ?? flow.next, ...(link ? { connect: link.identity } : {}) });
+        const pendingId = await this.savePending({ kind: "two-step", provider: flow.provider, userId: connected.userId, challengeToken, next: link?.next ?? flow.next, ...(link ? { connect: link.identity } : {}) });
         return { kind: "pending", pendingId, to: "/login/continue" };
       }
       if (link) {
@@ -251,11 +272,28 @@ export const oauthService = {
     // Not connected: an email match never links by itself (FR-8).
     const owner = await prisma.user.findUnique({ where: { email: identity.email }, select: { id: true } });
     if (owner) {
-      const pendingId = await savePending({ kind: "link", identity, userId: owner.id, next: flow.next });
+      const pendingId = await this.savePending({ kind: "link", identity, userId: owner.id, next: flow.next });
       return { kind: "pending", pendingId, to: "/login/connect" };
     }
-    const pendingId = await savePending({ kind: "signup", identity, next: flow.next });
+    const pendingId = await this.savePending({ kind: "signup", identity, next: flow.next });
     return { kind: "pending", pendingId, to: "/register/continue" };
+  },
+
+  // A provider sign-in proved the account for SSO; its two-step code is
+  // still asked, once, before the identity is linked.
+  async proveForSso(waiting: Extract<Pending, { kind: "sso-link" }>, client: Client): Promise<CallbackOutcome> {
+    const { identity, userId, next } = waiting;
+    if (await twoStepService.isEnabled(userId)) {
+      const challengeToken = await twoStepService.createChallenge(userId);
+      const pendingId = await this.savePending({ kind: "sso-two-step", userId, challengeToken, next, connect: identity });
+      return { kind: "pending", pendingId, to: "/login/continue" };
+    }
+    try {
+      return { kind: "signed-in", tokens: await finishSsoLink(identity, userId, client), to: next, connected: "sso" };
+    } catch (error) {
+      if (error instanceof AppError) return { kind: "error", code: "sso_changed", to: "/login", message: error.message };
+      throw error;
+    }
   },
 
   async pending(pendingId: string | null): Promise<Pending> {
@@ -273,18 +311,26 @@ export const oauthService = {
   async view(pendingId: string | null): Promise<PendingView> {
     const pending = await this.pending(pendingId);
     if (pending.kind === "two-step") return { kind: "two-step", provider: pending.provider, email: null };
+    if (pending.kind === "sso-two-step") return { kind: "two-step", provider: "sso", workspaceName: pending.connect.workspaceName, email: null };
+    if (pending.kind === "sso-link") return { kind: "link", provider: "sso", workspaceName: pending.identity.workspaceName, email: pending.identity.email, linkWith: await this.proofs(pending.userId), next: pending.next };
     const { identity } = pending;
     if (pending.kind === "signup") {
       return { kind: "signup", provider: identity.provider, email: identity.email, suggestedUsername: await suggestUsername(identity, takenUsernames), photoUrl: identity.photoUrl };
     }
-    const owner = await prisma.user.findUnique({ where: { id: pending.userId }, select: { passwordHash: true, oauthAccounts: { select: { provider: true } } } });
+    const { password, providers } = await this.proofs(pending.userId);
     return {
       kind: "link",
       provider: identity.provider,
       email: identity.email,
-      linkWith: { password: Boolean(owner?.passwordHash), providers: (owner?.oauthAccounts ?? []).map((account) => NAME[account.provider]).filter((name) => name !== identity.provider) },
+      linkWith: { password, providers: providers.filter((name) => name !== identity.provider) },
       next: pending.next,
     };
+  },
+
+  // The ways this account can show it is theirs.
+  async proofs(userId: string): Promise<{ password: boolean; providers: ProviderName[] }> {
+    const owner = await prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true, oauthAccounts: { select: { provider: true } } } });
+    return { password: Boolean(owner?.passwordHash), providers: (owner?.oauthAccounts ?? []).map((account) => NAME[account.provider]) };
   },
 
   // "Choose your username" (FR-3): the account, with no password and this
@@ -320,21 +366,30 @@ export const oauthService = {
   // "You already have an account" (F3, FR-9): the account's password, then
   // its two-step code if on, before anything is connected. A wrong password
   // is a failed sign-in (rate limits, the security log).
-  async connectWithPassword(pendingId: string | null, password: string, client: Client, requestId: string): Promise<{ tokens: AuthTokens; to: string; connected: ProviderName } | { twoStep: true; pendingId: string }> {
+  async connectWithPassword(pendingId: string | null, password: string, client: Client, requestId: string): Promise<{ tokens: AuthTokens; to: string; connected: Connected } | { twoStep: true; pendingId: string }> {
     const pending = await this.pending(pendingId);
-    if (pending.kind !== "link") throw new AppError("BAD_REQUEST", "There is no account waiting to connect.");
+    if (pending.kind !== "link" && pending.kind !== "sso-link") throw new AppError("BAD_REQUEST", "There is no account waiting to connect.");
     const user = await prisma.user.findUnique({ where: { id: pending.userId }, select: { id: true, passwordHash: true } });
     if (!user?.passwordHash || !(await argon2.verify(user.passwordHash, password))) {
       await recordAuthFailure({ requestId, userId: pending.userId, reason: user?.passwordHash ? "connect_invalid_password" : "connect_password_not_configured", timestamp: new Date().toISOString() });
       if (user?.passwordHash) await recordSecurityEvent(user.id, "SIGN_IN_FAILED", { client });
       throw new AppError("UNAUTHORIZED", "That password isn't right.");
     }
-    // H7 slot (Require SSO, row 9).
+    // The proof for single sign-on ends in an SSO session, so Require SSO
+    // doesn't refuse it (H7 FR-61, FR-62).
+    if (pending.kind === "sso-link") {
+      await this.consume(pendingId!);
+      if (await twoStepService.isEnabled(user.id)) {
+        const challengeToken = await twoStepService.createChallenge(user.id);
+        return { twoStep: true, pendingId: await this.savePending({ kind: "sso-two-step", userId: user.id, challengeToken, next: pending.next, connect: pending.identity }) };
+      }
+      return { tokens: await finishSsoLink(pending.identity, user.id, client), to: pending.next, connected: "sso" };
+    }
     await assertSignInAllowed(user.id, "PASSWORD");
     await this.consume(pendingId!);
     if (await twoStepService.isEnabled(user.id)) {
       const challengeToken = await twoStepService.createChallenge(user.id);
-      const next = await savePending({ kind: "two-step", provider: pending.identity.provider, userId: user.id, challengeToken, next: pending.next, connect: pending.identity, method: "PASSWORD" });
+      const next = await this.savePending({ kind: "two-step", provider: pending.identity.provider, userId: user.id, challengeToken, next: pending.next, connect: pending.identity, method: "PASSWORD" });
       return { twoStep: true, pendingId: next };
     }
     await connectIdentity(user.id, pending.identity, client, "PASSWORD");
@@ -344,12 +399,15 @@ export const oauthService = {
 
   // The code step after a provider sign-in (FR-7): exactly as after a password.
   // After "You already have an account", it also connects the identity.
-  async twoStep(pendingId: string | null, code: string, client: Client): Promise<{ tokens: AuthTokens; to: string; connected?: ProviderName }> {
+  async twoStep(pendingId: string | null, code: string, client: Client): Promise<{ tokens: AuthTokens; to: string; connected?: Connected }> {
     const pending = await this.pending(pendingId);
-    if (pending.kind !== "two-step") throw new AppError("BAD_REQUEST", "There is no code step waiting.");
+    if (pending.kind !== "two-step" && pending.kind !== "sso-two-step") throw new AppError("BAD_REQUEST", "There is no code step waiting.");
     const userId = await twoStepService.completeChallenge(pending.challengeToken, code, { client });
     await this.consume(pendingId!);
+    if (pending.kind === "sso-two-step") return { tokens: await finishSsoLink(pending.connect, userId, client), to: pending.next, connected: "sso" };
     const method = pending.method ?? METHOD[pending.provider];
+    // Require SSO may have been turned on since the first step (H7 FR-62).
+    await assertSignInAllowed(userId, method);
     if (pending.connect) await connectIdentity(userId, pending.connect, client, method);
     const tokens = await startSession(userId, client, "SIGNED_IN", method);
     return { tokens, to: pending.next, ...(pending.connect ? { connected: pending.connect.provider } : {}) };

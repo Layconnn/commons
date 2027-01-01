@@ -7,6 +7,10 @@ export function authErrorMessage(error: unknown, action: "login" | "register") {
   if (action === "login" && (code === "UNAUTHORIZED" || code === "BAD_REQUEST")) {
     return "Email or password is incorrect.";
   }
+  // Require SSO refused it: the server's sentence names the workspace (H7 FR-62).
+  if (action === "login" && code === "FORBIDDEN" && typeof (error as { message?: unknown }).message === "string") {
+    return (error as { message: string }).message;
+  }
   if (action === "register" && code === "CONFLICT") {
     return "That email or username is unavailable. Try another one.";
   }
