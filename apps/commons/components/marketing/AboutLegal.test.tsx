@@ -76,5 +76,9 @@ describe("Privacy", () => {
     expect(screen.getByText(/unless the workspace’s owner sets a period/)).toBeTruthy();
     expect(screen.getByText(/Your API tokens, company sign-in links, team places, permissions and guest access are deleted/)).toBeTruthy();
     expect(screen.getByText(/API tokens \(never the secret\), company sign-in links, imports and admin actions/)).toBeTruthy();
+    // Public Premises: answers are kept, exported, and lose the name at erasure.
+    expect(screen.getByText(/your answer about it and your note/)).toBeTruthy();
+    expect(screen.getByText(/imports and admin actions, and your answers about public facts/)).toBeTruthy();
+    expect(screen.getByText(/Your answers about public facts stay on their decisions, credited to/)).toBeTruthy();
   });
 });
