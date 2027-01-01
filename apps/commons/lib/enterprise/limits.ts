@@ -58,6 +58,9 @@ export const WEBHOOK_SECRET_OVERLAP_MS = 24 * 60 * 60 * 1000;
 export const WEBHOOK_FAILING_DISABLE_MS = 3 * 24 * 60 * 60 * 1000;
 export const WEBHOOK_FAILURES_TO_DISABLE = 50;
 export const WEBHOOK_SWEEP_PARALLEL = 20;
+// The webhook step's share of one sweep run, so the steps after it always get theirs.
+export const WEBHOOK_SWEEP_BUDGET_MS = 20_000;
+export const WEBHOOK_DELIVERIES_PAGE = 25;
 export const WEBHOOK_LOG_DAYS = 30;
 export const WEBHOOK_SIGNATURE_TOLERANCE_SECONDS = 5 * 60;
 

@@ -380,6 +380,8 @@ export const updateWebhookInputSchema = z.object({
   description: z.string().trim().max(200).nullable().optional(),
   events: webhookEvents.optional(),
 }).refine((value) => value.url !== undefined || value.description !== undefined || value.events !== undefined, { message: "Provide at least one field to edit." });
+export type CreateWebhookInput = z.output<typeof createWebhookInputSchema>;
+export type UpdateWebhookInput = z.output<typeof updateWebhookInputSchema>;
 export const setWebhookEnabledInputSchema = z.object({ endpointId: id, enabled: z.boolean() });
 export const webhookDeliveriesInputSchema = z.object({ endpointId: id, cursor });
 export const webhookDeliveryInputSchema = z.object({ deliveryId: id });
