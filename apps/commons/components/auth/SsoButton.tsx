@@ -18,8 +18,8 @@ export function SsoButton({ intent, disabled }: { intent: "login" | "register"; 
   }
   return (
     <button ref={button} type="button" disabled={disabled} onClick={() => setOpen(true)}
-      className="flex h-12 w-full items-center justify-center gap-2.5 rounded-sm border border-control-border bg-surface px-5 text-sm font-semibold text-text-primary transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-65">
-      <KeyRound size={17} aria-hidden="true" />
+      className="flex min-h-[54px] w-full items-center justify-center gap-3 rounded-sm border border-control-border bg-surface px-5 py-2 text-[1.0625rem] font-semibold text-text-primary transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-65">
+      <KeyRound size={18} aria-hidden="true" />
       Continue with SSO
     </button>
   );
