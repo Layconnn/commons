@@ -92,6 +92,9 @@ const KIND: Record<ActivityKind, LiveKind> = {
   TEAM_MEMBERS_CHANGED: "team.changed",
   IMPORT_COMPLETED: "import.changed",
   IMPORT_UNDONE: "import.changed",
+  // Public Premises.
+  DECISION_REOPENED: "decision.reopened",
+  DECISION_KEPT: "decision.kept",
 };
 
 export type ActivityNoticeSource = {

@@ -3,12 +3,13 @@ import type { WebhookCatalogEntry, WebhookEventType } from "@repo/validators/ent
 // The webhook event catalog (H7 FRD, FR-42): each type's description for the
 // endpoint form and the developers page, and the activity kinds that
 // produce it (server/webhooks/outbox.ts, row 7). Payloads carry names, titles
-// and ids, never full content.
+// and ids, never full content. POLL_CONVERTED is left out: the same change
+// also records the proposal it made, and one proposal is one event.
 
 type CatalogRow = WebhookCatalogEntry & { kinds: readonly string[] };
 
 const ROWS: readonly CatalogRow[] = [
-  { type: "decision.proposed", area: "decisions", description: "A decision was proposed.", kinds: ["DECISION_PROPOSED", "DECISION_PROMOTED_FROM_COMMENT", "DECISION_PROMOTED_FROM_MESSAGE", "DECISION_PROPOSED_FROM_PAGE", "POLL_CONVERTED"] },
+  { type: "decision.proposed", area: "decisions", description: "A decision was proposed.", kinds: ["DECISION_PROPOSED", "DECISION_PROMOTED_FROM_COMMENT", "DECISION_PROMOTED_FROM_MESSAGE", "DECISION_PROPOSED_FROM_PAGE"] },
   { type: "decision.edited", area: "decisions", description: "A proposal or a decision's details changed.", kinds: ["DECISION_EDITED", "DECISION_DETAILS_CHANGED"] },
   { type: "decision.finalized", area: "decisions", description: "A decision was finalized.", kinds: ["DECISION_FINALIZED"] },
   { type: "decision.superseded", area: "decisions", description: "A decision was replaced by a newer one.", kinds: ["DECISION_SUPERSEDED"] },

@@ -82,6 +82,11 @@ const envSchema = z.object({
   // webhook signing secrets (server/enterprise/seal.ts). Optional: without it
   // the key is derived from JWT_SECRET, so set it before rotating JWT_SECRET.
   SECRETS_ENCRYPTION_KEY: z.string().min(32).optional(),
+  // Public Premises (FR-17): the account ids that may publish premises and
+  // confirm changes, separated by commas. Not a secret. Read by
+  // server/premises/curator.ts: unset or malformed means nobody, and never
+  // stops the app from starting.
+  PREMISE_CURATORS: z.string().optional(),
 });
 
 export const env = envSchema.parse(process.env);

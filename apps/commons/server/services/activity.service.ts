@@ -11,7 +11,7 @@ import { enqueueWebhookEvents } from "../webhooks/outbox";
 
 // Any client that can write inside the caller's transaction (the webhook
 // outbox writes in it too, H7 NFR-13).
-type ActivityWriter = Pick<Prisma.TransactionClient, "activityEvent" | "user" | "webhookEndpoint" | "webhookEvent" | "webhookDelivery">;
+type ActivityWriter = Pick<Prisma.TransactionClient, "activityEvent" | "user" | "webhookEndpoint" | "webhookEvent" | "webhookDelivery" | "workspace" | "workspaceMember">;
 
 export type ActivitySummary = Record<string, string | number | boolean | null>;
 
@@ -70,7 +70,7 @@ export async function recordActivity(db: ActivityWriter, input: RecordActivityIn
     },
     select: { id: true, createdAt: true, summary: true },
   });
-  // H7 slot (webhook outbox, NFR-13): row 7 fills enqueueWebhookEvents's body.
+  // The webhook outbox (H7 NFR-13): the event's deliveries commit with it.
   await enqueueWebhookEvents(db, {
     id: created.id, workspaceId: input.workspaceId, actorUserId: input.actorUserId, actorLabel, kind: input.kind,
     subjectType: input.subjectType, subjectId: input.subjectId, summary: created.summary, via: via.via, viaLabel: via.viaLabel, createdAt: created.createdAt,
@@ -109,6 +109,8 @@ const KINDS_BY_FILTER: Record<Exclude<ActivityFilter, "all">, ActivityKind[]> = 
     "DECISION_PROPOSED_FROM_PAGE",
     // Work (H5 FRD, FR-76).
     "DECISION_DELIVERED",
+    // Public Premises.
+    "DECISION_REOPENED", "DECISION_KEPT",
   ],
   // Public channels and polls outside private conversations (H3 FR-64).
   channels: ["CHANNEL_CREATED", "CHANNEL_UPDATED", "CHANNEL_ARCHIVED", "CHANNEL_UNARCHIVED", "POLL_CREATED", "POLL_CLOSED", "POLL_CONVERTED"],

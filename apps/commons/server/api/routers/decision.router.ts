@@ -9,9 +9,18 @@ import {
   replacementCandidatesInputSchema,
   supersedeDecisionInputSchema,
 } from "@repo/validators/decision";
+import {
+  answerNoticeInputSchema,
+  keepDecisionInputSchema,
+  linkPremiseInputSchema,
+  recheckPremisesInputSchema,
+  unlinkPremiseInputSchema,
+  type DecisionNoticeView,
+} from "@repo/validators/premise";
 
 import { execute } from "../../errors/app-error";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
+import { premisesNotBuiltYet, refusePremiseFields } from "../../premises/writing";
 import { decisionService } from "../../services/decision.service";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
@@ -25,7 +34,7 @@ function limited(routeKey: string, limit: number) {
 
 export const decisionRouter = createTRPCRouter({
   create: limited("decision.create", 30).input(createDecisionInputSchema).mutation(({ ctx, input }) =>
-    execute(() => decisionService.create(ctx.user.id, input)),
+    execute(async () => { refusePremiseFields(input); return decisionService.create(ctx.user.id, input); }),
   ),
   getById: limited("decision.getById", 120).input(decisionByIdInputSchema).query(({ ctx, input }) =>
     execute(() => decisionService.getById(ctx.user.id, input)),
@@ -34,7 +43,7 @@ export const decisionRouter = createTRPCRouter({
     execute(() => decisionService.listByWorkspace(ctx.user.id, input)),
   ),
   edit: limited("decision.edit", 40).input(editDecisionInputSchema).mutation(({ ctx, input }) =>
-    execute(() => decisionService.edit(ctx.user.id, input)),
+    execute(async () => { refusePremiseFields(input); return decisionService.edit(ctx.user.id, input); }),
   ),
   finalize: limited("decision.finalize", 20).input(finalizeDecisionInputSchema).mutation(({ ctx, input }) =>
     execute(() => decisionService.finalize(ctx.user.id, input)),
@@ -54,4 +63,13 @@ export const decisionRouter = createTRPCRouter({
   supersede: limited("decision.supersede", 20).input(supersedeDecisionInputSchema).mutation(({ ctx, input }) =>
     execute(() => decisionService.supersede(ctx.user.id, input)),
   ),
+  // Public Premises (TDD, APIs). Registered by row A4 with final inputs,
+  // budgets and output types. A13b replaces linkPremise, unlinkPremise,
+  // answerNotice and recheck; A8 replaces keep. The mutations return the
+  // decision's new version. recheck reads the saved text and saves nothing.
+  linkPremise: limited("decision.linkPremise", 40).input(linkPremiseInputSchema).mutation(() => execute<{ version: number }>(premisesNotBuiltYet)),
+  unlinkPremise: limited("decision.linkPremise", 40).input(unlinkPremiseInputSchema).mutation(() => execute<{ version: number }>(premisesNotBuiltYet)),
+  answerNotice: limited("decision.answerNotice", 40).input(answerNoticeInputSchema).mutation(() => execute<{ version: number }>(premisesNotBuiltYet)),
+  recheck: limited("decision.recheck", 60).input(recheckPremisesInputSchema).query(() => execute<DecisionNoticeView[]>(premisesNotBuiltYet)),
+  keep: limited("decision.keep", 20).input(keepDecisionInputSchema).mutation(() => execute<{ version: number }>(premisesNotBuiltYet)),
 });

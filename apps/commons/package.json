@@ -48,6 +48,7 @@
     "test:work-api": "node --test --test-concurrency=1 \"server/api/{work,task,task-comment,delivery,project,cycle,github,why,automation,adr}.integration.test.mjs\"",
     "test:intelligence-api": "node --test --test-concurrency=1 \"server/api/{intelligence,intelligence-settings,ask,catch-up,draft,decision-check}.integration.test.mjs\"",
     "test:enterprise-api": "node --test --test-concurrency=1 \"server/enterprise/{membership.scan,enterprise.unit}.test.mjs\" \"server/api/{enterprise,teams,permissions,guests,audit,api-tokens,rest-api,webhooks,imports,sso,scim,data}.integration.test.mjs\"",
+    "test:premises-api": "node --test --test-concurrency=1 \"server/premises/premises.unit.test.mjs\" \"server/api/premises.integration.test.mjs\"",
     "test:live": "node --test server/live/live.test.mjs server/live/rules.paths.test.mjs",
     "test:live-api": "node --test server/api/live.integration.test.mjs",
     "test:integration": "node --test server/api/integration.test.mjs",

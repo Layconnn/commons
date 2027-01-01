@@ -76,6 +76,11 @@ export const LIVE_KINDS = [
   "import.changed",
   "sso.changed",
   "data.changed",
+  // Public Premises (TDD, Live updates). premise.curator is personal (u only),
+  // one for each curator. Linking and answering a notice are decision.edited.
+  "decision.reopened",
+  "decision.kept",
+  "premise.curator",
   "notification.created",
   "notification.read",
   "saved.changed",
