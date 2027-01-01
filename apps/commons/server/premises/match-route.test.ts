@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ list: { entries: [] as unknown[] } }));
 vi.mock("@/server/premises/list", () => ({ premiseList: async () => mocks.list }));
 
-import { GET } from "./route";
+import { GET } from "@/app/api/premises/match/route";
 
 const ask = (headers: Record<string, string> = {}) => GET(new Request("https://commons.test/api/premises/match", { headers }));
 

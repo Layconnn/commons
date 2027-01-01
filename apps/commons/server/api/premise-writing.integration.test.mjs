@@ -25,6 +25,7 @@ const { prisma } = jiti("../db/prisma.ts");
 const { redis } = jiti("../cache/redis.ts");
 const { setRateLimitStore } = jiti("../middleware/rateLimit.ts");
 const { setLiveDriverForTests } = jiti("../live/drivers.ts");
+const { env } = jiti("../env.ts");
 const { matchEntries } = jiti("../premises/register.ts");
 const { setMatcherForTests } = jiti("../premises/writing.ts");
 const { createDocFromJson } = jiti("../pages/doc-store.ts");
@@ -97,6 +98,7 @@ const reasonsOf = (decision) => prisma.decisionAssumption.findMany({ where: { de
 const noticesOf = (decision) => prisma.decisionPremiseNotice.findMany({ where: { decisionId: decision.id } });
 
 after(async () => {
+  env.PREMISE_CURATORS = undefined;
   setMatcherForTests(null);
   setLiveDriverForTests(undefined);
   await prisma.workspace.deleteMany({ where: { ownerId: { in: userIds } } });
@@ -382,6 +384,27 @@ test("answering on the record: whoever can edit the reasons, and other sessions 
   const [linked] = await reasonsOf(decision);
   await api(t.ada.id).decision.unlinkPremise({ ...at(t, decision), expectedVersion: 4, assumptionId: linked.id });
   assert.equal(edited(decision.id) > 0, true, "live");
+});
+
+test("every answer moves the curator's counts, live and without saying who or where (FR-72)", async (context) => {
+  const t = await team();
+  const [curator, p] = [await user("Cleo Curator"), await premise()];
+  await prisma.user.update({ where: { id: curator.id }, data: { totpSecret: "sealed", totpEnabledAt: new Date() } });
+  env.PREMISE_CURATORS = curator.id;
+  context.after(() => { env.PREMISE_CURATORS = undefined; });
+  const told = () => sent.splice(0).flatMap((batch) => batch.notices).filter((notice) => notice.k === "premise.curator").map(({ at: _at, ...notice }) => { void _at; return notice; });
+  const change = [{ k: "premise.curator", u: curator.id, s: "p" }];
+  const outcome = `We use ${p.product}.`;
+  const decision = await propose(t, t.ada, { outcome });
+  assert.deepEqual(told(), [], "a notice that nobody has answered is not counted");
+  await api(t.ada.id).decision.answerNotice({ ...at(t, decision), expectedVersion: 1, number: p.number, answer: "NOT_ABOUT" });
+  assert.deepEqual(told(), change, "on the record");
+  await propose(t, t.ada, { outcome, premiseAnswers: [{ number: p.number, answer: "RELIED", note: "For now." }] });
+  assert.deepEqual(told(), change, "in the form");
+  // Switched off by the curator: the next save and the list leave it out at once.
+  await api(curator.id).premiseCurator.setMatching({ number: p.number, on: false });
+  assert.ok(!(await matchEntries()).some((entry) => entry.number === p.number));
+  assert.deepEqual(await noticesOf(await propose(t, t.ada, { outcome })), []);
 });
 
 test("a guest, an outsider and nobody get the same answer from every procedure; a guest reads no notices by the back door", async () => {

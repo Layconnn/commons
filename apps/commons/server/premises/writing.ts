@@ -12,6 +12,7 @@ import { premiseNumber } from "../../lib/premises/name";
 import { decisionText } from "../../lib/premises/written";
 import { AppError } from "../errors/app-error";
 import { captureError } from "../observability/sentry";
+import { emitCuratorChange } from "./curator";
 import { contentOf, matchEntries, premiseRefSelect, settledAnswer, toEntry, type PremiseRow, type RegisterEntry } from "./register";
 
 // Premises in a decision that is being saved (Public Premises TDD, "On save").
@@ -232,6 +233,9 @@ export async function syncNotices(tx: Tx, place: Place, { actor, entries, answer
     const data = { field, matched, ...answer };
     if (before) await tx.decisionPremiseNotice.update({ where: { id: before.id }, data });
     else await tx.decisionPremiseNotice.create({ data: { ...place, premiseId: entry.id, ...data } });
+    // The curator's counts of answers. Without `by`: a curator need not be in
+    // this workspace, and learns from it only that a count has moved.
+    if ("answer" in answer) emitCuratorChange();
 
     if (sent?.answer === "RELIED") {
       const rests = { premiseId: entry.id, state: "FAILED" as const, failedByChangeId: entry.changeId, note: sent.note };

@@ -344,7 +344,6 @@ test("the stub procedures answer that they are not available yet, and only to si
   const stubs = [
     ["team.list", () => caller.team.list(ws)], // row 2
     ["guest.list", () => caller.guest.list(ws)], // row 4
-    ["audit.list", () => caller.audit.list(ws)], // row 5
     ["apiToken.listWorkspace", () => caller.apiToken.listWorkspace(ws)], // row 6
     ["importer.list", () => caller.importer.list(ws)], // row 8
     ["sso.get", () => caller.sso.get(ws)], // row 9
