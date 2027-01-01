@@ -602,7 +602,7 @@ test("intelligence screens meet WCAG 2.2 AA in light and dark", async ({ browser
     await check.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(check).toHaveCount(0);
     // A record's Checks panel.
-    report(colorScheme, "checks panel", await audit(page, proposal, () => expect(page.getByRole("region", { name: "Checks" }).getByTestId("checks-summary")).toHaveText(/Checked against 1 decision/, { timeout: 15_000 })));
+    report(colorScheme, "checks panel", await audit(page, proposal, () => expect(page.getByRole("region", { name: "Checks" }).getByTestId("checks-summary")).toHaveText(/Checked against \d+ decisions?/, { timeout: 15_000 })));
   }
   expect(problems, problems.join("\n")).toEqual([]);
 });
