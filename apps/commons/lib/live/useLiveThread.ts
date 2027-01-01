@@ -79,7 +79,8 @@ export function useScrollAnchor(containerRef: RefObject<HTMLElement | null>, ver
   }, [ready, record]);
 
   const restore = useCallback(() => {
-    const saved = anchors.current.find((anchor) => anchor.element.isConnected);
+    // A reply box that closed is still there, hidden, and has no place.
+    const saved = anchors.current.find((anchor) => anchor.element.isConnected && anchor.element.offsetParent !== null);
     if (!saved) return;
     const moved = layoutTop(saved.element) - saved.top;
     if (Math.abs(moved) >= 1) scrollPageBy(moved);
@@ -119,6 +120,14 @@ export function useScrollAnchor(containerRef: RefObject<HTMLElement | null>, ver
   }, [containerRef, record]);
 
   return { hold, restore };
+}
+
+// Calls back with a reply that was just posted, once the list shows it: the
+// list may draw a moment after the post is answered. Null if it never does.
+export function whenShown(commentId: string, then: (item: HTMLElement | null) => void, frames = 30) {
+  const item = document.getElementById(`comment-${commentId}`);
+  if (item || !frames) then(item);
+  else requestAnimationFrame(() => whenShown(commentId, then, frames - 1));
 }
 
 export type NewItem = { id: string; from: string; own: boolean };

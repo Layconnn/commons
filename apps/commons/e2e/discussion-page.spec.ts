@@ -161,4 +161,24 @@ test("the thread reads oldest first: earlier replies load above, a new one lands
   await other.goto(`${path}#comment-${points[24]!.id}`);
   await expect(other.getByText("Point 25.", { exact: true })).toBeInViewport();
   await expect(other.locator("article:focus")).toContainText("Point 25.");
+
+  // On a phone the same holds: a reply in a thread, then one in the main box, each in sight.
+  await other.setViewportSize({ width: 390, height: 844 });
+  const answered = other.getByRole("article", { name: "Comment by Sam" }).filter({ hasText: "Point 25." });
+  await answered.getByRole("button", { name: "Reply", exact: true }).click();
+  const narrow = other.getByRole("textbox", { name: "Your reply in this thread" });
+  await expect(narrow).toBeFocused();
+  await narrow.fill("From my phone.");
+  await other.getByRole("button", { name: "Post reply" }).click();
+  await expect(other.locator("article:focus")).toContainText("From my phone.");
+  await expect(other.getByText("From my phone.", { exact: true })).toBeInViewport({ ratio: 1 });
+  const below = other.getByRole("textbox", { name: "Your reply", exact: true });
+  await below.fill("And one more.");
+  await other.getByRole("button", { name: "Post comment" }).click();
+  await expect(other.getByText("And one more.", { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(below).toBeFocused();
+  await expect(below).toHaveValue("");
+  await expect(below).toBeInViewport({ ratio: 1 });
+  // In sight means under the bar that stays at the top, not behind it.
+  expect((await other.getByText("And one more.", { exact: true }).boundingBox())!.y).toBeGreaterThan(60);
 });

@@ -23,7 +23,7 @@ import { useDiscussionReactions } from "@/hooks/useReactions";
 import { CreatedVia } from "@/components/integrations/CreatedVia";
 import { GuestLabel } from "@/components/common/GuestLabel";
 import { useLiveAnnounce } from "@/components/live/LiveProvider";
-import { newRepliesLabel, useNewItems, useScrollAnchor } from "@/lib/live/useLiveThread";
+import { newRepliesLabel, useNewItems, useScrollAnchor, whenShown } from "@/lib/live/useLiveThread";
 import { DecisionDay } from "@/components/decision/decisionUI";
 import { EditedButton } from "@/components/discussion/EditHistory";
 import { ProposalCard } from "@/components/discussion/ProposalCard";
@@ -166,11 +166,12 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, place, onAc
     setReplying(false);
     setPostedReply(true);
     setShowReplies(true);
-    requestAnimationFrame(() => {
-      const posted = replyId ? document.getElementById(`comment-${replyId}`) : null;
+    const show = (posted: HTMLElement | null) => {
       posted?.scrollIntoView?.({ block: "nearest" });
       (posted?.querySelector<HTMLElement>("article") ?? replyButtonRef.current)?.focus({ preventScroll: true });
-    });
+    };
+    // A frame first, so the box has closed and the reply is measured where it stays.
+    requestAnimationFrame(() => (replyId ? whenShown(replyId, show) : show(null)));
   };
   const cancelEdit = () => {
     form.reset({ commentId: comment.id, body: comment.body });

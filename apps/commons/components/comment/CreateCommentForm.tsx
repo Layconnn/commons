@@ -16,6 +16,7 @@ import { SendLaterButton } from "@/components/scheduling/SendLaterButton";
 import { SlashMenu } from "@/components/slash/SlashMenu";
 import { Button } from "@/components/ui/Button";
 import { PollButton } from "@/components/poll/PollButton";
+import { whenShown } from "@/lib/live/useLiveThread";
 import { clearDraft, draftKey, readDraft, writeDraft } from "@/lib/live/drafts";
 
 // The reply box, at the end of the thread and under a reply (arch redesign FRD,
@@ -68,9 +69,14 @@ export function CreateCommentForm({ discussionId, workspaceId, parentCommentId, 
     const settled = settledRef.current;
     if (busy || !settled) return;
     settledRef.current = null;
-    if (settled.commentId) document.getElementById(`comment-${settled.commentId}`)?.scrollIntoView?.({ block: "nearest" });
     const active = document.activeElement;
-    if (!active || active === document.body || formRef.current?.contains(active)) document.getElementById(fieldId)?.focus({ preventScroll: true });
+    if (active && active !== document.body && !formRef.current?.contains(active)) return;
+    document.getElementById(fieldId)?.focus({ preventScroll: true });
+    if (settled.commentId) whenShown(settled.commentId, (posted) => {
+      if (!posted || !formRef.current?.contains(document.activeElement)) return;
+      formRef.current.scrollIntoView?.({ block: "nearest" });
+      posted.scrollIntoView?.({ block: "nearest" });
+    });
   }, [busy, fieldId]);
 
   useEffect(() => {
