@@ -18,11 +18,11 @@ vi.mock("@/lib/trpc/api-client", () => ({
   },
 }));
 // Published premises only, as the service gives them.
-vi.mock("@/server/premises/register", () => ({
+vi.mock("@/server/premises/public", () => ({
   findPremise: async (number: number) => (mocks.premises as PublicPremise[]).find((premise) => premise.number === number) ?? null,
   publishedPremises: async () => mocks.premises,
   premisesLive: async () => mocks.premises.length > 0,
-  searchPremises: async () => ({ items: mocks.premises, total: mocks.premises.length, nextCursor: null }),
+  searchFacts: async () => ({ items: mocks.premises, total: mocks.premises.length, nextCursor: null }),
 }));
 
 import PremiseRoute, { generateMetadata as premiseMetadata } from "@/app/(marketing)/premises/[number]/page";
@@ -112,12 +112,12 @@ describe("one premise (FR-3 to FR-9)", () => {
     document.body.innerHTML = renderToString(<PremisePage premise={redis} site="https://commons.test" />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("No longer true: Redis is BSD licensed");
     expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
-      "Why it matters", "What changed", "When it still holds", "If you relied on it", "Does a decision of yours rest on this?", "Cite it", "How it is checked",
+      "Why it matters", "What changed", "When it still holds", "If you relied on it", "Do you rely on this?", "Cite it", "How it is checked",
     ]);
     const shown = document.body.textContent!;
     for (const part of ["Premise P-0031", "No longer true since 20 March 2024.", "Last confirmed by a person on 4 January 2027.", redis.why, redis.holdsWhen!, redis.ifYouReliedOnIt, "The project suggests Valkey."]) expect(shown).toContain(part);
     const [first, second] = within(document.querySelector("ol")!).getAllByRole("listitem");
-    expect(first!.textContent).toBe("20 March 2024Redis moves to RSALv2 and SSPLv1.No longer true from then. Source: redis.io");
+    expect(first!.textContent).toBe("20 March 2024Redis moves to RSALv2 and SSPLv1. Source: redis.io");
     expect(second!.textContent).toContain("December 2025Corrected on 5 January 2027: It was a different license. The entry below was wrong.");
     expect(second!.querySelector("s")?.textContent).toBe("The BSD license is back.");
     expect(document.querySelector("pre")!.textContent).toBe("while P-0031 holds\nhttps://commons.test/premises/P-0031");
@@ -127,6 +127,12 @@ describe("one premise (FR-3 to FR-9)", () => {
     expect([...suggest.searchParams.keys()]).toEqual(["title", "body"]);
     expect(suggest.searchParams.get("title")).toContain("P-0031");
     document.body.innerHTML = "";
+  });
+
+  it("says from when each answer counts once there is more than one", () => {
+    const again = { ...redis.history[1]!, corrected: null };
+    render(<PremisePage premise={{ ...redis, history: [redis.history[0]!, again] }} site="https://commons.test" />);
+    expect(screen.getAllByRole("listitem").map((entry) => /(No longer|Still) true from then\./.exec(entry.textContent!)?.[0])).toEqual(["No longer true from then.", "Still true from then."]);
   });
 
   it("credits the data's license on both pages", () => {
@@ -182,17 +188,17 @@ describe("Cite it (FR-6)", () => {
   it("copies the text", async () => {
     const write = vi.fn(async () => undefined);
     withClipboard(write);
-    render(<CiteIt text="while P-0031 holds" />);
+    render(<CiteIt text="while P-0031 holds" site="https://commons.example" path="/premises/P-0031" />);
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy" })); });
-    expect(write).toHaveBeenCalledWith("while P-0031 holds");
+    expect(write).toHaveBeenCalledWith("while P-0031 holds\nhttps://commons.example/premises/P-0031");
     expect(screen.getByRole("status").textContent).toBe("Copied.");
   });
 
   it("selects it when the clipboard is refused", async () => {
     withClipboard(async () => { throw new Error("denied"); });
-    render(<CiteIt text="while P-0031 holds" />);
+    render(<CiteIt text="while P-0031 holds" site="https://commons.example" path="/premises/P-0031" />);
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy" })); });
-    expect(window.getSelection()?.toString()).toBe("while P-0031 holds");
+    expect(window.getSelection()?.toString()).toBe("while P-0031 holds\nhttps://commons.example/premises/P-0031");
     expect(screen.getByRole("status").textContent).toContain("The text is selected");
   });
 });

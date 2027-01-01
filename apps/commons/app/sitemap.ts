@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 import { premisePath } from "@/lib/premises/name";
 import { siteUrl } from "@/lib/site-url";
-import { publishedPremises } from "@/server/premises/register";
+import { publishedPremises } from "@/server/premises/public";
 
 // Every public page, and every published premise. The register is listed once
 // something is in it. Asked for each time, so the build needs no database; the

@@ -26,17 +26,20 @@ async function axe(page: Page) {
 }
 
 // Every width and both themes, without sideways scrolling.
-async function expectEverywhere(page: Page, address: string) {
+const SIZES = [[360, 740], [390, 844], [820, 1180], [1280, 800], [1440, 900]] as const;
+async function expectEverywhere(page: Page, address: string, name = "") {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const width of [360, 390, 768, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
+  for (const [width, height] of SIZES) {
+    await page.setViewportSize({ width, height });
     await page.goto(address);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await noSideScroll(page), `${address} at ${width}`).toBe(true);
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
       await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
-      if (width === 390 || width === 1440) expect(await axe(page), `${address} at ${width} ${colorScheme}`).toEqual([]);
+      // TEMPORARY, reverted before review: pictures for the pull request.
+      if (width > 360) await page.screenshot({ path: `review-pictures/${name || address.replace(/[^a-z0-9]+/gi, "-")}-${width}-${colorScheme}.png`, fullPage: true });
+      if (width > 360) expect(await axe(page), `${address} at ${width} ${colorScheme}`).toEqual([]);
     }
   }
 }
@@ -226,4 +229,11 @@ test("Cite it copies the number and the address; Use in a decision keeps the fac
     await expect(page.getByRole("button", { name: /Add as a reason/ })).toHaveCount(0);
     for (const html of [sent, await page.content()]) expect(html, code).not.toMatch(/Terraform|HashiCorp|Business Source License|NO_LONGER|10 August 2023/i);
   }
+
+  // Added, and the record leads back to the public page (FR-29).
+  await page.goto("/premises/use?premise=P-0031");
+  await page.getByRole("button", { name: "Add as a reason: Where do sessions live?" }).click();
+  await expect(page).toHaveURL(/\/decisions\/[^/]+$/, { timeout: 20_000 });
+  await page.getByRole("link", { name: /P-0031 · No longer true since 20 March 2024/ }).first().click();
+  await expect(page).toHaveURL(`${baseURL}/premises/P-0031`);
 });

@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { UseInDecision } from "@/components/premises/public/UseInDecision";
 import { readPremiseNumber } from "@/lib/premises/name";
 import { standing } from "@/lib/premises/register-words";
-import { findPremise } from "@/server/premises/register";
+import { findPremise } from "@/server/premises/public";
 
 export const metadata: Metadata = { title: "Use a fact in a decision | Commons", robots: { index: false } };
 

@@ -7,7 +7,7 @@ import { PREMISES_NAME, readPremiseNumber } from "@/lib/premises/name";
 import { readAnswer } from "@/lib/premises/register-words";
 import { REGISTER_ABOUT, registerData } from "@/lib/premises/structured-data";
 import { siteUrl } from "@/lib/site-url";
-import { premisesLive, publishedPremises, searchPremises } from "@/server/premises/register";
+import { premisesLive, publishedPremises, searchFacts } from "@/server/premises/public";
 
 const PAGE = 50;
 
@@ -27,7 +27,7 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 export default async function PremisesRoute({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
   const view = { query: (one(params.q) ?? "").trim().slice(0, 100), answer: readAnswer(one(params.answer)), after: readPremiseNumber(one(params.after) ?? "") ?? undefined };
-  const [published, page] = await Promise.all([publishedPremises(), searchPremises({ query: view.query, answer: view.answer, cursor: view.after, take: PAGE })]);
+  const [published, page] = await Promise.all([publishedPremises(), searchFacts({ query: view.query, answer: view.answer, cursor: view.after, take: PAGE })]);
   const latest = published.reduce<Date | null>((last, fact) => (last && last > fact.confirmedOn ? last : fact.confirmedOn), null);
   return <>
     {latest ? <StructuredData data={registerData(siteUrl(), latest)} /> : null}

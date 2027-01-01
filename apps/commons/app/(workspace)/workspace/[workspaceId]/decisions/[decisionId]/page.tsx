@@ -57,6 +57,8 @@ import { DecisionChecks } from "@/components/intelligence/checks/DecisionChecks"
 import { FinalizeNotices } from "@/components/premises/record/FinalizeNotices";
 import { RecordNotices } from "@/components/premises/record/RecordNotices";
 import { ReopenedBand } from "@/components/premises/record/ReopenedBand";
+import { initialAnswers } from "@/components/premises/writing/initialAnswers";
+import type { premisePayload } from "@/components/premises/writing/usePremiseNotices";
 import { useDecisionCheck } from "@/components/intelligence/checks/useDecisionCheck";
 import { AuthorityNote } from "@/components/permissions/AuthorityNote";
 import { TeamChip } from "@/components/teams/TeamChip";
@@ -113,6 +115,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
   const saving = useRef(false);
   const form = useForm<DecisionDraft>({ resolver: zodResolver(decisionDraftSchema), shouldFocusError: true });
   const uploader = useUploader(workspaceId);
+  const premises = useRef<(() => ReturnType<typeof premisePayload>) | null>(null);
   const [filesProblem, setFilesProblem] = useState<string | null>(null);
   useEffect(() => { if (confirming) confirmationRef.current?.focus(); }, [confirming]);
   const revisions = useDecisionRevisions(workspaceId, decisionId, Boolean(decision.data && !decision.error));
@@ -188,7 +191,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
     if (problem) { event.preventDefault(); return; }
     saving.current = true;
     void form.handleSubmit(async (draft) => {
-      const parsed = editDecisionInputSchema.safeParse({ workspaceId, decisionId, expectedVersion: editVersion, ...editContent(draft), attachmentIds: uploader.attachmentIds });
+      const parsed = editDecisionInputSchema.safeParse({ workspaceId, decisionId, expectedVersion: editVersion, ...editContent(draft), ...premises.current?.(), attachmentIds: uploader.attachmentIds });
       if (!parsed.success) { saving.current = false; return; }
       try { await edit.mutateAsync(parsed.data); stopEdit(); } catch { /* Keep the draft and its base version. */ } finally { saving.current = false; }
     }, () => { saving.current = false; })(event);
@@ -282,7 +285,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
       {editing && canEdit ? <form onSubmit={onEdit} noValidate className="mt-7 space-y-4 rounded-2xl border border-border-subtle bg-surface p-5 shadow-card sm:p-6">
         <div><h2 className="font-serif text-[1.5rem] text-text-primary">Edit proposal</h2><p className="mt-1 text-sm text-text-secondary">Changes create a new revision. Finalized content cannot be edited.</p></div>
         <AttachmentComposer uploader={uploader} disabled={edit.isPending}>
-          <DecisionFields prefix="edit-decision" form={form} disabled={edit.isPending} />
+          <DecisionFields prefix="edit-decision" form={form} disabled={edit.isPending} premisesRef={premises} answers={initialAnswers(record.premiseNotices, user?.id)} />
         </AttachmentComposer>
         {filesProblem ? <p role="alert" className="text-sm text-danger">{filesProblem}</p> : null}
         {edit.error ? <div role="alert" className="text-sm text-danger">{decisionError(edit.error, edit.error.data?.code === "BAD_REQUEST" && edit.error.message ? `${edit.error.message} Your draft is still here.` : "Could not save changes. Your draft is still here.")}{edit.error.data?.code === "CONFLICT" ? <button type="button" onClick={() => void decision.refetch()} className="ml-2 font-semibold underline">Refresh latest version (then cancel to reopen the editor)</button> : null}</div> : null}

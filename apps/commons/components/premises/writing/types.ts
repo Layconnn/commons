@@ -35,6 +35,7 @@ export const REASON_FIELD = "reason";
 export type NoticeAnswer = { answer: "RELIED"; note: string; by?: string } | { answer: "NOT_ABOUT" };
 export const RELY_NOTE_MAX = 500;
 
-export type Reason = { key: string; text: string; premise: number | null };
+// `id` is the saved reason's, when a saved decision is edited.
+export type Reason = { key: string; id?: string; text: string; premise: number | null };
 export const REASONS_MAX = 10;
 export const REASON_TEXT_MAX = 300;

@@ -1,4 +1,4 @@
-import type { PremiseAnswer, PublicPremisePage, PublicPremiseRow } from "@repo/validators/premise";
+import type { PremiseAnswer, PublicPremiseFactPage, PublicPremiseFact } from "@repo/validators/premise";
 import Form from "next/form";
 import Link from "next/link";
 
@@ -32,9 +32,9 @@ export function registerHref({ query, answer, after }: RegisterView): string {
   return params.size ? `/premises?${params}` : "/premises";
 }
 
-function Fact({ fact }: { fact: PublicPremiseRow }) {
+function Fact({ fact }: { fact: PublicPremiseFact }) {
   const gone = fact.answer === "NO_LONGER";
-  return <li className="grid gap-x-8 gap-y-2 border-t border-[var(--mk-line)] py-6 min-[900px]:grid-cols-[90px_minmax(0,1fr)_minmax(0,300px)]">
+  return <li className="grid gap-x-8 gap-y-2 border-t border-[var(--mk-line)] py-6 min-[900px]:grid-cols-[90px_minmax(0,1fr)_340px]">
     <p className="font-semibold">{premiseNumber(fact.number)}</p>
     <div className="min-w-0">
       <h3 className="font-display text-[25px] leading-[1.25] tracking-[-0.01em] wrap-anywhere">
@@ -49,7 +49,7 @@ function Fact({ fact }: { fact: PublicPremiseRow }) {
   </li>;
 }
 
-function Register({ page, total, view }: { page: PublicPremisePage; total: number; view: RegisterView }) {
+function Register({ page, total, view }: { page: PublicPremiseFactPage; total: number; view: RegisterView }) {
   const filtered = Boolean(view.query || view.answer);
   const control = "min-h-12 rounded-sm border border-control-border bg-[var(--mk-card)] px-4 text-[17px]";
   return <section aria-labelledby="facts-title" className={`${wrap} pt-[clamp(56px,6vw,88px)]`}>
@@ -89,7 +89,7 @@ const STEPS = [
   { title: "Its number stays", body: "A number is never given to another statement. Every change stays on the page, and so does every correction." },
 ];
 
-export function RegisterPage({ page, total, onlyGone, view }: { page: PublicPremisePage; total: number; onlyGone: boolean; view: RegisterView }) {
+export function RegisterPage({ page, total, onlyGone, view }: { page: PublicPremiseFactPage; total: number; onlyGone: boolean; view: RegisterView }) {
   return <div className="text-lg leading-[1.5]">
     <PageHero title={PREMISES_NAME} phrases={PREMISES_NAME.split(" ")}>
       <p>Engineering decisions rest on facts: a version still gets fixes, a license still allows what you do. Here each fact has a number, its official source and a current answer. Anyone can read it and cite it.</p>
@@ -105,17 +105,17 @@ export function RegisterPage({ page, total, onlyGone, view }: { page: PublicPrem
 
     <section aria-labelledby="how-title" className={`${wrap} pt-[clamp(72px,8vw,120px)]`}>
       <h2 id="how-title" className={sectionTitle}>How a fact gets here</h2>
-      <ol className="m-0 mt-10 grid list-none gap-x-12 gap-y-10 p-0 min-[800px]:grid-cols-3">
-        {STEPS.map((step) => <li key={step.title} className="border-t-2 border-[var(--mk-ink)] pt-5">
-          <h3 className="font-display text-[25px] leading-[1.25] tracking-[-0.01em]">{step.title}</h3>
-          <p className="mt-3 text-[var(--mk-muted)]">{step.body}</p>
+      <ol className="m-0 mt-10 grid list-none gap-x-12 gap-y-8 p-0 min-[1100px]:grid-cols-3">
+        {STEPS.map((step) => <li key={step.title} className="grid content-start gap-x-12 gap-y-3 border-t-2 border-[var(--mk-ink)] pt-5 min-[700px]:max-[1099px]:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+          <h3 className="text-balance font-display text-[25px] leading-[1.25] tracking-[-0.01em]">{step.title}</h3>
+          <p className="text-pretty text-[var(--mk-muted)]">{step.body}</p>
         </li>)}
       </ol>
     </section>
 
     <section aria-labelledby="open-title" className={`${wrap} pt-[clamp(72px,8vw,120px)]`}>
       <h2 id="open-title" className={sectionTitle}>Open to everyone</h2>
-      <div className="mt-6 grid max-w-[64ch] gap-5">
+      <div className="mt-6 grid max-w-[64ch] gap-5 text-pretty">
         <OpenData />
         <p>Is an answer wrong, or a fact missing? <a href={suggestUrl()} rel="noopener" className={link}>Suggest a fact or a correction on GitHub</a>, with the source that says so.</p>
       </div>

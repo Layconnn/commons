@@ -6,7 +6,8 @@ import {
 
 import { execute } from "../../errors/app-error";
 import { createRateLimitGuard, createRateLimitGuardByKey, UNKNOWN_CLIENT } from "../../middleware/rateLimit";
-import { premiseByNumber, searchPremises, useTargets } from "../../premises/register";
+import { premiseByNumber, useTargets } from "../../premises/public";
+import { searchPremises } from "../../premises/register";
 import { createTRPCRouter, protectedProcedure, publicProcedure } from "../trpc";
 
 // The register (Public Premises TDD, APIs). search and byNumber need no

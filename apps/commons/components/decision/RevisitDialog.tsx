@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { RevisitChoice } from "@repo/validators/follow-through";
+import type { ReasonPremise } from "@repo/validators/premise";
+import { ReasonPremiseLine } from "@/components/premises/record/ReasonPremiseLine";
 import { decisionError } from "./decisionUI";
 import { Button } from "@/components/ui/Button";
 import { dialogPanelClasses, dialogTitleClasses, overlayLabelClasses, scrimClasses } from "@/components/ui/overlay";
@@ -21,7 +23,7 @@ export type FollowThroughDecision = {
   owner: { id: string; label: string } | null;
   revisitAt: Date | string | null;
   outcomeReviewAt: Date | string | null;
-  assumptions: Array<{ id: string; text: string; state: "HOLDING" | "FAILED"; note: string | null }>;
+  assumptions: Array<{ id: string; text: string; state: "HOLDING" | "FAILED"; note: string | null; acknowledgedAt?: Date | string | null; premise?: ReasonPremise | null }>;
 };
 
 const fieldClasses = "w-full rounded-[10px] border border-control-border bg-surface px-3 py-2 text-sm text-text-primary !outline-none focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25";
@@ -105,7 +107,7 @@ export function RevisitDialog({ workspaceId, decision, canSupersede, onClose, on
     try {
       await recordRevisit.mutateAsync({
         workspaceId, decisionId: decision.id, expectedVersion: decision.version, choice,
-        assumptions: decision.assumptions.map((item) => ({ id: item.id, state: marks[item.id]?.state ?? item.state, note: marks[item.id]?.note.trim() || null })),
+        assumptions: decision.assumptions.map((item) => ({ id: item.id, state: item.premise ? item.state : marks[item.id]?.state ?? item.state, note: marks[item.id]?.note.trim() || null })),
         ...(choice === "KEEP_NEXT" ? { nextAt } : {}),
       });
       onClose();
@@ -133,6 +135,12 @@ export function RevisitDialog({ workspaceId, decision, canSupersede, onClose, on
       {decision.assumptions.length ? <ul className="mt-2 flex flex-col gap-2.5">{decision.assumptions.map((item, index) => {
         const mark = marks[item.id] ?? { state: item.state, note: "" };
         const set = (next: Partial<Mark>) => setMarks((current) => ({ ...current, [item.id]: { ...mark, ...next } }));
+        // A linked reason follows its premise, so there is nothing to mark.
+        if (item.premise) return <li key={item.id} className="rounded-xl border border-border-subtle bg-surface px-3.5 py-3">
+          <p className="wrap-anywhere text-sm text-text-primary"><span className="sr-only">Assumption {index + 1}: </span>{item.text}</p>
+          <ReasonPremiseLine premise={item.premise} />
+          {item.note ? <p className="mt-1 wrap-anywhere text-xs text-text-secondary">{item.note}</p> : null}
+        </li>;
         return <li key={item.id} className="rounded-xl border border-border-subtle bg-surface px-3.5 py-3">
           <fieldset>
             <legend className="wrap-anywhere text-sm text-text-primary"><span className="sr-only">Assumption {index + 1}: </span>{item.text}</legend>

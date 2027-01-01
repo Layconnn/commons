@@ -9,7 +9,7 @@ import { premiseNumber, premisePath, readPremiseNumber } from "@/lib/premises/na
 import { premiseTitle, standing } from "@/lib/premises/register-words";
 import { premiseData } from "@/lib/premises/structured-data";
 import { siteUrl } from "@/lib/site-url";
-import { findPremise } from "@/server/premises/register";
+import { findPremise } from "@/server/premises/public";
 
 type Props = { params: Promise<{ number: string }> };
 

@@ -22,7 +22,7 @@ const { prisma } = jiti("../db/prisma.ts");
 const { redis } = jiti("../cache/redis.ts");
 const { setRateLimitStore } = jiti("../middleware/rateLimit.ts");
 const { notificationQueue } = jiti("../queue/notification.queue.ts");
-const { findPremise, premisesLive, publishedPremises } = jiti("../premises/register.ts");
+const { findPremise, premisesLive, publishedPremises, searchFacts } = jiti("../premises/public.ts");
 const { fromFile } = jiti("../premises/content.ts");
 const { premiseFiles } = jiti("../../premises/index.ts");
 
@@ -98,7 +98,7 @@ test("a draft cannot be told from a number nobody has used (FR-4)", async () => 
 
   // Not by its words, its number or the filters, and not in the count.
   for (const query of ["unpublished", `unpublished ${mark}`, String(secret.number), `P-${secret.number}`]) {
-    assert.deepEqual(await visitor.premise.search({ query }), { items: [], total: 0, nextCursor: null }, query);
+    for (const search of [visitor.premise.search, (input) => searchFacts({ take: 30, ...input })]) assert.deepEqual(await search({ query }), { items: [], total: 0, nextCursor: null }, query);
   }
   for (const answer of [undefined, "HOLDS", "NO_LONGER"]) {
     assert.ok(!JSON.stringify(await visitor.premise.search({ answer, take: 100 })).includes("unpublished"), String(answer));
@@ -111,8 +111,9 @@ test("a draft cannot be told from a number nobody has used (FR-4)", async () => 
   assert.equal(await premisesLive(), true);
 });
 
-const ROW_KEYS = ["answer", "changedOn", "confirmedOn", "kind", "number", "seenOn", "sourceName", "sourceUrl", "statement"];
-const DETAIL_KEYS = [...ROW_KEYS, "checkKind", "findingSince", "history", "holdsWhen", "ifYouReliedOnIt", "instead", "lastCheckedAt", "until", "why"].sort();
+const ROW_KEYS = ["answer", "changedOn", "kind", "number", "seenOn", "statement"];
+const FACT_KEYS = [...ROW_KEYS, "confirmedOn", "sourceName", "sourceUrl"].sort();
+const DETAIL_KEYS = [...FACT_KEYS, "checkKind", "findingSince", "history", "holdsWhen", "ifYouReliedOnIt", "instead", "lastCheckedAt", "until", "why"].sort();
 
 test("nothing says who confirmed it, what a check found, or what rests on it (FR-9)", async () => {
   const curator = await user(`Cleo Curator ${mark}`);
@@ -135,8 +136,10 @@ test("nothing says who confirmed it, what a check found, or what rests on it (FR
   const found = (await visitor.premise.search({ query: String(row.number) })).items;
   assert.deepEqual(Object.keys(detail).sort(), DETAIL_KEYS);
   assert.deepEqual(Object.keys(found[0]).sort(), ROW_KEYS);
+  const fact = (await searchFacts({ query: String(row.number), take: 30 })).items[0];
+  assert.deepEqual(Object.keys(fact).sort(), FACT_KEYS);
   for (const entry of detail.history) assert.deepEqual(Object.keys(entry).sort(), ["answer", "corrected", "on", "sourceUrl", "text"]);
-  const sent = JSON.stringify([detail, found]);
+  const sent = JSON.stringify([detail, found, fact]);
   for (const hidden of [curator.id, "Cleo", owner.id, workspace.id, decision.id, row.id, "ecret", "contentHash", "evidence", "match"]) assert.ok(!sent.includes(hidden), hidden);
   assert.ok(detail.findingSince instanceof Date);
 });
@@ -170,7 +173,8 @@ test("search: every word, in the statement, the number or a name it is known by;
     await premise({ statement: `Beta ${word} is maintained`, answer: "HOLDS", checkKind: "END_DATE", checkTarget: { endsOn: "2028-04-30" } }),
     await premise({ statement: `Gamma ${word} is maintained`, content: { ...text.content, match: { names: ["nickname-gamma"] } } }),
   ];
-  const numbers = async (input) => (await visitor.premise.search(input)).items.map((row) => row.number);
+  // What the page shows. The procedure is tested with its own row (A13b).
+  const numbers = async (input) => (await searchFacts({ take: 30, ...input })).items.map((row) => row.number);
   assert.deepEqual(await numbers({ query: word }), rows.map((row) => row.number));
   assert.deepEqual(await numbers({ query: ` ALPHA   ${word} ` }), [rows[0].number]);
   assert.deepEqual(await numbers({ query: `nickname-GAMMA ${word}` }), [rows[2].number]);
@@ -179,9 +183,9 @@ test("search: every word, in the statement, the number or a name it is known by;
   // Text is text: nothing in it is a pattern.
   for (const query of ["%", "_", ".*", "(", "'; DROP TABLE"]) assert.deepEqual(await numbers({ query: `${query}${word}` }), [], query);
 
-  const first = await visitor.premise.search({ query: word, take: 2 });
+  const first = await searchFacts({ query: word, take: 2 });
   assert.deepEqual([first.items.length, first.total, first.nextCursor], [2, 3, rows[1].number]);
-  const second = await visitor.premise.search({ query: word, take: 2, cursor: first.nextCursor });
+  const second = await searchFacts({ query: word, take: 2, cursor: first.nextCursor });
   assert.deepEqual([second.items.map((row) => row.number), second.total, second.nextCursor], [[rows[2].number], 3, null]);
   assert.equal((await visitor.premise.byNumber({ number: rows[1].number })).until, "2028-04-30");
 });

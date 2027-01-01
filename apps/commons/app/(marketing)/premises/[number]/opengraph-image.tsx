@@ -7,7 +7,7 @@ import { ImageResponse } from "next/og";
 import { BRAND, DOUBLE_ARCH } from "@/components/brand/paths";
 import { premiseNumber, readPremiseNumber } from "@/lib/premises/name";
 import { standing } from "@/lib/premises/register-words";
-import { findPremise } from "@/server/premises/register";
+import { findPremise } from "@/server/premises/public";
 
 // The picture shown when a link to a fact is shared. It carries the answer, and
 // the statement is struck through, so the picture alone never says that

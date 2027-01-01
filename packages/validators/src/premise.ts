@@ -135,14 +135,18 @@ export const listReasonsInputSchema = z.object({
 
 // A premise as a reason or a notice shows it (FR-32).
 export type PremiseRef = { number: number; statement: string; answer: PremiseAnswer; changedOn: Date | null };
-// A notice on a record (FR-68). id is null for one that recheck found and nothing has saved yet.
+// A linked reason on a record.
+export type ReasonPremise = PremiseRef & { sourceUrl: string; sourceName: string };
+// A notice on a record (FR-68), with all that its words are made from. id is
+// null for one that recheck found and nothing has saved yet.
 export type DecisionNoticeView = {
   id: string | null;
   field: string;
   matched: string;
-  premise: PremiseRef & { notice: string; instead: string | null; sourceUrl: string; sourceName: string };
+  premise: Omit<PremiseEntry, "match">;
   answer: PremiseNoticeAnswer | null;
   note: string | null;
+  answeredById: string | null;
   answeredBy: string | null;
   answeredAt: Date | null;
 };
@@ -179,12 +183,16 @@ export type PublicPremiseRow = {
   changedOn: Date | null;
   // The day we saw it, when no source gives the day it changed.
   seenOn: string | null;
+};
+// The same in the public pages' list, with its source (FR-2).
+export type PublicPremiseFact = PublicPremiseRow & {
   sourceUrl: string;
   sourceName: string;
   // When a person last confirmed the answer: published it, changed it or corrected it.
   confirmedOn: Date;
 };
-export type PublicPremise = PublicPremiseRow & {
+export type PublicPremiseFactPage = Omit<PublicPremisePage, "items"> & { items: PublicPremiseFact[] };
+export type PublicPremise = PublicPremiseFact & {
   why: string;
   holdsWhen: string | null;
   ifYouReliedOnIt: string;

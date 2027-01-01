@@ -1,169 +1,118 @@
-import type { PremiseUseTarget, PremiseUseTargetPage, PremiseUseTargetsInput, PublicPremise, PublicPremisePage, PublicPremiseRow, SearchPremisesInput } from "@repo/validators/premise";
-import { unstable_cache } from "next/cache";
+import type { PremiseAnswer, PremiseEntry, PublicPremisePage, SearchPremisesInput } from "@repo/validators/premise";
 
 import type { Prisma } from "../../app/generated/prisma/client";
-import { premiseNumber } from "../../lib/premises/name";
+import { CHECKS_LIVE } from "../../lib/premises/release";
 import { prisma } from "../db/prisma";
-import { hasFullMember } from "../enterprise/membership";
-import { AppError } from "../errors/app-error";
 import { captureError } from "../observability/sentry";
-import { PREMISES_TAG } from "./cache";
-import { premiseContentSchema } from "./content";
+import { parseContent, type PremiseContent } from "./content";
 
-// What anyone may read of the register (Public Premises FR-2 to FR-5, FR-9).
-// The only reader of premises for people who are not curators. Both reads ask
-// for PUBLISHED, and name their fields: a draft, a curator, a finding's values
-// and the decisions that rest on a premise are never loaded, so no page, search,
-// picture or error can show them.
+// What decisions read from the register (Public Premises TDD, "Checking while
+// you write"). Everything here is published: each query says so, and a number
+// that is only a draft gets the same answer as one that does not exist.
 
-const published = { status: "PUBLISHED" } as const;
-const rowSelect = {
-  number: true, statement: true, answer: true, content: true, sourceUrl: true, changedOn: true, publishedAt: true,
-  changes: { orderBy: [{ confirmedAt: "asc" }, { id: "asc" }], select: { toAnswer: true, changedOn: true, summary: true, sourceUrl: true, confirmedAt: true, correctedAt: true, correction: true } },
-} satisfies Prisma.PremiseSelect;
-const detailSelect = {
-  ...rowSelect, checkKind: true, checkTarget: true, lastCheckedAt: true,
-  findings: { where: { status: "OPEN" }, select: { createdAt: true }, take: 1 },
-} satisfies Prisma.PremiseSelect;
-type Row = Prisma.PremiseGetPayload<{ select: typeof rowSelect }>;
-type Detail = Prisma.PremiseGetPayload<{ select: typeof detailSelect }>;
+type Db = Prisma.TransactionClient;
 
-const dayOf = (value: Date) => value.toISOString().slice(0, 10);
+const PUBLISHED = { status: "PUBLISHED" } as const;
+// Two changes can be in their hold at once (changed, then changed back).
+const latestChanges = { where: { correctedAt: null }, orderBy: [{ confirmedAt: "desc" }, { id: "desc" }], take: 5, select: { id: true, fromAnswer: true, toAnswer: true, fanOutAt: true } } satisfies Prisma.Premise$changesArgs;
 
-// Publishing, changing and correcting are each one person's press.
-const confirmedOn = (row: Row) => new Date(Math.max(...[row.publishedAt, ...row.changes.flatMap((change) => [change.confirmedAt, change.correctedAt])].map((date) => date?.getTime() ?? 0)));
+type WithChanges = { answer: PremiseAnswer; changedOn: Date | null; changes: { id: string; fromAnswer: PremiseAnswer; toAnswer: PremiseAnswer; fanOutAt: Date }[] };
 
-function publicRow(row: Row) {
-  const content = premiseContentSchema.safeParse(row.content);
-  if (!content.success) {
-    // One unreadable text must not take the register down.
-    captureError(content.error, { area: "premises", step: "read", number: row.number });
+// The answer that decisions go by: a change counts once its 10 minutes have
+// passed, so one that is undone never reached a decision (FR-63). changeId is
+// the change that gave this answer, when there was one.
+export function settledAnswer(premise: WithChanges, now = new Date()): { answer: PremiseAnswer; changedOn: Date | null; changeId: string | null; held: boolean } {
+  let { answer } = premise;
+  const settled = [...premise.changes];
+  while (settled[0] && settled[0].fanOutAt > now) answer = settled.shift()!.fromAnswer;
+  const held = settled.length !== premise.changes.length;
+  return { answer, changedOn: held ? null : premise.changedOn, changeId: settled[0]?.toAnswer === answer ? settled[0].id : null, held };
+}
+
+export const premiseRefSelect = { id: true, number: true, statement: true, answer: true, changedOn: true, sourceUrl: true, content: true, checkTarget: true, matchingOn: true, changes: latestChanges } as const satisfies Prisma.PremiseSelect;
+export type PremiseRow = Prisma.PremiseGetPayload<{ select: typeof premiseRefSelect }>;
+
+// One premise whose content cannot be read does not take the others, or the
+// record that links to it, with it.
+export function contentOf(row: { number: number; content: unknown }): PremiseContent | null {
+  try {
+    return parseContent(row.content);
+  } catch (error) {
+    captureError(error, { area: "premises", step: "content", number: row.number });
     return null;
   }
-  const { kind, sourceName, knownBy } = content.data;
-  const publicFields: PublicPremiseRow = {
-    number: row.number, statement: row.statement, answer: row.answer, kind, changedOn: row.changedOn,
-    seenOn: row.answer === "NO_LONGER" && !row.changedOn ? knownBy ?? null : null,
-    sourceUrl: row.sourceUrl, sourceName, confirmedOn: confirmedOn(row),
-  };
-  return { publicFields, content: content.data };
 }
 
-function publicPremise(row: Detail): PublicPremise | null {
-  const read = publicRow(row);
-  if (!read) return null;
-  const { content } = read;
-  const target = (row.checkTarget ?? {}) as { endsOn?: unknown };
+const dayOf = (value: Date | null) => value?.toISOString().slice(0, 10) ?? null;
+
+// An entry as the browser gets it: the words of a notice and what to match.
+export function toEntry(row: PremiseRow, now = new Date()): PremiseEntry | null {
+  const content = contentOf(row);
+  if (!content) return null;
+  const { answer, changedOn } = settledAnswer(row, now);
+  const endsOn = (row.checkTarget as { endsOn?: unknown } | null)?.endsOn;
+  const license = content.kind === "LICENSE";
   return {
-    ...read.publicFields,
-    why: content.why, holdsWhen: content.holdsWhen, ifYouReliedOnIt: content.ifYouReliedOnIt, instead: content.instead,
-    checkKind: row.checkKind,
-    until: row.answer === "HOLDS" && typeof target.endsOn === "string" ? target.endsOn : null,
-    lastCheckedAt: row.lastCheckedAt, findingSince: row.findings[0]?.createdAt ?? null,
-    // The file's entries and every change a curator confirmed, oldest first. A
-    // corrected one stays, with its reason (FR-25).
-    history: [
-      ...content.history.map(({ on, text, sourceUrl, answer }) => ({ on, text, sourceUrl, answer: answer ?? null, corrected: null })),
-      ...row.changes.map((change) => ({
-        on: dayOf(change.changedOn), text: change.summary, sourceUrl: change.sourceUrl, answer: change.toAnswer,
-        corrected: change.correctedAt ? { on: change.correctedAt, reason: change.correction ?? "" } : null,
-      })),
-    ].sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0)),
+    number: row.number, statement: row.statement, kind: content.kind, answer,
+    since: answer === "NO_LONGER" ? dayOf(changedOn) : null,
+    until: answer === "HOLDS" && typeof endsOn === "string" ? endsOn : null,
+    seenOn: content.knownBy ?? null,
+    notice: content.notice, instead: content.instead,
+    brokenFrom: license ? content.repository?.brokenFrom ?? null : null,
+    holdsWhen: license ? content.holdsWhen : null,
+    sourceUrl: row.sourceUrl, sourceName: content.sourceName, match: content.match,
   };
 }
 
-// The cache keeps JSON, which has no dates.
-const DATES = new Set(["changedOn", "confirmedOn", "lastCheckedAt", "findingSince"]);
-const revive = <T>(text: string): T => JSON.parse(text, function (this: unknown, key, value: unknown) {
-  const isDate = DATES.has(key) || (key === "on" && typeof this === "object" && this !== null && "reason" in this);
-  return isDate && typeof value === "string" ? new Date(value) : value;
-}) as T;
+export type RegisterEntry = PremiseEntry & { id: string; changeId: string | null };
 
-// Kept until a curator publishes, changes or corrects something
-// (expirePremises). The hour is only for a page that was built while the
-// database could not be reached. The node tests run without Next.js's cache.
-const kept = <A extends unknown[]>(read: (...args: A) => Promise<string>, key: string): ((...args: A) => Promise<string>) =>
-  process.env.NODE_ENV === "test" ? read : unstable_cache(read, [key], { tags: [PREMISES_TAG], revalidate: 3600 });
-
-// The names are for search only, and go no further.
-type Listed = { fact: PublicPremiseRow; names: string[] };
-const readRegister = kept(async () => {
-  const rows = await prisma.premise.findMany({ where: published, orderBy: { number: "asc" }, select: rowSelect });
-  return JSON.stringify(rows.flatMap((row): Listed[] => {
-    const read = publicRow(row);
-    return read ? [{ fact: read.publicFields, names: [...(read.content.match.names ?? []), ...(read.content.match.ids ?? [])] }] : [];
-  }));
-}, "premises.register");
-const readPremise = kept(async (number: number) => {
-  const row = await prisma.premise.findFirst({ where: { number, ...published }, select: detailSelect });
-  return JSON.stringify(row && publicPremise(row));
-}, "premises.premise");
-
-const register = async () => revive<Listed[]>(await readRegister());
-
-/** Every published premise, by number. */
-export async function publishedPremises(): Promise<PublicPremiseRow[]> {
-  return (await register()).map(({ fact }) => fact);
+// What text is matched against: published, matching on, no open finding, and
+// no change that can still be undone. Until the daily checks run nobody watches
+// a premise that holds, so those are not offered.
+export async function matchEntries(db: Db = prisma, now = new Date()): Promise<RegisterEntry[]> {
+  const rows = await db.premise.findMany({
+    where: { ...PUBLISHED, matchingOn: true, findings: { none: { status: "OPEN" } } },
+    select: premiseRefSelect,
+    orderBy: { number: "asc" },
+  });
+  return rows.flatMap((row) => {
+    const { answer, changeId, held } = settledAnswer(row, now);
+    if (held || (answer === "HOLDS" && !CHECKS_LIVE)) return [];
+    const entry = toEntry(row, now);
+    return entry ? [{ ...entry, id: row.id, changeId }] : [];
+  });
 }
 
-/**
- * Whether anything is published. Links to the register, and sentences about it,
- * show only then. Never throws: a page that only wants to know whether to show a
- * link must not fail with the database.
- */
-export async function premisesLive(): Promise<boolean> {
-  try {
-    return (await register()).length > 0;
-  } catch (error) {
-    captureError(error, { area: "premises", step: "live" });
-    return false;
-  }
+// "P-0031", "p31" and "31" are the same number.
+function numberIn(query: string): number | null {
+  const found = /^(?:p-?)?0*([1-9]\d{0,6})$/i.exec(query.trim());
+  return found ? Number(found[1]) : null;
 }
 
-// Every word must be in the statement, the number or the names it is known by.
-// The order is the numbers', so the last number shown is the cursor.
+// The published premises, for the register's list and for linking a reason.
 export async function searchPremises(input: SearchPremisesInput): Promise<PublicPremisePage> {
-  const words = (input.query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
-  const found = (await register()).filter(({ fact, names }) => {
-    if (input.answer && fact.answer !== input.answer) return false;
-    const text = [fact.statement, premiseNumber(fact.number), String(fact.number), ...names].join(" ").toLowerCase();
-    return words.every((word) => text.includes(word));
-  });
-  const from = input.cursor ? found.findIndex(({ fact }) => fact.number > input.cursor!) : 0;
-  const items = from < 0 ? [] : found.slice(from, from + input.take);
-  const last = items.at(-1);
-  return { items: items.map(({ fact }) => fact), total: found.length, nextCursor: last && last !== found.at(-1) ? last.fact.number : null };
-}
-
-/** One published premise, or null: for a draft and for a number nobody has used alike. */
-export async function findPremise(number: number): Promise<PublicPremise | null> {
-  // The list first, so a guessed number costs no read and leaves nothing in the cache.
-  if (!(await register()).some(({ fact }) => fact.number === number)) return null;
-  return revive<PublicPremise | null>(await readPremise(number));
-}
-
-export async function premiseByNumber(number: number): Promise<PublicPremise> {
-  const premise = await findPremise(number);
-  if (!premise) throw new AppError("NOT_FOUND", "There is no premise with this number.");
-  return premise;
-}
-
-// The decisions a person may add a premise to (FR-7): the ones they proposed or
-// own, in workspaces where they are a full member. A replaced one is history.
-export async function useTargets(userId: string, input: PremiseUseTargetsInput): Promise<PremiseUseTargetPage> {
-  const rows = await prisma.decision.findMany({
-    where: {
-      OR: [{ createdById: userId }, { ownerId: userId }],
-      status: { in: ["PROPOSED", "DECIDED"] }, deletedAt: null, workspace: { members: hasFullMember(userId) },
-      ...(input.query ? { question: { contains: input.query, mode: "insensitive" } } : {}),
-    },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
-    take: input.take + 1,
-    select: { id: true, question: true, status: true, workspace: { select: { id: true, name: true } } },
-  });
-  const items = rows.slice(0, input.take).map((row): PremiseUseTarget => ({
-    workspaceId: row.workspace.id, workspaceName: row.workspace.name, decisionId: row.id, question: row.question, status: row.status === "PROPOSED" ? "PROPOSED" : "DECIDED",
-  }));
-  return { items, nextCursor: rows.length > input.take ? items.at(-1)!.decisionId : null };
+  const number = input.query ? numberIn(input.query) : null;
+  const where: Prisma.PremiseWhereInput = {
+    ...PUBLISHED,
+    ...(input.answer ? { answer: input.answer } : {}),
+    ...(input.query ? { OR: [{ statement: { contains: input.query, mode: "insensitive" } }, ...(number ? [{ number }] : [])] } : {}),
+  };
+  const [total, rows] = await Promise.all([
+    prisma.premise.count({ where }),
+    prisma.premise.findMany({
+      where: { AND: [where, ...(input.cursor ? [{ number: { gt: input.cursor } }] : [])] },
+      select: { number: true, statement: true, answer: true, changedOn: true, content: true },
+      orderBy: { number: "asc" },
+      take: input.take + 1,
+    }),
+  ]);
+  const shown = rows.slice(0, input.take);
+  return {
+    items: shown.flatMap(({ content, ...row }) => {
+      const read = contentOf({ number: row.number, content });
+      return read ? [{ ...row, kind: read.kind, seenOn: read.knownBy ?? null }] : [];
+    }),
+    total,
+    nextCursor: rows.length > input.take ? shown.at(-1)?.number ?? null : null,
+  };
 }

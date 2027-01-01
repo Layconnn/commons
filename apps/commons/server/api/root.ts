@@ -77,7 +77,7 @@ import { importerRouter } from "./routers/importer.router";
 import { ssoRouter } from "./routers/sso.router";
 import { scimRouter } from "./routers/scim.router";
 import { dataControlsRouter } from "./routers/data-controls.router";
-// Public Premises (TDD, APIs): stubs until A6 (premiseCurator), A7 (premise) and A10 (reasons).
+// Public Premises (TDD, APIs): reasons is a stub until A10.
 import { premiseRouter } from "./routers/premise.router";
 import { premiseCuratorRouter } from "./routers/premise-curator.router";
 import { reasonsRouter } from "./routers/reasons.router";
