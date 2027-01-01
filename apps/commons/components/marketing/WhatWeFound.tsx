@@ -1,17 +1,17 @@
 import Link from "next/link";
 
-import { creamButton, sectionTitle, wrap } from "@/components/marketing/landing";
+import { creamButton, sectionTitle, underlined, wrap } from "@/components/marketing/landing";
 import found from "@/premises/examples.json";
 
 // What we found in public projects (arch redesign FRD, FR-15, section 3; copy in
 // the TDD). Every number comes from premises/examples.json. It names no project,
 // and says who was written to, not "the projects' maintainers": one finding has
-// not been sent to anyone.
+// not been sent to anyone. `register`: a fact is published, so there is one to read.
 const WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 const word = (count: number) => WORDS[count] ?? String(count);
 const date = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
-export function WhatWeFound() {
+export function WhatWeFound({ register = false }: { register?: boolean }) {
   const { checkedOn, projects, worthActingOn, inDecisions, maintainersAsked: asked } = found;
   const totals = [
     { count: projects, text: "public projects checked" },
@@ -26,7 +26,10 @@ export function WhatWeFound() {
           <p>On {date(checkedOn)} we checked {projects} public projects that write down their decisions. In {worthActingOn} we found something worth acting on. In {inDecisions} of those, a decision relied on software that had already been dropped when it was written.</p>
           <p>That is our own reading. On {date(asked.on)} we wrote to {word(asked.maintainers)} maintainers, about {word(asked.findings)} of the {word(worthActingOn)} findings.</p>
         </div>
-        <Link href="/register" className={`${creamButton} mt-8`}>Start a workspace</Link>
+        <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
+          <Link href="/register" className={creamButton}>Start a workspace</Link>
+          {register ? <Link href="/premises" className={`${underlined} py-3 text-[17px]`}>Read the register</Link> : null}
+        </div>
       </div>
       <dl data-stagger="" className="rounded-sm bg-stone px-[30px] py-3 text-on-mint">
         {totals.map(({ count, text }, index) => <div key={text} className={`flex items-center gap-6 py-5 ${index ? "border-t border-on-mint" : ""}`}>

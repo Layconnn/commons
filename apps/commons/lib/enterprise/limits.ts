@@ -129,5 +129,6 @@ export const RATES = {
   domainCheck: 10,
   ssoStart: 10,
   ssoSettings: 10,
+  twoStepRule: 10,
   data: 5,
 } as const;

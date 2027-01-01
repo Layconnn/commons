@@ -81,6 +81,7 @@ import { dataControlsRouter } from "./routers/data-controls.router";
 import { premiseRouter } from "./routers/premise.router";
 import { premiseCuratorRouter } from "./routers/premise-curator.router";
 import { reasonsRouter } from "./routers/reasons.router";
+import { twoStepRuleRouter } from "./routers/two-step-rule.router";
 
 export const appRouter = createTRPCRouter({
   auth: authRouter,
@@ -153,6 +154,7 @@ export const appRouter = createTRPCRouter({
   webhook: webhookRouter,
   importer: importerRouter,
   sso: ssoRouter,
+  twoStepRule: twoStepRuleRouter,
   scim: scimRouter,
   dataControls: dataControlsRouter,
   premise: premiseRouter,

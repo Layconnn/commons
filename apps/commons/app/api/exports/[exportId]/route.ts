@@ -6,6 +6,7 @@ import { AppError } from "../../../../server/errors/app-error";
 import { resolveAuthenticatedUser, resolveRequestId } from "../../../../server/middleware/auth";
 import { createRateLimitGuard } from "../../../../server/middleware/rateLimit";
 import { plainResponse } from "../../../../server/work/download";
+import { runAsViewer } from "../../../../server/two-step/requirement";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -25,7 +26,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ expo
   }
   try {
     await limit(user.id, resolveRequestId(request.headers));
-    const url = await workspaceExportService.downloadUrl(user.id, exportId);
+    const url = await runAsViewer(user, () => workspaceExportService.downloadUrl(user.id, exportId));
     return new Response(null, { status: 302, headers: { location: url, "cache-control": "no-store", "referrer-policy": "no-referrer" } });
   } catch (error) {
     if (error instanceof AppError && error.code === "NOT_FOUND") return plainResponse(404, error.message);

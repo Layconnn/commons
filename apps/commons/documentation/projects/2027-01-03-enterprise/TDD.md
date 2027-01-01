@@ -607,6 +607,50 @@ Output types row 1 writes in `packages/validators/src/enterprise.ts` so UI rows 
 - Client: `components/auth/SsoButton.tsx` and `SsoEmailStep.tsx` (sign-in and sign-up pages, slot lines in `LoginForm.tsx` and `RegisterForm.tsx`), `components/sso/DomainsAndSso.tsx`, `DomainRow.tsx`, `ConnectionForm.tsx`, `RequireSsoDialog.tsx`.
 - Stand-in issuer: `e2e/helpers/oauth-provider.mjs` gains `/sso/.well-known/openid-configuration`, `/sso/jwks`, `/sso/authorize`, `/sso/token`, `/sso/userinfo` with an RS256 key generated at start and configurable claims (email, `email_verified`, subject) per test.
 
+### Required two-step (FR-81 to FR-87)
+
+**Data.** Migration `20270108_require_two_step`: `Workspace.twoStepRequired BOOLEAN NOT NULL DEFAULT false` and the `AuditAction` values `TWO_STEP_REQUIRED` and `TWO_STEP_NOT_REQUIRED`. Additive, no backfill.
+
+**One idea: a held person is not a member.** Guests already fail closed because every `WorkspaceMember` read in `server/**` goes through a few helpers, checked by a scan test. The rule uses the same helpers instead of a check in each router.
+
+- `server/two-step/context.ts` keeps, for the length of a request, who is asking and which workspaces hold them back (an `AsyncLocalStorage`, like `actor-context.ts`).
+- `server/two-step/requirement.ts` `runAsViewer({ id, sessionId }, work)` fills it with one query: memberships of workspaces with the rule, when the account has no two-step, minus the workspace whose SSO started this session. A failed query fails the request.
+- `server/enterprise/membership.ts` and `getMembershipRole` leave held workspaces out, only when the person asked about is the one asking. Mentions, assignee pickers and member lists of other people do not change.
+- Reads of the caller's own membership that cannot use those helpers use `notHeldWhere` or `notHeldSql`. The scan test lists each raw read with the reason it does not need the hold, so a new one fails CI until someone decides.
+- tRPC also refuses early: when the input names a held `workspaceId`, the error is `FORBIDDEN` with the workspace's name and `data.twoStep`, so the app shows the set-up page and not "no access". Only `workspace.leave` is allowed through.
+
+**Every path, and where it is enforced**
+
+| Path | Enforced by |
+| --- | --- |
+| tRPC queries and mutations, AI features included | `runAsViewer` in the base procedure of `server/api/trpc.ts`; early refusal by `workspaceId`; the membership helpers for items addressed by id |
+| Workspace list | `workspace.listForUser` still lists the workspace (name only, marked `twoStepNeeded`), so the person can find it; the mark is added after the cache |
+| Home, pulse, search, pins, saved views, reminders, scheduled messages, preferences | the membership helpers, `notHeldWhere`, `notHeldSql` |
+| Conversations, pages, decisions, polls and everything given to a guest | `requireConversation`, `requirePage`, `guest-access.ts` |
+| Attachments, avatars | `app/api/files/[id]` in `runAsViewer`; avatars carry no workspace content |
+| Exports: page, decision record, audit log, workspace export, account data | each route in `runAsViewer`; the account export leaves out held workspaces and lists them in `leftOut` |
+| Live channels and tokens (Ably and local stream) | `liveChannelsFor`, in `runAsViewer`; open connections are revoked when the rule is turned on or two-step is turned off |
+| Presence and page editing | `requirePage`, `app/api/realtime/presence`, the checkpoint route |
+| Personal API tokens (REST) | `handleRest` runs the person in `runAsViewer` without a session: 403 for a workspace address, 404 for an item |
+| Notifications in the app | still stored, hidden until the person turns on two-step |
+| Push and badge counts, digests | `heldPairs` in `push.service.ts` and `digest.service.ts` (no request there) |
+| Guest invitation and email change emails | sent to an address, with no workspace content beyond the invitation itself |
+| Public Premises pages | public facts, no workspace membership |
+| Workspace API tokens, SCIM, webhooks, sweeps | not people: no viewer, so no hold |
+
+Accepted limits, in writing:
+- A signed file URL already given out works until it expires (at most 15 minutes).
+- A message scheduled before the rule is still sent. It gives the sender no access.
+- A notice on a person's own live channel carries ids only, as today.
+
+**Rule service.** `server/two-step/rule.service.ts` and router `twoStepRule`: `get` (owner), `set` (owner; locks the workspace, then the owner's user row, checks their two-step, writes the audit event in the same transaction) and `people` (Owner and Admin, only while the rule is on; user ids only). `twoStepService.disable` and `workspaceService.transferOwnership` take the same user row lock, so a rule turned on and a two-step turned off at the same moment cannot both succeed.
+
+**Google and GitHub today.** They ask for the Commons code when the account has two-step on (`oauth.service.ts`). When it is off they ask for nothing, and the provider does not tell Commons whether it asked. So a Google or GitHub session is held like a password session. An account without a password can turn on two-step.
+
+**Live.** `twostep.changed` (w, and u for each person affected) → `workspace.listForUser`, `workspace.getById`, `twoStepRule.get`, `twoStepRule.people`, `security.twoStep`. For the person affected it also restarts the live connection, so channels match what they may open.
+
+**Client.** `components/two-step/TwoStepRulePage.tsx` and `RequireTwoStepDialog.tsx` (route `settings/two-step`), `TwoStepGate.tsx` in `WorkspaceAppShell` (in place of the page, from `listForUser.twoStepNeeded` or the `data.twoStep` of a refused `getById`; it stays until the recovery codes are saved), the warning in `TwoStepSettings.tsx`, and the **No two-step** label (`NoTwoStep.tsx`) in the members list and the guests table. The workspace switcher and **Your workspaces** mark a held workspace.
+
 ### SCIM (row 10)
 
 - `server/scim/auth.ts`: `verifyToken` kind SCIM; 300 requests a minute per token; touches `lastUsedAt`.
@@ -747,6 +791,7 @@ Design follows `docs/DESIGN_SYSTEM.md` (dashboard layout, full width, Canopy tok
 | FR-41 to FR-48 | real database (`webhooks.integration.test.mjs`, with an in-process receiver) | Endpoint rules and SSRF refusals at save and attempt; outbox in the same transaction; catalog mapping; payload has no bodies and no private items; signature verifies; retries on schedule with a fixed clock; redirects fail; delivery log and redeliver; auto-disable and notification; test ping; enqueue timing with no endpoints |
 | FR-49 to FR-55 | real database (`imports.integration.test.mjs`) and Vitest (`components/imports/*.test.tsx`) | Batches idempotent; Markdown tree and links; CSV to database and to tasks with mapping; Notion fixture (40 pages, 2 databases); limits refused; resume; attribution and one activity event; undo moves to trash and keeps touched tasks |
 | FR-56 to FR-63 | real database (`sso.integration.test.mjs`, with the stand-in issuer) | Domain add, verify (injected resolver), uniqueness, removal; connection save with discovery; test required; sign-in for a linked identity, JIT, existing account needing proof, refusal when JIT off, guest refused; ID token failures (nonce, audience, expiry, email unverified, wrong domain); enforcement refuses password, Google and GitHub for affected members and not the owner; sessions ended; admin events and security log |
+| FR-81 to FR-87 | unit (`server/two-step/*.test.ts`), real database (`two-step-rule.integration.test.mjs`), Vitest (`components/two-step/*.test.tsx`), Playwright (`e2e/enterprise/require-two-step.spec.ts`, with axe) | Every path in the table, allowed and refused, for owner, admin, member, guest and SSO session; owner only; locks; transfer; audit; live in a second tab; every route that reads the session runs in `runAsViewer` (scan) |
 | FR-64 to FR-69 | real database (`scim.integration.test.mjs`) | Conformance from RFC 7644 examples: discovery documents; list with filters and paging; create new and existing; uniqueness 409; replace; patch forms from Okta and Entra ID; deactivate removes membership and ends sessions; managed account closed when left nowhere; reactivate; delete; owner protected; rate limit; errors schema |
 | FR-70 to FR-75 | real database (`data.integration.test.mjs`) | Retention notice and start date; run deletes old messages with reactions, revisions, polls and attachments queued, keeps decision sources and scheduled messages, never touches decisions, discussions, pages, tasks or activity (counts asserted); audit retention pruning; export contents with memory storage (expected files, no private items); not set up without storage; download route permissions |
 | FR-76 to FR-79 | `account.integration.test.mjs`, `leave-workspace.integration.test.mjs` (row 12) | Export contents for H7 data; erasure deletes tokens, identities, team memberships and grants, keeps admin events as Former member |
@@ -788,6 +833,7 @@ Row 1 merges first; rows 2 to 11 are built in parallel, each in its own worktree
 | 10 | `Commons: SCIM 2.0 Users: provisioning tokens, discovery, users with filter and patch, deactivation and managed accounts (H7 FR-64 to FR-69)` | `server/scim/*` (auth, router, handlers, provision, token service), `lib/scim/*`; `app/api/scim/v2/[...path]/route.ts`; `scim.router.ts`; `components/sso/ScimSettings.tsx` | FR-64 to FR-69, NFR-11 (SCIM) | `scim.integration.test.mjs` (RFC 7644 conformance, Okta and Entra ID request shapes); Vitest `lib/scim/*.test.ts`; Playwright `e2e/enterprise/scim.spec.ts` (deactivate through SCIM: the member disappears from the other context's member list and their tab signs out) | `membership.removed` and `membership.added` from activity; `sso.changed` for token lists |
 | 11 | `Commons: Data controls: message and audit retention with a daily run, and whole-workspace export (H7 FR-70 to FR-75)` | `server/data/retention.service.ts`, `workspace-export.ts`, `data-controls.router.ts`, `retentionSweep`, `exportSweep` (workspace and audit exports), EXPORT_READY planner; `app/api/exports/[exportId]/route.ts`; `components/data/*` | FR-70 to FR-75 | `data.integration.test.mjs`; Vitest components; Playwright `e2e/enterprise/data.spec.ts` (shorten retention: the banner appears in another manager's context; start an export with local storage and download it) | `data.changed` (w); conversations through `conversation.changed` after a run |
 | 12 | `Commons: Enterprise: export, erasure, landing pages, accessibility and canvas boards (H7 FR-79, FR-80)` | `account.service.ts` export and erasure for H7 data; leave and removal tests for team and guest clean-up; `app/(marketing)/features`, `security`, `roadmap` (H7 shipped), `changelog` at release; `e2e/a11y.spec.ts` additions; `docs/how-to-do-devops.md` (`SECRETS_ENCRYPTION_KEY`, the enterprise sweep, Okta setup, SCIM, retention cautions); `docs/DEVELOPMENT.md` (the stand-in issuer, the webhook receiver, testing the API locally); `CLAUDE.md` or `.claude/` notes on the membership scan rule; canvas Built boards (Teams, team page, Permissions, Guests and guest home, Audit log, API tokens, Webhooks and deliveries, Imports, Domains and SSO, SCIM, Data; desktop, tablet, phone × light and dark) | FR-79, FR-80, NFR-5 | `account.integration.test.mjs`, `leave-workspace.integration.test.mjs`; Vitest features, security, developers and roadmap tests; a11y spec | Export and erasure emit the existing `profile.changed` and `membership.removed` notices |
+| 13 | `Commons: Security: the owner can require two-step sign-in (H7 FR-81 to FR-87)` | migration `20270108_require_two_step`; `server/two-step/*`; `components/two-step/*` | FR-81 to FR-87 | as the test plan | `twostep.changed` |
 
 ## January list
 

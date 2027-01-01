@@ -3,7 +3,7 @@ import type { PageViewer } from "@repo/validators/page";
 import { Prisma, type PageAccess, type PageKind, type WorkspaceRole } from "../../app/generated/prisma/client";
 import { NO_ACCESS, pagePermissions } from "../../lib/pages/permissions";
 import { AppError } from "../errors/app-error";
-import { fullMemberSql, hasFullMember } from "../enterprise/membership";
+import { accessMemberWhere, fullMemberSql, hasFullMember } from "../enterprise/membership";
 import { guestPageAccess, type GuestPageAccess } from "../guests/guest-access";
 
 // Who may read, comment on, edit, manage and verify a page (knowledge TDD,
@@ -79,7 +79,7 @@ export async function requirePage(db: Db, userId: string, pageId: string, mode: 
       ...accessSelect,
       editors: { where: { userId }, select: { userId: true } },
       // membership: guest-aware (a guest needs a grant, checked below)
-      workspace: { select: { members: { where: { userId }, select: { role: true } } } },
+      workspace: { select: { members: { where: accessMemberWhere(userId), select: { role: true } } } },
       database: { select: { ...accessSelect, editors: { where: { userId }, select: { userId: true } } } },
     },
   });

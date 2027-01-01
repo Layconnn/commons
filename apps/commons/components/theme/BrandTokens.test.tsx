@@ -99,6 +99,7 @@ const VALUES: [string, string, string?][] = [
   ["--reveal", "#5f7a66"],
   ["--mint", "#9fd3b4"],
   ["--on-mint", "#192d20"],
+  ["--gone-on-mint", "#7a261d"],
   ["--ring-on-coral", "#192d20"],
   ["--ring-on-forest", "#9fd3b4"],
 ];
@@ -130,6 +131,7 @@ const PAIRS: [string, string, number, number, number][] = [
   ["--focus-ring", FIELD, CONTROL, 8.07, 9.47],
   ["--on-attention", "--attention", TEXT, 4.88, 4.88],
   ["--on-mint", "--mint", TEXT, 8.66, 8.66],
+  ["--gone-on-mint", "--mint", TEXT, 5.87, 5.87],
   ["--brand-primary", "--plaque", TEXT, 13.81, 13.81],
   ["--brand-primary", "--stone", TEXT, 11.67, 11.67],
   ["--sidebar-text", "--sidebar", TEXT, 9.5, 9.5],

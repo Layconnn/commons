@@ -4,6 +4,7 @@ import { prisma } from "../db/prisma";
 import { requireCapability } from "../enterprise/capabilities";
 import { isFullRole, type FullRole } from "../enterprise/membership";
 import { AppError } from "../errors/app-error";
+import { isHeld } from "../two-step/context";
 import { recordPermissionDenied } from "../observability/security-events";
 import { ACTION_CAPABILITY, canPerformWorkspaceAction, type WorkspaceAction } from "./workspace.permissions";
 
@@ -12,7 +13,9 @@ type DenialRecorder = typeof recordPermissionDenied;
 // The caller's full role, or null for a non-member and for a guest (H7 FR-2):
 // every caller that is not explicitly guest-aware treats a guest exactly like
 // a non-member. Guest-aware code uses getAccessRole (server/enterprise/membership.ts).
+// The person asking is a non-member too while required two-step holds them (FR-84).
 export async function getMembershipRole(workspaceId: string, userId: string): Promise<FullRole | null> {
+  if (isHeld(workspaceId, userId)) return null;
   const membership = await prisma.workspaceMember.findUnique({
     where: {
       workspaceId_userId: {

@@ -16,7 +16,7 @@ import { GUEST_EXPIRY_MAX_DAYS, GUEST_INVITE_LIFETIME_DAYS } from "../../lib/ent
 import { prisma, prismaTx } from "../db/prisma";
 import { recordAudit } from "../enterprise/audit";
 import { bumpCapabilityVersion } from "../enterprise/capabilities";
-import { fullMemberWhere, getAccessRole } from "../enterprise/membership";
+import { accessMemberWhere, fullMemberWhere, getAccessRole } from "../enterprise/membership";
 import { AppError } from "../errors/app-error";
 import { emitLive } from "../live/publish";
 import { captureError } from "../observability/sentry";
@@ -372,8 +372,8 @@ export const guestService = {
   // what isn't. A member has nothing here; someone outside gets NOT_FOUND.
   async sharedWithMe(userId: string, input: { workspaceId: string }): Promise<SharedWithMeView> {
     // membership: guest-aware
-    const member = await prisma.workspaceMember.findUnique({
-      where: { workspaceId_userId: { workspaceId: input.workspaceId, userId } },
+    const member = await prisma.workspaceMember.findFirst({
+      where: { ...accessMemberWhere(userId), workspaceId: input.workspaceId },
       select: { role: true, guestExpiresAt: true, workspace: { select: { id: true, name: true } } },
     });
     if (!member) throw new AppError("NOT_FOUND", "Workspace not found.");

@@ -2,6 +2,7 @@ import type { ConversationKind, ConversationNotifyLevel, Prisma, WorkspaceRole }
 
 import { AppError } from "../errors/app-error";
 import { guestConversationAccess } from "../guests/guest-access";
+import { accessMemberWhere } from "../enterprise/membership";
 
 // Who may see and post in a conversation (real time TDD, "Shared server
 // modules"; FRD Permissions, NFR-7). Every H3 service goes through
@@ -48,7 +49,7 @@ export async function requireConversation(
       id: true, workspaceId: true, kind: true, name: true, isGeneral: true, archivedAt: true, createdById: true, memberCount: true,
       members: { where: { userId }, select: { lastReadAt: true, notifyLevel: true, hiddenAt: true } },
       // membership: guest-aware (a guest needs a grant, checked below)
-      workspace: { select: { members: { where: { userId }, select: { role: true } } } },
+      workspace: { select: { members: { where: accessMemberWhere(userId), select: { role: true } } } },
     },
   });
   if (!row || (options.workspaceId && row.workspaceId !== options.workspaceId)) throw new AppError("NOT_FOUND", CONVERSATION_NOT_FOUND);

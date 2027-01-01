@@ -12,6 +12,7 @@ import { captureError } from "../../../../../server/observability/sentry";
 import { requireWorkspaceAction } from "../../../../../server/services/workspace.access";
 import { WORKSPACE_ACTIONS } from "../../../../../server/services/workspace.permissions";
 import { attachment, plainResponse } from "../../../../../server/work/download";
+import { runAsViewer } from "../../../../../server/two-step/requirement";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -33,7 +34,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ work
   try {
     const requestId = resolveRequestId(request.headers);
     await limit(user.id, requestId);
-    await requireWorkspaceAction(workspaceId, user.id, WORKSPACE_ACTIONS.VIEW_AUDIT_LOG, requestId);
+    await runAsViewer(user, () => requireWorkspaceAction(workspaceId, user.id, WORKSPACE_ACTIONS.VIEW_AUDIT_LOG, requestId));
     const { slug } = await prisma.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { slug: true } });
     const chunks = auditFile(workspaceId, { ...grant, max: AUDIT_DIRECT_EXPORT_MAX });
     const encoder = new TextEncoder();

@@ -8,6 +8,7 @@ import { createRateLimitGuard } from "../../../../../server/middleware/rateLimit
 import { captureError } from "../../../../../server/observability/sentry";
 import { adrService } from "../../../../../server/services/adr.service";
 import { attachment, plainResponse } from "../../../../../server/work/download";
+import { runAsViewer } from "../../../../../server/two-step/requirement";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -33,7 +34,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ deci
   }
   try {
     await limit(user.id, resolveRequestId(request.headers));
-    const file = await adrService.fileByDecision(user.id, { decisionId, names: url.searchParams.get("names") !== "0", origin: url.origin });
+    const file = await runAsViewer(user, () => adrService.fileByDecision(user.id, { decisionId, names: url.searchParams.get("names") !== "0", origin: url.origin }));
     return attachment(file.markdown, "text/markdown; charset=utf-8", file.fileName);
   } catch (error) {
     if (error instanceof AppError && error.code === "NOT_FOUND") return plainResponse(404, NOT_FOUND);

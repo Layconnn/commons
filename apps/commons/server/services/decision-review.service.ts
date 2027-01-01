@@ -6,7 +6,7 @@ import type {
   WithdrawDecisionReviewInput,
 } from "@repo/validators/decision";
 import { MAX_DECISION_REVIEWERS } from "@repo/validators/decision";
-import type { ActivityKind, DecisionReviewRule, DecisionReviewState, Prisma, WorkspaceRole } from "../../app/generated/prisma/client";
+import { Prisma, type ActivityKind, type DecisionReviewRule, type DecisionReviewState, type WorkspaceRole } from "../../app/generated/prisma/client";
 
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
@@ -14,6 +14,7 @@ import { activityActorLabel, recordActivity } from "./activity.service";
 import { notificationService } from "./notification.service";
 import { canManageDecisions } from "./workspace.permissions";
 import { fullMemberWhere, hasFullMember } from "../enterprise/membership";
+import { notHeldSql } from "../two-step/context";
 
 // Decision reviews (decision reviews PRD): a proposal's author or a manager
 // asks members to review it; each reviewer approves or objects. A review row
@@ -87,7 +88,7 @@ async function requireMutationMember(tx: Tx, workspaceId: string, userId: string
   // Held through commit, so a member removed meanwhile cannot commit a change.
   const rows = await tx.$queryRaw<Array<{ role: WorkspaceRole }>>`
     SELECT "role" FROM "WorkspaceMember" -- membership: full
-    WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId} AND "role" <> 'GUEST'
+    WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId} AND "role" <> 'GUEST' AND ${notHeldSql(userId, Prisma.sql`"workspaceId"`)}
     FOR SHARE
   `;
   if (!rows[0]) throw new AppError("NOT_FOUND", "Decision not found.");
