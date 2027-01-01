@@ -252,9 +252,17 @@ export async function safeFetch(raw: string | URL, init: RequestInit = {}, limit
       dispatcher: dispatcherFor(checked.test),
     });
     if (response.status >= 300 && response.status < 400) throw new NetError("redirect", "Redirects are not followed.");
-    const buffer = Buffer.from(await response.arrayBuffer());
-    if (buffer.length > limits.maxBytes) throw new NetError("too_large", "The response is too large.");
-    return new Response(buffer, { status: response.status, headers: response.headers as unknown as HeadersInit });
+    // Read no further than the limit, so a huge answer never fills memory.
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    for await (const chunk of response.body ?? []) {
+      const bytes = chunk as Uint8Array;
+      size += bytes.length;
+      if (size > limits.maxBytes) throw new NetError("too_large", "The response is too large.");
+      chunks.push(bytes);
+    }
+    const bodyless = response.status === 204 || response.status === 205 || response.status === 304;
+    return new Response(bodyless ? null : Buffer.concat(chunks), { status: response.status, headers: response.headers as unknown as HeadersInit });
   } catch (error) {
     throw classify(error);
   }
