@@ -48,13 +48,13 @@ export function TeamDialog({ workspaceId, team, onClose, onSaved }: {
   return <Modal title={team ? "Edit team" : "New team"} description={team ? undefined : "A team can be mentioned, added to channels, and own decisions and tasks."} onClose={onClose} busy={busy}>
     <form onSubmit={submit} noValidate className="space-y-4">
       <div>
-        <label htmlFor={`${id}-name`} className="block text-sm font-medium text-text-primary">Name</label>
+        <label htmlFor={`${id}-name`} className="block text-sm font-semibold text-text-primary">Name</label>
         <input id={`${id}-name`} value={name} maxLength={TEAM_NAME_MAX} autoComplete="off" placeholder="Platform" onChange={(event) => { setName(event.target.value); setProblem(null); }}
           aria-invalid={problem?.field === "name"} aria-describedby={problem?.field === "name" ? `${id}-problem` : undefined} className={`${fieldClasses} mt-1.5`} />
         {problem?.field === "name" ? <p id={`${id}-problem`} role="alert" className="mt-1.5 text-xs text-danger">{problem.text}</p> : null}
       </div>
       <div>
-        <label htmlFor={`${id}-handle`} className="block text-sm font-medium text-text-primary">Handle</label>
+        <label htmlFor={`${id}-handle`} className="block text-sm font-semibold text-text-primary">Handle</label>
         <div className="mt-1.5 flex min-h-10 items-center rounded-sm border border-control-border bg-surface pl-3 canopy-field-frame">
           <span aria-hidden="true" className="text-sm text-text-muted">@</span>
           <input id={`${id}-handle`} value={handle} maxLength={TEAM_HANDLE_MAX} autoComplete="off" spellCheck={false} placeholder="platform"
@@ -66,14 +66,14 @@ export function TeamDialog({ workspaceId, team, onClose, onSaved }: {
           : <p id={`${id}-handle-hint`} className="mt-1.5 text-xs text-text-muted">{team && handle !== team.handle ? `@${team.handle} will stop mentioning this team.` : "How people mention the team."}</p>}
       </div>
       <div>
-        <label htmlFor={`${id}-description`} className="block text-sm font-medium text-text-primary">Description <span className="font-normal text-text-muted">(optional)</span></label>
+        <label htmlFor={`${id}-description`} className="block text-sm font-semibold text-text-primary">Description <span className="font-normal text-text-muted">(optional)</span></label>
         <textarea id={`${id}-description`} rows={2} value={description} maxLength={TEAM_DESCRIPTION_MAX} onChange={(event) => setDescription(event.target.value)} className={`${fieldClasses} mt-1.5 resize-y`} />
       </div>
       {!team ? <>
         <PeoplePicker workspaceId={workspaceId} chosen={people} disabled={busy} label="Members"
           onChange={(next) => { setPeople(next); setLeads((current) => current.filter((lead) => next.some((person) => person.id === lead))); }} />
         {people.length ? <fieldset className="m-0 border-0 p-0">
-          <legend className="p-0 text-sm font-medium text-text-primary">Leads <span className="font-normal text-text-muted">(optional)</span></legend>
+          <legend className="p-0 text-sm font-semibold text-text-primary">Leads <span className="font-normal text-text-muted">(optional)</span></legend>
           <p className="m-0 mt-1 text-xs text-text-muted">Leads can add and remove the team&rsquo;s people.</p>
           <div className="mt-2 flex max-h-32 flex-wrap gap-x-4 gap-y-1 overflow-y-auto">
             {people.map((person) => <label key={person.id} className="inline-flex min-h-8 items-center gap-2 text-sm text-text-primary">
@@ -85,7 +85,7 @@ export function TeamDialog({ workspaceId, team, onClose, onSaved }: {
         </fieldset> : null}
       </> : null}
       {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
-      <div className="flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
         <Button type="submit" variant="primary" disabled={busy}>{busy ? "Saving..." : team ? "Save" : "Create team"}</Button>
       </div>

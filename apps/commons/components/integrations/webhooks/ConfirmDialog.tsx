@@ -21,7 +21,7 @@ export function ConfirmDialog({ title, children, confirm, working, danger = fals
     <div className="space-y-4">
       <div className="text-sm leading-6 text-text-secondary">{children}</div>
       {error ? <p role="alert" className="m-0 text-sm text-danger">{error}</p> : null}
-      <div className="flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <Button data-cancel="" variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
         <Button variant={danger ? "danger" : "primary"} onClick={onConfirm} disabled={busy}>{busy ? working : confirm}</Button>
       </div>

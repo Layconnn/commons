@@ -20,9 +20,9 @@ export function AccountId({ id }: { id: string }) {
       setState("failed");
     }
   };
-  return <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-border-subtle px-5 py-4 first:border-t-0">
+  return <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2.5 py-4">
     <div className="min-w-0 flex-[1_1_14rem]">
-      <p className="text-sm font-medium text-text-primary">Account ID</p>
+      <p className="text-sm font-semibold text-text-primary">Account ID</p>
       <p className="mt-0.5 text-xs leading-snug text-text-muted">Names this account in server settings. It is not a secret.</p>
     </div>
     <code ref={text} className="min-w-0 font-mono text-sm text-text-secondary wrap-anywhere">{id}</code>

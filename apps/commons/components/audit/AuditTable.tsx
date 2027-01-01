@@ -23,7 +23,7 @@ const ROLE_LABELS: Readonly<Record<string, string>> = { OWNER: "Owner", ADMIN: "
 const dayFormat = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" });
 const timeFormat = new Intl.DateTimeFormat("en", { hour: "2-digit", minute: "2-digit", hour12: false });
 
-const chip = "inline-flex max-w-full items-center rounded-sm border border-border-subtle px-1.5 py-px text-xs text-text-secondary";
+const chip = "inline-flex max-w-full items-center rounded-sm border border-border px-1.5 py-px text-xs text-text-secondary";
 
 function Actor({ entry }: { entry: AuditEntry }) {
   const { actor, via } = entry;
@@ -94,7 +94,7 @@ export function AuditTable({ entries }: { entries: AuditEntry[] }) {
   const th = `${tableClasses.th} whitespace-nowrap`;
   return <table role="table" className={`${tableClasses.table} max-md:block`}>
     <caption className="sr-only">Audit log, newest first</caption>
-    <thead role="rowgroup" className="bg-surface-subtle max-md:sr-only">
+    <thead role="rowgroup" className="max-md:sr-only">
       <tr role="row">
         <th role="columnheader" scope="col" className={`${th} w-[8.5rem]`}>Time</th>
         <th role="columnheader" scope="col" className={`${th} w-[24%]`}>Who</th>

@@ -23,7 +23,7 @@ export function Warnings({ warnings, label }: { warnings: readonly string[]; lab
   const shown = all ? warnings : warnings.slice(0, SHOWN_WARNINGS);
   return <div className="rounded-sm border border-callout-line bg-callout px-4 py-3">
     <h3 className="m-0 text-sm font-semibold text-text-primary">{label}</h3>
-    <ul className="m-0 mt-1.5 max-h-56 list-disc space-y-1 overflow-y-auto pl-5 text-[0.8125rem] leading-5 text-text-secondary">
+    <ul className="m-0 mt-1.5 max-h-56 list-disc space-y-1 overflow-y-auto pl-5 text-xs leading-5 text-text-secondary">
       {shown.map((warning, index) => <li key={`${index}:${warning}`} className="wrap-anywhere">{warning}</li>)}
     </ul>
     {warnings.length > SHOWN_WARNINGS && !all ? <button type="button" onClick={() => setAll(true)} className="mt-1 min-h-9 text-xs font-medium text-brand-link pointer-coarse:min-h-11">Show {warnings.length - SHOWN_WARNINGS} more</button> : null}
@@ -40,7 +40,7 @@ export function ImportPreview({ plan }: { plan: ImportPlan }) {
     <Warnings warnings={plan.warnings} label="Before you import" />
     {names.length ? <div>
       <h3 className="type-canopy-label m-0">{tops.length ? "At the top" : "First rows"}</h3>
-      <ul className="m-0 mt-2 list-none divide-y divide-border-subtle rounded-sm border border-border-subtle p-0 text-sm">
+      <ul className="m-0 mt-2 list-none divide-y divide-border rounded-sm border border-border p-0 text-sm">
         {names.map((item) => <li key={item.sourceKey} className="flex items-center justify-between gap-3 px-3 py-2">
           <span className="min-w-0 truncate">{item.title || "Untitled"}</span>
           <span className="shrink-0 text-xs text-text-muted">{item.type === "database" ? "Database" : item.type === "page" ? "Page" : item.type === "task" ? "Task" : "Row"}</span>
@@ -62,11 +62,11 @@ export function ColumnMapping({ table, choices, titleColumn, onChoices, onTitle 
   onTitle: (column: number) => void;
 }) {
   const change = (index: number, next: Partial<ColumnChoice>) => onChoices(choices.map((choice, at) => (at === index ? { ...choice, ...next } : choice)));
-  return <div className="overflow-hidden rounded-sm border border-border-subtle">
+  return <div className="overflow-hidden rounded-sm border border-border">
     <TableFrame label="Columns">
       <table className={`${tableClasses.table} min-w-[38rem]`}>
         <caption className="sr-only">How each column is kept</caption>
-        <thead className="bg-surface-subtle"><tr>{["Title", "Include", "Property name", "Type", "Example"].map((heading) => <th key={heading} scope="col" className={tableClasses.th}>{heading}</th>)}</tr></thead>
+        <thead><tr>{["Title", "Include", "Property name", "Type", "Example"].map((heading) => <th key={heading} scope="col" className={tableClasses.th}>{heading}</th>)}</tr></thead>
         <tbody>
           {choices.map((choice, index) => {
             const original = table.columns[index]!.name;

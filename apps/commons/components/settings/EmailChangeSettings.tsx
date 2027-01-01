@@ -12,9 +12,9 @@ import { trpc } from "@/lib/trpc/api-client";
 // Changing your email (settings PRD, FR-20): the new address and your
 // password, then the 6-digit code sent to the new address.
 
-const field = "mt-1.5 min-h-10 w-full rounded-[10px] border border-control-border bg-surface px-3 text-sm text-text-primary !outline-none";
-const card = "mt-7 rounded-2xl border border-border-subtle bg-surface p-5 shadow-card sm:p-6";
-const notice = "rounded-[10px] border-l-2 px-3 py-2 text-sm";
+const field = "mt-1.5 min-h-10 w-full rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary";
+const card = "mt-7 max-w-[40rem]";
+const notice = "border-l-[3px] px-3 py-2 text-sm";
 
 const clock = (value: string) => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(value));
 
@@ -43,7 +43,7 @@ export function EmailChangeSettings() {
 
   const header = <SettingsHeader title="Change your email" intro="Where the daily digest and account notices go, and what you sign in with. Only you can see it." back={{ href: "/settings/account", label: "Your account" }} />;
   if (!status.data) {
-    return <div className="min-w-0 max-w-[40rem]">{header}<div className="mt-7">{status.error
+    return <div className="min-w-0">{header}<div className="mt-7">{status.error
       ? <ErrorState title="Could not load this page" description="Please try again in a moment." onRetry={() => void status.refetch()} retrying={status.isFetching} />
       : <LoadingState label="Loading…" />}</div></div>;
   }
@@ -73,7 +73,7 @@ export function EmailChangeSettings() {
 
   const shown = problem ?? (pending ? problemOf(confirm.error, "Could not check the code. Try again.") : problemOf(request.error, "Could not send the code. Try again."));
 
-  return <div className="min-w-0 max-w-[40rem]">
+  return <div className="min-w-0">
     {header}
     <p className="m-0 mt-7 text-sm text-text-secondary">Current address: <strong className="font-medium text-text-primary">{user?.email}</strong></p>
     {sending === "allowlist" ? <p className={`mt-4 ${notice} border-attention bg-surface-subtle text-text-primary`}>Until Commons has its own email domain, codes can only be sent to addresses on the test list.</p> : null}
@@ -82,27 +82,27 @@ export function EmailChangeSettings() {
     {pending ? <form onSubmit={verify} noValidate aria-label="Confirm your new email" className={`${card} space-y-4`}>
       <p className="mt-0 text-sm text-text-primary">We sent a 6-digit code to <strong className="font-medium">{pending.email}</strong>. It works until {clock(pending.expiresAt)}.</p>
       <div>
-        <label htmlFor={ids.code} className="block text-sm font-medium text-text-primary">Code from the email</label>
+        <label htmlFor={ids.code} className="block text-sm font-semibold text-text-primary">Code from the email</label>
         <input id={ids.code} value={code} onChange={(event) => { setCode(event.target.value); setProblem(null); }} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456"
-          className={`${field} max-w-[12rem] font-mono tracking-[0.18em]`} aria-describedby={shown ? ids.problem : undefined} aria-invalid={shown ? true : undefined} />
+          className={`${field} max-w-[12rem] font-mono`} aria-describedby={shown ? ids.problem : undefined} aria-invalid={shown ? true : undefined} />
       </div>
       {shown ? <p id={ids.problem} role="alert" className={`${notice} border-danger bg-surface-subtle text-danger`}>{shown}</p> : null}
-      <div className="flex flex-wrap justify-end gap-2 border-t border-border-subtle pt-4">
-        <Button variant="ghost" disabled={cancel.isPending} onClick={() => { setProblem(null); confirm.reset(); cancel.mutate(); }}>Use a different address</Button>
+      <div className="flex flex-wrap gap-2 pt-1">
         <Button type="submit" variant="primary" disabled={confirm.isPending || !code}>{confirm.isPending ? "Checking..." : "Change email"}</Button>
+        <Button variant="ghost" disabled={cancel.isPending} onClick={() => { setProblem(null); confirm.reset(); cancel.mutate(); }}>Use a different address</Button>
       </div>
     </form> : <form onSubmit={send} noValidate aria-label="Change your email" className={`${card} space-y-4`}>
       <div>
-        <label htmlFor={ids.email} className="text-sm font-medium text-text-primary">New email address</label>
+        <label htmlFor={ids.email} className="text-sm font-semibold text-text-primary">New email address</label>
         <input id={ids.email} type="email" autoComplete="email" value={email} disabled={sending === "off"} onChange={(event) => { setEmail(event.target.value); setProblem(null); }} className={field} aria-describedby={shown ? ids.problem : undefined} />
       </div>
       {confirmation.hasPassword ? <div>
-        <label htmlFor={ids.password} className="text-sm font-medium text-text-primary">Password</label>
+        <label htmlFor={ids.password} className="text-sm font-semibold text-text-primary">Password</label>
         <input id={ids.password} type="password" autoComplete="current-password" value={password} disabled={sending === "off"} onChange={(event) => { setPassword(event.target.value); setProblem(null); }} className={field} aria-describedby={shown ? ids.problem : undefined} />
       </div> : <ConfirmItsYou action="change your email" />}
       {shown ? <p id={ids.problem} role="alert" className={`${notice} border-danger bg-surface-subtle text-danger`}>{shown}</p> : null}
       {changed ? <p role="status" className={`${notice} border-success bg-callout text-text-primary`}>{changed} We told your old address.</p> : null}
-      <div className="flex justify-end border-t border-border-subtle pt-4">
+      <div className="flex pt-1">
         <Button type="submit" variant="primary" disabled={request.isPending || sending === "off" || !email || !confirmation.ready}>{request.isPending ? "Sending..." : "Send code"}</Button>
       </div>
     </form>}

@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 // The developers page (H7 FR-40). The endpoint table, scopes, limits and
 // error codes come from the code the API runs on, so they can't go stale.
-const MUTED = "text-[15px] leading-relaxed text-[var(--mk-muted)] sm:text-base";
+const MUTED = "max-w-[65ch] text-pretty text-lg leading-[1.55]";
 const code = "rounded-sm bg-[color-mix(in_srgb,var(--mk-ink)_8%,transparent)] px-1.5 py-0.5 font-mono text-[0.85em] text-[var(--mk-ink)] wrap-anywhere";
 
 const ERRORS: Record<RestErrorCode, string> = {
@@ -37,7 +37,7 @@ const ERRORS: Record<RestErrorCode, string> = {
 function Code({ title, children }: { title: string; children: string }) {
   return <figure className="m-0 min-w-0">
     <figcaption className={label}>{title}</figcaption>
-    <pre role="region" tabIndex={0} aria-label={title} className={`border border-[var(--mk-line)] bg-[var(--mk-card)] mt-2.5 overflow-x-auto rounded-sm p-5 font-mono text-[13px] leading-relaxed text-[var(--mk-ink)] ${focus}`}>{children}</pre>
+    <pre role="region" tabIndex={0} aria-label={title} className={`border border-[var(--mk-line)] bg-[var(--mk-card)] mt-2.5 overflow-x-auto rounded-sm p-5 font-mono text-[15px] leading-relaxed text-[var(--mk-ink)] ${focus}`}>{children}</pre>
   </figure>;
 }
 
@@ -50,15 +50,15 @@ function Section({ id, name, title, children }: { id: string; name: string; titl
 }
 
 function Table({ title, head, children }: { title: string; head: string[]; children: ReactNode }) {
-  return <div role="region" aria-label={title} tabIndex={0} className={`border border-[var(--mk-line)] bg-[var(--mk-card)] mt-8 overflow-x-auto rounded-sm ${focus}`}>
-    <table className="w-full min-w-[640px] border-collapse text-left text-[15px]">
-      <thead><tr>{head.map((cell) => <th key={cell} scope="col" className="px-5 py-3.5 text-sm font-semibold text-[var(--mk-ink)]">{cell}</th>)}</tr></thead>
+  return <div role="region" aria-label={title} tabIndex={0} className={`mt-8 overflow-x-auto border-b border-[var(--mk-line)] ${focus}`}>
+    <table className="w-full min-w-[640px] border-collapse text-left text-base">
+      <thead><tr>{head.map((cell) => <th key={cell} scope="col" className="py-3 pr-8 text-sm font-semibold text-[var(--mk-ink)]">{cell}</th>)}</tr></thead>
       <tbody>{children}</tbody>
     </table>
   </div>;
 }
-const row = "border-t border-[color-mix(in_srgb,var(--mk-ink)_12%,transparent)] align-top";
-const cell = "px-5 py-3.5 text-[var(--mk-muted)]";
+const row = "border-t border-[var(--mk-line)] align-top";
+const cell = "py-3.5 pr-8 last:pr-0";
 
 export default function Developers() {
   return <div className="pb-20 sm:pb-24">
@@ -71,7 +71,7 @@ export default function Developers() {
     </PageHero>
 
     <Section id="start" name="First request" title="One token, one header.">
-      <p className={`${MUTED} mt-5 max-w-[65ch]`}>Create a token in Settings, API tokens, and send it as a bearer token, here from an environment variable. The base address is <code className={code}>/api/v1</code> on this site; requests and answers are JSON.</p>
+      <p className={`${MUTED} mt-5`}>Create a token in Settings, API tokens, and send it as a bearer token, here from an environment variable. The base address is <code className={code}>/api/v1</code> on this site; requests and answers are JSON.</p>
       <div className="mt-8 grid min-w-0 gap-6 lg:grid-cols-2">
         <Code title="List what was decided">{`curl "https://<this site>/api/v1/workspaces/<id>/decisions?status=DECIDED" \\
   -H "Authorization: Bearer $COMMONS_TOKEN"`}</Code>
@@ -86,18 +86,18 @@ export default function Developers() {
     </Section>
 
     <Section id="authentication" name="Authentication and scopes" title="Two kinds of token.">
-      <div className="mt-8 grid gap-4 sm:grid-cols-2">
+      <div className="mt-8 grid gap-x-12 gap-y-8 sm:grid-cols-2">
         <Card icon={KeyRound} title="Personal tokens">Act as you, in the workspaces you choose: they read what you can read and write as you. Created in Settings, up to {PERSONAL_TOKENS_PER_PERSON} active, for 30, 90 or 365 days. They stop when you leave a workspace or lose API access there.</Card>
         <Card icon={ShieldCheck} title="Workspace tokens">Belong to a workspace and can only read, and only what every member can: never private pages, private channels or email addresses. Created by people who manage integrations, up to {WORKSPACE_TOKENS_PER_WORKSPACE} active.</Card>
       </div>
-      <p className={`${MUTED} mt-6 max-w-[65ch]`}>A token is shown once when you create it and stored only as a hash. Revoking it takes effect on the next request.</p>
+      <p className={`${MUTED} mt-6`}>A token is shown once when you create it and stored only as a hash. Revoking it takes effect on the next request.</p>
       <Table title="Scopes" head={["Scope", "What it allows"]}>
         {API_SCOPES.map((scope) => <tr key={scope} className={row}><td className={cell}><code className={code}>{scope}</code></td><td className={cell}>{API_SCOPE_DESCRIPTIONS[scope]}{scope === "audit:read" ? " Workspace tokens only." : scope === "read" ? "" : " Personal tokens only."}</td></tr>)}
       </Table>
     </Section>
 
     <Section id="endpoints" name="Endpoints" title="What you can call.">
-      <p className={`${MUTED} mt-5 max-w-[65ch]`}>Every parameter, field and response is described in the <a href="/api/v1/openapi.json" className="font-medium text-[var(--mk-ink)] underline underline-offset-4">OpenAPI document</a>, which most API clients and code generators can import.</p>
+      <p className={`${MUTED} mt-5`}>Every parameter, field and response is described in the <a href="/api/v1/openapi.json" className="font-medium text-[var(--mk-ink)] underline underline-offset-4">OpenAPI document</a>, which most API clients and code generators can import.</p>
       <Table title="Endpoints" head={["Request", "What it does", "Scope"]}>
         {ENDPOINT_LIST.map(([operation, route]) => <tr key={operation} className={row}>
           <td className={cell}><code className={`${code} whitespace-nowrap`}>{route.method} {route.path}</code></td>
@@ -108,7 +108,7 @@ export default function Developers() {
     </Section>
 
     <Section id="conventions" name="Conventions" title="The same rules everywhere.">
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-8 grid gap-x-12 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
         <Card compact icon={ListOrdered} title="Pagination">Lists answer with data and nextCursor. Pass nextCursor back as cursor until it is null. limit is 50 unless you choose 1 to 100.</Card>
         <Card compact icon={Gauge} title="Rate limits">{API_RATE.perToken} requests a minute for each token, {API_RATE.writesPerToken} of them writes, and {API_RATE.perWorkspace} a minute for a workspace. X-RateLimit-Limit, X-RateLimit-Remaining and X-RateLimit-Reset say where you stand.</Card>
         <Card compact icon={Repeat2} title="Idempotency">Send an Idempotency-Key of 8 to 128 characters with a write. Repeating the request within 24 hours returns the first answer and creates nothing new.</Card>
@@ -130,7 +130,7 @@ export default function Developers() {
     </Section>
 
     <Section id="errors" name="Errors" title="Eight codes, always the same shape.">
-      <p className={`${MUTED} mt-5 flex max-w-[65ch] items-start gap-2.5`}><AlertTriangle size={18} aria-hidden="true" className="mt-1 shrink-0 text-[var(--mk-accent)]" />Check the code, not the message: messages may be reworded. Every answer carries an X-Request-Id.</p>
+      <p className={`${MUTED} mt-5 flex items-start gap-2.5`}><AlertTriangle size={18} aria-hidden="true" className="mt-1 shrink-0 text-[var(--mk-accent)]" />Check the code, not the message: messages may be reworded. Every answer carries an X-Request-Id.</p>
       <Table title="Error codes" head={["Status", "Code", "What happened"]}>
         {(Object.keys(ERRORS) as RestErrorCode[]).map((name) => <tr key={name} className={row}><td className={cell}>{REST_ERROR_STATUS[name]}</td><td className={cell}><code className={code}>{name}</code></td><td className={cell}>{ERRORS[name]}</td></tr>)}
       </Table>

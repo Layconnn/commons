@@ -10,7 +10,6 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateN
 import { NewTokenDialog } from "@/components/integrations/NewTokenDialog";
 import { TokenList } from "@/components/integrations/TokenList";
 import { Button } from "@/components/ui/Button";
-import { SectionLabel } from "@/components/ui/Canopy";
 import { tokenProblem, useWorkspaceApiTokens } from "@/hooks/useApiTokens";
 import { useCapabilities } from "@/hooks/useCapabilities";
 
@@ -32,7 +31,7 @@ export function WorkspaceApi({ workspaceId }: { workspaceId: string }) {
     <section aria-labelledby="workspace-tokens">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <SectionLabel id="workspace-tokens">Workspace tokens</SectionLabel>
+          <h2 id="workspace-tokens" className="type-card-title m-0">Workspace tokens</h2>
           <p className="mt-2 max-w-[62ch] text-sm leading-6 text-text-secondary">For dashboards and integrations. They can only read what every member can, and never see email addresses. <Link href="/developers" className="font-medium text-brand-link hover:underline">Read the API guide</Link></p>
         </div>
         <Button variant="primary" className="min-h-10" onClick={openDialog} icon={<Plus size={16} aria-hidden="true" />}>New workspace token</Button>
@@ -44,7 +43,7 @@ export function WorkspaceApi({ workspaceId }: { workspaceId: string }) {
       /> : <EmptyState title="No workspace tokens yet." description="Create one to read this workspace from another tool." />}
     </section>
     <section aria-labelledby="member-tokens">
-      <SectionLabel id="member-tokens">Members&rsquo; personal tokens</SectionLabel>
+      <h2 id="member-tokens" className="type-card-title m-0">Members&rsquo; personal tokens</h2>
       <p className="mb-4 mt-2 max-w-[62ch] text-sm leading-6 text-text-secondary">These act as the member who made them. Revoking one here stops it in this workspace only.</p>
       {personalTokens.length ? <TokenList
         label="Members' personal tokens" tokens={personalTokens} warning="It stops working in this workspace at once, and can't be allowed again. Its other workspaces are not affected."

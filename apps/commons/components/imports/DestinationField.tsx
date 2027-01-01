@@ -41,7 +41,7 @@ export function DestinationField({ workspaceId, value, onChange }: { workspaceId
       <label htmlFor={ids.search} className="sr-only">Find a page</label>
       <input id={ids.search} type="search" autoComplete="off" value={query} maxLength={200} onChange={(event) => setQuery(event.target.value)} placeholder="Find a page" className={FIELD} />
       {status ? <p role="status" className="m-0 mt-2 text-xs text-text-muted">{status}</p> : null}
-      {pages.length ? <ul aria-label="Pages" className="m-0 mt-2 max-h-52 list-none divide-y divide-border-subtle overflow-y-auto rounded-sm border border-border-subtle p-0">
+      {pages.length ? <ul aria-label="Pages" className="m-0 mt-2 max-h-52 list-none divide-y divide-border overflow-y-auto rounded-sm border border-border p-0">
         {pages.map((page) => <li key={page.id}>
           <button type="button" onClick={() => onChange({ id: page.id, title: page.title })} className="flex min-h-10 w-full items-center gap-2 px-3 text-left text-sm hover:bg-surface-hover pointer-coarse:min-h-11">
             <FileText size={15} aria-hidden="true" className="shrink-0 text-text-muted" /><span className="min-w-0 truncate">{page.title}</span>

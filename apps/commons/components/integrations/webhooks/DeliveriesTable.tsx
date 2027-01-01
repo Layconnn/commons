@@ -24,20 +24,20 @@ export function DeliveriesTable({ workspaceId, endpointId, enabled }: { workspac
   const deliveries = query.data?.pages.flatMap((page) => page.deliveries) ?? [];
 
   return <section aria-labelledby="deliveries-title" className="mt-9 min-w-0">
-    <h3 id="deliveries-title" className="type-canopy-label m-0">Deliveries</h3>
+    <h3 id="deliveries-title" className="type-card-title m-0">Deliveries</h3>
     <p className="m-0 mt-1.5 text-xs text-text-muted">The last 30 days, newest first.</p>
     <div className="mt-3">
       {query.isLoading ? <LoadingState label="Loading deliveries…" /> : null}
       {query.error && !query.data ? <ErrorState title="Could not load deliveries" description="Please try again in a moment." onRetry={() => void query.refetch()} retrying={query.isFetching} /> : null}
-      {query.data && !deliveries.length ? <p className="m-0 rounded-sm border border-dashed border-border px-5 py-8 text-center text-sm text-text-secondary">
+      {query.data && !deliveries.length ? <p className="m-0 border-y border-border py-6 text-sm text-text-secondary">
         Nothing sent yet. {enabled ? "Send a test event to check the address." : "Turn the endpoint on to receive events."}
       </p> : null}
       {deliveries.length ? <>
-        <div className="overflow-hidden rounded-sm border border-border-subtle bg-surface max-sm:hidden">
+        <div className="border-y border-border max-sm:hidden">
           <TableFrame label="Deliveries">
             <table className={`${tableClasses.table} min-w-[44rem]`}>
               <caption className="sr-only">Deliveries to this endpoint, newest first</caption>
-              <thead className="bg-surface-subtle"><tr>
+              <thead><tr>
                 {["Event", "Status", "Last answer", "Attempts", "Time taken", "Created", "Next attempt"].map((heading) => <th key={heading} scope="col" className={tableClasses.th}>{heading}</th>)}
               </tr></thead>
               <tbody>
@@ -54,13 +54,13 @@ export function DeliveriesTable({ workspaceId, endpointId, enabled }: { workspac
             </table>
           </TableFrame>
         </div>
-        <ul aria-label="Deliveries" className="m-0 list-none divide-y divide-border-subtle overflow-hidden rounded-sm border border-border-subtle bg-surface p-0 sm:hidden">
-          {deliveries.map((delivery) => <li key={delivery.id} className="px-4 py-3.5">
+        <ul aria-label="Deliveries" className="m-0 list-none divide-y divide-border border-y border-border p-0 sm:hidden">
+          {deliveries.map((delivery) => <li key={delivery.id} className="py-3.5">
             <div className="flex items-center justify-between gap-3">
               <button type="button" className={`min-h-9 min-w-0 wrap-anywhere pointer-coarse:min-h-11 ${openClasses}`} onClick={() => setOpen(delivery.id)}>{delivery.eventType}<span className="sr-only"> details</span></button>
               <DeliveryStatusPill delivery={delivery} />
             </div>
-            <p className="m-0 mt-1 text-[0.8125rem] text-text-secondary">{deliveryResult(delivery)}</p>
+            <p className="m-0 mt-1 text-xs text-text-secondary">{deliveryResult(delivery)}</p>
             <p className="m-0 mt-1 text-xs text-text-muted">
               <When value={delivery.createdAt} /> · {delivery.attempts === 1 ? "1 attempt" : `${delivery.attempts} attempts`}{delivery.lastDurationMs !== null ? ` · ${durationText(delivery.lastDurationMs)}` : ""}
               {delivery.attempts > 0 && delivery.nextAttemptAt ? <> · next <When value={delivery.nextAttemptAt} /></> : null}

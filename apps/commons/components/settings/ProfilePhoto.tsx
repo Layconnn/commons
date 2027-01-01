@@ -83,11 +83,11 @@ export function ProfilePhoto({ name, photo }: { name: string; photo: string | nu
   const removeError = remove.error ? "Could not remove your photo. Try again." : null;
   const shown = problem ?? removeError;
 
-  return <section aria-labelledby={`${inputId}-title`} className="mt-7 rounded-2xl border border-border-subtle bg-surface p-5 shadow-card sm:p-6">
+  return <section aria-labelledby={`${inputId}-title`} className="mt-7">
     <div className="flex flex-wrap items-center gap-5">
       <UserAvatar name={name} photo={photo} className="size-20 text-xl" />
       <div className="min-w-0 flex-1">
-        <h2 id={`${inputId}-title`} className="m-0 text-base font-semibold text-text-primary">Photo</h2>
+        <h2 id={`${inputId}-title`} className="type-card-title m-0">Photo</h2>
         <p className="mt-1 text-xs leading-5 text-text-muted">Shown beside your name to people in your workspaces. PNG, JPEG or WebP, up to 5 MB.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <input ref={inputRef} id={inputId} type="file" accept={SOURCE_TYPES.join(",")} className="sr-only" tabIndex={-1} aria-label="Choose a photo" onChange={(event) => { choose(event.target.files?.[0]); event.target.value = ""; }} />
@@ -97,8 +97,8 @@ export function ProfilePhoto({ name, photo }: { name: string; photo: string | nu
         </div>
       </div>
     </div>
-    {shown ? <p role="alert" className="mt-4 rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{shown}</p> : null}
-    {done && !shown ? <p role="status" className="mt-4 rounded-[10px] border-l-2 border-success bg-callout px-3 py-2 text-sm text-text-primary">{done}</p> : null}
+    {shown ? <p role="alert" className="mt-4 border-l-[3px] border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{shown}</p> : null}
+    {done && !shown ? <p role="status" className="mt-4 border-l-[3px] border-success bg-callout px-3 py-2 text-sm text-text-primary">{done}</p> : null}
     {picked ? <CropDialog image={picked.image} src={picked.url} onClose={() => setPicked(null)} onSaved={() => { setPicked(null); setDone("Photo saved."); }} /> : null}
   </section>;
 }
@@ -171,7 +171,7 @@ function CropDialog({ image, src, onClose, onSaved }: { image: HTMLImageElement;
         onPointerUp={() => { drag.current = null; }}
         onPointerCancel={() => { drag.current = null; }}
         onKeyDown={onKeyDown}
-        className="relative cursor-grab touch-none overflow-hidden rounded-xl bg-surface-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring active:cursor-grabbing"
+        className="relative cursor-grab touch-none overflow-hidden rounded-sm bg-surface-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring active:cursor-grabbing"
         style={{ width: VIEW, height: VIEW }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- a local preview of the picked file */}
@@ -179,11 +179,11 @@ function CropDialog({ image, src, onClose, onSaved }: { image: HTMLImageElement;
         <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full shadow-[0_0_0_999px_rgb(0_0_0/0.45)]" />
       </div>
       <div className="w-full max-w-[17rem]">
-        <label htmlFor={zoomId} className="text-sm font-medium text-text-primary">Zoom</label>
+        <label htmlFor={zoomId} className="text-sm font-semibold text-text-primary">Zoom</label>
         <input id={zoomId} type="range" min={1} max={3} step={0.01} value={crop.zoom} onChange={(event) => zoomTo(Number(event.target.value))} className="mt-2 w-full accent-[var(--color-brand-action)]" />
       </div>
-      {problem ? <p role="alert" className="w-full rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{problem}</p> : null}
-      <div className="flex w-full justify-end gap-2 border-t border-border-subtle pt-4">
+      {problem ? <p role="alert" className="w-full border-l-[3px] border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{problem}</p> : null}
+      <div className="flex w-full justify-end gap-2 border-t border-border pt-4">
         <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
         <Button type="button" variant="primary" onClick={() => void save()} disabled={saving}>{saving ? "Saving..." : "Save photo"}</Button>
       </div>

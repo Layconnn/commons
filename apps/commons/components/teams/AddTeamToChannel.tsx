@@ -31,7 +31,7 @@ export function AddTeamToChannel({ workspaceId, conversationId, canManage }: {
   const busy = addToChannel.isPending || removeFromChannel.isPending;
   const error = teamError(addToChannel.error ?? removeFromChannel.error, "Could not change the teams. Please try again.");
   const added = addToChannel.data;
-  return <section aria-labelledby={`${id}-title`} className="mb-4 rounded-sm border border-border-subtle p-3">
+  return <section aria-labelledby={`${id}-title`} className="mb-4 rounded-sm border border-border p-3">
     <h3 id={`${id}-title`} className="m-0 text-xs font-medium text-text-muted">Teams in this channel</h3>
     {linked.length ? <ul aria-labelledby={`${id}-title`} className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
       {linked.map((team) => <li key={team.id} className="flex min-h-9 min-w-0 flex-wrap items-center gap-2 text-sm">

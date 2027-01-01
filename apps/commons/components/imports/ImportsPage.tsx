@@ -1,6 +1,6 @@
 "use client";
 
-import { FileUp, Plus, Undo2 } from "lucide-react";
+import { Plus, Undo2 } from "lucide-react";
 import { useState } from "react";
 
 import type { ImportJobView, ImportStatus } from "@repo/validators/enterprise";
@@ -26,14 +26,14 @@ const openHref = (job: ImportJobView) => (job.kind === "CSV_TASKS" ? `/workspace
 
 function PastImport({ job, onUndo }: { job: ImportJobView; onUndo: () => void }) {
   const running = job.status === "RUNNING";
-  return <li className="border-t border-border-subtle px-4 py-4 first:border-t-0 sm:px-5">
+  return <li className="border-t border-border py-4 first:border-t-0">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
           <h3 className="m-0 min-w-0 text-sm font-semibold wrap-anywhere">{job.name}</h3>
           <StatusPill tone={TONES[job.status]}>{IMPORT_STATUS_LABELS[job.status]}</StatusPill>
         </div>
-        <p className="m-0 mt-1 text-[0.8125rem] text-text-secondary">{IMPORT_SOURCE[job.kind]} · {running ? `${countsText(job.created)} of ${countsText(job.expected)}` : countsText(job.created)}</p>
+        <p className="m-0 mt-1 text-xs text-text-secondary">{IMPORT_SOURCE[job.kind]} · {running ? `${countsText(job.created)} of ${countsText(job.expected)}` : countsText(job.created)}</p>
         <p className="m-0 mt-1 text-xs text-text-muted">By {job.createdBy.label} on <time dateTime={new Date(job.createdAt).toISOString()}>{importDay(job.createdAt)}</time>{job.undoneAt ? <>, undone <time dateTime={new Date(job.undoneAt).toISOString()}>{importDay(job.undoneAt)}</time></> : null}</p>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -41,7 +41,7 @@ function PastImport({ job, onUndo }: { job: ImportJobView; onUndo: () => void })
         {job.canUndo ? <Button size="sm" variant="ghost" icon={<Undo2 size={14} aria-hidden="true" />} aria-label={`Undo ${job.name}`} onClick={onUndo}>Undo</Button> : null}
       </div>
     </div>
-    {job.warnings.length ? <details className="mt-2 text-[0.8125rem] text-text-secondary">
+    {job.warnings.length ? <details className="mt-2 text-xs text-text-secondary">
       <summary className="min-h-9 cursor-pointer content-center text-xs font-medium text-brand-link pointer-coarse:min-h-11">{job.warnings.length === 1 ? "1 note" : `${job.warnings.length} notes`}<span className="sr-only"> about {job.name}</span></summary>
       <ul className="m-0 max-h-64 list-disc space-y-1 overflow-y-auto pl-5">{job.warnings.map((warning, index) => <li key={`${index}:${warning}`} className="wrap-anywhere">{warning}</li>)}</ul>
     </details> : null}
@@ -67,7 +67,7 @@ export function ImportsPage({ workspaceId }: { workspaceId: string }) {
     {imports.error && !jobs ? <ErrorState title="Could not load imports" description="Please try again in a moment." onRetry={() => void imports.refetch()} retrying={imports.isFetching} /> : null}
     {jobs ? <div className="space-y-5">
       {mine ? <ImportProgress key={mine.id} job={mine} run={run?.jobId === mine.id ? run : null} runner={runner} actions={actions} /> : null}
-      <div role="status" className={finished ? "flex flex-wrap items-center justify-between gap-3 rounded-sm border border-callout-line bg-callout px-4 py-3" : ""}>
+      <div role="status" className={finished ? "flex flex-wrap items-center justify-between gap-3 border-l-[3px] border-success bg-callout px-3 py-2" : ""}>
         {finished ? <>
           <p className="m-0 text-sm text-text-primary">Imported {countsText(finished.created)} from {IMPORT_SOURCE[finished.kind]}.</p>
           <div className="flex flex-wrap gap-2">
@@ -77,14 +77,13 @@ export function ImportsPage({ workspaceId }: { workspaceId: string }) {
         </> : null}
       </div>
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
-        <h2 id="imports-title" className="type-canopy-label m-0">{past.length ? "Past imports" : "Imports"}</h2>
+        <h2 id="imports-title" className="type-card-title m-0">{past.length ? "Past imports" : "Imports"}</h2>
         {past.length || mine ? add : null}
       </div>
-      {past.length ? <ul aria-label="Past imports" className="m-0 list-none overflow-hidden rounded-sm border border-border-subtle bg-surface p-0">
+      {past.length ? <ul aria-label="Past imports" className="m-0 list-none border-y border-border p-0">
         {past.map((job) => <PastImport key={job.id} job={job} onUndo={() => askUndo(job)} />)}
-      </ul> : mine ? null : <div className="flex flex-col items-center gap-3 rounded-sm border border-dashed border-border px-6 py-14 text-center">
-        <span aria-hidden="true" className="grid size-11 place-items-center rounded-sm bg-surface-subtle text-text-muted"><FileUp size={20} /></span>
-        <p className="m-0 max-w-[46ch] text-sm leading-6 text-text-secondary">Nothing imported yet. Bring in Markdown, CSV or a Notion export.</p>
+      </ul> : mine ? null : <div className="flex flex-col items-start gap-4 border-y border-border py-8">
+        <p className="m-0 max-w-[60ch] text-text-secondary">Nothing imported yet. Bring in Markdown, CSV or a Notion export.</p>
         {add}
       </div>}
     </div> : null}

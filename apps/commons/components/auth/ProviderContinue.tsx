@@ -122,8 +122,8 @@ function ChooseUsernameForm({ provider, email, suggested, photoUrl }: { provider
       <div className="space-y-2">
         <label htmlFor={`${id}-email`} className="block text-base font-semibold text-text-primary">Email</label>
         <input id={`${id}-email`} value={email} readOnly aria-describedby={`${id}-email-help`}
-          className="h-[54px] w-full cursor-default rounded-sm border border-control-border bg-surface-subtle px-4 text-[1.0625rem] text-text-secondary !outline-none" />
-        <p id={`${id}-email-help`} className="m-0 text-[0.9375rem] text-text-muted">From {PROVIDER_LABEL[provider]}, verified there.</p>
+          className="h-[54px] w-full cursor-default rounded-sm border border-control-border bg-surface-subtle px-4 text-[1.0625rem] text-text-secondary" />
+        <p id={`${id}-email-help`} className="m-0 text-sm text-text-muted">From {PROVIDER_LABEL[provider]}, verified there.</p>
       </div>
       <div className="space-y-2">
         <label htmlFor={id} className="block text-base font-semibold text-text-primary">Username</label>
@@ -132,13 +132,13 @@ function ChooseUsernameForm({ provider, email, suggested, photoUrl }: { provider
           <input id={id} value={username} onChange={(event) => { setUsername(event.target.value); setProblem(null); }} disabled={busy}
             autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={60} aria-invalid={status.tone === "bad" || undefined}
             aria-describedby={`${id}-status ${id}-help`}
-            className="h-full min-w-0 flex-1 bg-transparent pl-0.5 pr-4 text-[1.0625rem] text-text-primary !outline-none disabled:opacity-60" />
+            className="h-full min-w-0 flex-1 bg-transparent pl-0.5 pr-4 text-[1.0625rem] text-text-primary disabled:opacity-60" />
         </div>
-        <p id={`${id}-status`} aria-live="polite" className={`m-0 flex items-center gap-1.5 text-[0.9375rem] font-medium ${status.tone === "ok" ? "text-success" : status.tone === "bad" ? "text-danger" : "text-text-muted"}`}>
+        <p id={`${id}-status`} aria-live="polite" className={`m-0 flex items-center gap-1.5 text-sm font-medium ${status.tone === "ok" ? "text-success" : status.tone === "bad" ? "text-danger" : "text-text-muted"}`}>
           {status.tone === "ok" ? <Check size={13} aria-hidden="true" /> : status.tone === "bad" ? <X size={13} aria-hidden="true" /> : <LoaderCircle size={13} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
           {status.text}
         </p>
-        <p id={`${id}-help`} className="m-0 text-[0.9375rem] leading-[1.45] text-text-muted">3 to 30 letters, numbers and underscores. You can change it later in Settings.</p>
+        <p id={`${id}-help`} className="m-0 text-sm leading-[1.45] text-text-muted">3 to 30 letters, numbers and underscores. You can change it later in Settings.</p>
       </div>
       {showPhoto ? (
         <label className="flex cursor-pointer items-center gap-3 rounded-sm border border-border bg-surface-subtle px-4 py-3">
@@ -147,7 +147,7 @@ function ChooseUsernameForm({ provider, email, suggested, photoUrl }: { provider
           <img src={photoUrl!} alt="" width={40} height={40} referrerPolicy="no-referrer" onError={() => setPhotoFailed(true)} className="size-10 shrink-0 rounded-full object-cover" />
           <span className="min-w-0 flex-1 text-base">
             <span className="block font-semibold text-text-primary">Use this photo</span>
-            <span className="block text-[0.9375rem] text-text-muted">Your {PROVIDER_LABEL[provider]} photo, as your profile photo. You can change it later.</span>
+            <span className="block text-sm text-text-muted">Your {PROVIDER_LABEL[provider]} photo, as your profile photo. You can change it later.</span>
           </span>
           <input type="checkbox" checked={usePhoto} onChange={(event) => setUsePhoto(event.target.checked)} disabled={busy} className="size-4 shrink-0 accent-brand-action" />
         </label>

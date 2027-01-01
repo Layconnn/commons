@@ -25,14 +25,14 @@ export function countryName(code: string | null | undefined): string | null {
 const isPhone = (device: string) => /iPhone|Android|iPad/.test(device);
 // How a session began (Google and GitHub sign-in FRD, FR-22).
 const METHOD_LABEL: Record<string, string> = { GOOGLE: "with Google ", GITHUB: "with GitHub ", SSO: "with single sign-on " };
-const notice = "rounded-[10px] border-l-2 px-3 py-2 text-sm";
+const notice = "border-l-[3px] px-3 py-2 text-sm";
 
 export function SecurityOverview() {
   const sessions = trpc.security.sessions.useQuery();
   const twoStep = trpc.security.twoStep.useQuery();
   const { user } = useAuth();
   const count = sessions.data?.length;
-  return <div className="min-w-0 max-w-[48rem]">
+  return <div className="min-w-0">
     <SettingsHeader title="Security" intro="How you sign in, where you're signed in, and what happened to your account." />
     <SettingsGroup label="Sign-in">
       {user?.hasPassword === false
@@ -58,21 +58,21 @@ export function SessionsSettings() {
   const [done, setDone] = useState<string | null>(null);
   const others = sessions.data?.filter((session) => !session.current) ?? [];
 
-  return <div className="min-w-0 max-w-[48rem]">
+  return <div className="min-w-0">
     <SettingsHeader title="Sessions" intro="Every device signed in to your account. Signing one out ends it at once; signing in again starts a new session." back={{ href: "/settings/security", label: "Security" }} />
     {sessions.data ? <>
-      <ul className="m-0 mt-7 list-none overflow-hidden rounded-2xl border border-border-subtle bg-surface p-0 shadow-card" aria-label="Signed-in sessions">
+      <ul className="m-0 mt-7 list-none border-y border-border p-0" aria-label="Signed-in sessions">
         {sessions.data.map((session) => {
           const Icon = isPhone(session.device) ? Smartphone : Monitor;
           const place = countryName(session.country);
-          return <li key={session.id} className="flex flex-wrap items-center gap-4 border-t border-border-subtle px-5 py-4 first:border-t-0">
-            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-callout text-brand-link"><Icon size={18} /></span>
+          return <li key={session.id} className="flex flex-wrap items-center gap-4 border-t border-border py-4 first:border-t-0">
+            <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center text-text-secondary"><Icon size={18} /></span>
             <div className="min-w-0 flex-1">
-              <p className="m-0 flex flex-wrap items-center gap-2 text-[0.9375rem] font-medium text-text-primary">
+              <p className="m-0 flex flex-wrap items-center gap-2 text-sm font-semibold text-text-primary">
                 {session.device}
-                {session.current ? <StatusPill tone="decided" className="!py-px text-[11px]">This device</StatusPill> : null}
+                {session.current ? <StatusPill tone="decided">This device</StatusPill> : null}
               </p>
-              <p className="m-0 mt-0.5 text-[0.8125rem] text-text-muted">
+              <p className="m-0 mt-0.5 text-xs text-text-muted">
                 {[place, session.current ? "Active now" : `Active ${timeAgo(session.lastSeenAt)}`, `Signed in ${METHOD_LABEL[session.signInMethod ?? ""] ?? ""}${fullDate(session.createdAt)}`].filter(Boolean).join(" · ")}
               </p>
             </div>
@@ -84,7 +84,7 @@ export function SessionsSettings() {
       </ul>
       {others.length ? <div className="mt-5">
         {confirming
-          ? <div role="group" aria-label="Confirm signing out other sessions" className="flex flex-wrap items-center gap-3 rounded-2xl border border-attention/40 bg-surface-subtle px-5 py-4">
+          ? <div role="group" aria-label="Confirm signing out other sessions" className="flex flex-wrap items-center gap-3 border-y border-border py-4">
             <p className="m-0 min-w-0 flex-1 text-sm text-text-primary">Sign out {others.length === 1 ? "the other session" : `all ${others.length} other sessions`}? This device stays signed in.</p>
             <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Cancel</Button>
             <Button size="sm" variant="danger" disabled={signOutOthers.isPending}
@@ -143,17 +143,17 @@ export function eventTitle(kind: keyof typeof EVENTS, method: string | null | un
 export function SecurityLogSettings() {
   const log = trpc.security.log.useInfiniteQuery({ take: 25 }, { getNextPageParam: (page) => page.nextCursor ?? undefined });
   const items = log.data?.pages.flatMap((page) => page.items) ?? [];
-  return <div className="min-w-0 max-w-[48rem]">
+  return <div className="min-w-0">
     <SettingsHeader title="Security log" intro="What happened to your account in the last 90 days. A sign-in you don't recognise? Change your password and sign out your other sessions." back={{ href: "/settings/security", label: "Security" }} />
     {log.data ? items.length ? <>
-      <ol className="m-0 mt-7 list-none overflow-hidden rounded-2xl border border-border-subtle bg-surface p-0 shadow-card" aria-label="Security events">
+      <ol className="m-0 mt-7 list-none border-y border-border p-0" aria-label="Security events">
         {items.map((event) => {
           const meta = EVENTS[event.kind as keyof typeof EVENTS] ?? { title: event.kind, Icon: LogIn, warn: false };
-          return <li key={event.id} className="flex items-start gap-4 border-t border-border-subtle px-5 py-3.5 first:border-t-0">
-            <span aria-hidden="true" className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-[9px] ${meta.warn ? "bg-attention-soft text-attention" : "bg-callout text-brand-link"}`}><meta.Icon size={15} /></span>
+          return <li key={event.id} className="flex items-start gap-4 border-t border-border py-3.5 first:border-t-0">
+            <span aria-hidden="true" className={`mt-0.5 grid size-5 shrink-0 place-items-center ${meta.warn ? "text-attention-text" : "text-text-secondary"}`}><meta.Icon size={15} /></span>
             <div className="min-w-0 flex-1">
-              <p className={`m-0 text-sm font-medium ${meta.warn ? "text-attention" : "text-text-primary"}`}>{event.kind in EVENTS ? eventTitle(event.kind as keyof typeof EVENTS, event.method) : meta.title}</p>
-              <p className="m-0 mt-0.5 text-[0.8125rem] text-text-muted">
+              <p className={`m-0 text-sm font-semibold ${meta.warn ? "text-attention-text" : "text-text-primary"}`}>{event.kind in EVENTS ? eventTitle(event.kind as keyof typeof EVENTS, event.method) : meta.title}</p>
+              <p className="m-0 mt-0.5 text-xs text-text-muted">
                 {[event.device, countryName(event.country)].filter(Boolean).join(" · ")}{event.device || event.country ? " · " : ""}<time dateTime={new Date(event.createdAt).toISOString()}>{fullDate(event.createdAt)}</time>
               </p>
             </div>

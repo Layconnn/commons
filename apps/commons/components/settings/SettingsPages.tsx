@@ -1,6 +1,6 @@
 "use client";
 
-import { History, House, Monitor, Moon, Pause, Rows3, Rows4, Settings, Sparkles, Star, Sun } from "lucide-react";
+import { History, House, Monitor, Moon, Pause, Rows3, Rows4, Sparkles, Star, Sun } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
@@ -25,18 +25,17 @@ import { trpc } from "@/lib/trpc/api-client";
 // lists its settings as grouped rows; a row with a chevron opens a deeper page.
 
 export function SettingsWelcome() {
-  return <section aria-labelledby="settings-welcome" className="canopy-rise grid min-h-[50vh] place-items-center rounded-2xl border border-dashed border-border px-6 py-12 text-center">
-    <div className="max-w-md">
-      <span aria-hidden="true" className="mx-auto grid size-11 place-items-center rounded-xl bg-callout text-brand-link"><Settings size={20} /></span>
-      <h2 id="settings-welcome" className="mt-5 font-serif text-[1.875rem] leading-tight text-text-primary">Pick a category</h2>
-      <p className="mt-2 text-sm leading-6 text-text-secondary">Your account, the daily digest and how Commons looks. Search finds a setting by name.</p>
+  return <section aria-labelledby="settings-welcome" className="canopy-rise border-t border-border pt-7">
+    <div className="max-w-[60ch]">
+      <h2 id="settings-welcome" className="type-section-title m-0">Pick a category</h2>
+      <p className="mt-2 text-text-secondary">Your account, the daily digest and how Commons looks. Search finds a setting by name.</p>
     </div>
   </section>;
 }
 
 export function AccountSettings() {
   const { user } = useAuth();
-  return <div className="min-w-0 max-w-[48rem]">
+  return <div className="min-w-0">
     <SettingsHeader title="Your account" intro="Your details as your teammates see them, the password you sign in with, and your data." />
     <SettingsGroup label="Account information">
       <SettingsRow label="Name" description="Shown on your discussions, replies and decisions." value={user?.name?.trim() || "Not set"} href="/settings/account/profile" />
@@ -57,7 +56,7 @@ export function AccountSettings() {
   </div>;
 }
 
-const field = "mt-1.5 min-h-10 w-full rounded-[10px] border border-control-border bg-surface px-3 text-sm text-text-primary";
+const field = "mt-1.5 min-h-10 w-full rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary";
 
 // Change your password, or, for an account made with Google or GitHub, add
 // one (Google and GitHub sign-in FRD, F6 and FR-17).
@@ -92,21 +91,21 @@ function AddPassword({ added, onAdded }: { added: boolean; onAdded: () => void }
     : null;
   const shown = problem ?? serverProblem;
 
-  return <div className="min-w-0 max-w-[40rem]">
+  return <div className="min-w-0">
     <SettingsHeader title="Add a password" intro="Your account signs in with Google or GitHub. With a password you can also sign in with your email." back={{ href: "/settings/account", label: "Your account" }} />
-    {added ? <p role="status" className="mt-7 rounded-[10px] border-l-2 border-success bg-callout px-3 py-2 text-sm text-text-primary">Password added. You can now sign in with your email and password too.</p> : <form onSubmit={submit} noValidate aria-label="Add a password" className="mt-7 space-y-4 rounded-2xl border border-border-subtle bg-surface p-5 shadow-card sm:p-6">
+    {added ? <p role="status" className="mt-7 border-l-[3px] border-success bg-callout px-3 py-2 text-sm text-text-primary">Password added. You can now sign in with your email and password too.</p> : <form onSubmit={submit} noValidate aria-label="Add a password" className="mt-7 max-w-[40rem] space-y-5">
       <ConfirmItsYou action="add a password" />
       <div>
-        <label htmlFor={ids.next} className="text-sm font-medium text-text-primary">New password</label>
+        <label htmlFor={ids.next} className="text-sm font-semibold text-text-primary">New password</label>
         <input id={ids.next} type="password" autoComplete="new-password" value={next} onChange={(event) => setNext(event.target.value)} required minLength={8} maxLength={128} className={field} aria-describedby={shown ? ids.problem : undefined} />
         <p className="mt-1 text-xs text-text-muted">At least 8 characters.</p>
       </div>
       <div>
-        <label htmlFor={ids.confirm} className="text-sm font-medium text-text-primary">Confirm new password</label>
+        <label htmlFor={ids.confirm} className="text-sm font-semibold text-text-primary">Confirm new password</label>
         <input id={ids.confirm} type="password" autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} required className={field} aria-describedby={shown ? ids.problem : undefined} />
       </div>
-      {shown ? <p id={ids.problem} role="alert" className="rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{shown}</p> : null}
-      <div className="flex justify-end border-t border-border-subtle pt-4">
+      {shown ? <p id={ids.problem} role="alert" className="border-l-[3px] border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{shown}</p> : null}
+      <div className="flex pt-1">
         <Button type="submit" variant="primary" disabled={add.isPending || !confirmation.ready || !next || !confirm}>{add.isPending ? "Adding..." : "Add password"}</Button>
       </div>
     </form>}
@@ -141,25 +140,25 @@ function ChangePassword() {
     : null;
   const shown = problem ?? serverProblem;
 
-  return <div className="min-w-0 max-w-[40rem]">
+  return <div className="min-w-0">
     <SettingsHeader title="Change your password" intro="Your other devices are signed out once it changes. This one stays signed in." back={{ href: "/settings/account", label: "Your account" }} />
-    <form onSubmit={submit} noValidate className="mt-7 space-y-4 rounded-2xl border border-border-subtle bg-surface p-5 shadow-card sm:p-6">
+    <form onSubmit={submit} noValidate className="mt-7 max-w-[40rem] space-y-5">
       <div>
-        <label htmlFor={ids.current} className="text-sm font-medium text-text-primary">Current password</label>
+        <label htmlFor={ids.current} className="text-sm font-semibold text-text-primary">Current password</label>
         <input id={ids.current} type="password" autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} required className={field} aria-describedby={shown ? ids.problem : undefined} />
       </div>
       <div>
-        <label htmlFor={ids.next} className="text-sm font-medium text-text-primary">New password</label>
+        <label htmlFor={ids.next} className="text-sm font-semibold text-text-primary">New password</label>
         <input id={ids.next} type="password" autoComplete="new-password" value={next} onChange={(event) => setNext(event.target.value)} required minLength={8} maxLength={128} className={field} aria-describedby={shown ? ids.problem : undefined} />
         <p className="mt-1 text-xs text-text-muted">At least 8 characters.</p>
       </div>
       <div>
-        <label htmlFor={ids.confirm} className="text-sm font-medium text-text-primary">Confirm new password</label>
+        <label htmlFor={ids.confirm} className="text-sm font-semibold text-text-primary">Confirm new password</label>
         <input id={ids.confirm} type="password" autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} required className={field} aria-describedby={shown ? ids.problem : undefined} />
       </div>
-      {shown ? <p id={ids.problem} role="alert" className="rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{shown}</p> : null}
-      {change.isSuccess && !shown ? <p role="status" className="rounded-[10px] border-l-2 border-success bg-callout px-3 py-2 text-sm text-text-primary">Password changed. Your other devices were signed out.</p> : null}
-      <div className="flex justify-end border-t border-border-subtle pt-4">
+      {shown ? <p id={ids.problem} role="alert" className="border-l-[3px] border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{shown}</p> : null}
+      {change.isSuccess && !shown ? <p role="status" className="border-l-[3px] border-success bg-callout px-3 py-2 text-sm text-text-primary">Password changed. Your other devices were signed out.</p> : null}
+      <div className="flex pt-1">
         <Button type="submit" variant="primary" disabled={change.isPending || !current || !next || !confirm}>{change.isPending ? "Changing..." : "Change password"}</Button>
       </div>
     </form>
@@ -181,7 +180,7 @@ export function NotificationSettings() {
   const quieter = levels.data?.filter((row) => row.level !== "ALL").length;
   const pushDevices = trpc.push.devices.useQuery(undefined, { staleTime: 60_000 });
   const pushValue = pushDevices.data ? pushDevices.data.length ? `On · ${pushDevices.data.length} ${pushDevices.data.length === 1 ? "device" : "devices"}` : "Off" : pushDevices.error ? "Unavailable" : "…";
-  return <div className="min-w-0 max-w-[48rem]">
+  return <div className="min-w-0">
     <SettingsHeader title="Notifications" intro="What reaches you in your Inbox, and the email that sums up your day." />
     <SettingsGroup label="In Commons">
       <SettingsRow label="What notifies you" description="Mentions, reviews, replies, new discussions and more." value={on === null ? "…" : on === KINDS.length ? "All on" : `${on} of ${KINDS.length} on`} href="/settings/notifications/kinds" />
@@ -197,7 +196,7 @@ export function NotificationSettings() {
 }
 
 export function DigestSettings() {
-  return <div className="min-w-0 max-w-[52rem]">
+  return <div className="min-w-0">
     <SettingsHeader title="Daily digest" intro="Once a day at the time you choose: what needs you, what was decided in the last day and what changed in your workspaces. Nothing is sent on days with nothing to say." back={{ href: "/settings/notifications", label: "Notifications" }} />
     <DigestTimeSettings />
     {/* H6 slots (digest settings): intelligence rows replace their own placeholder with one line. */}
@@ -228,14 +227,14 @@ type Choice<T extends string> = { value: T; label: string; description: string; 
 // A list of radio rows, as in X's settings (FR-16).
 export function ChoiceGroup<T extends string>({ legend, choices, value, onChange }: { legend: string; choices: readonly Choice<T>[]; value: T; onChange: (value: T) => void }) {
   const name = useId();
-  return <fieldset className="mt-7">
-    <legend className="type-canopy-label m-0 mb-2.5">{legend}</legend>
-    <div className="overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card">
-      {choices.map(({ value: option, label, description, Icon }) => <label key={option} className="canopy-row flex cursor-pointer items-center gap-4 border-t border-border-subtle px-5 py-4 first:border-t-0 hover:bg-surface-subtle focus-within:bg-surface-subtle">
-        <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-callout text-brand-link"><Icon size={17} /></span>
+  return <fieldset className="mt-9">
+    <legend className="type-card-title m-0 mb-2.5">{legend}</legend>
+    <div className="border-y border-border">
+      {choices.map(({ value: option, label, description, Icon }) => <label key={option} className="canopy-row flex cursor-pointer items-center gap-4 border-t border-border py-4 first:border-t-0 hover:bg-surface-hover focus-within:bg-surface-hover">
+        <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center text-text-secondary"><Icon size={17} /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[0.9375rem] font-medium text-text-primary">{label}</span>
-          <span className="mt-0.5 block text-[0.8125rem] text-text-muted">{description}</span>
+          <span className="block text-sm font-semibold text-text-primary">{label}</span>
+          <span className="mt-0.5 block text-xs text-text-muted">{description}</span>
         </span>
         <input type="radio" name={name} value={option} checked={value === option} onChange={() => onChange(option)} className="size-4 shrink-0 accent-[var(--color-brand-action)]" />
       </label>)}
@@ -263,12 +262,12 @@ export function AppearanceSettings() {
   const shownMotion = (saved?.motion as typeof motion | undefined) ?? motion;
   const shownDensity = (saved?.density as typeof density | undefined) ?? density;
 
-  return <div className="min-w-0 max-w-[48rem]">
+  return <div className="min-w-0">
     <SettingsHeader title="Appearance" intro="How Commons looks. Saved to your account, so it follows you to every device you sign in on." />
     <ChoiceGroup legend="Theme" choices={THEMES} value={mode} onChange={(next) => { setMode(next); save.mutate({ theme: next }); }} />
     <ChoiceGroup legend="Motion" choices={MOTIONS} value={shownMotion} onChange={(next) => { setMotion(next); cacheAppearance({ motion: next }); save.mutate({ motion: next }); }} />
     <ChoiceGroup legend="Density" choices={DENSITIES} value={shownDensity} onChange={(next) => { setDensity(next); cacheAppearance({ density: next }); save.mutate({ density: next }); }} />
-    {save.error ? <p role="alert" className="mt-4 rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">Applied here, but not saved to your account. It will apply on other devices once saved; try again.</p> : null}
+    {save.error ? <p role="alert" className="mt-4 border-l-[3px] border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">Applied here, but not saved to your account. It will apply on other devices once saved; try again.</p> : null}
     {/* H6 slots (appearance neighbour): intelligence rows fill their own component's body. */}
     <AiSettings />
     {/* /H6 slots */}
@@ -298,16 +297,16 @@ export function WorkspacesSettings() {
     ? save.error.data?.code === "NOT_FOUND" ? "You're no longer a member of that workspace." : "Could not save. Try again."
     : startPage === "default" && !defaultId && data ? "Choose a default workspace, or Commons opens on Home." : null;
 
-  return <div className="min-w-0 max-w-[48rem]">
+  return <div className="min-w-0">
     <SettingsHeader title="Workspaces" intro="Where Commons opens when you sign in, your default workspace, and the workspaces you're in." />
     {data ? <>
       <ChoiceGroup legend="Open Commons on" choices={START_PAGES} value={startPage} onChange={(next) => save.mutate({ startPage: next })} />
-      <section aria-labelledby={`${id}-title`} className="mt-7">
-        <h2 id={`${id}-title`} className="type-canopy-label m-0 mb-2.5">Default workspace</h2>
-        <div className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-card">
-          <label htmlFor={id} className="text-sm font-medium text-text-primary">Workspace</label>
+      <section aria-labelledby={`${id}-title`} className="mt-9">
+        <h2 id={`${id}-title`} className="type-card-title m-0 mb-2.5">Default workspace</h2>
+        <div className="max-w-[40rem]">
+          <label htmlFor={id} className="text-sm font-semibold text-text-primary">Workspace</label>
           <select id={id} value={defaultId} disabled={workspaces.isLoading} onChange={(event) => save.mutate({ defaultWorkspaceId: event.target.value || null })}
-            className="mt-1.5 min-h-10 w-full rounded-[10px] border border-control-border bg-surface px-3 text-sm text-text-primary">
+            className="mt-1.5 min-h-10 w-full rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary">
             <option value="">No default</option>
             {list.map((item) => <option key={item.workspaceId} value={item.workspaceId}>{item.name}</option>)}
           </select>
@@ -318,7 +317,7 @@ export function WorkspacesSettings() {
     </> : preferences.error
       ? <div className="mt-7"><ErrorState title="Could not load your settings" description="Please try again in a moment." onRetry={() => void preferences.refetch()} retrying={preferences.isFetching} /></div>
       : <div className="mt-7"><LoadingState label="Loading your settings…" /></div>}
-    {problem ? <p role={save.error ? "alert" : "status"} className="mt-4 rounded-[10px] border-l-2 border-attention bg-surface-subtle px-3 py-2 text-sm text-text-primary">{problem}</p> : null}
+    {problem ? <p role={save.error ? "alert" : "status"} className="mt-4 border-l-[3px] border-attention bg-surface-subtle px-3 py-2 text-sm text-text-primary">{problem}</p> : null}
     {save.isSuccess && !problem ? <p role="status" className="mt-4 text-sm text-text-muted">Saved.</p> : null}
   </div>;
 }

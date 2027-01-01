@@ -22,8 +22,8 @@ import { When } from "./times";
 
 type OpenDialog = "edit" | "off" | "rotate" | "delete" | null;
 
-const back = "text-[0.8125rem] text-brand-link hover:underline";
-const notice = "m-0 mt-5 rounded-sm border-l-2 border-attention bg-attention-soft px-3 py-2 text-sm text-attention-text";
+const back = "text-xs text-brand-link hover:underline";
+const notice = "m-0 mt-5 border-l-[3px] border-attention bg-attention-soft px-3 py-2 text-sm text-attention-text";
 
 export function EndpointPage({ workspaceId, endpointId }: { workspaceId: string; endpointId: string }) {
   const router = useRouter();
@@ -75,12 +75,12 @@ export function EndpointPage({ workspaceId, endpointId }: { workspaceId: string;
     <p role="status" className={`m-0 text-sm text-text-secondary ${actions.test.isSuccess && endpoint.enabled ? "mt-4" : "sr-only"}`}>{actions.test.isSuccess && endpoint.enabled ? "Test event sent. Its answer shows in the log below." : ""}</p>
     {endpoint.disabledReason === "failing" ? <p className={notice}>Turned off after repeated failures. Fix the address or the system behind it, then turn the endpoint on. Events from while it was off aren&rsquo;t sent.</p> : null}
     {endpoint.status === "failing" && endpoint.failingSince ? <p className={notice}>Failing since <When value={endpoint.failingSince} />. Commons turns an endpoint off after 3 days without a successful delivery.</p> : null}
-    {endpoint.previousSecretUntil ? <p className="m-0 mt-5 rounded-sm border-l-2 border-callout-line bg-callout px-3 py-2 text-sm text-text-primary">The old signing secret also works until <When value={endpoint.previousSecretUntil} />.</p> : null}
+    {endpoint.previousSecretUntil ? <p className="m-0 mt-5 border-l-[3px] border-callout-line bg-callout px-3 py-2 text-sm text-text-primary">The old signing secret also works until <When value={endpoint.previousSecretUntil} />.</p> : null}
 
     <section aria-labelledby="endpoint-events-title" className="mt-7">
-      <h3 id="endpoint-events-title" className="type-canopy-label m-0">Events</h3>
+      <h3 id="endpoint-events-title" className="type-card-title m-0">Events</h3>
       {endpoint.events.length ? <ul aria-label="Events this endpoint receives" className="m-0 mt-3 flex list-none flex-wrap gap-2 p-0">
-        {endpoint.events.map((type) => <li key={type} className="rounded-md border border-border-subtle bg-surface px-2 py-1 font-mono text-xs text-text-secondary">{type}</li>)}
+        {endpoint.events.map((type) => <li key={type} className="rounded-sm bg-surface-active px-2 py-1 font-mono text-xs text-text-secondary">{type}</li>)}
       </ul> : <p className="m-0 mt-2 text-sm text-text-secondary">All events, including ones Commons adds later.</p>}
     </section>
 
