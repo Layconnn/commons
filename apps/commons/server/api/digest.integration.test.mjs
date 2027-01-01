@@ -359,6 +359,13 @@ const { positionsBetween } = jiti("../../lib/pages/order.ts");
 // The deterministic fake model, never Google (H6 NFR-11).
 const fake = fakeModel();
 setModelForTests(fake);
+// The AI quotas and the busy pause use Redis: close it so the suite exits.
+const { redis } = jiti("../cache/redis.ts");
+after(async () => {
+  setModelForTests(null);
+  await clearBusy();
+  redis.disconnect();
+});
 
 // A manager turned AI on and accepted the server's current (free) terms.
 const aiOn = (ws, owner) => prisma.workspace.update({ where: { id: ws.id }, data: { aiEnabled: true, aiTermsVersion: "free-2026-12", aiChangedById: owner.id, aiChangedAt: new Date() } });
