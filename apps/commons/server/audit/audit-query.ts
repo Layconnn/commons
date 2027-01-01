@@ -63,22 +63,45 @@ function sharedConditions(workspaceId: string, filters: AuditFilters, range: Aud
   return conditions;
 }
 
-// An activity event's item by id or by the words its snapshot keeps; a reply
-// or a question also by its discussion's title. A page that is private now is
-// found by id only, as its title is not shown.
-function activityItemSql(workspaceId: string, item: string): Prisma.Sql {
+// The words an activity event's snapshot keeps, each followed by a space. It
+// is written exactly as in the index "ActivityEvent_words_idx" (migration
+// 20270107_audit_search): PostgreSQL uses that index only for this same
+// expression. Searched words never end in a space, so the space after the last
+// one matches nothing of its own.
+const ACTIVITY_WORDS = Prisma.sql`(coalesce(e."summary"->>'title' || ' ', '') || coalesce(e."summary"->>'question' || ' ', '') || coalesce(e."summary"->>'name' || ' ', '') || coalesce(e."summary"->>'handle' || ' ', '') || coalesce(e."summary"->>'member' || ' ', '') || coalesce(e."summary"->>'key' || ' ', ''))`;
+
+// The ways an activity event matches an item: by id, by the words its snapshot
+// keeps, and for a reply or a question by its discussion's title. A page that
+// is private now is found by id only, as its title is not shown.
+function activityItemWays(workspaceId: string, item: string): Prisma.Sql[] {
   const like = `%${escapeLike(item)}%`;
-  return Prisma.sql`(
-    e."subjectId" = ${item}
-    OR (
-      concat_ws(' ', e."summary"->>'title', e."summary"->>'question', e."summary"->>'name', e."summary"->>'handle', e."summary"->>'member', e."summary"->>'key') ILIKE ${like}
+  return [
+    // Every type, so that the (subjectType, subjectId) index finds the id.
+    Prisma.sql`(e."subjectType" = ANY(enum_range(NULL::"ActivitySubjectType")) AND e."subjectId" = ${item})`,
+    Prisma.sql`(
+      ${ACTIVITY_WORDS} ILIKE ${like}
       AND NOT (e."subjectType" = 'PAGE' AND EXISTS (SELECT 1 FROM "Page" p WHERE p."id" = e."subjectId" AND p."access" = 'PRIVATE'))
-    )
-    OR (
+    )`,
+    Prisma.sql`(
       e."subjectType" IN ('COMMENT', 'QUESTION')
       AND e."summary"->>'discussionId' IN (SELECT d."id" FROM "Discussion" d WHERE d."workspaceId" = ${workspaceId} AND d."title" ILIKE ${like})
-    )
-  )`;
+    )`,
+  ];
+}
+
+const adminItemWays = (item: string): Prisma.Sql[] => [
+  Prisma.sql`e."targetId" = ${item}`,
+  Prisma.sql`e."targetLabel" ILIKE ${`%${escapeLike(item)}%`}`,
+];
+
+// One branch's newest `limit` keys. Each way to match an item is its own query
+// under the same conditions, as one OR over them would read every entry (#505);
+// UNION lists an entry that matches in two ways once. The newest `limit` of
+// each way hold the newest `limit` of them all.
+function branch(source: AuditKey["source"], table: Prisma.Sql, conditions: Prisma.Sql[], ways: Prisma.Sql[] | null, limit: number): Prisma.Sql {
+  const newest = (where: Prisma.Sql[]) => Prisma.sql`(SELECT ${source}::text AS "source", e."id", e."createdAt" FROM ${table} e WHERE ${Prisma.join(where, " AND ")} ORDER BY e."createdAt" DESC, e."id" DESC LIMIT ${limit})`;
+  if (!ways) return newest(conditions);
+  return Prisma.sql`(SELECT * FROM (${Prisma.join(ways.map((way) => newest([...conditions, way])), " UNION ")}) matches ORDER BY "createdAt" DESC, "id" DESC LIMIT ${limit})`;
 }
 
 function branches(workspaceId: string, filters: AuditFilters, range: AuditRange, limit: number): Prisma.Sql[] {
@@ -90,16 +113,14 @@ function branches(workspaceId: string, filters: AuditFilters, range: AuditRange,
   if (!kinds || kinds.length) {
     const conditions = [...shared];
     if (kinds) conditions.push(Prisma.sql`e."kind" = ANY(${kinds}::"ActivityKind"[])`);
-    if (item) conditions.push(activityItemSql(workspaceId, item));
-    queries.push(Prisma.sql`(SELECT 'activity' AS "source", e."id", e."createdAt" FROM "ActivityEvent" e WHERE ${Prisma.join(conditions, " AND ")} ORDER BY e."createdAt" DESC, e."id" DESC LIMIT ${limit})`);
+    queries.push(branch("activity", Prisma.sql`"ActivityEvent"`, conditions, item ? activityItemWays(workspaceId, item) : null, limit));
   }
 
   const actions = kindsFor(filters, AUDIT_ACTIONS, (action) => ADMIN_AREA_TO_LOG_AREA[AUDIT_AREA[action as keyof typeof AUDIT_AREA]]);
   if (!actions || actions.length) {
     const conditions = [...shared];
     if (actions) conditions.push(Prisma.sql`e."action" = ANY(${actions}::"AuditAction"[])`);
-    if (item) conditions.push(Prisma.sql`(e."targetId" = ${item} OR e."targetLabel" ILIKE ${`%${escapeLike(item)}%`})`);
-    queries.push(Prisma.sql`(SELECT 'admin' AS "source", e."id", e."createdAt" FROM "AuditEvent" e WHERE ${Prisma.join(conditions, " AND ")} ORDER BY e."createdAt" DESC, e."id" DESC LIMIT ${limit})`);
+    queries.push(branch("admin", Prisma.sql`"AuditEvent"`, conditions, item ? adminItemWays(item) : null, limit));
   }
   return queries;
 }
