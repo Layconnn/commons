@@ -218,11 +218,12 @@ test("Cite it copies the number and the address; Use in a decision keeps the fac
 
   // A draft cannot be found here either. The signed-in shell sends its loading
   // screen first, so the status is already 200: what counts is that the page is
-  // the one for an unused number, and that nothing of the draft was sent.
+  // the one for an unused number, and that nothing of the draft was sent. ("No
+  // longer true" is in the site's own picture text, about Redis.)
   for (const code of ["P-0018", "P-9998"]) {
     const sent = await (await page.goto(`/premises/use?premise=${code}`))!.text();
     await expect(page.getByText("This page could not be found.")).toBeVisible();
     await expect(page.getByRole("button", { name: /Add as a reason/ })).toHaveCount(0);
-    for (const html of [sent, await page.content()]) expect(html, code).not.toMatch(/Terraform|HashiCorp|Business Source License|No longer true|NO_LONGER|10 August 2023/i);
+    for (const html of [sent, await page.content()]) expect(html, code).not.toMatch(/Terraform|HashiCorp|Business Source License|NO_LONGER|10 August 2023/i);
   }
 });
