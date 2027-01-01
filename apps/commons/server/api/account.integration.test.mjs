@@ -788,3 +788,191 @@ test("erasure deletes cached AI output and visits, keeps usage and ratings as co
   const notices = sent.flatMap((batch) => batch.notices.map((notice) => ({ channel: batch.channel, ...notice })));
   assert.ok(notices.some((n) => n.channel === `ws:${ws.id}` && n.k === "profile.changed"), "profile.changed on the workspace");
 });
+
+// Enterprise (H7 FRD, FR-79; TDD, row 12): the export carries teams, guest
+// access, tokens (never a secret), sign-in links, imports and the person's
+// own admin actions; erasure deletes what identifies or signs them in, and
+// keeps what they set up and the admin log as "Former member".
+const { appRouter } = jiti("./root.ts");
+const { bumpCapabilityVersion, effectiveCapabilities } = jiti("../enterprise/capabilities.ts");
+const { positionBetween } = jiti("../../lib/pages/order.ts");
+
+async function enterpriseFor(sam, owner, ws) {
+  const unique = suffix();
+  const idpEmail = `sam.okoro@${unique}.test`;
+  const token = await appRouter.createCaller(context({ id: sam.user.id })).apiToken.createPersonal({ name: "Sam's laptop", workspaceIds: [ws.id], scopes: ["read"], expiresInDays: 30 });
+  const made = { workspaceId: ws.id, createdById: sam.user.id, createdByLabel: "Sam Okoro" };
+  const team = await prisma.team.create({ data: { ...made, name: "Architecture", handle: "architecture" } });
+  await prisma.teamMember.create({ data: { teamId: team.id, workspaceId: ws.id, userId: sam.user.id, isLead: true } });
+  await prisma.capabilityGrant.create({ data: { workspaceId: ws.id, capability: "VIEW_AUDIT_LOG", userId: sam.user.id, createdById: owner.user.id } });
+  // Making the token cached what Sam may do; the service bumps this with a grant.
+  await bumpCapabilityVersion(ws.id);
+  const workspaceToken = await prisma.apiToken.create({ data: { ...made, id: suffix(), kind: "WORKSPACE", name: "Reports", scopes: ["read"], secretHash: "0".repeat(64), lastFour: "abcd" } });
+  const endpoint = await prisma.webhookEndpoint.create({ data: { ...made, url: "https://hooks.example.test/in", secretSealed: "v1:test" } });
+  const job = await prisma.importJob.create({ data: { ...made, kind: "MARKDOWN", name: "notes.zip", status: "COMPLETED", expected: { pages: 3 }, created: { pages: 3 }, completedAt: new Date() } });
+  const exported = await prisma.workspaceExport.create({ data: { workspaceId: ws.id, kind: "WORKSPACE", status: "READY", requestedById: sam.user.id, requestedByLabel: "Sam Okoro" } });
+  await prisma.ssoConnection.create({ data: { workspaceId: ws.id, issuer: "https://idp.example.test", clientId: "commons", clientSecretSealed: "v1:sealed-client-secret", testedAt: new Date(), testedById: sam.user.id, testedEmail: idpEmail, configuredById: owner.user.id } });
+  await prisma.ssoIdentity.create({ data: { workspaceId: ws.id, userId: sam.user.id, issuer: "https://idp.example.test", subject: `sub-${unique}`, email: idpEmail } });
+  await prisma.scimIdentity.create({ data: { workspaceId: ws.id, userId: sam.user.id, userName: idpEmail, givenName: "Sam", familyName: "Okoro", externalId: `ext-${unique}` } });
+  await prisma.user.update({ where: { id: sam.user.id }, data: { managedByWorkspaceId: ws.id } });
+
+  const event = (data) => prisma.auditEvent.create({ data: { workspaceId: ws.id, actorType: "USER", ...data } });
+  const byOwner = { actorUserId: owner.user.id, actorLabel: "Maya", actorRole: "OWNER", ip: "10.0.0.9", device: "Chrome on Windows" };
+  const events = {
+    signIn: await event({ actorUserId: sam.user.id, actorLabel: "Sam Okoro", actorRole: "MEMBER", area: "SECURITY", action: "SSO_SIGN_IN", targetType: "SSO", targetId: sam.user.id, targetLabel: idpEmail, details: { email: idpEmail, created: true }, ip: "10.0.0.7", device: "Chrome on Windows" }),
+    // A refused sign-in has no account, only the address that was tried.
+    refused: await event({ actorLabel: idpEmail, area: "SECURITY", action: "SSO_SIGN_IN_FAILED", targetType: "SSO", targetLabel: idpEmail, details: { reason: "guest", email: idpEmail }, ip: "10.0.0.7" }),
+    invited: await event({ ...byOwner, area: "ACCESS", action: "GUEST_INVITED", targetType: "INVITE", targetId: "invite", targetLabel: sam.credentials.email }),
+    granted: await event({ ...byOwner, area: "ACCESS", action: "CAPABILITY_GRANTED", targetType: "USER", targetId: sam.user.id, targetLabel: "Sam Okoro", details: { capability: "VIEW_AUDIT_LOG" } }),
+    blocked: await event({ ...byOwner, area: "INTEGRATIONS", action: "API_TOKEN_REVOKED", targetType: "TOKEN", targetId: token.token.id, targetLabel: "Sam's laptop", details: { kind: "PERSONAL", owner: "Sam Okoro" } }),
+    other: await event({ ...byOwner, area: "SECURITY", action: "DOMAIN_ADDED", targetType: "DOMAIN", targetId: "domain", targetLabel: "acme.test", details: { domain: "acme.test" } }),
+  };
+  const viaApi = await prisma.activityEvent.create({
+    data: { workspaceId: ws.id, actorUserId: sam.user.id, actorLabel: "Sam Okoro", kind: "DISCUSSION_CREATED", subjectType: "DISCUSSION", subjectId: "discussion", summary: { title: "Queues" }, via: "API", viaRef: token.token.id, viaLabel: "Sam's laptop" },
+  });
+  const payload = (actor, subject, data) => ({ workspace: { id: ws.id, name: "Platform" }, actor: { role: "MEMBER", via: "APP", guest: false, ...actor }, subject: { url: null, ...subject }, data });
+  const webhookEvent = (data) => prisma.webhookEvent.create({ data: { id: `evt_${suffix()}${suffix()}`, workspaceId: ws.id, type: "member.added", payload: data } });
+  const hooks = {
+    acted: await webhookEvent(payload({ id: sam.user.id, name: "Sam Okoro" }, { type: "decision", id: "decision" }, { question: "Which queue?" })),
+    named: await webhookEvent(payload({ id: owner.user.id, name: "Maya" }, { type: "member", id: sam.user.id }, { member: "Sam Okoro", role: "MEMBER" })),
+  };
+
+  // A guest somewhere else: a channel, a page and a decision, and a page made private since.
+  const partner = await owner.workspaces.create({ name: "Partner", slug: `acc-${suffix()}` });
+  const lee = await signUp("Lee");
+  const endsAt = new Date(Date.now() + 30 * DAY);
+  await prisma.workspaceMember.create({ data: { workspaceId: partner.id, userId: sam.user.id, role: "GUEST", guestExpiresAt: endsAt, guestInvitedById: owner.user.id } });
+  const channel = await prisma.conversation.create({ data: { workspaceId: partner.id, kind: "PUBLIC_CHANNEL", name: "launch", createdById: owner.user.id, createdByLabel: "Maya" } });
+  const first = positionBetween(null, null);
+  const page = (title, position, data) => prisma.page.create({ data: { workspaceId: partner.id, title, position, createdById: lee.user.id, createdByLabel: "Lee", ...data } });
+  const brief = await page("Press kit", first, {});
+  const hidden = await page("Salaries", positionBetween(first, null), { access: "PRIVATE" });
+  const discussion = await prisma.discussion.create({ data: { workspaceId: partner.id, authorId: owner.user.id, title: "Vendors", body: "Which?" } });
+  const decision = await prisma.decision.create({
+    data: {
+      workspaceId: partner.id, sourceWorkspaceId: partner.id, sourceDiscussionId: discussion.id, sourceDiscussionTitle: discussion.title,
+      createdById: owner.user.id, createdByLabel: "Maya", question: "Which vendor?", idempotencyKey: randomUUID(),
+    },
+  });
+  const grant = { workspaceId: partner.id, userId: sam.user.id, grantedById: owner.user.id };
+  await prisma.guestGrant.create({ data: { ...grant, kind: "CHANNEL", conversationId: channel.id, access: "PARTICIPATE" } });
+  await prisma.guestGrant.create({ data: { ...grant, kind: "PAGE", pageId: brief.id, access: "COMMENT" } });
+  await prisma.guestGrant.create({ data: { ...grant, kind: "PAGE", pageId: hidden.id, access: "READ" } });
+  await prisma.guestGrant.create({ data: { ...grant, kind: "DECISION", decisionId: decision.id, access: "PARTICIPATE" } });
+  const invite = await prisma.workspaceInvite.create({ data: { workspaceId: partner.id, createdById: owner.user.id, tokenHash: randomUUID(), role: "GUEST", maxUses: 1, uses: 1, email: sam.credentials.email, guestGrants: [], expiresAt: endsAt } });
+  return { idpEmail, token, team, workspaceToken, endpoint, job, exported, events, viaApi, hooks, partner, endsAt, invite };
+}
+
+test("downloading your data includes teams, guest access, tokens, sign-in links, imports and your admin actions, and never a secret (H7 FR-79)", async () => {
+  const sam = await signUp("Sam Okoro");
+  const { owner, ws } = await teamWith(sam);
+  const seeded = await enterpriseFor(sam, owner, ws);
+  const discussion = await prisma.discussion.create({ data: { workspaceId: ws.id, authorId: sam.user.id, title: "Queues", body: "Hosted?" } });
+  await prisma.decision.create({
+    data: {
+      workspaceId: ws.id, sourceWorkspaceId: ws.id, sourceDiscussionId: discussion.id, sourceDiscussionTitle: discussion.title, teamId: seeded.team.id,
+      createdById: sam.user.id, createdByLabel: "Sam Okoro", question: "Use a hosted queue", idempotencyKey: randomUUID(), status: "DECIDED", decidedAt: new Date(),
+      finalizedAuthority: `grant:team:${seeded.team.id}`, createdVia: "API",
+    },
+  });
+
+  const data = await sam.security.exportData();
+  assert.deepEqual(data.teams.map((row) => [row.workspaceId, row.team, row.handle, row.lead, row.archived]), [[ws.id, "Architecture", "architecture", true, false]]);
+  // Guest access, without the title of a page made private since.
+  assert.deepEqual(data.guestAccess.map((row) => [row.workspace, row.kind, row.title, row.access]), [
+    ["Partner", "CHANNEL", "launch", "PARTICIPATE"],
+    ["Partner", "PAGE", "Press kit", "COMMENT"],
+    ["Partner", "PAGE", null, "READ"],
+    ["Partner", "DECISION", "Which vendor?", "PARTICIPATE"],
+  ]);
+  assert.equal(new Date(data.guestAccess[0].endsAt).getTime(), seeded.endsAt.getTime());
+  // Their own token only, by its public prefix.
+  assert.equal(data.apiTokens.length, 1);
+  const [token] = data.apiTokens;
+  assert.deepEqual([token.name, token.scopes, token.workspaces, token.revokedAt], ["Sam's laptop", ["read"], [ws.id], null]);
+  assert.match(token.prefix, /^cmns_pat_.{4}…$/);
+  assert.deepEqual(data.singleSignOn.map((row) => [row.workspace, row.issuer, row.email]), [["Platform", "https://idp.example.test", seeded.idpEmail]]);
+  assert.deepEqual(data.provisionedBy.map((row) => [row.workspace, row.userName, row.givenName, row.active]), [["Platform", seeded.idpEmail, "Sam", true]]);
+  assert.deepEqual(data.managedBy, { workspaceId: ws.id, workspace: "Platform" });
+  assert.deepEqual(data.imports.map((row) => [row.source, row.file, row.status, row.created]), [["MARKDOWN", "notes.zip", "COMPLETED", { pages: 3 }]]);
+  // What they did, not what others did about them.
+  assert.deepEqual(data.adminActions.map((row) => [row.action, row.item]).sort(), [["API_TOKEN_CREATED", "Sam's laptop"], ["SSO_SIGN_IN", seeded.idpEmail]]);
+  // The right their decision was finalized with (FR-18).
+  const decision = data.decisions.find((row) => row.question === "Use a hosted queue");
+  assert.deepEqual([decision.finalizedAuthority, decision.createdVia, decision.team], [`grant:team:${seeded.team.id}`, "API", { name: "Architecture", handle: "architecture" }]);
+
+  const text = JSON.stringify(data);
+  const { secretHash } = await prisma.apiToken.findUniqueOrThrow({ where: { id: seeded.token.token.id } });
+  for (const secret of [secretHash, seeded.token.secret, "sealed-client-secret", "Salaries", "10.0.0.9"]) assert.ok(!text.includes(secret));
+
+  // Nobody's teams, tokens or links: empty lists.
+  const fresh = await (await signUp("Lee")).security.exportData();
+  assert.deepEqual([fresh.teams, fresh.guestAccess, fresh.apiTokens, fresh.singleSignOn, fresh.provisionedBy, fresh.managedBy, fresh.imports, fresh.adminActions], [[], [], [], [], [], null, [], []]);
+});
+
+test("erasure deletes tokens, sign-in identities, teams, grants and guest access, and keeps admin events and what they set up as Former member (H7 FR-79)", async () => {
+  const sam = await signUp("Sam Okoro");
+  const { owner, ws } = await teamWith(sam);
+  const seeded = await enterpriseFor(sam, owner, ws);
+  assert.ok((await effectiveCapabilities(ws.id, sam.user.id)).caps.VIEW_AUDIT_LOG, "the grant applies before");
+
+  await sam.security.closeAccount({ password: sam.credentials.password });
+  const sent = [];
+  setLiveDriverForTests({ name: "local", publish: async (batches) => { sent.push(...batches); }, revokeUser: async () => undefined, publishDoc: async () => undefined });
+  try {
+    const done = await accountService.eraseClosedAccounts({ storage: null, deadline: Date.now() + 60_000, now: new Date(Date.now() + 31 * DAY) });
+    assert.ok(done.erased >= 1);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  } finally {
+    setLiveDriverForTests(undefined);
+  }
+
+  // Everything that signs them in, acts as them or opens something for them is gone.
+  const theirs = { where: { userId: sam.user.id } };
+  for (const model of ["apiToken", "ssoIdentity", "scimIdentity", "teamMember", "capabilityGrant", "guestGrant", "workspaceMember"]) assert.equal(await prisma[model].count(theirs), 0, model);
+  assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: sam.user.id } })).managedByWorkspaceId, null);
+
+  // What they set up keeps working for the workspace, made by "Former member".
+  for (const [model, id] of [["team", seeded.team.id], ["apiToken", seeded.workspaceToken.id], ["webhookEndpoint", seeded.endpoint.id], ["importJob", seeded.job.id]]) {
+    const row = await prisma[model].findUniqueOrThrow({ where: { id } });
+    assert.deepEqual([row.createdById, row.createdByLabel], [null, "Former member"], model);
+  }
+  const exported = await prisma.workspaceExport.findUniqueOrThrow({ where: { id: seeded.exported.id } });
+  assert.deepEqual([exported.requestedById, exported.requestedByLabel, exported.status], [null, "Former member", "READY"]);
+  const connection = await prisma.ssoConnection.findUniqueOrThrow({ where: { workspaceId: ws.id } });
+  assert.deepEqual([connection.testedById, connection.testedEmail, connection.configuredById], [null, null, owner.user.id]);
+  assert.ok(connection.testedAt, "the test still counts");
+  const invite = await prisma.workspaceInvite.findUniqueOrThrow({ where: { id: seeded.invite.id } });
+  assert.deepEqual([invite.email, invite.name], [null, null]);
+
+  // Admin events stay, in number and action, without them.
+  const event = (row) => prisma.auditEvent.findUniqueOrThrow({ where: { id: row.id } });
+  const signIn = await event(seeded.events.signIn);
+  assert.deepEqual([signIn.actorUserId, signIn.actorLabel, signIn.actorRole, signIn.targetLabel, signIn.details, signIn.ip, signIn.device], [null, "Former member", "MEMBER", "Former member", { created: true }, null, null]);
+  const refused = await event(seeded.events.refused);
+  assert.deepEqual([refused.actorLabel, refused.targetLabel, refused.details, refused.ip], ["Former member", "Former member", { reason: "guest" }, null]);
+  // By the owner about them: the owner's part is untouched.
+  for (const row of [seeded.events.invited, seeded.events.granted]) {
+    const kept = await event(row);
+    assert.deepEqual([kept.actorUserId, kept.actorLabel, kept.ip, kept.targetLabel], [owner.user.id, "Maya", "10.0.0.9", "Former member"]);
+  }
+  const blocked = await event(seeded.events.blocked);
+  assert.deepEqual([blocked.actorLabel, blocked.targetLabel, blocked.details], ["Maya", "personal token", { kind: "PERSONAL", owner: "Former member" }]);
+  const other = await event(seeded.events.other);
+  assert.deepEqual([other.actorLabel, other.targetLabel, other.details], ["Maya", "acme.test", { domain: "acme.test" }]);
+  const activity = await prisma.activityEvent.findUniqueOrThrow({ where: { id: seeded.viaApi.id } });
+  assert.deepEqual([activity.actorLabel, activity.via, activity.viaLabel], ["Former member", "API", "personal token"]);
+  // Webhook events that could be sent again no longer name them.
+  const payloads = await Promise.all([seeded.hooks.acted, seeded.hooks.named].map(async (row) => (await prisma.webhookEvent.findUniqueOrThrow({ where: { id: row.id } })).payload));
+  assert.deepEqual([payloads[0].actor.name, payloads[0].data], ["Former member", { question: "Which queue?" }]);
+  assert.deepEqual([payloads[1].actor.name, payloads[1].data], ["Maya", { member: "Former member", role: "MEMBER" }]);
+
+  const log = JSON.stringify([await prisma.auditEvent.findMany({ where: { workspaceId: ws.id } }), await prisma.webhookEvent.findMany({ where: { workspaceId: ws.id } })]);
+  for (const trace of ["Sam Okoro", "Sam's laptop", seeded.idpEmail, sam.credentials.email]) assert.ok(!log.includes(trace), trace);
+
+  // Open member, team and guest lists refetch.
+  const notices = sent.flatMap((batch) => batch.notices.map((notice) => ({ channel: batch.channel, ...notice })));
+  for (const [workspaceId, kind] of [[ws.id, "membership.removed"], [ws.id, "profile.changed"], [seeded.partner.id, "guest.changed"]]) {
+    assert.ok(notices.some((notice) => notice.channel === `ws:${workspaceId}` && notice.k === kind), `${kind} on ${workspaceId}`);
+  }
+});

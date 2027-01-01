@@ -177,3 +177,64 @@ test("leaving or being removed deletes the member's cached AI output there, and 
     setLiveDriverForTests(undefined);
   }
 });
+
+// Enterprise (H7 FRD, FR-8, FR-11, FR-16, FR-22; TDD, row 12).
+const { appRouter } = jiti("./root.ts");
+const { effectiveCapabilities } = jiti("../enterprise/capabilities.ts");
+// Being added to a team plans a notification; the queue is not under test here.
+const { notificationQueue } = jiti("../queue/notification.queue.ts");
+notificationQueue.add = async () => undefined;
+const api = (userId) => appRouter.createCaller(context(userId));
+
+test("leaving or being removed takes a member out of their teams, team channels and personal grants, and coming back restores none of them (H7 FR-8, FR-11, FR-16)", async () => {
+  const { ws, maya, sam, lee } = await team();
+  const other = await prisma.workspace.create({ data: { name: "Elsewhere", slug: `lv-${suffix()}`, ownerId: maya.id } });
+  await prisma.workspaceMember.createMany({ data: [{ workspaceId: other.id, userId: maya.id, role: "OWNER" }, { workspaceId: other.id, userId: sam.id, role: "MEMBER" }] });
+  const people = [sam.id, lee.id];
+  const platform = await api(maya.id).team.create({ workspaceId: ws.id, name: "Platform", handle: "platform", memberIds: people, leadIds: [sam.id] });
+  const elsewhere = await api(maya.id).team.create({ workspaceId: other.id, name: "Platform", handle: "platform", memberIds: [sam.id], leadIds: [] });
+  const { conversationId } = await api(maya.id).channel.create({ workspaceId: ws.id, name: `launch-${suffix().slice(0, 6)}`, visibility: "PRIVATE" });
+  await api(maya.id).team.addToChannel({ teamId: platform.id, conversationId });
+  assert.equal(await prisma.conversationMember.count({ where: { conversationId, viaTeamId: platform.id } }), 2);
+  await api(maya.id).permissions.addGrant({ workspaceId: ws.id, capability: "VIEW_AUDIT_LOG", target: { userId: sam.id } });
+  assert.ok((await effectiveCapabilities(ws.id, sam.id)).caps.VIEW_AUDIT_LOG, "granted, and cached now");
+
+  await workspaces(sam.id).leave({ workspaceId: ws.id });
+  await workspaces(maya.id).removeMember({ workspaceId: ws.id, userId: lee.id });
+  const here = { workspaceId: ws.id, userId: { in: people } };
+  for (const model of ["teamMember", "capabilityGrant", "conversationMember"]) assert.equal(await prisma[model].count({ where: here }), 0, model);
+  assert.equal((await prisma.conversation.findUniqueOrThrow({ where: { id: conversationId } })).memberCount, 1);
+  // The team, its channel and their team in another workspace stay.
+  assert.equal(await prisma.conversationTeam.count({ where: { teamId: platform.id, conversationId } }), 1);
+  assert.deepEqual((await api(maya.id).team.get({ workspaceId: ws.id, handle: "platform" })).members, []);
+  assert.equal(await prisma.teamMember.count({ where: { teamId: elsewhere.id, userId: sam.id } }), 1);
+
+  // Back in the workspace, as a plain member.
+  await workspaces(maya.id).addMember({ workspaceId: ws.id, userId: sam.id, role: "MEMBER" });
+  const back = await effectiveCapabilities(ws.id, sam.id);
+  assert.deepEqual([back.role, back.caps.VIEW_AUDIT_LOG], ["MEMBER", undefined]);
+  assert.equal(await prisma.teamMember.count({ where: here }), 0);
+});
+
+test("a guest who leaves loses what was shared with them there, and only there (H7 FR-22)", async () => {
+  const { ws, maya, sam } = await team();
+  const gus = await user("Gus");
+  const other = await prisma.workspace.create({ data: { name: "Elsewhere", slug: `lv-${suffix()}`, ownerId: maya.id } });
+  await prisma.workspaceMember.create({ data: { workspaceId: other.id, userId: maya.id, role: "OWNER" } });
+  const shared = {};
+  for (const workspaceId of [ws.id, other.id]) {
+    await prisma.workspaceMember.create({ data: { workspaceId, userId: gus.id, role: "GUEST", guestExpiresAt: new Date(Date.now() + 86_400_000) } });
+    const { conversationId } = await api(maya.id).channel.create({ workspaceId, name: `partners-${suffix().slice(0, 6)}`, visibility: "PRIVATE" });
+    await api(maya.id).guest.addGrant({ workspaceId, userId: gus.id, grant: { kind: "CHANNEL", targetId: conversationId } });
+    shared[workspaceId] = conversationId;
+  }
+  assert.equal((await api(gus.id).guest.sharedWithMe({ workspaceId: ws.id })).channels.length, 1);
+
+  await workspaces(gus.id).leave({ workspaceId: ws.id });
+  assert.equal(await prisma.guestGrant.count({ where: { workspaceId: ws.id, userId: gus.id } }), 0);
+  assert.equal(await prisma.conversationMember.count({ where: { conversationId: shared[ws.id], userId: gus.id } }), 0);
+  await assert.rejects(api(gus.id).guest.sharedWithMe({ workspaceId: ws.id }), (error) => error.code === "NOT_FOUND" || error.code === "FORBIDDEN");
+  // The other workspace still shares its channel, and members are untouched.
+  assert.equal((await api(gus.id).guest.sharedWithMe({ workspaceId: other.id })).channels.length, 1);
+  assert.equal(await prisma.workspaceMember.count({ where: { workspaceId: ws.id, userId: sam.id } }), 1);
+});
