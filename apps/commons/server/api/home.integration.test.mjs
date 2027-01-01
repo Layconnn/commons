@@ -362,3 +362,23 @@ test("decided this week never shows other workspaces and stops at ten", async ()
   assert.equal(decisions.some((d) => d.question === "Theirs"), false);
   assert.deepEqual((await caller(outsider.id).recentDecisions()).decisions.map((d) => d.question), ["Theirs"]);
 });
+
+test("what we rely on counts reasons on decisions in force, in the member's own workspaces only", async () => {
+  const [maya, sam, guest] = await Promise.all([user("Maya"), user("Sam"), user("Gus")]);
+  const ws = await workspace(sam, [[maya, "MEMBER"], [guest, "GUEST"]]);
+  const elsewhere = await workspace(sam, []);
+  const reason = (decision, position, text, state = "HOLDING") => prisma.decisionAssumption.create({ data: { workspaceId: decision.workspaceId, decisionId: decision.id, position, text, state } });
+  const redis = await proposal(ws, sam, "Sessions live in Redis", new Date(), { status: "DECIDED" });
+  await reason(redis, 0, "Redis is BSD licensed", "FAILED");
+  await reason(redis, 1, "Reads stay under 5 ms");
+  await reason(redis, 2, "One region is enough");
+  await reason(await proposal(ws, sam, "Still a proposal"), 0, "Not decided yet");
+  await reason(await proposal(ws, sam, "Replaced", new Date(), { status: "SUPERSEDED" }), 0, "Not in force", "FAILED");
+  await reason(await proposal(ws, sam, "Deleted", new Date(), { status: "DECIDED", deletedAt: new Date() }), 0, "Gone", "FAILED");
+  await reason(await proposal(elsewhere, sam, "Another team", new Date(), { status: "DECIDED" }), 0, "Not hers", "FAILED");
+
+  const mine = await caller(maya.id).reasons();
+  assert.deepEqual([mine.holding, mine.failed], [2, 1]);
+  assert.deepEqual(mine.gaveWay.map(({ text, decision }) => [text, decision]), [["Redis is BSD licensed", { id: redis.id, workspaceId: ws.id, question: "Sessions live in Redis" }]]);
+  assert.deepEqual(await caller(guest.id).reasons(), { holding: 0, failed: 0, gaveWay: [] });
+});

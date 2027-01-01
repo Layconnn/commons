@@ -22,6 +22,11 @@ export function useDismissNeeds() {
   return { dismiss, dismissAll };
 }
 
+// The reasons under the decisions in force, and the ones that gave way.
+export function useHomeReasons() {
+  return trpc.home.reasons.useQuery();
+}
+
 export function useWorkspacePulse() {
   return trpc.home.pulse.useQuery();
 }

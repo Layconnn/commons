@@ -1,5 +1,6 @@
 import type { PremiseFindingRow } from "@repo/validators/premise";
 
+import { itemActions, itemLayout, itemLead, itemTitle } from "@/components/home/styles";
 import { ButtonLink } from "@/components/ui/Button";
 import { premiseNumber } from "@/lib/premises/name";
 
@@ -7,13 +8,13 @@ import { premiseNumber } from "@/lib/premises/name";
 // (Public Premises FR-18). Nobody else's Home has the data.
 export function FindingsNeed({ findings }: { findings: PremiseFindingRow[] | undefined }) {
   if (!findings?.length) return null;
-  return <ul aria-label="Public facts to confirm" className="m-0 mb-3.5 flex list-none flex-col gap-3.5 p-0">
-    {findings.map((finding) => <li key={finding.id} className="flex min-w-0 flex-wrap items-center gap-3.5 rounded-sm border border-border bg-surface px-5 py-4">
-      <div className="min-w-0 flex-[1_1_16rem]">
-        <p className="text-sm text-text-muted">A check found a change in a public fact</p>
-        <h3 className="m-0 mt-1 font-semibold text-text-primary wrap-anywhere">{premiseNumber(finding.number)} · {finding.statement}</h3>
+  return <ul aria-label="Public facts to confirm" className="m-0 list-none p-0">
+    {findings.map((finding) => <li key={finding.id} className="@container min-w-0"><div className={itemLayout}>
+      <div className="min-w-0">
+        <p className={itemLead}>A check found a change in a public fact · {premiseNumber(finding.number)}</p>
+        <h3 className={itemTitle}>{finding.statement}</h3>
       </div>
-      <ButtonLink href={`/premises/curate/${finding.id}`}>Look at it<span className="sr-only">: {finding.statement}</span></ButtonLink>
-    </li>)}
+      <div className={itemActions}><ButtonLink href={`/premises/curate/${finding.id}`}>Look at it<span className="sr-only">: {finding.statement}</span></ButtonLink></div>
+    </div></li>)}
   </ul>;
 }

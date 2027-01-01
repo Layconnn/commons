@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import { useEffect, type ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
@@ -112,6 +112,30 @@ describe("WorkspaceAppShell mobile navigation", () => {
     drawer.append(menu);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(mocks.closeMobileNav).not.toHaveBeenCalled();
+  });
+
+  // Swapping the page out and back would lose what was typed or sent in it.
+  it("keeps a page a guest may open mounted while it asks whether they are one", () => {
+    const mounted = vi.fn();
+    function Page() { useEffect(() => { mounted(); }, []); return <p>Channel</p>; }
+    mocks.pathname = "/workspace/workspace-1/c/channel-1";
+    const view = render(<WorkspaceAppShell><Page /></WorkspaceAppShell>);
+    mocks.workspaceDenied = true;
+    mocks.sharedLoading = true;
+    view.rerender(<WorkspaceAppShell><Page /></WorkspaceAppShell>);
+    expect(screen.getByText("Channel")).toBeTruthy();
+    mocks.sharedLoading = false;
+    mocks.shared = { workspace: { id: "workspace-1", name: "Open Atlas" } };
+    view.rerender(<WorkspaceAppShell><Page /></WorkspaceAppShell>);
+    expect(screen.getByText("Channel")).toBeTruthy();
+    expect(mounted).toHaveBeenCalledTimes(1);
+
+    // A page that is not for guests still waits for the answer.
+    mocks.pathname = "/workspace/workspace-1/members";
+    mocks.sharedLoading = true;
+    mocks.shared = undefined;
+    view.rerender(<WorkspaceAppShell><Page /></WorkspaceAppShell>);
+    expect(screen.queryByText("Channel")).toBeNull();
   });
 
   // H7 F4.2, F4.3: a guest is refused the workspace but has what is shared with them.

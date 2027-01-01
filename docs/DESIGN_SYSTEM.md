@@ -170,6 +170,14 @@ ever. Only `transform` and `opacity` animate. With reduced motion, from the syst
 or from Commons' own setting, everything is simply there.
 `e2e/landing-motion.spec.ts` and `e2e/performance.spec.ts` check this.
 
+## Lists of things to act on
+
+Home shows the pattern (`components/home/styles.ts`): no boxes. Each row is a soft
+line saying who and when, the title in Besley, the words themselves, and its
+actions, with a line under it. One row at most is a coral band, and only for what
+is due. Side sections have a `type-card-title` and rows under lines. Rows ask the
+width of their column (`@container`), not of the window.
+
 ## Public pages
 
 Build a public page from the same parts as the others. They are in
@@ -272,6 +280,6 @@ shadows are dropped there.
 
 ## Still to come in the redesign
 
-The rail (B5), Home (B7) and the discussion page (B8) each land in their own pull request. Until the sweep (B9), pages outside `components/ui` still
+The rail (B5) and the discussion page (B8) each land in their own pull request. Until the sweep (B9), pages outside `components/ui` still
 set some corners, small sizes and capitals by hand. Fix them where you are
 working; don't copy them.
