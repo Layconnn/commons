@@ -65,7 +65,8 @@ test("with nothing published the page is honest, and nothing links to it or give
 
 // All that the server sends for an address, to compare two of them. Only two things
 // may differ: the number that was asked for, where the address itself is repeated,
-// and the order of the rows that Next streams after the markup.
+// and the order of the rows that Next streams after the markup. A row's id is its
+// place in that order, so the ids, and the references to them, go as well.
 function answerOf(html: string, address: string) {
   const number = address.split("/")[2]!;
   const streamed = /<script[^>]*>self\.__next_f\.push\((\[1,[\s\S]*?\])\)<\/script>/g;
@@ -75,7 +76,8 @@ function answerOf(html: string, address: string) {
     .replaceAll(`"number","${number}"`, '"number","<number>"')
     .replaceAll(`"n":"number","t":"d","k":"${number}"`, '"n":"number","t":"d","k":"<number>"');
   const rows = [...html.matchAll(streamed)].map(([, chunk]) => (JSON.parse(chunk!) as [number, string])[1]).join("").split("\n");
-  return { markup: asked(html.replace(streamed, "")), rows: rows.map(asked).sort() };
+  const placed = (row: string) => row.replace(/^[0-9a-f]+:/, "<id>:").replace(/"\$([L@]?)[0-9a-f]+(?=[":])/g, '"$$$1<id>');
+  return { markup: asked(html.replace(streamed, "")), rows: rows.map((row) => placed(asked(row))).sort() };
 }
 
 test("a draft answers exactly as a number nobody has used, on every address", async ({ browser, page, request }) => {
@@ -253,6 +255,8 @@ test("Cite it copies the number and the address; Use in a decision keeps the fac
   await page.goto("/premises/use?premise=P-0031");
   await page.getByRole("button", { name: "Add as a reason: Where do sessions live?" }).click();
   await expect(page).toHaveURL(/\/decisions\/[^/]+$/, { timeout: 20_000 });
-  await page.getByRole("link", { name: "Read P-0031", exact: true }).first().click();
+  // A reason on the bridge opens when it is selected.
+  await page.getByRole("list", { name: "What this rests on" }).getByRole("button", { name: /Redis is BSD licensed/ }).click();
+  await page.getByRole("link", { name: "Read P-0031", exact: true }).click();
   await expect(page).toHaveURL(`${baseURL}/premises/P-0031`);
 });
