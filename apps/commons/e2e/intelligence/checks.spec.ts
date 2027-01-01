@@ -68,7 +68,8 @@ test("a contradicting proposal is linked from the check dialog, and the other me
 
   // Propose: the check finds the contradiction and stops for the dialog (FR-37 to FR-39).
   await form.getByRole("button", { name: "Save proposal" }).click();
-  const dialog = sam.page.getByRole("dialog", { name: `This may contradict “${decision.question}”` });
+  // Named by the decision's number (the database numbers decisions per workspace).
+  const dialog = sam.page.getByRole("dialog", { name: /^This may contradict / });
   await expect(dialog).toBeVisible({ timeout: 15_000 });
   await expect(dialog.getByText("Possible contradiction")).toBeVisible();
   await expect(dialog.getByText(/This proposal:/)).toBeVisible();

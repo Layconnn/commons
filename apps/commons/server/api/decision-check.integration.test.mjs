@@ -96,7 +96,7 @@ const propose = (t, who, fields, extra = {}) => withLiveChanges(() => api(who.id
 
 // Proposed by `who` (its owner), finalized by the workspace owner.
 async function decided(t, who, fields) {
-  const created = await propose(t, who, fields);
+  const created = await propose(t, who, { rationale: "Agreed in the discussion", ...fields });
   await api(t.owner.id).decision.finalize({ workspaceId: t.ws.id, decisionId: created.id, expectedVersion: created.version });
   return prisma.decision.findUniqueOrThrow({ where: { id: created.id } });
 }
