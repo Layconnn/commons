@@ -189,13 +189,37 @@ describe("CommentList", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("article", { name: "Comment by Maya Chen" })));
   });
 
+  it("reads oldest first, with the page before above, and an open proposal at its own time", async () => {
+    const user = userEvent.setup();
+    const at = (id: string, day: string) => ({ ...root, id: `c00000000000000000000000${id}`, body: `Said on ${day}`, createdAt: new Date(`2026-10-${day}T10:00:00.000Z`) });
+    const fetchNextPage = vi.fn().mockResolvedValue(undefined);
+    // Newest page first, as the query gives them.
+    const pages = query([], { data: { pages: [{ items: [at("5", "05"), at("4", "04")] }, { items: [at("3", "03")] }] }, hasNextPage: true, fetchNextPage });
+    const { container } = render(<ChakraProvider value={uiSystem}><CommentList discussionId={discussionId} workspaceId={workspaceId} viewer={{ id: "user-2", canAct: true, canManageOthers: false }} query={pages} proposals={[{ id: "d1", question: "Ship it", createdAt: "2026-10-04T12:00:00.000Z" }]} /></ChakraProvider>);
+    const order = [...container.querySelectorAll("button, article, section")].filter((item) => !item.closest("article") || item.tagName === "ARTICLE").map((item) => /Said on \d+|Show earlier replies|Ship it/.exec(item.textContent ?? "")?.[0]);
+    expect(order).toEqual(["Show earlier replies", "Said on 03", "Said on 04", "Ship it", "Said on 05"]);
+    await user.click(screen.getByRole("button", { name: "Show earlier replies" }));
+    expect(fetchNextPage).toHaveBeenCalledOnce();
+  });
+
+  it("opens at the reply a link names, once the replies are there", async () => {
+    window.location.hash = `#comment-${root.id}`;
+    try {
+      const rendered = render(<ChakraProvider value={uiSystem}><CommentList discussionId={discussionId} workspaceId={workspaceId} viewer={{ id: "user-2", canAct: true, canManageOthers: false }} query={query([], { data: undefined, isLoading: true })} /></ChakraProvider>);
+      rendered.rerender(view());
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("article", { name: "Comment by Maya Chen" })));
+    } finally {
+      window.location.hash = "";
+    }
+  });
+
   it("keeps pagination available until an initially empty page yields replies", async () => {
     const user = userEvent.setup();
     mocks.replyHasNextPage[root.id] = true;
     const rendered = render(view());
     await user.click(screen.getByRole("button", { name: "Check for replies" }));
     expect(screen.getByRole("button", { name: "Close thread" })).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Load more replies" }));
+    await user.click(screen.getByRole("button", { name: "Show earlier replies" }));
     expect(mocks.fetchNextPage).toHaveBeenCalledOnce();
 
     mocks.replies[root.id] = [reply];

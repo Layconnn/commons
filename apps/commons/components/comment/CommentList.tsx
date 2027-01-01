@@ -3,7 +3,7 @@
 import { Menu, Portal } from "@chakra-ui/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ChevronDown, CornerDownRight, Ellipsis, LoaderCircle, Pencil, Trash2, Pin, PinOff } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import type { inferRouterOutputs } from "@trpc/server";
 
@@ -36,13 +36,34 @@ import { floatPanelClasses, menuItemClasses } from "@/components/ui/overlay";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
 import { PromoteMenuItem } from "@/components/comment/PromoteToDecision";
-import { CommentSignals, QuestionMenuItems } from "@/components/comment/QuestionControls";
+import { CommentSignals, QuestionMenuItems, showComment } from "@/components/comment/QuestionControls";
 import { RemindMeItem } from "@/components/scheduling/RemindMeItem";
 import { CreateTaskAction } from "@/components/work/delivery/CreateTaskAction";
 import { PollCard } from "@/components/poll/PollCard";
 
 type CommentItem = inferRouterOutputs<AppRouter>["comment"]["listByDiscussion"]["items"][number];
 type Viewer = { id: string | undefined; canAct: boolean; canManageOthers: boolean };
+// Loads something above one reply while that reply stays where it is on screen.
+type Hold = ReturnType<typeof useScrollAnchor>;
+
+// The queries give the newest page first; a thread reads oldest first, with the
+// newest just above the reply box (arch redesign FR-28).
+const oldestFirst = (pages: Array<{ items: CommentItem[] }> | undefined) => (pages?.flatMap((page) => page.items) ?? []).reverse();
+
+// Loads the page before the oldest reply shown. The button may go with the last
+// page, so focus moves to the reply that was under it.
+function ShowEarlier({ oldest, query, hold }: { oldest: string | undefined; query: ReturnType<typeof useCommentList>; hold: Hold }) {
+  const load = async () => {
+    await hold(oldest, () => query.fetchNextPage());
+    requestAnimationFrame(() => {
+      if (document.activeElement && document.activeElement !== document.body) return;
+      document.getElementById(`comment-${oldest}`)?.querySelector<HTMLElement>("article")?.focus({ preventScroll: true });
+    });
+  };
+  return <button type="button" onClick={() => { if (!query.isFetchingNextPage) void load(); }} aria-disabled={query.isFetchingNextPage} className={`${tryAgain} aria-disabled:opacity-60`}>
+    {query.isFetchingNextPage ? "Loading earlier replies..." : "Show earlier replies"}
+  </button>;
+}
 
 // The quiet words under a message: save, pin, reply and its thread.
 const messageAction = "inline-flex min-h-9 items-center gap-1.5 rounded-sm text-sm text-text-secondary hover:text-text-primary pointer-coarse:min-h-11";
@@ -66,7 +87,7 @@ function CommentSkeleton({ label }: { label: string }) {
   );
 }
 
-function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDenied }: { comment: CommentItem; discussionId: string; workspaceId: string; viewer: Viewer; onAccessDenied?: () => void }) {
+function CommentThread({ comment, discussionId, workspaceId, viewer, hold, onAccessDenied, after }: { comment: CommentItem; discussionId: string; workspaceId: string; viewer: Viewer; hold: Hold; onAccessDenied?: () => void; after?: ReactNode }) {
   const { update, remove } = useCommentActions(discussionId, workspaceId);
   // One query for the whole discussion, shared by every reply.
   const reactions = useDiscussionReactions(workspaceId, discussionId);
@@ -102,7 +123,7 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
   useEffect(() => {
     if (replyDenied) onAccessDenied?.();
   }, [replyDenied, onAccessDenied]);
-  const replyItems = replyDenied ? [] : replies.data?.pages.flatMap((page) => page.items) ?? [];
+  const replyItems = replyDenied ? [] : oldestFirst(replies.data?.pages);
   const knownEmptyBranch = Boolean(replies.data && !replyItems.length && !replies.hasNextPage && !replies.error);
   const replyControlLabel = showReplies
     ? replyItems.length ? "Hide replies" : "Close thread"
@@ -133,6 +154,17 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
   const closeReply = () => {
     setReplying(false);
     requestAnimationFrame(() => replyButtonRef.current?.focus());
+  };
+  // The box closes and the new reply stands in its place, with the focus.
+  const onReplied = (replyId: string | undefined) => {
+    setReplying(false);
+    setPostedReply(true);
+    setShowReplies(true);
+    requestAnimationFrame(() => {
+      const posted = replyId ? document.getElementById(`comment-${replyId}`) : null;
+      posted?.scrollIntoView?.({ block: "nearest" });
+      (posted?.querySelector<HTMLElement>("article") ?? replyButtonRef.current)?.focus({ preventScroll: true });
+    });
   };
   const cancelEdit = () => {
     form.reset({ commentId: comment.id, body: comment.body });
@@ -165,7 +197,7 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
   };
 
   return (
-    <li className="min-w-0" id={`comment-${comment.id}`} data-live-id={comment.id}>
+    <li className="min-w-0 scroll-mt-24" id={`comment-${comment.id}`} data-live-id={comment.id}>
       <article ref={articleRef} tabIndex={-1} aria-label={`Comment by ${authorName}`} className={`min-w-0 border-t border-border ${comment.depth ? "pb-3 pt-4" : "pb-4 pt-6"}`}>
         <div className="relative min-w-0">
           <div className="min-w-0">
@@ -285,13 +317,6 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
 
       {proposals.map((item) => <ProposalCard key={item.decisionId} workspaceId={workspaceId} decision={{ id: item.decisionId, question: item.question }} fromMessage />)}
 
-      {openedReplyForm && viewer.canAct ? (
-        <div id={`reply-form-${comment.id}`} hidden={!replying} className="thread-reveal mb-6">
-          <p className="type-canopy-label mb-2.5">Replying to {authorName}</p>
-          <CreateCommentForm discussionId={discussionId} workspaceId={workspaceId} parentCommentId={comment.id} active={replying} onCancel={closeReply} onCreated={() => { setReplying(false); setPostedReply(true); setShowReplies(true); requestAnimationFrame(() => replyButtonRef.current?.focus()); }} />
-        </div>
-      ) : null}
-
       {showReplyBranch ? (
         <div id={`replies-${comment.id}`} hidden={!showReplies} className={`thread-reveal ${comment.depth < 2 ? "border-l border-border pl-4 sm:pl-6" : "border-l border-border pl-1.5 sm:pl-2"}`}>
           {replies.isLoading && !replies.data ? <p role="status" className="flex items-center gap-2 py-3 text-sm text-text-secondary"><LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> Checking this thread...</p> : null}
@@ -303,19 +328,33 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
             </div>
           ) : null}
           {replies.error && replies.data && !replyDenied ? <div className="py-2"><ErrorState title="Could not refresh replies" description="Replies already loaded remain available." onRetry={() => void (replies.isFetchNextPageError ? replies.fetchNextPage() : replies.refetch())} retrying={replies.isFetching} /></div> : null}
-          {replyItems.length ? <ul>{replyItems.map((reply) => <CommentThread key={reply.id} comment={reply} discussionId={discussionId} workspaceId={workspaceId} viewer={viewer} onAccessDenied={onAccessDenied} />)}</ul> : null}
-          {replies.hasNextPage && !replyDenied && !replies.isFetchNextPageError ? (
-            <button type="button" onClick={() => void replies.fetchNextPage()} disabled={replies.isFetchingNextPage} className={`my-2 ${tryAgain} disabled:opacity-60`}>
-              {replies.isFetchingNextPage ? "Loading replies..." : replies.isFetchNextPageError ? "Retry loading replies" : "Load more replies"}
-            </button>
-          ) : null}
+          {replies.hasNextPage && !replyDenied && !replies.isFetchNextPageError ? <div className="py-1"><ShowEarlier oldest={replyItems[0]?.id} query={replies} hold={hold} /></div> : null}
+          {replyItems.length ? <ul>{replyItems.map((reply) => <CommentThread key={reply.id} comment={reply} discussionId={discussionId} workspaceId={workspaceId} viewer={viewer} hold={hold} onAccessDenied={onAccessDenied} />)}</ul> : null}
         </div>
       ) : null}
+
+      {/* Under the replies it joins. */}
+      {openedReplyForm && viewer.canAct ? (
+        <div id={`reply-form-${comment.id}`} hidden={!replying} className="thread-reveal mb-6 mt-3">
+          <p className="type-canopy-label mb-2.5">Replying to {authorName}</p>
+          <CreateCommentForm discussionId={discussionId} workspaceId={workspaceId} parentCommentId={comment.id} active={replying} onCancel={closeReply} onCreated={onReplied} />
+        </div>
+      ) : null}
+
+      {after}
     </li>
   );
 }
 
-export function CommentList({ discussionId, workspaceId, viewer, query, onAccessDenied }: { discussionId: string; workspaceId: string; viewer: Viewer; query: ReturnType<typeof useCommentList>; onAccessDenied?: () => void }) {
+export function CommentList({ discussionId, workspaceId, viewer, query, proposals = [], onAccessDenied }: {
+  discussionId: string;
+  workspaceId: string;
+  viewer: Viewer;
+  query: ReturnType<typeof useCommentList>;
+  // Open proposals that no message was promoted to; each stands at its own time.
+  proposals?: Array<{ id: string; question: string; createdAt: Date | string }>;
+  onAccessDenied?: () => void;
+}) {
   // Live updates (FR-14, FR-15, FR-20): keep the reader's place, count new
   // replies out of sight, and announce replies from others.
   const listRef = useRef<HTMLDivElement>(null);
@@ -323,10 +362,18 @@ export function CommentList({ discussionId, workspaceId, viewer, query, onAccess
   const liveItems = (query.data?.pages.flatMap((page) => page.items) ?? []).map((item) => ({
     id: item.id, from: resolveUserIdentity(item.author).label, own: Boolean(viewer.id && item.author?.id === viewer.id),
   }));
-  useScrollAnchor(listRef, query.data);
+  const hold = useScrollAnchor(listRef, query.data);
   const { unseen, jump } = useNewItems(listRef, liveItems, Boolean(query.data), (arrived) => {
     for (const item of arrived) announce({ group: "reply", from: item.from });
   });
+  // A link to one reply arrives before the replies do (emails, saved, reminders).
+  const ready = Boolean(query.data);
+  useEffect(() => {
+    const id = /^#comment-([\w-]+)$/.exec(window.location.hash)?.[1];
+    if (!ready || !id) return;
+    const frame = requestAnimationFrame(() => showComment(id));
+    return () => cancelAnimationFrame(frame);
+  }, [ready]);
   const denied = query.error?.data?.code === "FORBIDDEN" || query.error?.data?.code === "UNAUTHORIZED";
   if (denied) return <ErrorState title="Conversation access restricted" description="You may no longer have access to these comments." />;
   if (query.isLoading && !query.data) return <CommentSkeleton label="Loading comments" />;
@@ -334,7 +381,10 @@ export function CommentList({ discussionId, workspaceId, viewer, query, onAccess
     return <div className="space-y-2"><ErrorState title="Could not load comments" description="The conversation is temporarily unavailable." /><button type="button" onClick={() => void query.refetch()} className={tryAgain}>Try again</button></div>;
   }
 
-  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const items = oldestFirst(query.data?.pages);
+  const cardsAfter = (index: number) => proposals
+    .filter((item) => items.findLastIndex((reply) => new Date(reply.createdAt) <= new Date(item.createdAt)) === index)
+    .map((item) => <ProposalCard key={item.id} workspaceId={workspaceId} decision={item} />);
   return (
     <div ref={listRef} className="[overflow-anchor:none]">
       {query.error && query.data ? <div className="mb-3"><ErrorState title="Could not refresh comments" description="Comments already loaded remain available." onRetry={() => void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch())} retrying={query.isFetching} /></div> : null}
@@ -344,19 +394,14 @@ export function CommentList({ discussionId, workspaceId, viewer, query, onAccess
           <p className="mt-1 text-text-secondary">Add the first response below.</p>
         </div>
       ) : null}
-      {items.length ? <ul aria-label="Replies" className="canopy-stagger flex flex-col">{items.map((comment) => <CommentThread key={comment.id} comment={comment} discussionId={discussionId} workspaceId={workspaceId} viewer={viewer} onAccessDenied={onAccessDenied} />)}</ul> : null}
+      {query.hasNextPage && !query.isFetchNextPageError ? <div className="border-t border-border py-2"><ShowEarlier oldest={items[0]?.id} query={query} hold={hold} /></div> : null}
+      {cardsAfter(-1)}
+      {items.length ? <ul aria-label="Replies" className="canopy-stagger flex flex-col">{items.map((comment, index) => <CommentThread key={comment.id} comment={comment} discussionId={discussionId} workspaceId={workspaceId} viewer={viewer} hold={hold} onAccessDenied={onAccessDenied} after={cardsAfter(index)} />)}</ul> : null}
       {unseen.length ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-6 z-30 flex justify-center">
           <button type="button" onClick={jump} className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-sm bg-brand-action px-4 text-sm font-semibold text-on-brand-action shadow-float">
             <ChevronDown size={16} aria-hidden="true" />{newRepliesLabel(unseen)}
           </button>
-        </div>
-      ) : null}
-      {query.hasNextPage && !query.isFetchNextPageError ? (
-        <div className="py-4">
-          <Button variant="secondary" onClick={() => void query.fetchNextPage()} disabled={query.isFetchingNextPage}>
-            {query.isFetchingNextPage ? "Loading comments..." : query.isFetchNextPageError ? "Retry loading comments" : "Load more comments"}
-          </Button>
         </div>
       ) : null}
     </div>

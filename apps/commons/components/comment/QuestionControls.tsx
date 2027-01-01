@@ -22,11 +22,16 @@ const short = (text: string, limit: number) => (text.length > limit ? `${text.sl
 
 // Moves to a reply already on the page; otherwise the link's hash does.
 export function jumpToComment(event: MouseEvent<HTMLAnchorElement>, commentId: string) {
+  if (showComment(commentId)) event.preventDefault();
+}
+
+// Scrolls to a reply on the page and focuses it; false when it is not there.
+export function showComment(commentId: string) {
   const item = document.getElementById(`comment-${commentId}`);
-  if (!item) return;
-  event.preventDefault();
+  if (!item) return false;
   item.scrollIntoView?.({ block: "center" });
   item.querySelector<HTMLElement>("article")?.focus({ preventScroll: true });
+  return true;
 }
 
 const linkClasses = "inline-flex min-h-6 items-center font-semibold text-brand-link underline decoration-1 underline-offset-4 hover:decoration-2";

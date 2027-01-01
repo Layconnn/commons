@@ -78,7 +78,7 @@ vi.mock("@/hooks/useComment", () => ({
     return { data: { pages: [{ items: [] }] }, error: mocks.commentError, isLoading: false };
   },
 }));
-vi.mock("@/components/comment/CommentList", () => ({ CommentList: ({ onAccessDenied }: { onAccessDenied: () => void }) => <div>Comment region<button type="button" onClick={onAccessDenied}>Simulate nested access denial</button></div> }));
+vi.mock("@/components/comment/CommentList", () => ({ CommentList: ({ proposals, onAccessDenied }: { proposals: Array<{ id: string }>; onAccessDenied: () => void }) => <div data-proposals={proposals.map((item) => item.id).join(" ")}>Comment region<button type="button" onClick={onAccessDenied}>Simulate nested access denial</button></div> }));
 vi.mock("@/components/comment/CreateCommentForm", () => ({ CreateCommentForm: () => <div>Comment composer</div> }));
 vi.mock("@/components/decision/CreateDecisionForm", () => ({ CreateDecisionForm: () => <div>Decision proposal form</div> }));
 
@@ -207,7 +207,7 @@ describe("Discussion detail page", () => {
     expect(screen.getByRole("region", { name: "Open questions · 1" }).textContent).toContain("Who owns setup?");
   });
 
-  it("ends the thread with an open proposal that no message was promoted to (arch redesign FR-28)", () => {
+  it("gives the thread the open proposals that no message was promoted to (arch redesign FR-28)", () => {
     const createdAt = new Date("2026-10-02T10:00:00.000Z");
     mocks.decisions = [
       { id: "d1", question: "One checklist", status: "PROPOSED", createdAt },
@@ -216,8 +216,7 @@ describe("Discussion detail page", () => {
     ];
     mocks.promotions = [{ commentId: "c000000000000000000000005", decisionId: "d2", question: "From a reply", status: "PROPOSED" }];
     render(view());
-    expect(screen.getAllByRole("link", { name: "Open the proposal" }).map((link) => link.getAttribute("href"))).toEqual(["/workspace/c000000000000000000000002/decisions/d1"]);
-    expect(screen.getByRole("region", { name: "One checklist" }).textContent).toContain("A decision was proposed in this discussion");
+    expect(screen.getByText("Comment region").getAttribute("data-proposals")).toBe("d1");
   });
 
   it("opens the proposal when a reply is promoted, and closing drops the source (FR-1)", async () => {

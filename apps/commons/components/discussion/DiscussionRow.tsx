@@ -67,7 +67,7 @@ export function DiscussionRow({
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-4 text-sm text-text-secondary">
-            {participants.length ? <AvatarStack names={participants} max={3} size="size-6" /> : null}
+            {participants.length ? <AvatarStack names={participants} max={3} /> : null}
             <span className="inline-flex min-w-10 items-center gap-1.5 tabular-nums" title={plural(discussion.replies, "reply", "replies")}>
               <MessageSquare size={14} aria-hidden="true" />
               <span className="sr-only">{plural(discussion.replies, "reply", "replies")}</span>

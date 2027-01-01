@@ -278,8 +278,13 @@ Pages that still have a width cap are known debt. Don't copy their layout.
 - The thread is plain: each message under a line, with its name, its day and its
   words at 17 px. No avatars, no boxes, no hover colour. The first message is the
   discussion's own text. The reply box ends the thread; it does not float.
+- A thread reads oldest first, nested replies too, so a new reply lands just above
+  the box. The queries still give the newest page first; `CommentList` reverses
+  them, and "Show earlier replies" stands above the oldest one loaded.
+  `useScrollAnchor` keeps what is read, or the box being written in
+  (`data-live-hold`), still on screen while replies arrive.
 - An open proposal is a mint card (`ProposalCard`) under the message it was
-  promoted from, or at the end of the thread. Once decided, only a line on the
+  promoted from, or in the thread at the time it was made. Once decided, only a line on the
   message and the list beside the thread name it.
 - A frame around a field and its buttons is `canopy-field-frame` with a
   `canopy-inset` field. `AttachmentComposer` takes the form's buttons as `actions`

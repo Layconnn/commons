@@ -26,7 +26,8 @@ export function CreateCommentForm({ discussionId, workspaceId, parentCommentId, 
   parentCommentId?: string;
   active?: boolean;
   onCancel?: () => void;
-  onCreated?: () => void;
+  // Told which reply was made; the caller then decides where the focus goes.
+  onCreated?: (commentId: string | undefined) => void;
 }) {
   const form = useForm<CreateCommentInput>({
     resolver: zodResolver(createCommentInputSchema),
@@ -59,6 +60,18 @@ export function CreateCommentForm({ discussionId, workspaceId, parentCommentId, 
   const fieldId = `comment-body-${parentCommentId ?? "root"}`;
   const fieldErrorId = `${fieldId}-error`;
   const { setFocus } = form;
+  // The field is disabled while a reply is posted, which drops the focus; give it
+  // back, with the new reply in sight above the box.
+  const formRef = useRef<HTMLFormElement>(null);
+  const settledRef = useRef<{ commentId?: string } | null>(null);
+  useEffect(() => {
+    const settled = settledRef.current;
+    if (busy || !settled) return;
+    settledRef.current = null;
+    if (settled.commentId) document.getElementById(`comment-${settled.commentId}`)?.scrollIntoView?.({ block: "nearest" });
+    const active = document.activeElement;
+    if (!active || active === document.body || formRef.current?.contains(active)) document.getElementById(fieldId)?.focus({ preventScroll: true });
+  }, [busy, fieldId]);
 
   useEffect(() => {
     if (active && parentCommentId) setFocus("body");
@@ -83,15 +96,17 @@ export function CreateCommentForm({ discussionId, workspaceId, parentCommentId, 
         if (submissionRef.current?.fingerprint !== fingerprint) {
           submissionRef.current = { fingerprint, key: crypto.randomUUID() };
         }
-        await create.mutateAsync({ ...values, idempotencyKey: submissionRef.current.key });
+        const created = await create.mutateAsync({ ...values, idempotencyKey: submissionRef.current.key });
         submissionRef.current = null;
         clearDraft(storageKey);
         form.reset({ discussionId, parentCommentId, body: "", attachmentIds: [] });
         uploader.reset();
         setPosted(true);
-        onCreated?.();
+        if (onCreated) onCreated(created?.id);
+        else settledRef.current = { commentId: created?.id };
       } catch {
         // Keep the draft for another attempt.
+        settledRef.current = {};
       } finally {
         submittingRef.current = false;
       }
@@ -100,7 +115,7 @@ export function CreateCommentForm({ discussionId, workspaceId, parentCommentId, 
 
   const serverError = commentActionError(create.error, "Your comment could not be posted. Please try again.");
   return (
-    <form onSubmit={onSubmit} className="min-w-0" noValidate>
+    <form ref={formRef} onSubmit={onSubmit} data-live-hold="" className="min-w-0" noValidate>
       <div className="canopy-field-frame min-w-0 rounded-sm border border-control-border bg-surface">
         <AttachmentComposer uploader={uploader} disabled={busy} actions={<>
           <span className="text-xs tabular-nums text-text-muted"><span className="sr-only">Characters: </span>{body.length}/5000</span>

@@ -62,3 +62,93 @@ test("a proposal joins the open thread live and keeps the reader's words; the pa
     expect(split, `whole words at ${width} px`).toEqual([]);
   }
 });
+
+test("the thread reads oldest first: earlier replies load above, a new one lands just above the reply box", async ({ browser }) => {
+  const maya = await signUp(browser, "Maya");
+  const sam = await signUp(browser, "Sam");
+  const workspace = await sharedWorkspace(maya, sam);
+  const prisma = await db();
+  const discussion = await prisma.discussion.create({ data: { workspaceId: workspace.id, authorId: maya.id, title: "What keeps the queue safe?", body: "Write down what we know." } });
+  // Ids decide the order, so each is given one that sorts by when it was said.
+  const say = (n: number, more: object = {}) => prisma.comment.create({ data: { id: `c${Date.now().toString(36)}${String(n).padStart(4, "0")}${randomUUID().replaceAll("-", "").slice(0, 12)}`, workspaceId: workspace.id, discussionId: discussion.id, authorId: sam.id, body: `Point ${n}.`, createdAt: new Date(Date.now() - (100 - n) * 60_000), ...more } });
+  const points = [];
+  for (let n = 1; n <= 25; n += 1) points.push(await say(n));
+  for (let n = 41; n <= 63; n += 1) await say(n, { parentCommentId: points[24]!.id, depth: 1, body: `Answer ${n - 40}.` });
+
+  const page = maya.page;
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const path = `/workspace/${workspace.id}/discussions/${discussion.id}`;
+  await page.goto(path);
+  await waitUntilLive(page);
+  const thread = page.getByRole("list", { name: "Replies" });
+  const said = () => thread.evaluate((list) => [...list.querySelectorAll(":scope > li > article")].map((item) => /(Point|Answer) \d+\.|Mine\.|Sam's\./.exec(item.textContent ?? "")?.[0]));
+  const words = (from: number, to: number, word = "Point") => Array.from({ length: to - from + 1 }, (_, index) => `${word} ${from + index}.`);
+  const top = async (text: string) => (await page.getByText(text, { exact: true }).boundingBox())!.y;
+  await expect.poll(said).toEqual(words(6, 25));
+
+  // The page before joins above; what was being read does not move.
+  const earlier = page.getByRole("button", { name: "Show earlier replies" }).first();
+  await earlier.scrollIntoViewIfNeeded();
+  const readAt = await top("Point 6.");
+  await earlier.click();
+  await expect.poll(said).toEqual(words(1, 25));
+  await expect.poll(async () => Math.abs(await top("Point 6.") - readAt)).toBeLessThanOrEqual(2);
+  await expect(page.getByRole("button", { name: /new repl/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Show earlier replies" })).toHaveCount(0);
+  await expect(page.locator("article:focus")).toContainText("Point 6.");
+
+  // The same inside a thread.
+  const last = thread.locator(":scope > li").nth(24);
+  await last.getByRole("button", { name: "Check for replies" }).first().click();
+  const answers = () => last.evaluate((item) => [...item.querySelectorAll("li > article")].map((article) => /Answer \d+\.|Agreed\./.exec(article.textContent ?? "")?.[0]));
+  await expect.poll(answers).toEqual(words(4, 23, "Answer"));
+  const inner = last.getByRole("button", { name: "Show earlier replies" });
+  await inner.scrollIntoViewIfNeeded();
+  const answerAt = await top("Answer 4.");
+  await inner.click();
+  await expect.poll(answers).toEqual(words(1, 23, "Answer"));
+  await expect.poll(async () => Math.abs(await top("Answer 4.") - answerAt)).toBeLessThanOrEqual(2);
+
+  // A reply in a thread takes the place of the box it was written in, in sight, with the focus.
+  await last.getByRole("button", { name: "Reply", exact: true }).first().click();
+  const inThread = page.getByRole("textbox", { name: "Your reply in this thread" });
+  await expect(inThread).toBeFocused();
+  await expect(inThread).toBeInViewport();
+  await inThread.fill("Agreed.");
+  await last.getByRole("button", { name: "Post reply" }).click();
+  await expect.poll(answers).toEqual([...words(1, 23, "Answer"), "Agreed."]);
+  await expect(page.getByText("Agreed.", { exact: true })).toBeInViewport();
+  await expect(page.locator("article:focus")).toContainText("Agreed.");
+
+  // Her own comment lands just above the box, in sight, and the box keeps the focus.
+  const box = page.getByRole("textbox", { name: "Your reply", exact: true });
+  await box.fill("Mine.");
+  await page.getByRole("button", { name: "Post comment" }).click();
+  await expect.poll(async () => (await said()).at(-1)).toBe("Mine.");
+  await expect(box).toBeFocused();
+  await expect(box).toHaveValue("");
+  await expect(page.getByText("Mine.", { exact: true })).toBeInViewport();
+  await expect(box).toBeInViewport();
+  const gap = () => page.evaluate(() => document.querySelector("#add-comment")!.getBoundingClientRect().top - document.querySelector('[aria-label="Replies"] > li:last-child')!.getBoundingClientRect().bottom);
+  expect(await gap()).toBeLessThan(40);
+
+  // One from Sam lands there live, while she writes: the box and her words stay where they are.
+  await box.fill("Half a thought");
+  const boxAt = (await box.boundingBox())!.y;
+  await sam.page.goto(path);
+  await sam.page.getByRole("textbox", { name: "Your reply", exact: true }).fill("Sam's.");
+  await sam.page.getByRole("button", { name: "Post comment" }).click();
+  await expectLive(page, async () => {
+    await expect.poll(async () => (await said()).at(-1), { timeout: 5_000 }).toBe("Sam's.");
+  });
+  await expect(page.getByText("Sam's.", { exact: true })).toBeInViewport();
+  await expect.poll(async () => Math.abs((await box.boundingBox())!.y - boxAt)).toBeLessThanOrEqual(2);
+  await expect(box).toBeFocused();
+  await expect(box).toHaveValue("Half a thought");
+
+  // A link to one reply opens there.
+  const other = await maya.context.newPage();
+  await other.goto(`${path}#comment-${points[24]!.id}`);
+  await expect(other.getByText("Point 25.", { exact: true })).toBeInViewport();
+  await expect(other.locator("article:focus")).toContainText("Point 25.");
+});

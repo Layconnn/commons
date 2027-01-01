@@ -36,7 +36,6 @@ import { DecisionDay } from "@/components/decision/decisionUI";
 import { field, recordHeading } from "@/components/decision/recordStyles";
 import { CreatedVia } from "@/components/integrations/CreatedVia";
 import { DiscussionContext } from "@/components/discussion/DiscussionContext";
-import { ProposalCard } from "@/components/discussion/ProposalCard";
 import { TopBarActions } from "@/components/shell/TopBarActions";
 import { Button } from "@/components/ui/Button";
 import { floatPanelClasses, menuItemClasses } from "@/components/ui/overlay";
@@ -210,8 +209,8 @@ export default function DiscussionDetailPage() {
 
   const replies = panel.data?.replies;
   const files = discussion.data.attachments.length;
-  // Open proposals that no message was promoted to stand at the end of the
-  // thread; the others stand under their message (CommentList).
+  // Open proposals that no message was promoted to stand in the thread at the
+  // time they were made; the others stand under their message (CommentList).
   const promoted = new Set(questions.data?.promotions.map((item) => item.decisionId));
   const proposals = questions.data ? panel.data?.decisions.filter((item) => item.status === "PROPOSED" && !promoted.has(item.id)) ?? [] : [];
 
@@ -308,8 +307,7 @@ export default function DiscussionDetailPage() {
 
           <section aria-labelledby="conversation-heading">
             <h2 id="conversation-heading" className="sr-only">Conversation{replies !== undefined ? ` · ${replies} ${replies === 1 ? "reply" : "replies"}` : ""}</h2>
-            <CommentList discussionId={discussionId} workspaceId={workspaceId} viewer={{ id: user?.id, canAct, canManageOthers }} query={comments} onAccessDenied={handleThreadAccessDenied} />
-            {proposals.map((item) => <ProposalCard key={item.id} workspaceId={workspaceId} decision={item} />)}
+            <CommentList discussionId={discussionId} workspaceId={workspaceId} viewer={{ id: user?.id, canAct, canManageOthers }} query={comments} proposals={proposals} onAccessDenied={handleThreadAccessDenied} />
           </section>
 
           {canAct ? (

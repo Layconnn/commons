@@ -63,6 +63,16 @@ describe("CreateCommentForm", () => {
     expect(mocks.onCreated).toHaveBeenCalledTimes(1);
   });
 
+  it("returns the focus to the box once the comment is posted", async () => {
+    const user = userEvent.setup();
+    mocks.mutateAsync.mockResolvedValue({ id: "c000000000000000000000004" });
+    render(<CreateCommentForm discussionId={discussionId} workspaceId={workspaceId} />);
+    await user.type(screen.getByRole("textbox", { name: "Your reply" }), "First point.");
+    await user.click(screen.getByRole("button", { name: "Post comment" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Your reply" })));
+    expect(screen.getByRole("status").textContent).toBe("Comment posted.");
+  });
+
   it("focuses an opened reply and preserves its draft after a server failure", async () => {
     const user = userEvent.setup();
     const denied = Object.assign(new Error("internal details"), { data: { code: "FORBIDDEN" } });
