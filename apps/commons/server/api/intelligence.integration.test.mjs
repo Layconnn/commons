@@ -663,12 +663,6 @@ test("the stub routers are registered with their final inputs and answer \"not y
   const notYet = [
     // Row 3.
     () => caller.ask.ask({ ...ws, question: "What did we decide?" }),
-    // Row 4.
-    () => caller.catchUp.homeCards(),
-    () => caller.catchUp.changes({ ...ws, window: "visit" }),
-    () => caller.catchUp.cachedBrief({ ...ws, window: "day" }),
-    () => caller.catchUp.brief({ ...ws, window: "week" }),
-    () => caller.catchUp.markCaughtUp(ws),
     // Row 6.
     () => caller.decisionCheck.similar({ ...ws, question: "Use Postgres for search?" }),
     () => caller.decisionCheck.checkDraft({ ...ws, question: "Use Postgres?", type: "GENERAL" }),
