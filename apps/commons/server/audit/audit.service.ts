@@ -164,7 +164,7 @@ export const auditService = {
     const page = keys.slice(0, AUDIT_PAGE_SIZE);
     const rows = await readEntries(input.workspaceId, page, effective ? organizationPages(effective) : []);
     return {
-      entries: rows.map(({ values: _values, at, ...entry }) => ({ ...entry, at: new Date(at) })),
+      entries: rows.map((row) => { const { values, ...entry } = row; void values; return { ...entry, at: new Date(row.at) }; }),
       nextCursor: keys.length > AUDIT_PAGE_SIZE ? encodePosition(positionOf(page[page.length - 1]!)) : null,
       head: encodePosition(page[0] ? positionOf(page[0]) : { at: now, id: "" }),
     };

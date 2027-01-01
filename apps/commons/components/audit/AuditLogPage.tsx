@@ -38,7 +38,8 @@ function Timeline({ workspaceId, filters, filtered }: { workspaceId: string; fil
   const [showing, setShowing] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const region = useRef<HTMLDivElement>(null);
-  const list = trpc.audit.list.useInfiniteQuery(input, { getNextPageParam: (page) => page.nextCursor ?? undefined });
+  // Coming back to a view reads it again, from its newest entry.
+  const list = trpc.audit.list.useInfiniteQuery(input, { getNextPageParam: (page) => page.nextCursor ?? undefined, gcTime: 0 });
   const firstHead = list.data?.pages[0]?.head ?? null;
   // The list begins where it was first read, and stays there.
   if (head === null && firstHead !== null) setHead(firstHead);

@@ -162,7 +162,7 @@ test("activity and admin events are one timeline, with the role at the time and 
   assert.equal(started.details, undefined);
 
   // A deleted item keeps its label, without a link.
-  await api(t.owner.id).discussion.delete({ discussionId: discussion.id });
+  await api(t.owner.id).discussion.remove({ discussionId: discussion.id });
   const gone = (await t.list({ actions: ["DISCUSSION_CREATED"] })).entries[0];
   assert.deepEqual([gone.target.label, gone.target.href], ["Databases", null]);
 });

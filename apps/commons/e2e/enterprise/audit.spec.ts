@@ -53,13 +53,10 @@ test("audit log: a role change reaches an admin's open log as a new event, and i
     await expect(notice).toHaveCount(0);
   });
 
-  // Her own invite link arrives the same way, with its details.
-  const inviting = await amy.page.context().newPage();
-  await inviting.goto(`/workspace/${workspace.id}/members`);
-  await inviting.getByRole("button", { name: "Invite people", exact: true }).click();
-  await inviting.getByRole("dialog", { name: "Invite people" }).getByRole("button", { name: "Create link", exact: true }).click();
-  await expect(inviting.getByRole("dialog", { name: "Your invite link" })).toBeVisible();
-  await inviting.close();
+  // An invite link Olu makes arrives the same way, with its details.
+  await olu.page.getByRole("button", { name: "Invite people", exact: true }).click();
+  await olu.page.getByRole("dialog", { name: "Invite people" }).getByRole("button", { name: "Create link", exact: true }).click();
+  await expect(olu.page.getByRole("dialog", { name: "Your invite link" })).toBeVisible();
   await expect(notice).toBeVisible({ timeout: LIVE_WITHIN });
   await notice.click();
   const invite = table(amy.page).getByRole("row").filter({ hasText: "Created the invite link for members" });
