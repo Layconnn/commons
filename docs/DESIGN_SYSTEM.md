@@ -17,7 +17,7 @@ off. A page that needs its own colour is a mistake.
 
 Two tests hold the rules. `components/theme/BrandTokens.test.tsx` checks every
 value and every pair of colours for contrast, in both themes.
-`styles/rules.test.ts` checks the source for hex colours, old fonts, glass,
+`components/theme/LookRules.test.tsx` checks the source for hex colours, old fonts, glass,
 corners and small type. Its `SWEPT` list names the folders already checked for
 corners and small type set by hand: add yours when you have swept it.
 
@@ -57,7 +57,7 @@ corners and small type set by hand: add yours when you have swept it.
 | Decision status | `bg-status-proposal`, `bg-status-decided`, `bg-status-replaced`, each with its `text-on-status-…` |
 | Rail | `bg-sidebar`, `text-sidebar-text`, `text-sidebar-text-strong`, `text-sidebar-muted`, `bg-sidebar-hover`, `bg-sidebar-field`, `border-sidebar-line` |
 | The current page in the rail | `bg-sidebar-active` with `text-sidebar-active-text` |
-| The bridge | `bg-stone`, `bg-plaque`, `bg-pier-broken`, `bg-reveal` |
+| The bridge (`components/arches`) | `bg-stone`, `bg-plaque`, `bg-pier-broken`, `bg-reveal` |
 | Mint bands and cards | `bg-mint` with `text-on-mint` |
 | Live, callouts | `bg-live`, `bg-callout`, `border-callout-line` |
 | Errors and results | `text-danger`, `bg-danger-action` with `text-on-danger-action`, `text-warning`, `text-success`, `text-info` |
@@ -179,6 +179,24 @@ line-through or underline as well as a tint, on `<del>` and `<ins>` with a
 visually hidden "removed:" or "added:". `wordDiff` in `lib/word-diff.ts` computes
 the parts (edit history, #201).
 
+## Logo
+
+The mark is the double arch, drawn by the author. Use `LogoMark`, `Logo` (mark
+and wordmark) and `LogoLink` from `apps/commons/components/brand/`; never paste
+the path.
+
+- One colour: ink on light, cream on dark and forest. Never coral, outlined,
+  rotated or dropped; only the piers of a bridge do that.
+- Clear space on every side is one pier, an eighth of the mark's width.
+- The smallest size is 20 px wide. Below that `LogoMark` draws the single arch.
+- The wordmark is "Commons" in the title serif at 600. A link that holds it is
+  named "Commons home", and a screen reader says it once.
+- Every icon file is drawn from `components/brand/paths.ts` by
+  `pnpm exec tsx scripts/make-icons.mjs` (in `apps/commons`). Raise `VERSION` in
+  `public/sw.js` when an icon changes.
+- Emails use `emailLogo` from `server/services/email/brand.ts`, a PNG, because
+  mail clients drop SVG.
+
 ## Dashboard layout
 
 Decided by the author on 2026-11-25, for every signed-in page (`/workspace/**`,
@@ -210,8 +228,7 @@ shadows are dropped there.
 
 ## Still to come in the redesign
 
-The logo and icons (B2), the bridge (B3), the public pages (B4), the rail (B5),
-the decision record (B6), Home (B7) and the discussion page (B8) each land in
-their own pull request. Until the sweep (B9), pages outside `components/ui` still
+The public pages (B4), the rail (B5), the decision record (B6), Home (B7) and the
+discussion page (B8) each land in their own pull request. Until the sweep (B9), pages outside `components/ui` still
 set some corners, small sizes and capitals by hand. Fix them where you are
 working; don't copy them.

@@ -1,5 +1,6 @@
 import type { NeedItem } from "../home.service";
 import type { Digest, OpenQuestion } from "./digest.service";
+import { EMAIL_COLORS, emailLogo } from "../email/brand";
 
 // HTML and plain-text renderings of a digest (daily digest PRD, FR-4, NFR-4).
 // Email clients ignore stylesheets and most layout CSS, so the HTML uses
@@ -65,13 +66,11 @@ function activityLine(row: Digest["activity"][number]) {
   return parts.join(", ");
 }
 
-const INK = "#192D20";
-const MUTED = "#55665A";
-const ACCENT = "#B44F45";
-const LINE = "#D9D2BF";
+
+const { ink: INK, muted: MUTED, accent: ACCENT, line: LINE, paper: PAPER, field: FIELD, cream: CREAM } = EMAIL_COLORS;
 
 function section(title: string, body: string) {
-  return `<tr><td style="padding:24px 0 4px 0;font:600 12px/1.4 Arial,Helvetica,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:${ACCENT};">${escapeHtml(title)}</td></tr>${body}`;
+  return `<tr><td style="padding:24px 0 4px 0;font:600 15px/1.4 Arial,Helvetica,sans-serif;color:${ACCENT};">${escapeHtml(title)}</td></tr>${body}`;
 }
 
 function row(title: string, href: string, detail: string) {
@@ -137,11 +136,11 @@ export function renderDigest(digest: Digest, links: DigestLinks): { subject: str
 
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${escapeHtml(digest.subject)}</title></head>
-<body style="margin:0;padding:0;background:#F6F2E8;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6F2E8;"><tr><td align="center" style="padding:24px 12px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FFFDF7;border:1px solid ${LINE};border-radius:8px;"><tr><td style="padding:28px 28px 8px 28px;">
+<body style="margin:0;padding:0;background:${PAPER};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAPER};"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:${FIELD};border:1px solid ${LINE};border-radius:2px;"><tr><td style="padding:28px 28px 8px 28px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-<tr><td style="font:700 13px/1.4 Arial,Helvetica,sans-serif;color:${INK};">Commons</td></tr>
+<tr><td>${emailLogo(links.baseUrl)}</td></tr>
 <tr><td style="padding-top:12px;font:700 22px/1.3 Arial,Helvetica,sans-serif;color:${INK};">Good morning, ${escapeHtml(digest.user.name)}</td></tr>
 <tr><td style="padding-top:6px;font:15px/1.5 Arial,Helvetica,sans-serif;color:${MUTED};">Here is what happened in your workspaces in the last day.</td></tr>
 ${briefs.length ? section(IN_BRIEF_TITLE, briefHtml(briefs, links.baseUrl)) : ""}
@@ -150,9 +149,9 @@ ${digest.revisitsDue.items.length ? section(`Revisits due · ${digest.revisitsDu
 ${digest.openQuestions.items.length ? section(`Open questions · ${digest.openQuestions.total}`, questionsHtml) : ""}
 ${digest.decided.length ? section("Decided in the last day", decidedHtml) : ""}
 ${digest.activity.length ? section("In your workspaces", activityHtml) : ""}
-<tr><td style="padding:28px 0 24px 0;"><a href="${escapeHtml(home)}" style="display:inline-block;background:${INK};color:#FFFDF7;font:600 15px/1 Arial,Helvetica,sans-serif;text-decoration:none;padding:14px 20px;border-radius:6px;">Open Commons</a></td></tr>
+<tr><td style="padding:28px 0 24px 0;"><a href="${escapeHtml(home)}" style="display:inline-block;background:${INK};color:${CREAM};font:600 15px/1 Arial,Helvetica,sans-serif;text-decoration:none;padding:14px 20px;border-radius:2px;">Open Commons</a></td></tr>
 </table></td></tr></table>
-<p style="max-width:600px;margin:16px auto 0 auto;font:12px/1.6 Arial,Helvetica,sans-serif;color:${MUTED};">You get this email once a day when something needs you or changed in your workspaces. ${footerLinks}</p>
+<p style="max-width:600px;margin:16px auto 0 auto;font:13px/1.6 Arial,Helvetica,sans-serif;color:${MUTED};">You get this email once a day when something needs you or changed in your workspaces. ${footerLinks}</p>
 </td></tr></table></body></html>`;
 
   const lines = [`Good morning, ${digest.user.name}`, "Here is what happened in your workspaces in the last day.", ""];

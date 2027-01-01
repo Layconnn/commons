@@ -6,7 +6,13 @@ import { describe, expect, it } from "vitest";
 // page that breaks one fails here and not in review.
 
 const root = process.cwd();
-const read = (path: string) => readFileSync(resolve(root, path), "utf8").replaceAll("\r\n", "\n");
+// Read once: several rules look at every component.
+const sources = new Map<string, string>();
+function read(path: string): string {
+  const source = sources.get(path) ?? readFileSync(resolve(root, path), "utf8").replaceAll("\r\n", "\n");
+  sources.set(path, source);
+  return source;
+}
 
 function files(folder: string, ending: RegExp): string[] {
   return readdirSync(resolve(root, folder), { recursive: true, withFileTypes: true })
@@ -35,6 +41,9 @@ const MOCK_UP = /#(f7f7f2|ffffff|192d20|4b5650|bfc6bd|7c887f|db7a6d|8f3026|255a3
 // The drawing and the logo are the same in both themes (FR-1). The QR code must
 // be black on white to scan.
 const OWN_COLOURS = /^components\/(arches|brand)\/|^components\/settings\/TwoStepSettings\.tsx$/;
+
+// Before the first rule, so reading is not timed against one.
+for (const path of [...components, ...pages, ...styles]) read(path);
 
 describe("the look's rules", () => {
   it("finds the files it checks", () => {
