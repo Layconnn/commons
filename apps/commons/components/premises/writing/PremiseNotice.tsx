@@ -62,13 +62,13 @@ export function PremiseNotice({ entry, answer, draft, savedDraft = "", onChange,
     </p>;
   }
 
-  return <div role="group" aria-labelledby={`${id}-title`} className="canopy-fade min-w-0 rounded-r-lg border-l-4 border-[var(--pier-broken,#db7a6d)] bg-attention-soft px-3.5 py-3 text-sm leading-6 text-text-primary">
+  return <div role="group" aria-labelledby={`${id}-title`} className="canopy-fade min-w-0 rounded-r-lg border-l-4 border-[color:var(--pier-broken,var(--editorial-coral))] bg-attention-soft px-3.5 py-3 text-sm leading-6 text-text-primary">
     <div className="flex min-w-0 gap-2.5">
       <CircleAlert size={17} aria-hidden="true" className="mt-[3px] shrink-0 text-attention-text" />
       <div className="min-w-0 flex-1 wrap-anywhere">
         <p><strong id={`${id}-title`} className="font-semibold">{headline}</strong>{rest} <Source entry={entry} /></p>
         {answer ? <>
-          <p className="mt-2 border-t border-[var(--pier-broken,#db7a6d)] pt-2"><strong className="font-semibold">No longer true, and relied on anyway.</strong> {answer.by ?? "You"}: {answer.note}</p>
+          <p className="mt-2 border-t border-[color:var(--pier-broken,var(--editorial-coral))] pt-2"><strong className="font-semibold">No longer true, and relied on anyway.</strong> {answer.by ?? "You"}: {answer.note}</p>
           {canAnswer ? <button type="button" id={`${id}-again`} onClick={again} className={`${quiet} mt-1 text-xs`}>Change answer</button> : null}
         </> : canAnswer && draft !== null ? <div className="mt-3">
           <label htmlFor={`${id}-note`} className="block font-medium">Why is it still right to rely on this?</label>
