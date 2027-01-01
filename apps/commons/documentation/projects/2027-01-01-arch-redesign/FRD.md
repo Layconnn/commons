@@ -1,6 +1,6 @@
 # FRD: The arch redesign
 
-Status: draft for the author's review, 2027-01-01 · Issue #457. Requirements for `PRD.md`; design in `TDD.md`.
+Status: approved by the author, 2027-01-01 · Issue #457. Requirements for `PRD.md`; design in `TDD.md`.
 
 ## Summary
 

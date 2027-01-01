@@ -1,6 +1,6 @@
 # FRD: Public Premises
 
-Status: first release approved for building by the author, 2027-01-01, starting with A1, A3 and A13a; the rest is a draft for review · Issue #457. Requirements for `PRD.md`; design in `TDD.md`.
+Status: first release approved for building by the author, 2027-01-01, starting with A1, A3 and A13a; the whole document approved 2027-01-01 · Issue #457. Requirements for `PRD.md`; design in `TDD.md`.
 
 ## Summary
 
@@ -211,7 +211,7 @@ Being a curator gives no access to any workspace.
 | After relying | "No longer true, and relied on anyway. Maya Okafor: the customer's machines only run Node 20." |
 | On a record | "Check before you finalize" |
 | Nothing matches | Nothing is shown |
-| Examples | "We read 20 public projects that write down their decisions. In 5 we found something worth acting on. In 2 of those, a decision relied on software that had already been dropped when it was written. This is our own reading. On 1 January 2027 we wrote to four maintainers, about four of the five findings." (5 and 2 await the author's OK) |
+| Examples | "We read 20 public projects that write down their decisions. In 5 we found something worth acting on. In 2 of those, a decision relied on software that had already been dropped when it was written. This is our own reading. On 1 January 2027 we wrote to four maintainers, about four of the five findings." (5 and 2 approved by the author) |
 
 ## Out of scope
 

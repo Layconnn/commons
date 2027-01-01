@@ -1,6 +1,6 @@
 # PRD: Public Premises
 
-Status: first release approved for building by the author, 2027-01-01, starting with A1, A3 and A13a; the rest is a draft for review · Issue #457. The name, the address, the curator and the data licence were settled by the author on 2027-01-01. Changed the same day after the 20-repository test (see "What the test showed"): checking a decision while it is written is now the main feature, and the public repository check is a demonstration. FRD and TDD in this folder. Companion project: `2027-01-01-arch-redesign` (the new look). Either can ship without the other.
+Status: first release approved for building by the author, 2027-01-01, starting with A1, A3 and A13a; the whole document approved 2027-01-01 · Issue #457. The name, the address, the curator and the data licence were settled by the author on 2027-01-01. Changed the same day after the 20-repository test (see "What the test showed"): checking a decision while it is written is now the main feature, and the public repository check is a demonstration. FRD and TDD in this folder. Companion project: `2027-01-01-arch-redesign` (the new look). Either can ship without the other.
 
 Engineering decisions rest on public facts: "Redis is BSD licensed", "Node 18 gets security fixes". Those facts change, and nobody tells the decision. Often they have already changed when the decision is written.
 
@@ -159,7 +159,7 @@ On 1 January 2027 an agent checked 20 public projects that keep decision records
 | Licence changes worth acting on | 0 |
 | Decision records where the fact was already false on the day of writing | 2 of 2 * |
 
-\* Changed on 2027-01-01 from 6, 3 and 3 of 3. **The new numbers await the author's OK.**
+\* Changed on 2027-01-01 from 6, 3 and 3 of 3. The author approved the new numbers.
 
 **One finding was withdrawn.** The test reported that Earmark, an Elixir package, is no longer maintained. Release 1.4.49 carries that mark on Hex. But its author published 1.4.50 on 24 November 2026 without the mark, while the repository stays archived. The sources contradict each other, so we can't say it is true. It was found while the first premises were being written, by reading the source again: the rule that every premise is checked twice did its job.
 
@@ -196,7 +196,7 @@ The client id and secret are the ones already used for GitHub sign-in. Without t
 - From confirmation to every affected decision reopened: about 25 minutes for 1,000 decisions when GitHub runs the schedule on time.
 - A reopened decision can be kept, or sent to a replacement discussion, in under a minute on a phone.
 - At least 30 premises published at launch, each read by two agents and one person.
-- No result about a public project is shown before a person has reviewed it. The author approved showing the test's totals on 2027-01-01; the corrected totals await the author's OK.
+- No result about a public project is shown before a person has reviewed it. The author approved showing the test's totals on 2027-01-01 and the corrected totals the same day.
 
 ## Risks
 

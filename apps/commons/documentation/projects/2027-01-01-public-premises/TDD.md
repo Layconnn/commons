@@ -1,6 +1,6 @@
 # TDD: Public Premises
 
-Status: first release approved for building by the author, 2027-01-01, starting with A1, A3 and A13a; the rest is a draft for review · Issue #457. Implements `FRD.md`. Checked against `dev` at cf18104.
+Status: first release approved for building by the author, 2027-01-01, starting with A1, A3 and A13a; the whole document approved 2027-01-01 · Issue #457. Implements `FRD.md`. Checked against `dev` at cf18104.
 
 ## Context
 
@@ -473,7 +473,7 @@ There is no route that takes a repository. `scripts/check-repository.mjs owner/r
 
 The 59 hits in the test's `findings.json` become fixtures: path, line and evidence, without repository names. The withdrawn Earmark hit is one that must be dropped: 1.4.50 satisfies the range and is not deprecated.
 
-**Examples.** `premises/examples.json` holds the totals, `maintainersAsked` (`{ on: "2027-01-01", maintainers: 4, findings: 4 }`) and up to three entries: `{ text, foundOn, reviewedBy, reviewedOn, named: false, agreedBy: null }`. A file test fails on a missing review, a repository address while `named` is false, or totals that do not add up. `reviewedBy` is the curator. The author approved showing the totals, without project names, on 2027-01-01. They have since been corrected to 5 and 2, and **the file is not added until the author OKs the new numbers.** The three entries stay empty until the curator has reviewed each one. The line about maintainers is written from `maintainersAsked`, so it can only say how many were written to and about how many findings.
+**Examples.** `premises/examples.json` holds the totals, `maintainersAsked` (`{ on: "2027-01-01", maintainers: 4, findings: 4 }`) and up to three entries: `{ text, foundOn, reviewedBy, reviewedOn, named: false, agreedBy: null }`. A file test fails on a missing review, a repository address while `named` is false, or totals that do not add up. `reviewedBy` is the curator. The author approved showing the totals, without project names, on 2027-01-01. They were corrected to 5 and 2 the same day, and the author approved the new numbers. The three entries stay empty until the curator has reviewed each one. The line about maintainers is written from `maintainersAsked`, so it can only say how many were written to and about how many findings.
 
 **Messages to maintainers** are drafted outside this repository, next to the test's report. With the author's approval, four were sent on 2027-01-01, for four of the five findings. No other agent contacts anyone.
 

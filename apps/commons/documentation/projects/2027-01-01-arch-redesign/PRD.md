@@ -1,6 +1,6 @@
 # PRD: The arch redesign
 
-Status: draft for the author's review, 2027-01-01 · Issue #457. FRD and TDD in this folder. Changed the same day: the author keeps the scroll animation, and the premise sections of the landing page follow the new direction of Public Premises. Companion project: `2027-01-01-public-premises`. Either can ship without the other.
+Status: approved by the author, 2027-01-01 · Issue #457. FRD and TDD in this folder. Changed the same day: the author keeps the scroll animation, and the premise sections of the landing page follow the new direction of Public Premises. Companion project: `2027-01-01-public-premises`. Either can ship without the other.
 
 Commons gets one look: flat stone and forest colours, a slab serif for titles, and one drawing, a bridge whose piers are the reasons a decision rests on. The author's five mock-ups (landing, premise page, Home, decision record, discussion) set the colours, type, spacing and copy. The double arch becomes the logo.
 

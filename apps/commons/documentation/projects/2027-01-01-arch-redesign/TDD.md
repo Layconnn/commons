@@ -1,6 +1,6 @@
 # TDD: The arch redesign
 
-Status: draft for the author's review, 2027-01-01 · Issue #457. Implements `FRD.md`. Checked against `dev` at cf18104.
+Status: approved by the author, 2027-01-01 · Issue #457. Implements `FRD.md`. Checked against `dev` at cf18104.
 
 ## Context
 
@@ -196,7 +196,7 @@ The hero says "When a reason stops being true, the decision comes back to you." 
 
 With the second release this line joins the first paragraph: "Commons checks the sources every day, and reopens your decision when an answer changes."
 
-*Section 3, before the closing call. Approved by the author; **the corrected numbers, 5 and 2, await the author's OK.** Shown when `premises/examples.json` exists; it does not wait for the register.*
+*Section 3, before the closing call. Approved by the author, with the corrected numbers, 5 and 2. Shown when `premises/examples.json` exists; it does not wait for the register.*
 
 > **What did you decide that is no longer true?**
 >
