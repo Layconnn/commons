@@ -10,7 +10,10 @@ const mocks = vi.hoisted(() => ({
 }));
 const mutation = (fn: unknown) => ({ mutate: fn, mutateAsync: fn, isPending: false, isSuccess: false, error: null, reset: vi.fn() });
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams(), useParams: () => ({}) }));
-vi.mock("@/lib/trpc/api-client", () => ({ trpc: {} }));
+vi.mock("@/lib/trpc/api-client", () => ({ trpc: {
+  useUtils: () => ({ poll: { get: { invalidate: vi.fn() } }, decision: { listByWorkspace: { invalidate: vi.fn() } } }),
+  decision: { create: { useMutation: () => mutation(mocks.create) } },
+} }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "me" } }) }));
 vi.mock("@/hooks/useAttachments", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/useAttachments")>()),
@@ -31,6 +34,7 @@ vi.mock("@/hooks/usePremiseActions", () => ({
   usePremiseSearch: () => ({ data: { items: [{ number: 60, statement: "Node 20 gets security fixes", answer: "NO_LONGER", changedOn: "2026-04-30T00:00:00Z", seenOn: null }], total: 1 }, error: null, isLoading: false }),
 }));
 
+import { ConvertPollDialog } from "@/components/poll/ConvertPollDialog";
 import { CreateDecisionForm } from "@/components/decision/CreateDecisionForm";
 import { DecisionDetailsPanel } from "@/components/decision/DecisionDetailsPanel";
 import { matchText } from "@/lib/premises/match/text";
@@ -93,6 +97,18 @@ describe("the proposal form", () => {
     type(/^Decision question/, "Do we stay on Node 20?");
     fireEvent.click(screen.getByRole("button", { name: "Save proposal" }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe("converting a poll", () => {
+  it("shows the notice in the dialog and sends the answer", async () => {
+    mocks.draft = { question: "Which runtime?", outcome: "Node 20 won the vote.", alternatives: "Redis" };
+    render(<ConvertPollDialog workspaceId={ws} pollId={id} privateSource={false} onClose={vi.fn()} />);
+    await findNotice();
+    fireEvent.click(screen.getByRole("button", { name: "Not about this" }));
+    fireEvent.submit(document.querySelector("form")!);
+    await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+    expect(mocks.create.mock.lastCall![0]).toMatchObject({ sourcePollId: id, premiseAnswers: [{ number: 60, answer: "NOT_ABOUT" }] });
   });
 });
 

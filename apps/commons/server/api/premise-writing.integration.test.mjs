@@ -407,7 +407,7 @@ test("every answer moves the curator's counts, live and without saying who or wh
   assert.deepEqual(await noticesOf(await propose(t, t.ada, { outcome })), []);
 });
 
-test("a guest, an outsider and nobody get the same answer from every procedure; a guest reads no notices by the back door", async () => {
+test("a guest, an outsider and nobody get the same answer from every procedure; a member reads, a former one does not", async () => {
   const t = await team();
   const p = await premise();
   const decision = await propose(t, t.ada, { outcome: `We use ${p.product}.`, reasons: [{ text: "Ours" }] });
