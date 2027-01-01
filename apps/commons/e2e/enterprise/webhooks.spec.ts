@@ -26,6 +26,12 @@ async function problemsIn(page: Page, where: string): Promise<string[]> {
   const problems: string[] = [];
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    // The theme follows the system in a listener: measure once it is applied and painted, never halfway.
+    await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+    await page.evaluate(async () => {
+      for (let frame = 0; frame < 2; frame += 1) await new Promise((resolve) => requestAnimationFrame(resolve));
+      await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
+    });
     problems.push(...await page.evaluate(async (label) => {
       type Violation = { id: string; help: string; nodes: { target: string[] }[] };
       const result = await (window as unknown as { axe: { run: (context: Document, options: object) => Promise<{ violations: Violation[] }> } })
@@ -33,7 +39,6 @@ async function problemsIn(page: Page, where: string): Promise<string[]> {
       return result.violations.map((violation) => `${label}: ${violation.id} ${violation.help} at ${violation.nodes.slice(0, 3).map((node) => node.target.join(" ")).join(", ")}`);
     }, `${where} ${colorScheme}`));
   }
-  await page.emulateMedia({ colorScheme: "light", reducedMotion: null });
   return problems;
 }
 
