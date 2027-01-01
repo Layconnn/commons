@@ -83,7 +83,7 @@ Commons gets one look: flat stone and forest colours, a slab serif for titles, a
 
 ## Order with Public Premises
 
-B4 builds the landing page without any Public Premises section: hero, story, "kept together", five features, closing call. B10 adds two sections when the first release of Public Premises is live: "Some reasons are out of date before you finish writing" and "Your reasons are not only yours". A third, "What did you decide that is no longer true?", now shows what our test of 20 public projects found, and appears once the author has reviewed those results. The box for pasting a repository is gone. The copy is in the TDD.
+B4 builds the landing page without any Public Premises section: hero, story, "kept together", five features, closing call. B10 adds two sections when the first release of Public Premises is live: "Some reasons are out of date before you finish writing" and "Your reasons are not only yours". A third, "What did you decide that is no longer true?", now shows what our test of 20 public projects found, and is approved by the author, naming no project. It does not need the register, so it can go live before the other two. The box for pasting a repository is gone. The copy is in the TDD.
 
 ## Constraints
 
