@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { AlarmClock, ArrowRight, AtSign, BadgeCheck, Bookmark, BookOpen, BotMessageSquare, Building2, CalendarClock, CircleQuestionMark, ClipboardCheck, Database, Download, FileCode, FileLock2, FileSearch, FileText, GitPullRequest, Handshake, Hash, History, Inbox, IterationCw, KeyRound, LayoutTemplate, ListChecks, ListTodo, LockKeyhole, Mail, MessageSquare, MessageSquareQuote, MessageSquareText, MessagesSquare, Milestone, Network, Newspaper, NotebookPen, PackageCheck, PenLine, Pin, Power, Quote, Radio, Replace, Scale, ScanSearch, Search, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, SquareCheckBig, SquareKanban, SquareSlash, Table2, TrendingUp, Unplug, Users, UsersRound, Vote, WandSparkles, Webhook, Workflow } from "lucide-react";
+import { AlarmClock, AtSign, BadgeCheck, Bookmark, BookOpen, BotMessageSquare, Building2, CalendarClock, CircleQuestionMark, ClipboardCheck, Database, Download, FileCode, FileLock2, FileSearch, FileText, GitPullRequest, Handshake, Hash, History, Inbox, IterationCw, KeyRound, LayoutTemplate, ListChecks, ListTodo, LockKeyhole, Mail, MessageSquare, MessageSquareQuote, MessageSquareText, MessagesSquare, Milestone, Network, Newspaper, NotebookPen, PackageCheck, PenLine, Pin, Power, Quote, Radio, Replace, Scale, ScanSearch, Search, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, SquareCheckBig, SquareKanban, SquareSlash, Table2, TrendingUp, Unplug, Users, UsersRound, Vote, WandSparkles, Webhook, Workflow } from "lucide-react";
 
-import { Band, Card, display, eyebrow, h2, label, primary, secondary, wrap } from "@/components/marketing/landing";
+import { Card, creamButton, label, sectionTitle, underlined, wrap } from "@/components/marketing/landing";
 import { ProductShot } from "@/components/marketing/ProductShot";
+import { Closing, Opening, PageHero, room } from "@/components/marketing/PublicPage";
 import { disclosureSections } from "@/lib/ai/disclosure";
 import { USER_PER_DAY, WORKSPACE_PER_DAY } from "@/lib/ai/limits";
 
@@ -152,106 +153,78 @@ const NEXT: Item[] = [
 const pillarLinks = (pillars: Pillar[]) => pillars.map((pillar) => ({ id: pillar.id, name: pillar.name }));
 const SECTIONS = [...pillarLinks(PILLARS.slice(0, 2)), { id: "depth", name: "Decisions with depth" }, ...pillarLinks(PILLARS.slice(2, 3)), { id: "realtime", name: "Real time" }, { id: "knowledge", name: "Knowledge" }, { id: "work", name: "Work" }, { id: "intelligence", name: "Intelligence" }, ...pillarLinks(PILLARS.slice(3))];
 
-function DepthBand() {
-  return <section id="depth" aria-labelledby="depth-title" className={`${wrap} mt-24 scroll-mt-24 sm:mt-28`}>
-    <span className={eyebrow}>Decisions with depth</span>
-    <h2 id="depth-title" className={`${h2} mt-4 max-w-[22ch]`}>From the first question to whether it worked.</h2>
-    <p className="mt-4 max-w-[62ch] text-[17px] leading-relaxed text-[var(--mk-muted)]">A decision is more than its outcome. Commons keeps the options you weighed, who disagreed and why, what had to stay true, and what happened next.</p>
-    <div className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-      {DEPTH.map((item) => <Card key={item.title} compact icon={item.icon} title={item.title}>{item.body}</Card>)}
+// Nine things under one title, with no picture.
+function FeatureBand({ id, name, title, lead, items, children }: { id: string; name: string; title: string; lead: string; items: Item[]; children?: ReactNode }) {
+  return <section id={id} aria-labelledby={`${id}-title`} className={`${wrap} ${room} scroll-mt-4`}>
+    <Opening id={`${id}-title`} name={name} title={title}>{lead}</Opening>
+    <div className="mt-12 grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+      {items.map((item) => <Card key={item.title} compact icon={item.icon} title={item.title}>{item.body}</Card>)}
     </div>
+    {children}
   </section>;
+}
+
+function DepthBand() {
+  return <FeatureBand id="depth" name="Decisions with depth" title="From the first question to whether it worked." lead="A decision is more than its outcome. Commons keeps the options you weighed, who disagreed and why, what had to stay true, and what happened next." items={DEPTH} />;
 }
 
 function RealTimeBand() {
-  return <section id="realtime" aria-labelledby="realtime-title" className={`${wrap} mt-24 scroll-mt-24 sm:mt-28`}>
-    <span className={eyebrow}>Real time</span>
-    <h2 id="realtime-title" className={`${h2} mt-4 max-w-[22ch]`}>Quick talk, next to the record.</h2>
-    <p className="mt-4 max-w-[62ch] text-[17px] leading-relaxed text-[var(--mk-muted)]">Channels and direct messages without another chat tool. New messages, votes and typing appear in seconds in every open tab, and anything worth keeping becomes a decision in one step.</p>
-    <div className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-      {REAL_TIME.map((item) => <Card key={item.title} compact icon={item.icon} title={item.title}>{item.body}</Card>)}
-    </div>
-  </section>;
+  return <FeatureBand id="realtime" name="Real time" title="Quick talk, next to the record." lead="Channels and direct messages without another chat tool. New messages, votes and typing appear in seconds in every open tab, and anything worth keeping becomes a decision in one step." items={REAL_TIME} />;
 }
 
 function KnowledgeBand() {
-  return <section id="knowledge" aria-labelledby="knowledge-title" className={`${wrap} mt-24 scroll-mt-24 sm:mt-28`}>
-    <span className={eyebrow}>Knowledge</span>
-    <h2 id="knowledge-title" className={`${h2} mt-4 max-w-[22ch]`}>Write the specs that produce decisions.</h2>
-    <p className="mt-4 max-w-[62ch] text-[17px] leading-relaxed text-[var(--mk-muted)]">Proposals, runbooks and meeting notes live beside the decisions they lead to. Write together in real time, embed the live record, and turn what a meeting decided into proposals and action items.</p>
-    <div className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-      {KNOWLEDGE.map((item) => <Card key={item.title} compact icon={item.icon} title={item.title}>{item.body}</Card>)}
-    </div>
-  </section>;
+  return <FeatureBand id="knowledge" name="Knowledge" title="Write the specs that produce decisions." lead="Proposals, runbooks and meeting notes live beside the decisions they lead to. Write together in real time, embed the live record, and turn what a meeting decided into proposals and action items." items={KNOWLEDGE} />;
 }
 
 function WorkBand() {
-  return <section id="work" aria-labelledby="work-title" className={`${wrap} mt-24 scroll-mt-24 sm:mt-28`}>
-    <span className={eyebrow}>Work</span>
-    <h2 id="work-title" className={`${h2} mt-4 max-w-[22ch]`}>Turn decisions into work that ships.</h2>
-    <p className="mt-4 max-w-[62ch] text-[17px] leading-relaxed text-[var(--mk-muted)]">Every task knows the decision it carries out, and every decision shows how far its work has come. Plan in projects and cycles, link the code that ships it, and let anyone ask why it is there.</p>
-    <div className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-      {WORK.map((item) => <Card key={item.title} compact icon={item.icon} title={item.title}>{item.body}</Card>)}
-    </div>
-  </section>;
+  return <FeatureBand id="work" name="Work" title="Turn decisions into work that ships." lead="Every task knows the decision it carries out, and every decision shows how far its work has come. Plan in projects and cycles, link the code that ships it, and let anyone ask why it is there." items={WORK} />;
 }
 
 function IntelligenceBand() {
-  return <section id="intelligence" aria-labelledby="intelligence-title" className={`${wrap} mt-24 scroll-mt-24 sm:mt-28`}>
-    <span className={eyebrow}>Intelligence</span>
-    <h2 id="intelligence-title" className={`${h2} mt-4 max-w-[22ch]`}>Read the record so you do not have to.</h2>
-    <p className="mt-4 max-w-[62ch] text-[17px] leading-relaxed text-[var(--mk-muted)]">Commons summarizes what changed, answers questions and drafts decisions from your own record, and checks new decisions against the ones you already made. Every claim links to its source, and it only ever reads what the person asking can read.</p>
-    <div className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-      {INTELLIGENCE.map((item) => <Card key={item.title} compact icon={item.icon} title={item.title}>{item.body}</Card>)}
-    </div>
-    <div className="mt-8 rounded-[24px] border border-[var(--mk-line)] p-6 sm:p-8">
-      <h3 className="text-lg font-semibold text-[var(--mk-ink)]">What is sent, and under which terms</h3>
-      <dl className="mt-4 grid gap-5 md:grid-cols-3">
+  return <FeatureBand id="intelligence" name="Intelligence" title="Read the record so you do not have to." lead="Commons summarizes what changed, answers questions and drafts decisions from your own record, and checks new decisions against the ones you already made. Every claim links to its source, and it only ever reads what the person asking can read." items={INTELLIGENCE}>
+    <div className="mt-14 border-y-2 border-text-primary py-8">
+      <h3 className="font-serif text-[25px] leading-[1.3]">What is sent, and under which terms</h3>
+      <dl className="mt-5 grid gap-x-10 gap-y-6 md:grid-cols-3">
         {AI_TERMS.map((section) => <div key={section.title}>
-          <dt className="text-sm font-semibold text-[var(--mk-ink)]">{section.title}</dt>
-          <dd className="mt-1.5 text-[15px] leading-relaxed text-[var(--mk-muted)]">{section.text}</dd>
+          <dt className="font-semibold">{section.title}</dt>
+          <dd className="mt-1.5 text-pretty text-[1.03125rem]">{section.text}</dd>
         </div>)}
       </dl>
-      <p className="mt-5 border-t border-[var(--mk-line)] pt-4 text-[15px] leading-relaxed text-[var(--mk-muted)]">Commons runs on Google&apos;s free tier today, so every AI feature is free: up to {USER_PER_DAY} requests a day for each person and {WORKSPACE_PER_DAY} for each workspace. Answers are saved briefly so they can be reused, then deleted within two days; check results stay on the decisions they compare; the usage log keeps counts only. <Link href="/privacy" className="font-medium text-[var(--mk-ink)] underline underline-offset-4">How AI uses your data</Link></p>
+      <p className="mt-8 max-w-[80ch] text-pretty text-[1.03125rem]">Commons runs on Google&apos;s free tier today, so every AI feature is free: up to {USER_PER_DAY} requests a day for each person and {WORKSPACE_PER_DAY} for each workspace. Answers are saved briefly so they can be reused, then deleted within two days; check results stay on the decisions they compare; the usage log keeps counts only. <Link href="/privacy" className={underlined}>How AI uses your data</Link></p>
     </div>
-  </section>;
+  </FeatureBand>;
 }
 
 export default function Features() {
-  return <>
-    <Band top>
-      <section className={`${wrap} pt-16 sm:pt-20`}>
-        <span className={eyebrow}>Product</span>
-        <h1 className={`${display} mt-5 max-w-[15ch] text-[clamp(3rem,7vw,5.5rem)]`}>Everything a team needs to keep its <span className="text-[var(--mk-coral)]">reasoning.</span></h1>
-        <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)] sm:text-[19px]">From the first discussion to the finalized decision, and back to it when it is time to check. Here is what each part of Commons does today, and what comes next.</p>
-        <nav aria-label="On this page" className="mt-8 flex flex-wrap gap-2.5">
-          {SECTIONS.map((pillar) => <a key={pillar.id} href={`#${pillar.id}`} className="rounded-full border border-[var(--mk-line)] bg-[color-mix(in_srgb,var(--mk-ink)_4%,transparent)] px-3.5 py-2 text-sm font-medium text-[var(--mk-ink)] hover:bg-[color-mix(in_srgb,var(--mk-ink)_9%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">{pillar.name}</a>)}
-        </nav>
-      </section>
-    </Band>
+  return <div className="text-lg leading-[1.5]">
+    <PageHero title="Everything a team needs to keep its reasoning." phrases={["Everything a team", "needs to keep", "its reasoning."]} below={<nav aria-label="On this page" className="mt-10 flex flex-wrap gap-x-7 border-t border-reveal pt-4 text-[17px]">
+      {SECTIONS.map((pillar) => <a key={pillar.id} href={`#${pillar.id}`} className={`${underlined} py-2.5`}>{pillar.name}</a>)}
+    </nav>}>
+      <p>From the first discussion to the finalized decision, and back to it when it is time to check. Here is what each part of Commons does today, and what comes next.</p>
+    </PageHero>
 
-    {PILLARS.map((pillar, index) => <Fragment key={pillar.id}>{index === 2 ? <DepthBand /> : null}{index === 3 ? <><RealTimeBand /><KnowledgeBand /><WorkBand /><IntelligenceBand /></> : null}<section id={pillar.id} aria-labelledby={`${pillar.id}-title`} className={`${wrap} mt-24 grid scroll-mt-24 items-center gap-8 sm:mt-28 lg:gap-14 ${index % 2 ? "lg:grid-cols-[1.2fr_1fr]" : "lg:grid-cols-[1fr_1.2fr]"}`}>
+    {PILLARS.map((pillar, index) => <Fragment key={pillar.id}>{index === 2 ? <DepthBand /> : null}{index === 3 ? <><RealTimeBand /><KnowledgeBand /><WorkBand /><IntelligenceBand /></> : null}<section id={pillar.id} aria-labelledby={`${pillar.id}-title`} className={`${wrap} ${room} grid scroll-mt-4 items-center gap-x-16 gap-y-10 ${index % 2 ? "lg:grid-cols-[1.2fr_1fr]" : "lg:grid-cols-[1fr_1.2fr]"}`}>
       <div className={index % 2 ? "lg:order-2" : ""}>
-        <span className={eyebrow}>{pillar.name}</span>
-        <h2 id={`${pillar.id}-title`} className={`${h2} mt-4`}>{pillar.title}</h2>
-        <div className="mt-6 grid gap-3.5 sm:grid-cols-2">
+        <p className={`${label} mb-3`}>{pillar.name}</p>
+        <h2 id={`${pillar.id}-title`} className={sectionTitle}>{pillar.title}</h2>
+        <div className="mt-9 grid gap-x-10 gap-y-7 sm:grid-cols-2">
           {pillar.items.map((item) => <Card key={item.title} compact icon={item.icon} title={item.title}>{item.body}</Card>)}
         </div>
-        {pillar.more ? <Link href={pillar.more.href} className={`${secondary} mt-6`}>{pillar.more.text}</Link> : null}
+        {pillar.more ? <p className="mt-8"><Link href={pillar.more.href} className={underlined}>{pillar.more.text}</Link></p> : null}
       </div>
       <div className={index % 2 ? "lg:order-1" : ""}><ProductShot name={pillar.shot} alt={pillar.alt} eager={index === 0} /></div>
     </section></Fragment>)}
 
-    <section aria-labelledby="next-title" className={`${wrap} mt-24 sm:mt-28`}>
-      <span className={label}>Coming next</span>
-      <h2 id="next-title" className={`${h2} mt-3.5`}>Enterprise, up next.</h2>
-      <div className="mt-8 grid gap-4 md:grid-cols-3">
+    <section aria-labelledby="next-title" className={`${wrap} ${room}`}>
+      <Opening id="next-title" name="Coming next" title="Enterprise, up next." />
+      <div className="mt-10 grid gap-x-10 gap-y-9 md:grid-cols-3">
         {NEXT.map((item) => <Card key={item.title} compact kicker="Next · Horizon 7" icon={item.icon} title={item.title}>{item.body}</Card>)}
       </div>
-      <div className="mt-10 flex flex-wrap gap-3">
-        <Link href="/register" className={primary}>Get started free<ArrowRight size={17} aria-hidden="true" /></Link>
-        <Link href="/roadmap" className={secondary}>See the roadmap</Link>
-      </div>
     </section>
-  </>;
+
+    <Closing title="Free while Commons is in early access.">
+      <Link href="/register" className={creamButton}>Start a workspace</Link>
+      <Link href="/roadmap" className={`${underlined} py-3 text-[17px]`}>See the roadmap</Link>
+    </Closing>
+  </div>;
 }

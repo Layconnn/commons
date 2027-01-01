@@ -1,18 +1,20 @@
-import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { HeroBridge } from "@/components/marketing/HeroBridge";
-import { creamButton, sectionTitle, underlined, wrap } from "@/components/marketing/landing";
+import { creamButton, underlined, wrap } from "@/components/marketing/landing";
 import { ProductShot } from "@/components/marketing/ProductShot";
+import { Closing, Opening } from "@/components/marketing/PublicPage";
 import { TextReveal } from "@/components/marketing/TextReveal";
+import { WhatWeFound } from "@/components/marketing/WhatWeFound";
 
 // The title and description are the site's own, in app/layout.tsx.
 
 // Home (arch redesign FRD, FR-15 to FR-17). Every claim here matches shipped
 // code. A decision comes back on the day its team chose to look again
 // (decision-reminders.service.ts); a person marks a reason as failed. Commons
-// does not watch facts yet, so nothing here says it does. The sections about
-// Public Premises are added by its own row (B10), between the story and the record.
+// does not watch facts yet, so nothing here says it does. What we found in public
+// projects does not need the register; the two sections about Public Premises
+// are added by their own row (B10), between the story and the record.
 
 // An invented team. What it says about Redis and Valkey, and when, is real.
 const STORY: { date: string; title: string; body: string; broke?: boolean }[] = [
@@ -41,14 +43,6 @@ const FEATURES = [
   { title: "Edit history", body: "Every change is kept, so the record stays honest." },
   { title: "Your data", body: "Download everything in your account as JSON whenever you like." },
 ];
-
-// A title on the left and a few lines on the right, level at the foot.
-function Opening({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return <div className="grid items-end gap-x-16 gap-y-6 min-[900px]:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-    <h2 id={id} className={sectionTitle}>{title}</h2>
-    <p className="max-w-[46ch] text-pretty text-[19px]">{children}</p>
-  </div>;
-}
 
 export default function Home() {
   return <div className="text-lg leading-[1.5]">
@@ -99,11 +93,9 @@ export default function Home() {
       </dl>
     </section>
 
-    <div className="bg-sidebar text-stone">
-      <section aria-labelledby="start-title" className={`${wrap} flex flex-wrap items-center justify-between gap-x-12 gap-y-6 py-[clamp(48px,5vw,72px)]`}>
-        <h2 id="start-title" className="font-serif text-[26px] leading-[1.3]">Free while Commons is in early access.</h2>
-        <Link href="/register" className={creamButton}>Start a workspace</Link>
-      </section>
-    </div>
+    <WhatWeFound />
+    <Closing joined title="Free while Commons is in early access.">
+      <Link href="/register" className={creamButton}>Start a workspace</Link>
+    </Closing>
   </div>;
 }

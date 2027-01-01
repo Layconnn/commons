@@ -91,6 +91,6 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function Privacy() {
-  return <LegalPage kicker="Privacy" title="Privacy notice" updated="2027-01-01" sections={SECTIONS}
+  return <LegalPage title="Privacy notice" phrases={["Privacy", "notice"]} updated="2027-01-01" sections={SECTIONS}
     intro={<p>Commons keeps as little about you as it can: who you are, what you write, and what keeps your account safe. This page says what that is, where it lives, and how to take it with you or delete it.</p>} />;
 }

@@ -55,6 +55,6 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function Terms() {
-  return <LegalPage kicker="Terms" title="Terms of use" updated="2026-11-30" sections={SECTIONS}
+  return <LegalPage title="Terms of use" phrases={["Terms", "of use"]} updated="2026-11-30" sections={SECTIONS}
     intro={<p>These are the rules for using Commons, written to be read. By creating an account you agree to them.</p>} />;
 }

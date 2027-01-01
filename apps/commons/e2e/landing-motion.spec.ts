@@ -165,7 +165,7 @@ test("a section below the first screen enters once as it scrolls in, its cards o
 test("every section of Home enters as it is reached, and its lists follow one by one", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("html.mk-motion")).toHaveCount(1);
-  const sections = [["#decision", "ol", 4], ["#record", "dl", 5], ['section[aria-labelledby="start-title"]', null, 0]] as const;
+  const sections = [["#decision", "ol", 4], ["#record", "dl", 5], ['section[aria-labelledby="found-title"]', "dl", 3], ['section[aria-labelledby="start-title"]', null, 0]] as const;
   // All of them wait at first. The last is short enough to be reached with the one before it.
   for (const [selector] of sections) {
     await expect(page.locator(selector), selector).not.toHaveClass(/is-in/);
@@ -187,6 +187,21 @@ test("every section of Home enters as it is reached, and its lists follow one by
   }
   // The bridge is in the first screen and never waits for the scroll.
   await expect(page.locator("[data-hero-bridge] [data-reveal-stagger]")).toHaveCount(0);
+});
+
+test("on a phone, every section of every public page can be reached: none waits for ever", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of LANDING) {
+    await page.goto(path);
+    await expect(page.locator("html.mk-motion")).toHaveCount(1);
+    await page.evaluate(async () => {
+      const pause = () => new Promise((resolve) => setTimeout(resolve, 60));
+      for (let y = 0; y < document.documentElement.scrollHeight; y += 400) { scrollTo({ top: y, behavior: "instant" }); await pause(); }
+    });
+    const waiting = () => page.evaluate(() => [...document.querySelectorAll("[data-reveal]:not(.is-in), [data-reveal-stagger]:not(.is-in)")].map((element) => element.id || element.getAttribute("aria-label") || element.tagName));
+    await expect.poll(waiting, { message: path }).toEqual([]);
+  }
 });
 
 test("with reduced motion or without JavaScript, every section is simply there", async ({ page, browser }) => {

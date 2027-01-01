@@ -44,6 +44,32 @@ describe("the premise files", () => {
   });
 });
 
+// What Home says we found in public projects (arch redesign FRD, FR-15).
+describe("the examples", () => {
+  const found = JSON.parse(readFileSync(resolve(folder, "examples.json"), "utf8")) as {
+    checkedOn: string; projects: number; worthActingOn: number; inDecisions: number;
+    maintainersAsked: { on: string; maintainers: number; findings: number };
+    examples: { text: string; foundOn: string; reviewedBy: string; reviewedOn: string; named: boolean; agreedBy: string | null }[];
+  };
+
+  it("has totals that add up", () => {
+    expect(found.checkedOn <= today).toBe(true);
+    expect(found.worthActingOn).toBeLessThanOrEqual(found.projects);
+    expect(found.inDecisions).toBeLessThanOrEqual(found.worthActingOn);
+    expect(found.maintainersAsked.findings).toBeLessThanOrEqual(found.worthActingOn);
+    expect(found.maintainersAsked.on >= found.checkedOn).toBe(true);
+  });
+
+  it("shows at most three, each reviewed, and names a project only with its agreement", () => {
+    expect(found.examples.length).toBeLessThanOrEqual(3);
+    for (const example of found.examples) {
+      expect(example.reviewedBy && example.reviewedOn, example.text).toBeTruthy();
+      if (example.named) expect(example.agreedBy, example.text).toBeTruthy();
+    }
+    if (!found.examples.some((example) => example.named)) expect(JSON.stringify(found)).not.toMatch(/https?:|github\.com|[\w-]+\/[\w-]+/i);
+  });
+});
+
 // The matching is its own row of the delivery plan. Its module is loaded by
 // path so that either can be merged first; until then this is shown as skipped.
 const matcher = resolve("lib/premises/match/text.ts");

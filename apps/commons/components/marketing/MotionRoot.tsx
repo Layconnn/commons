@@ -19,6 +19,9 @@ import { motionAllowed, subscribeMotion } from "@/lib/motion";
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 const STAGGER_LIMIT = 6;
+// How much of a part must be in view. One taller than about six screens (the
+// Changelog on a phone) never shows that much, so a third of the screen does too.
+const THRESHOLD = 0.15;
 // When a grid's entrance has finished, its items lose the entrance's delay.
 const ENTRANCE_MS = 900;
 
@@ -61,8 +64,8 @@ export function MotionRoot({ pathname }: { pathname: string }) {
       for (const element of targets()) if (inView(element)) element.classList.add("is-in", "is-done");
       root.classList.add("mk-motion");
       observer = new IntersectionObserver((entries) => {
-        for (const entry of entries) if (entry.isIntersecting) show(entry.target);
-      }, { threshold: 0.15 });
+        for (const entry of entries) if (entry.intersectionRatio >= THRESHOLD || entry.intersectionRect.height >= innerHeight * 0.3) show(entry.target);
+      }, { threshold: [0, 0.02, 0.05, THRESHOLD] });
       for (const element of targets()) if (!element.classList.contains("is-in")) observer.observe(element);
     };
     const stop = () => {
