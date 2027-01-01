@@ -13,7 +13,7 @@ import {
 // depth FRD, FR-13, FR-19): the words carry the meaning, the icons and tints
 // only support them. General is the default type, so lists leave it out
 // unless asked (`showGeneral`); the record shows it.
-const badge = "inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-px text-[11px] font-medium leading-5";
+const badge = "inline-flex shrink-0 items-center gap-1 rounded-sm border px-1.5 py-px text-xs font-medium leading-5";
 
 export const CONFIDENCE_STYLE: Record<DecisionConfidence, string> = {
   LOW: "border-attention/40 bg-attention-soft text-attention-text",

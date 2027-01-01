@@ -107,7 +107,8 @@ test("ask the workspace: a cited answer with its decision card, the card updates
 
   // From the decision: "Ask about this decision" fills the scope (FR-26).
   await ada.page.goto(`${base}/decisions/${decision.id}`);
-  await ada.page.getByRole("link", { name: "Ask about this decision", exact: true }).click();
+  await ada.page.getByRole("button", { name: "More actions" }).click();
+  await ada.page.getByRole("menuitem", { name: "Ask about this decision", exact: true }).click();
   await expect(ada.page).toHaveURL(new RegExp(`/ask\\?scope=decision%3A${decision.id}`));
   await expect(ada.page.getByRole("button", { name: "Remove the scope Use Postgres for search", exact: true })).toBeVisible();
   await ask(ada.page, workspace.name, "Why was this chosen?");

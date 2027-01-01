@@ -4,14 +4,16 @@ import { useId, useState, type ReactNode } from "react";
 
 import { PER_ROW, placePiers, restOf, rowSizes, topRowText, type Rest } from "@/lib/arches/layout";
 
-import { ArchDrawing, BandText, BeamDrawing, joinClasses, PatternDefs, patternIds, PierButton, STATE_WORDS, vars, type Pier } from "./parts";
+import { ArchDrawing, BandText, BeamDrawing, joinClasses, PatternDefs, patternIds, PierButton, reasonWords, vars, type Pier } from "./parts";
 import styles from "./arches.module.css";
 
 export type Reason = Pier & {
   /** The public premise this reason is tied to, when it has one. */
   premise?: { number: number };
-  /** What selecting the pier shows under the drawing: the note, when it was last checked, and how. */
+  /** What selecting the pier shows under the drawing, such as the note. It is read out. */
   detail?: ReactNode;
+  /** Links and controls for the selected reason. They follow its detail and are not read out with it. */
+  actions?: ReactNode;
 };
 
 export type ArchesProps = {
@@ -34,10 +36,15 @@ function short(text: string) {
   return text.length > NOTICE_LENGTH ? `${text.slice(0, NOTICE_LENGTH).trimEnd()}…` : text;
 }
 
+/** The reason as a sentence, since its state follows as another. */
+function sentence(text: string) {
+  return /[.!?…]$/.test(text.trim()) ? text : `${text.trimEnd()}.`;
+}
+
 function noticeFor(changed: readonly Reason[]) {
   const fell = changed.filter((pier) => pier.state === "GAVE_WAY");
   const told = fell.length ? fell : changed;
-  const verb = fell.length ? "no longer true" : "true again";
+  const verb = fell.length ? "no longer true" : told.every((pier) => pier.premise) ? "true again" : "marked as holding again";
   return told.length === 1 ? `“${short(told[0]!.text)}” is ${verb}.` : `${told.length} reasons are ${verb}.`;
 }
 
@@ -121,7 +128,7 @@ export function Arches({ title, band, piers, label = "What this rests on", empty
             const place = places[index]!;
             return [[`--x${perRow}`, place.x], [`--row${perRow}`, place.row], [`--head${perRow}`, place.head], [`--span${perRow}`, place.titleArches]];
           })))}>
-            <PierButton pier={pier} pressed={pier.id === selectedId} onPress={() => select(pier.id)} patterns={patterns} showState={false} />
+            <PierButton pier={pier} words={reasonWords(pier)} pressed={pier.id === selectedId} onPress={() => select(pier.id)} patterns={patterns} showState={false} />
             {next ? <div aria-hidden="true" data-rest={rest} className={joinClasses(styles.arch, styles.moves, reopened && styles.reopened)}><ArchDrawing {...patterns} coral={rest !== "level"} ends /></div> : null}
             {alone ? <div aria-hidden="true" data-state={pier.state} className={joinClasses(styles.beam, styles.moves)}>
               <BeamDrawing coral={pier.state === "GAVE_WAY"} />
@@ -138,10 +145,11 @@ export function Arches({ title, band, piers, label = "What this rests on", empty
     <div role="status" aria-atomic="false" className={styles.status}>
       {notice ? <p key={notice} className={styles.notice}>{notice}</p> : null}
       {selected ? <div key={`${selected.id} ${selected.state}`} className={styles.detail}>
-        <p className={styles.detailText}>{selected.text} <span data-state={selected.state} className={styles.detailState}>{STATE_WORDS[selected.state]}.</span></p>
+        <p className={styles.detailText}>{sentence(selected.text)} <span data-state={selected.state} className={styles.detailState}>{reasonWords(selected)}.</span></p>
         {selected.premise ? <p>Public premise P-{String(selected.premise.number).padStart(4, "0")}</p> : null}
         {selected.detail ? <div>{selected.detail}</div> : null}
       </div> : null}
     </div>
+    {selected?.actions ? <div key={selected.id} className={styles.actions}>{selected.actions}</div> : null}
   </div>;
 }

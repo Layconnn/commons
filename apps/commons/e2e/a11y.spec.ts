@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { db, sharedWorkspace, signUp, type Member } from "./helpers/live";
+import { motionSettled } from "./helpers/motion";
 
 // Every signed-in page passes axe's WCAG 2.2 AA rules in light and dark
 // (dashboard redesign, #177). Runs against the production build like the
@@ -28,6 +29,7 @@ async function audit(page: Page, path: string, ready?: () => Promise<void>) {
 // Audits the page as it is now (an open dialog, a switched tab).
 async function auditHere(page: Page) {
   await page.addScriptTag({ path: axeSource });
+  await motionSettled(page);
   const violations = await page.evaluate(async () => {
     const result = await (window as unknown as { axe: { run: (context: Document, options: object) => Promise<{ violations: Violation[] }> } })
       .axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
@@ -159,6 +161,7 @@ test("signature depth screens meet WCAG 2.2 AA in light and dark", async ({ brow
     // The graph's list alternative (FR-32).
     await page.getByRole("tab", { name: "List" }).click();
     await page.addScriptTag({ path: axeSource });
+    await motionSettled(page);
     const listViolations = await page.evaluate(async () => {
       const result = await (window as unknown as { axe: { run: (context: Document, options: object) => Promise<{ violations: Violation[] }> } })
         .axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });

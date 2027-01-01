@@ -26,8 +26,8 @@ export type FollowThroughDecision = {
   assumptions: Array<{ id: string; text: string; state: "HOLDING" | "FAILED"; note: string | null; acknowledgedAt?: Date | string | null; premise?: ReasonPremise | null }>;
 };
 
-const fieldClasses = "w-full rounded-[10px] border border-control-border bg-surface px-3 py-2 text-sm text-text-primary !outline-none focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25";
-const radioCardClasses = "flex min-w-0 cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 text-sm focus-within:outline-2 focus-within:outline-focus-ring";
+const fieldClasses = "w-full rounded-sm border border-control-border bg-surface px-3 py-2 text-sm text-text-primary";
+const radioCardClasses = "flex min-w-0 cursor-pointer items-start gap-3 rounded-sm border px-3 py-2.5 text-sm";
 
 // A modal dialog with a focus trap, shared by the revisit and outcome forms.
 export function FollowThroughDialog({ titleId, label, title, description, busy, onClose, children, footer }: {
@@ -64,7 +64,7 @@ export function FollowThroughDialog({ titleId, label, title, description, busy, 
 // A day from tomorrow on, with the quick picks (FRD, F7).
 export function NextDayPicker({ id, label, value, onChange, disabled }: { id: string; label: string; value: string; onChange: (value: string) => void; disabled?: boolean }) {
   const today = localToday();
-  return <div className="mt-3 rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-3">
+  return <div className="mt-3 rounded-sm border border-border-subtle bg-surface-subtle px-3.5 py-3">
     <label htmlFor={id} className="block text-sm font-medium text-text-primary">{label}</label>
     <div className="mt-2 flex flex-wrap items-center gap-2">
       <input id={id} type="date" required min={addDays(today, 1)} value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)} className={`${fieldClasses} !w-auto`} />
@@ -136,16 +136,16 @@ export function RevisitDialog({ workspaceId, decision, canSupersede, onClose, on
         const mark = marks[item.id] ?? { state: item.state, note: "" };
         const set = (next: Partial<Mark>) => setMarks((current) => ({ ...current, [item.id]: { ...mark, ...next } }));
         // A linked reason follows its premise, so there is nothing to mark.
-        if (item.premise) return <li key={item.id} className="rounded-xl border border-border-subtle bg-surface px-3.5 py-3">
+        if (item.premise) return <li key={item.id} className="rounded-sm border border-border-subtle bg-surface px-3.5 py-3">
           <p className="wrap-anywhere text-sm text-text-primary"><span className="sr-only">Assumption {index + 1}: </span>{item.text}</p>
           <ReasonPremiseLine premise={item.premise} />
           {item.note ? <p className="mt-1 wrap-anywhere text-xs text-text-secondary">{item.note}</p> : null}
         </li>;
-        return <li key={item.id} className="rounded-xl border border-border-subtle bg-surface px-3.5 py-3">
+        return <li key={item.id} className="rounded-sm border border-border-subtle bg-surface px-3.5 py-3">
           <fieldset>
             <legend className="wrap-anywhere text-sm text-text-primary"><span className="sr-only">Assumption {index + 1}: </span>{item.text}</legend>
             <div className="mt-2 flex flex-wrap gap-2">
-              {(["HOLDING", "FAILED"] as const).map((state) => <label key={state} className={`inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-[9px] border px-3 text-[0.8125rem] focus-within:outline-2 focus-within:outline-focus-ring ${mark.state === state ? state === "FAILED" ? "border-danger bg-attention-soft text-attention-text" : "border-brand-link bg-callout text-text-primary" : "border-border text-text-secondary hover:bg-surface-hover"}`}>
+              {(["HOLDING", "FAILED"] as const).map((state) => <label key={state} className={`inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-sm border px-3 text-xs ${mark.state === state ? state === "FAILED" ? "border-danger bg-attention-soft text-attention-text" : "border-brand-link bg-callout text-text-primary" : "border-border text-text-secondary hover:bg-surface-hover"}`}>
                 <input type="radio" name={`assumption-${item.id}`} value={state} checked={mark.state === state} onChange={() => set({ state })} className="accent-brand-accent" />
                 {state === "HOLDING" ? "Holds" : "Failed"}
               </label>)}

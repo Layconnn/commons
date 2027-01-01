@@ -10,7 +10,7 @@ import { githubError, useGitHubLinkActions, type GitHubTarget } from "@/hooks/us
 // Add link (work FRD, F13.4, FR-53): paste a pull request, issue or commit
 // URL. Works with or without the App; with it, the title and state are read.
 
-const FIELD = "w-full min-h-10 rounded-[10px] border border-control-border bg-surface px-3 text-sm text-text-primary !outline-none focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25";
+const FIELD = "w-full min-h-10 rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary !outline-none focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25";
 
 export function AddLinkDialog({ workspaceId, target, configured, onClose }: { workspaceId: string; target: GitHubTarget; configured: boolean; onClose: () => void }) {
   const ids = { url: useId(), hint: useId(), problem: useId() };

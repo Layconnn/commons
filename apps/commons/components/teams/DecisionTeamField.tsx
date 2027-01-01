@@ -3,6 +3,7 @@
 import { UsersRound } from "lucide-react";
 import { useId } from "react";
 
+import { select } from "@/components/decision/recordStyles";
 import { useDecisionDetailsActions } from "@/hooks/useDecisionDetails";
 import { teamError, useTeamById, useTeams } from "@/hooks/useTeams";
 
@@ -25,16 +26,16 @@ export function DecisionTeamField({ workspaceId, decisionId, version, teamId, ed
   const options = teams.data ?? [];
   if (!options.length && !teamId) return null;
   const error = teamError(setTeam.error, "Could not save. Please try again.");
-  return <div role="group" aria-labelledby={`${id}-label`} className="min-w-0 rounded-sm border border-border-subtle bg-surface p-4">
-    <h3 id={`${id}-label`} className="text-xs font-medium text-text-muted">Team</h3>
-    <div className="mt-1.5 min-w-0 text-sm text-text-primary">
+  return <div role="group" aria-labelledby={`${id}-label`} className="min-w-0 py-3">
+    <h3 id={`${id}-label`} className="text-xs text-text-secondary">Team</h3>
+    <div className="mt-1 min-w-0 text-sm text-text-primary">
       {teamId ? <TeamChip workspaceId={workspaceId} teamId={teamId} />
         : <p className="flex items-center gap-2 text-text-muted"><UsersRound size={15} aria-hidden="true" />No team</p>}
       {editable ? <>
         <label htmlFor={`${id}-select`} className="sr-only">Choose the team that owns this decision</label>
         <select id={`${id}-select`} value={teamId ?? ""} disabled={setTeam.isPending} aria-describedby={error ? `${id}-error` : undefined}
           onChange={(event) => setTeam.mutate({ workspaceId, decisionId, expectedVersion: version, teamId: event.target.value || null })}
-          className="mt-3 min-h-10 w-full min-w-0 rounded-sm border pointer-coarse:min-h-11 border-control-border bg-surface pl-3 text-sm text-text-primary disabled:opacity-60">
+          className={`${select} mt-2`}>
           <option value="">No team</option>
           {teamId && !options.some((team) => team.id === teamId) ? <option value={teamId}>{current ? `${current.name} (archived)` : "A team"}</option> : null}
           {options.map((team) => <option key={team.id} value={team.id}>{team.name} (@{team.handle})</option>)}

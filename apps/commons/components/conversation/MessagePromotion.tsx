@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { PROMOTE_SELECTION_MAX } from "@repo/validators/message";
-import { SectionLabel } from "@/components/ui/Canopy";
+import { recordHeading } from "@/components/decision/recordStyles";
 import { trpc } from "@/lib/trpc/api-client";
 import { firstLine } from "./timeline";
 
@@ -182,8 +182,8 @@ function MessageSourceRecord({ workspaceId, source }: { workspaceId: string; sou
   );
   const author = message.data?.author.label;
   const deleted = Boolean(message.data?.deletedAt) || (source.visible && !source.messageId);
-  return <section aria-labelledby="decision-message-source-heading" className="mt-7">
-    <SectionLabel as="h2" id="decision-message-source-heading">Source</SectionLabel>
+  return <section aria-labelledby="decision-message-source-heading" className="min-w-0">
+    <h2 id="decision-message-source-heading" className={recordHeading}>Source</h2>
     <figure className="mt-2.5 rounded-xl border border-border-subtle bg-surface-subtle px-4 py-3">
       <figcaption className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-text-muted">
         <Quote size={13} aria-hidden="true" />

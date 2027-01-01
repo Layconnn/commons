@@ -50,6 +50,12 @@ describe("DecisionReviews", () => {
     expect(screen.queryByRole("button", { name: "Request review" })).toBeNull();
   });
 
+  it("is who agreed once the decision is taken", () => {
+    render(<DecisionReviews workspaceId={ws} decisionId={decision} authorId="sam" finalized />);
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Who agreed");
+    expect(screen.getByText("1 of 2 approved")).toBeTruthy();
+  });
+
   it("lets the author ask members who are not the author or already asked, with a rule", () => {
     mocks.data = view({ viewer: { canManage: true, canRespond: false, review: null } });
     mocks.members = [member("sam", "Sam", "sam"), member("maya", "Maya", "maya"), member("lee", "Lee", "lee"), member("kim", "Kim", "kim")];

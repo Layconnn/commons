@@ -4,6 +4,7 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signInAgain, signUp, waitUntilLive } from "../helpers/live";
+import { motionSettled } from "../helpers/motion";
 
 // SCIM, row 10 (H7 TDD, test plan; FRD F10, FR-64, FR-67, FR-68, FR-76,
 // NFR-5, NFR-6): Ada makes a token and it appears in her other tab; an
@@ -23,9 +24,9 @@ async function problemsIn(page: Page, where: string): Promise<string[]> {
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+    await motionSettled(page);
     await page.evaluate(async () => {
       for (let frame = 0; frame < 2; frame += 1) await new Promise((resolve) => requestAnimationFrame(resolve));
-      await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
     });
     problems.push(...await page.evaluate(async (label) => {
       type Violation = { id: string; help: string; nodes: { target: string[] }[] };
@@ -88,7 +89,7 @@ test("SCIM: a token appears in the owner's other tab, and the identity provider'
   await waitUntilLive(ada.page);
   // The member list is for managers; Sam has the decisions open.
   await sam.page.goto(`/workspace/${workspace.id}/decisions`);
-  await expect(sam.page.getByRole("heading", { name: "Pick a decision", exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(sam.page.getByRole("heading", { level: 1, name: "Decisions", exact: true })).toBeVisible({ timeout: 15_000 });
   await waitUntilLive(sam.page);
 
   const headers = { authorization: `Bearer ${secret}`, "content-type": "application/scim+json" };

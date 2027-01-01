@@ -48,11 +48,13 @@ test("a typed decision with a matrix and details updates live for another member
     const record = maya.page.locator("article");
     await expect(maya.page.getByRole("heading", { level: 1, name: question })).toBeVisible();
     await expect(record.getByRole("heading", { name: "Context", exact: true })).toBeVisible();
-    await expect(record.getByText("Jobs time out under load and retries are manual.")).toBeVisible();
-    await expect(record.getByText("High confidence")).toBeVisible();
+    await expect(record.getByRole("paragraph").filter({ hasText: "Jobs time out under load and retries are manual." })).toBeVisible();
+    await expect(record.locator("header").getByText("High confidence")).toBeVisible();
     const matrix = record.getByRole("table");
     await expect(matrix.getByRole("row").nth(1)).toContainText("BullMQ");
     await expect(matrix.getByRole("row").nth(1)).toContainText("Chosen");
+    // The list joins the record on wide screens; the record has the room below them.
+    await maya.page.setViewportSize({ width: 1680, height: 900 });
     await expect(maya.page.getByRole("navigation", { name: "Decision list" }).getByRole("link", { name: question })).toContainText("ADR");
   });
 
@@ -70,15 +72,15 @@ test("a typed decision with a matrix and details updates live for another member
     await mine.locator("#detail-reversibility-select").selectOption("ONE_WAY");
     await expectLive(sam.page, async () => {
       await expect(details.getByRole("group", { name: "Reversibility" })).toContainText("One-way door", { timeout: LIVE_WITHIN });
-      await expect(sam.page.locator("article").getByText("One-way door")).toBeVisible({ timeout: LIVE_WITHIN });
+      await expect(sam.page.locator("article > header").getByText("One-way door")).toBeVisible({ timeout: LIVE_WITHIN });
     });
 
-    await mine.getByRole("button", { name: "Add assumptions" }).click();
-    await mine.getByRole("button", { name: /Add assumption/ }).click();
-    await mine.getByLabel("Assumption 1", { exact: true }).fill("Redis stays available");
-    await mine.getByRole("button", { name: "Save assumptions" }).click();
+    const reasons = maya.page.getByRole("region", { name: "What it rests on", exact: true });
+    await reasons.getByRole("button", { name: "Add a reason" }).click();
+    await reasons.getByLabel("Assumption 1", { exact: true }).fill("Redis stays available");
+    await reasons.getByRole("button", { name: "Save assumptions" }).click();
     await expectLive(sam.page, async () => {
-      await expect(details.getByText("Redis stays available")).toBeVisible({ timeout: LIVE_WITHIN });
+      await expect(sam.page.getByRole("button", { name: "Redis stays available Marked as holding" })).toBeVisible({ timeout: LIVE_WITHIN });
     });
 
     const overflow = await sam.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
