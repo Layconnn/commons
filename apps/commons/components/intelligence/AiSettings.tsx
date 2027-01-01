@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 
 import { trpc } from "@/lib/trpc/api-client";
 
@@ -21,15 +21,16 @@ export function AiSettings() {
   const baseId = useId();
   const preferences = trpc.preferences.get.useQuery(undefined, { staleTime: 5 * 60_000 });
   const utils = trpc.useUtils();
+  // A choice shows at once and stays until the saved value comes back.
+  const [chosen, setChosen] = useState<Partial<Record<Key, boolean>>>({});
   const save = trpc.preferences.update.useMutation({
     onSuccess: (data) => {
       utils.preferences.get.setData(undefined, data);
       void utils.intelligence.state.invalidate();
     },
+    onSettled: () => setChosen({}),
   });
-  // Show a choice at once while it saves.
-  const pending = save.isPending ? save.variables : undefined;
-  const data = preferences.data ? { ...preferences.data, ...pending } : undefined;
+  const data = preferences.data ? { ...preferences.data, ...chosen } : undefined;
 
   return <section aria-labelledby={titleId} className="mt-7">
     <h2 id={titleId} className="type-canopy-label m-0 mb-2.5">AI features</h2>
@@ -42,7 +43,11 @@ export function AiSettings() {
             <span id={`${id}-hint`} className="mt-0.5 block text-[0.8125rem] leading-5 text-text-muted">{row.description}</span>
           </span>
           <input id={id} type="checkbox" role="switch" aria-describedby={`${id}-hint`} checked={data ? data[row.key] !== false : true} disabled={!data}
-            onChange={(event) => save.mutate(row.key === "aiFeatures" ? { aiFeatures: event.target.checked } : { aiDigest: event.target.checked })}
+            onChange={(event) => {
+              const value = event.target.checked;
+              setChosen((current) => ({ ...current, [row.key]: value }));
+              save.mutate(row.key === "aiFeatures" ? { aiFeatures: value } : { aiDigest: value });
+            }}
             className="size-4 shrink-0 accent-[var(--color-brand-action)]" />
         </label>;
       })}

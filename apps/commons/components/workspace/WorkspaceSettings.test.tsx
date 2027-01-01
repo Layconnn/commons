@@ -12,6 +12,7 @@ vi.mock("@/components/channel/ChannelCreationSetting", () => ({ ChannelCreationS
 vi.mock("@/components/work/cycles/CycleSettings", () => ({ CycleSettings: ({ canManage }: { canManage: boolean }) => <p>Cycle settings ({canManage ? "manager" : "member"})</p> }));
 vi.mock("@/components/work/github/GitHubSettingsLink", () => ({ GitHubSettingsLink: () => <p>GitHub settings</p> }));
 vi.mock("@/components/work/tasks/PrefixSetting", () => ({ PrefixSetting: ({ canManage }: { canManage: boolean }) => <p>Task prefix setting ({canManage ? "manager" : "member"})</p> }));
+vi.mock("@/components/intelligence/IntelligenceSettings", () => ({ IntelligenceSettings: ({ canManage }: { canManage: boolean }) => <p>Intelligence settings ({canManage ? "manager" : "member"})</p> }));
 vi.mock("@/hooks/useWorkspace", () => ({
   useWorkspaceDetail: () => ({ data: mocks.workspace, error: null }),
   useUpdateWorkspace: () => ({ mutate: mocks.update, isPending: false, error: mocks.error }),

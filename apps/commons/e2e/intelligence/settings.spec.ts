@@ -75,7 +75,8 @@ test("intelligence settings: the switch with its disclosure, live for members, a
   await expect(features).toBeChecked({ timeout: 15_000 });
   await expect(otherFeatures).toBeChecked({ timeout: 15_000 });
   await waitUntilLive(other);
-  await features.uncheck();
+  // A controlled switch: it shows the new value once the save starts.
+  await features.click();
   await expect(features).not.toBeChecked();
   await expectLive(other, async () => {
     await expect(otherFeatures).not.toBeChecked({ timeout: LIVE_WITHIN });
