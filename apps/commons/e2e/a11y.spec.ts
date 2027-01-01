@@ -680,3 +680,169 @@ test("a keyboard-only flow asks the workspace a question and opens a cited sourc
   if (href.includes("/decisions/")) expect(href).toBe(`${base}/decisions/${decision.id}`);
   await expect(page.getByRole("main")).toBeVisible({ timeout: 15_000 });
 });
+
+// One of everything Enterprise shows (H7 TDD, NFR-5): a team with a grant, a
+// guest with a channel, a page and a decision, admin events, tokens, an
+// endpoint with a delivery, an import, a verified and a waiting domain with a
+// connection, and an export. Nothing here is ever called or sent.
+async function enterpriseWorkspace(olu: Member, sam: Member, gus: Member) {
+  const workspace = await sharedWorkspace(olu, sam);
+  const prisma = await db();
+  const tag = randomUUID().replaceAll("-", "").slice(0, 12);
+  const at = { workspaceId: workspace.id };
+  const made = { ...at, createdById: olu.id, createdByLabel: "Olu" };
+  const soon = new Date(Date.now() + 30 * 86_400_000);
+  const team = await prisma.team.create({ data: { ...made, name: "Architecture", handle: "architecture", description: "Owns how the parts fit together." } });
+  await prisma.teamMember.createMany({ data: [{ ...at, teamId: team.id, userId: olu.id, isLead: true }, { ...at, teamId: team.id, userId: sam.id }] });
+  await prisma.capabilityGrant.create({ data: { ...at, capability: "FINALIZE_DECISION", teamId: team.id, scope: "TEAM_OWN", createdById: olu.id } });
+
+  const channel = await prisma.conversation.create({ data: { ...made, kind: "PUBLIC_CHANNEL", name: `launch-${tag}`, memberCount: 1 } });
+  await prisma.conversationMember.create({ data: { ...at, conversationId: channel.id, userId: olu.id } });
+  const kit = await prisma.page.create({ data: { ...made, position: "a0", title: "Press kit", ownerId: olu.id, lastEditedAt: new Date(), lastEditedById: olu.id, lastEditedLabel: "Olu" } });
+  const discussion = await prisma.discussion.create({ data: { ...at, authorId: olu.id, title: "Vendor talks", body: "Which one?" } });
+  const decision = await prisma.decision.create({
+    data: {
+      ...made, sourceWorkspaceId: workspace.id, sourceDiscussionId: discussion.id, sourceDiscussionTitle: discussion.title, ownerId: olu.id, teamId: team.id,
+      question: "Which vendor?", outcome: "The small one.", rationale: "They answer the phone.", status: "DECIDED", decidedAt: new Date(), idempotencyKey: randomUUID(),
+    },
+  });
+  await prisma.workspaceMember.create({ data: { ...at, userId: gus.id, role: "GUEST", guestExpiresAt: soon, guestInvitedById: olu.id } });
+  const grant = { ...at, userId: gus.id, grantedById: olu.id };
+  await prisma.guestGrant.create({ data: { ...grant, kind: "CHANNEL", conversationId: channel.id, access: "PARTICIPATE" } });
+  await prisma.guestGrant.create({ data: { ...grant, kind: "PAGE", pageId: kit.id, access: "COMMENT" } });
+  await prisma.guestGrant.create({ data: { ...grant, kind: "DECISION", decisionId: decision.id, access: "PARTICIPATE" } });
+
+  await prisma.apiToken.create({ data: { ...made, id: tag, kind: "WORKSPACE", name: "Reports", scopes: ["read"], secretHash: "0".repeat(64), lastFour: "abcd", expiresAt: soon } });
+  const endpoint = await prisma.webhookEndpoint.create({ data: { ...made, url: "https://hooks.example.test/commons", description: "Deploy notes", secretSealed: "v1:test" } });
+  const event = await prisma.webhookEvent.create({ data: { ...at, id: `evt_${tag}${tag}`, type: "decision.finalized", payload: { data: { question: "Which vendor?" } } } });
+  await prisma.webhookDelivery.create({ data: { endpointId: endpoint.id, eventId: event.id, status: "DELIVERED", attempts: 1, lastStatusCode: 200, lastDurationMs: 84, deliveredAt: new Date() } });
+  await prisma.importJob.create({ data: { ...made, kind: "MARKDOWN", name: "notes.zip", status: "COMPLETED", expected: { pages: 3 }, created: { pages: 3 }, completedAt: new Date() } });
+  await prisma.workspaceDomain.createMany({ data: [
+    { ...at, domain: `${tag}.example`, token: `verified-${tag}`, verifiedAt: new Date(), checkUntil: soon },
+    { ...at, domain: `next-${tag}.example`, token: `waiting-${tag}`, checkUntil: soon },
+  ] });
+  await prisma.ssoConnection.create({ data: { ...at, issuer: "https://idp.example.test", clientId: "commons", clientSecretSealed: "v1:test", configuredById: olu.id } });
+  await prisma.workspaceExport.create({ data: { ...at, kind: "WORKSPACE", status: "EXPIRED", requestedById: olu.id, requestedByLabel: "Olu", completedAt: new Date(), expiresAt: new Date() } });
+  await prisma.auditEvent.createMany({ data: [
+    { ...at, actorType: "USER", actorUserId: olu.id, actorLabel: "Olu", actorRole: "OWNER", area: "ACCESS", action: "CAPABILITY_GRANTED", targetType: "USER", targetId: sam.id, targetLabel: "Sam", details: { capability: "VIEW_AUDIT_LOG" }, ip: "203.0.113.7", device: "Chrome on Windows" },
+    { ...at, actorType: "USER", actorUserId: olu.id, actorLabel: "Olu", actorRole: "OWNER", area: "INTEGRATIONS", action: "API_TOKEN_CREATED", targetType: "TOKEN", targetId: tag, targetLabel: "Reports", details: { kind: "WORKSPACE", scopes: ["read"] } },
+  ] });
+  return { base: `/workspace/${workspace.id}`, channel, kit, decision, endpoint };
+}
+
+test("enterprise screens meet WCAG 2.2 AA in light and dark: teams, permissions, guests, the audit log, integrations, imports, SSO, SCIM, data and their dialogs", async ({ browser }) => {
+  // H7 FRD, NFR-5: every settings page Enterprise adds, its main dialog, and
+  // what a guest sees.
+  test.setTimeout(300_000);
+  const olu = await signUp(browser, "Olu");
+  const sam = await signUp(browser, "Sam");
+  const gus = await signUp(browser, "Gus");
+  const { base, channel, kit, decision, endpoint } = await enterpriseWorkspace(olu, sam, gus);
+  const problems: string[] = [];
+  const report = (colorScheme: string, label: string, violations: Awaited<ReturnType<typeof audit>>) => {
+    for (const violation of violations) problems.push(`${colorScheme} ${label}: ${violation.id} (${violation.impact}) ${violation.help} at ${violation.targets.join(", ")}`);
+  };
+  type Screen = { path: string; heading?: string; shows?: (page: Page) => Locator; dialog?: { open: (page: Page) => Locator; name: string } };
+  const settings = `${base}/settings`;
+  const button = (name: string) => (page: Page) => page.getByRole("button", { name, exact: true });
+  const text = (value: string) => (page: Page) => page.getByRole("main").getByText(value, { exact: true }).first();
+  const screens: Screen[] = [
+    { path: `${base}/teams`, heading: "Teams", shows: text("Architecture"), dialog: { open: button("New team"), name: "New team" } },
+    { path: `${base}/teams/architecture`, heading: "Architecture", shows: text("Owns how the parts fit together.") },
+    { path: `${settings}/teams`, heading: "Teams", shows: text("Architecture") },
+    { path: `${settings}/permissions`, heading: "Permissions", shows: (page) => page.getByRole("list", { name: "Granted “Finalize decisions”" }), dialog: { open: button("Add grant for “Finalize decisions”"), name: "Grant “Finalize decisions”" } },
+    { path: `${settings}/guests`, heading: "Guests", shows: button("Edit access for Gus"), dialog: { open: button("Invite a guest"), name: "Invite a guest" } },
+    { path: `${settings}/audit`, heading: "Audit log", shows: (page) => page.getByRole("table", { name: "Audit log, newest first" }) },
+    { path: `${settings}/api`, heading: "API", shows: text("Reports"), dialog: { open: button("New workspace token"), name: "New workspace token" } },
+    { path: `${settings}/webhooks`, heading: "Webhooks", shows: (page) => page.getByRole("list", { name: "Webhook endpoints" }), dialog: { open: button("Add endpoint"), name: "Add an endpoint" } },
+    { path: `${settings}/webhooks/${endpoint.id}`, heading: "Webhooks", shows: (page) => page.getByRole("button", { name: "decision.finalized details", exact: true }) },
+    { path: `${settings}/imports`, heading: "Imports", shows: (page) => page.getByRole("list", { name: "Past imports" }), dialog: { open: button("New import"), name: "New import" } },
+    { path: `${settings}/sso`, heading: "Domains and SSO", shows: (page) => page.getByRole("button", { name: /^Verify next-/ }) },
+    { path: `${settings}/scim`, heading: "SCIM", shows: button("Copy base URL"), dialog: { open: button("New token"), name: "New SCIM token" } },
+    { path: `${settings}/data`, heading: "Data", shows: (page) => page.getByRole("heading", { level: 3, name: "Message retention" }) },
+    { path: "/settings/api-tokens", heading: "API tokens", dialog: { open: button("New token"), name: "New token" } },
+  ];
+  const guestScreens: Screen[] = [
+    { path: `${base}/shared`, heading: "Shared with you", shows: (page) => page.getByRole("region", { name: "Channels" }).getByRole("link") },
+    { path: `${base}/c/${channel.id}`, shows: (page) => page.getByRole("textbox", { name: `Message #${channel.name}`, exact: true }) },
+    { path: `${base}/pages/${kit.id}`, heading: "Press kit" },
+    { path: `${base}/decisions/${decision.id}`, heading: "Which vendor?" },
+  ];
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    for (const [who, page, list] of [["owner", olu.page, screens], ["guest", gus.page, guestScreens]] as const) {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      for (const screen of list) {
+        const label = `${who} ${screen.path.replace(base, "")}`;
+        report(colorScheme, label, await audit(page, screen.path, async () => {
+          await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+          if (screen.heading) await expect(page.getByRole("heading", { level: 1, name: screen.heading }).first(), label).toBeVisible({ timeout: 20_000 });
+          if (screen.shows) await expect(screen.shows(page), label).toBeVisible({ timeout: 15_000 });
+        }));
+        if (!screen.dialog) continue;
+        await screen.dialog.open(page).click();
+        const dialog = page.getByRole("dialog", { name: screen.dialog.name, exact: true });
+        await expect(dialog, label).toBeVisible();
+        report(colorScheme, `${label}, ${screen.dialog.name}`, await auditHere(page));
+        await page.keyboard.press("Escape");
+        await expect(dialog, label).toHaveCount(0);
+      }
+    }
+  }
+  expect(problems, problems.join("\n")).toEqual([]);
+});
+
+test("a keyboard-only flow creates a team, grants it a capability and exports the audit log", async ({ browser }) => {
+  // H7 FRD, NFR-5 (WCAG 2.1.1): Tab, Enter and typing only. Each page opens by
+  // its address; nothing is clicked.
+  test.setTimeout(180_000);
+  const olu = await signUp(browser, "Olu");
+  const workspace = await sharedWorkspace(olu);
+  const page = olu.page;
+  const base = `/workspace/${workspace.id}`;
+  const press = (key: string) => page.keyboard.press(key);
+  // Tabs until what has the focus is the control a screen reader calls `target`.
+  const tabTo = async (target: Locator) => {
+    await expect(target).toBeVisible({ timeout: 20_000 });
+    for (let step = 0; step < 150; step += 1) {
+      if (await target.evaluate((element) => element === document.activeElement)) return;
+      await press("Tab");
+    }
+    throw new Error("The control was never reached with Tab.");
+  };
+
+  await page.goto(`${base}/teams`);
+  await tabTo(page.getByRole("button", { name: "New team", exact: true }));
+  await press("Enter");
+  const creating = page.getByRole("dialog", { name: "New team", exact: true });
+  await expect(creating.getByRole("textbox", { name: "Name", exact: true })).toBeFocused();
+  await page.keyboard.type("Architecture");
+  await tabTo(creating.getByRole("button", { name: "Create team", exact: true }));
+  await press("Enter");
+  await expect(page).toHaveURL(new RegExp(`${base}/teams/architecture$`), { timeout: 20_000 });
+  await expect(page.getByRole("heading", { level: 1, name: "Architecture" })).toBeVisible({ timeout: 15_000 });
+
+  await page.goto(`${base}/settings/permissions`);
+  await tabTo(page.getByRole("button", { name: "Add grant for “Finalize decisions”", exact: true }));
+  await press("Enter");
+  const granting = page.getByRole("dialog", { name: "Grant “Finalize decisions”" });
+  const team = granting.getByRole("combobox", { name: "Team", exact: true });
+  await tabTo(team);
+  // Typing a name picks it in a closed select.
+  await page.keyboard.type("Arch");
+  await expect(team).not.toHaveValue("");
+  await tabTo(granting.getByRole("button", { name: "Grant permission", exact: true }));
+  await press("Enter");
+  await expect(granting).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByRole("list", { name: "Granted “Finalize decisions”" })).toContainText("@architecture");
+
+  await page.goto(`${base}/settings/audit`);
+  await expect(page.getByRole("table", { name: "Audit log, newest first" })).toBeVisible({ timeout: 20_000 });
+  await tabTo(page.getByRole("button", { name: "Export", exact: true }));
+  await press("Enter");
+  await expect(page.getByRole("menuitem", { name: /^CSV/ })).toBeFocused();
+  const downloading = page.waitForEvent("download");
+  await press("Enter");
+  expect((await downloading).suggestedFilename()).toMatch(/\.csv$/);
+  await expect(page.getByText(/^Downloading \d+ entr(y|ies)\.$/)).toBeVisible();
+});
