@@ -48,6 +48,9 @@ export const SETTING_ENTRIES: SettingEntry[] = [
   { label: "Theme", description: "Light, dark or system.", category: "appearance", href: "/settings/appearance", keywords: "dark mode light mode colour color appearance" },
   { label: "Reduce motion", description: "Turn off animations on every device.", category: "appearance", href: "/settings/appearance", keywords: "motion animation accessibility transitions" },
   { label: "Density", description: "Comfortable or compact.", category: "appearance", href: "/settings/appearance", keywords: "compact comfortable spacing size text" },
+  // Intelligence (H6 FRD, F2, FR-4).
+  { label: "Show AI features", description: "Catch me up's brief, Ask, drafts and decision checks.", category: "appearance", href: "/settings/appearance", keywords: "ai artificial intelligence gemini hide assistant" },
+  { label: "AI summary in my daily digest", description: "\"In brief\" first, with links to its sources.", category: "appearance", href: "/settings/appearance", keywords: "ai in brief summary" },
   { label: "Start page", description: "Where Commons opens when you sign in.", category: "workspaces", href: "/settings/workspaces", keywords: "open home landing first page sign in" },
   { label: "Default workspace", description: "The workspace that's yours by default.", category: "workspaces", href: "/settings/workspaces", keywords: "workspace default primary" },
   { label: "Leave a workspace", description: "Stop being a member of a workspace.", category: "workspaces", href: "/settings/workspaces", keywords: "leave quit exit remove myself membership workspaces" },
