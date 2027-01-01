@@ -64,7 +64,7 @@ test("a guest joins by link, sees only what is shared, and follows sharing and u
   const invite = olu.page.getByRole("dialog", { name: "Invite a guest" });
   await invite.getByRole("textbox", { name: "Email or username" }).fill(gus.username);
   await invite.getByRole("textbox", { name: "What to share" }).fill("launch");
-  await invite.getByRole("button", { name: `Share ${channel.name}`, exact: true }).click();
+  await invite.getByRole("button", { name: `Share ${channel.name}` }).click();
   await invite.getByRole("button", { name: "Send invite" }).click();
   const ready = olu.page.getByRole("dialog", { name: "Invite ready" });
   const url = await ready.getByRole("textbox", { name: "Invite link" }).inputValue();
@@ -89,7 +89,7 @@ test("a guest joins by link, sees only what is shared, and follows sharing and u
   await olu.page.getByRole("button", { name: "Edit access for Gus" }).click();
   const access = olu.page.getByRole("dialog", { name: "What Gus can open" });
   for (const title of [page.title, decision.question]) {
-    await access.getByRole("button", { name: `Share ${title}`, exact: true }).click();
+    await access.getByRole("button", { name: `Share ${title}` }).click();
     await expectLive(gus.page, async () => {
       await expect(gus.page.getByRole("main").getByRole("link", { name: new RegExp(title.replace("?", "\\?")) })).toBeVisible({ timeout: LIVE_WITHIN });
     });

@@ -425,6 +425,18 @@ Two ways to see AI answers on your machine:
 
 Quotas count in your local Redis (`ai:u:*`, `ai:w:*`, `ai:app:*`) and the busy pause is `ai:busy`; delete those keys to start the day over.
 
+### Testing single sign-on, webhooks and the API locally
+
+None of the automated suites calls a real identity provider or an outside address; keep it that way in new tests.
+
+- **Single sign-on.** The stand-in issuer above also works by hand: start it with `OAUTH_STANDIN_PORT=3199 node e2e/helpers/oauth-provider.mjs` from `apps/commons`, set `OAUTH_TEST_ISSUER=http://localhost:3199` in `apps/commons/.env.local` and restart `pnpm dev`. The connection's issuer is `http://localhost:3199/sso`. A domain still needs a TXT record to verify; on your machine set `verifiedAt` on its `WorkspaceDomain` row instead.
+- **Webhooks.** Commons refuses to call private addresses, `localhost` included, so a receiver on your machine needs a tunnel (`cloudflared tunnel --url http://localhost:4000`) and the tunnel's https address as the endpoint. Check signatures with the example on `/developers`. Retries come from the sweep, which nothing calls locally: send a `POST` to `http://localhost:3000/api/enterprise/sweep` with your local `DIGEST_RUN_SECRET` as the bearer token. In the real-database suites, `server/api/webhooks.integration.test.mjs` starts a receiver inside the test process and lets that one origin through with `allowTestOrigin` and `setResolverForTests` (`server/enterprise/net.ts`); the first throws in production.
+- **The API.** Make a token under Settings → API tokens (personal, can write) or Workspace settings → API (read only), then request `http://localhost:3000/api/v1/workspaces` with it as the bearer token in the `Authorization` header. The full description is at `/api/v1/openapi.json` and on `/developers`. SCIM answers at `/api/scim/v2` with a token from Workspace settings → SCIM. Rate limits count in your local Redis.
+
+### Guests and membership reads
+
+Since H7 a `WorkspaceMember` row can be a **guest**, who may open only what was shared with them. A plain `workspaceMember.findUnique` is therefore not an access check. `server/enterprise/membership.scan.test.mjs` reads every file under `server/` and fails when `workspaceMember` is read without saying which people it means. See `docs/how-to-add-an-entity.md`, "Service", for the two ways to satisfy it.
+
 ---
 
 ## Notification Delivery
