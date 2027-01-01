@@ -45,9 +45,9 @@ export function SourceList({ sources, skippedPrivate = 0 }: { sources: SourceVie
             <a href={source.href} className="block text-sm font-medium text-text-primary underline-offset-4 wrap-anywhere hover:text-brand-link hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">
               <span className="sr-only">Source {source.n}: </span>{source.title}
             </a>
-            <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-text-muted">
-              <span className="inline-flex items-center gap-1 text-text-secondary"><Icon size={12} aria-hidden="true" />{SOURCE_TYPE_LABELS[source.type].label}</span>
-              {meta ? <span className="wrap-anywhere">· {meta}</span> : null}
+            <span className="mt-0.5 block min-w-0 text-xs text-text-muted wrap-anywhere">
+              <span className="text-text-secondary"><Icon size={12} aria-hidden="true" className="mr-1 inline-block align-[-0.1em]" />{SOURCE_TYPE_LABELS[source.type].label}</span>
+              {meta ? <span> · {meta}</span> : null}
             </span>
           </span>
         </li>;

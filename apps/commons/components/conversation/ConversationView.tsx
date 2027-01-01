@@ -203,7 +203,7 @@ function ConversationLog({ workspaceId, conversation, focusMessageId, store }: C
             <h2 className="m-0 text-sm font-semibold text-text-secondary"><time dateTime={entry.date.toISOString().slice(0, 10)}>{entry.label}</time></h2>
             <span aria-hidden="true" className="h-px flex-1 bg-border" />
           </li>;
-          if (entry.type === "unread") return <li key="unread" data-unread-line="" className="flex items-center gap-3 py-1.5">
+          if (entry.type === "unread") return <li key="unread" data-unread-line="" className="flex items-center gap-3 pb-1.5 pt-3.5">
             <span aria-hidden="true" className="h-0.5 flex-1 bg-attention" />
             <span className="text-sm font-semibold text-attention-text">New messages</span>
           </li>;

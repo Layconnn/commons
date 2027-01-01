@@ -11,6 +11,7 @@ import { IntelligenceShell } from "@/components/intelligence/IntelligenceShell";
 import { SourceList } from "@/components/intelligence/SourceList";
 import { useAiState } from "@/components/intelligence/useAiState";
 import { Button } from "@/components/ui/Button";
+import { textAction } from "@/components/ui/textAction";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
 import { trpc } from "@/lib/trpc/api-client";
 
@@ -137,7 +138,7 @@ export function AskPage({ workspaceId }: { workspaceId: string }) {
   return <IntelligenceShell
     title="Ask"
     description={<>Ask about decisions, discussions, channels and pages in {workspaceName}. Answers cite their sources.</>}
-    actions={entries.length ? <Button variant="ghost" size="sm" onClick={clear}>Clear</Button> : undefined}
+    actions={entries.length ? <button type="button" className={textAction} onClick={clear}>Clear</button> : undefined}
     aside={rail && ai.data?.state !== "hidden" ? <div className="sticky top-8 hidden xl:block">
       <h2 className="sr-only">Sources of the latest answer</h2>
       <div><SourceList sources={rail.answer.sources} skippedPrivate={rail.answer.skippedPrivate} /></div>
@@ -147,13 +148,13 @@ export function AskPage({ workspaceId }: { workspaceId: string }) {
       <p role="status" aria-live="polite" className="sr-only">{announcement}</p>
 
       {entries.length || pending ? <ol aria-label="Questions and answers" className="m-0 flex list-none flex-col gap-10 p-0">
-        {entries.map((entry) => <li key={entry.id} className="canopy-rise flex min-w-0 flex-col gap-3">
+        {entries.map((entry) => <li key={entry.id} className="canopy-rise flex min-w-0 flex-col gap-3 border-border not-first:border-t not-first:pt-6">
           <Question text={entry.question} scope={entry.scope} />
           <AskAnswer workspaceId={workspaceId} question={entry.question} answer={entry.answer}
             onFollowUp={(followUp) => void submit(followUp, entry.scope)} followUpsDisabled={Boolean(pending)}
             sourcesClassName={entry === rail ? "xl:hidden" : ""} />
         </li>)}
-        {pending ? <li className="flex min-w-0 flex-col gap-3">
+        {pending ? <li className="flex min-w-0 flex-col gap-3 border-border not-first:border-t not-first:pt-6">
           <Question text={pending.question} scope={pending.scope} />
           <div className="min-w-0">
             <p role="status" className="m-0 flex items-center gap-2.5 text-text-secondary">
@@ -210,7 +211,7 @@ export function AskPage({ workspaceId }: { workspaceId: string }) {
 
 // The member's question, with the scope it was asked in.
 function Question({ text, scope }: { text: string; scope: AskScopeChip | null }) {
-  return <div className="min-w-0 border-t border-border pt-6">
+  return <div className="min-w-0">
     <h2 className="type-section-title m-0 max-w-[40ch] text-balance wrap-anywhere">{text}</h2>
     {scope ? <p className="m-0 mt-1 text-sm text-text-secondary">About {scope.label}</p> : null}
   </div>;

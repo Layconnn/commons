@@ -58,7 +58,7 @@ export function BrowseChannels({ workspaceId }: { workspaceId: string }) {
         <input id={searchId} type="search" value={text} maxLength={80} autoComplete="off" onChange={(event) => setText(event.target.value)}
           placeholder="Search channels" className="canopy-inset h-10 w-full min-w-0 bg-transparent text-base text-text-primary placeholder:text-text-muted" />
       </div>
-      <SegmentedControl label="Which channels" value={tab} onChange={setTab} options={[{ value: "active", label: "Channels" }, { value: "archived", label: "Archived" }]} />
+      <SegmentedControl className="shrink-0 self-start sm:self-auto" label="Which channels" value={tab} onChange={setTab} options={[{ value: "active", label: "Channels" }, { value: "archived", label: "Archived" }]} />
     </div>
 
     {joinError ? <p role="alert" className="mt-4 text-sm text-danger">{joinError}</p> : null}

@@ -223,7 +223,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
         })}
         {!items.length ? <li role="presentation" className="px-3 py-6 text-center text-sm text-text-muted">No matching commands.</li> : null}
       </ul>
-      <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-2.5 text-xs text-text-secondary">
+      <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-2.5 text-xs text-text-secondary max-sm:min-h-0 max-sm:border-t-0 max-sm:py-1">
         <span className="max-sm:sr-only">↑ ↓ to move · Enter to open · Esc to close</span>
         <span role="status" aria-live="polite">{openError ?? (searching ? "Searching…" : search.error && searchable ? "Search unavailable" : "")}</span>
       </div>

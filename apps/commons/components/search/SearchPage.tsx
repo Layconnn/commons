@@ -183,7 +183,7 @@ export function SearchPage() {
             value={text}
             maxLength={200}
             onChange={(event) => setText(event.target.value)}
-            placeholder="Search decisions, discussions, replies, messages and pages: worker queue, &quot;vercel queues&quot;, -redis"
+            placeholder="Search for a word or a phrase"
             autoComplete="off"
             className="canopy-inset h-12 w-full min-w-0 bg-transparent text-base text-text-primary outline-none placeholder:text-text-muted"
           />
@@ -269,8 +269,8 @@ export function SearchPage() {
       <h2 id="tips-heading" className="type-card-title m-0">How search reads your words</h2>
       <ul className="m-0 mt-3 list-none divide-y divide-border border-t border-border p-0 text-text-secondary [&>li]:py-2.5">
         <li>Every word has to match; the last can be the start of a word.</li>
-        <li>An exact phrase goes in quotes: <code className="text-xs">&quot;vercel queues&quot;</code></li>
-        <li>Leave a word out with a minus: <code className="text-xs">queue -redis</code></li>
+        <li>An exact phrase goes in quotes: <code className="whitespace-nowrap text-xs">&quot;vercel queues&quot;</code></li>
+        <li>Leave a word out with a minus: <code className="whitespace-nowrap text-xs">queue -redis</code></li>
       </ul>
     </section>
   </ContextPanel>
