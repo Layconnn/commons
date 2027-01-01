@@ -88,7 +88,10 @@ export function WorkspaceNavigation({
   const overviewLabel = workspaceName ?? "Workspace";
 
   return (
-    <div className="flex min-h-full flex-col">
+    // Where there is the height, Members, Teams and Settings stay at the foot and
+    // the rest scrolls above them. On a short screen the whole menu scrolls.
+    <div className="flex min-h-full flex-col [@media(min-height:780px)]:h-full">
+      <div className="relative flex flex-col [scrollbar-width:none] [@media(min-height:780px)]:min-h-0 [@media(min-height:780px)]:flex-1 [@media(min-height:780px)]:overflow-y-auto">
       <nav aria-label="Primary navigation" className="flex flex-col">
         <NavLink item={{ label: "Home", href: "/workspace", icon: "home", active: pathname === "/workspace" }} collapsed={collapsed} onNavigate={onNavigate} />
         <NotificationDropdown variant="sidebar" collapsed={collapsed} />
@@ -151,9 +154,9 @@ export function WorkspaceNavigation({
           <AppIcon name="plus" />
         </button>
       )}
+      </div>
       {workspaceId && !guest ? (
-        // Stays at the foot of the menu while the rest scrolls, where there is the height for it.
-        <nav aria-label="Manage workspace" className="mt-auto flex flex-col bg-sidebar pt-6 shadow-[inset_-1px_0_0_var(--sidebar-edge)] [@media(min-height:780px)]:sticky [@media(min-height:780px)]:bottom-0">
+        <nav aria-label="Manage workspace" className="mt-auto flex shrink-0 flex-col pt-6">
           {links([section("Members", "members", "members"), section("Teams", "teams", "members"), section("Settings", "settings", "settings")])}
         </nav>
       ) : null}
