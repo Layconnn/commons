@@ -49,7 +49,8 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
   // Installed on iPhone and iPad (real time FRD, FR-56).
   appleWebApp: { capable: true, title: "Commons", statusBarStyle: "default" },
-  icons: { apple: "/icons/apple-touch-icon.png" },
+  // Next.js links app/icon.svg by itself only when no icons are set here.
+  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml", sizes: "any" }], apple: "/icons/apple-touch-icon.png" },
 };
 
 export default function RootLayout({
