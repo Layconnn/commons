@@ -9,7 +9,7 @@ import { motionAllowed, subscribeMotion } from "@/lib/motion";
 // The landing page's bridge (arch redesign FRD, FR-16, FR-21, FR-40, FR-41).
 // It is an example with a date: every reason was true on that day, and each
 // one that gives way says since when. Checked on 1 January 2027 against
-// devcenter.heroku.com/changelog-items/2502, the Node.js release schedule
+// devcenter.heroku.com/changelog-items/2461, the Node.js release schedule
 // (github.com/nodejs/Release), redis.io/blog/redis-adopts-dual-source-available-licensing,
 // hashicorp.com/blog/hashicorp-adopts-business-source-license and
 // postgresql.org/about/licence.
@@ -96,7 +96,7 @@ export function HeroBridge() {
 
   // MotionRoot leaves the list alone: the bridge has its own movement.
   return <div data-stagger="none">
-    <p className={`${wrap} pt-[30px] font-semibold`}>Example, starting on {AS_OF}</p>
+    <p className={`${wrap} pt-[30px] font-semibold`}>Example, starting on <span className="whitespace-nowrap">{AS_OF}</span></p>
     <div ref={ref} data-hero-bridge=""><Bridge down={now.down} status={statusFor(now.last)} onPress={press} /></div>
     {/* Without JavaScript nothing can fall, so the fallen bridge is in the page instead. */}
     <noscript>

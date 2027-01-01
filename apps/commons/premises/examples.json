@@ -1,0 +1,8 @@
+{
+  "checkedOn": "2027-01-01",
+  "projects": 20,
+  "worthActingOn": 5,
+  "inDecisions": 2,
+  "maintainersAsked": { "on": "2027-01-01", "maintainers": 4, "findings": 4 },
+  "examples": []
+}

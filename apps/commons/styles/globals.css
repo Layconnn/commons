@@ -697,33 +697,31 @@ select:not([multiple]):not([size]) {
 [data-theme="dark"] .mk-only-dark { display: block; }
 [data-theme="dark"] .mk-only-light { display: none; }
 
-/* Forest bands (issue 307): in light mode the heroes and closing calls to
-   action sit on the deep green of the earlier landing page, with the dark
-   palette inside, so headings, buttons and cards follow on their own. In dark
-   mode a band adds nothing and blends into the page. .mk-forest-top runs a
-   band up behind the floating navbar without moving its content. */
-.mk-forest { display: flow-root; }
-.mk-forest-top {
-  margin-top: calc(-1 * var(--mk-head, 4.75rem));
-  padding-top: var(--mk-head, 4.75rem);
-}
-[data-theme="light"] .mk-forest {
-  --mk-bg: var(--brand-primary);
+/* Forest bands: heroes and closing calls, in both themes like the navbar, with
+   the colours of the forest inside, so headings, buttons and cards follow on
+   their own. .mk-forest-top runs a band up behind the navbar without moving its
+   content; .mk-forest-flush leaves the foot of the band to what it holds. */
+.mk-forest {
+  --mk-bg: var(--sidebar);
   --mk-ink: var(--stone);
   --mk-muted: var(--editorial-stage-muted);
-  --mk-faint: var(--sidebar-muted);
+  --mk-faint: var(--editorial-stage-muted);
   --mk-coral: var(--editorial-coral-on-dark);
   --mk-accent: var(--mint);
   --mk-line: var(--reveal);
   --mk-card: var(--editorial-stage-surface);
   --focus-ring: var(--ring-on-forest);
-  color-scheme: dark;
-  color: var(--mk-ink);
+  display: flow-root;
   padding-bottom: 6rem;
-  background: var(--brand-primary);
+  color: var(--mk-ink);
+  color-scheme: dark;
+  background: var(--sidebar);
 }
-[data-theme="light"] .mk-forest .mk-only-dark { display: block; }
-[data-theme="light"] .mk-forest .mk-only-light { display: none; }
+.mk-forest-top {
+  margin-top: calc(-1 * var(--mk-head, 4.75rem));
+  padding-top: var(--mk-head, 4.75rem);
+}
+.mk-forest-flush { padding-bottom: 0; }
 /* The line under the navbar's active link: it slides (transform and width), in
    about 240 ms. */
 .mk-pill { transition: transform 240ms cubic-bezier(0.7, 0, 0.2, 1), width 240ms cubic-bezier(0.7, 0, 0.2, 1); }

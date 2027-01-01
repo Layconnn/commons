@@ -151,7 +151,7 @@ describe("Decisions", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     const record = container.querySelector("dl");
     expect(within(record!).getAllByRole("term").map((term) => term.textContent)).toEqual(["Question", "Outcome", "Rationale", "Alternatives", "Follow-up", "Came from"]);
-    const lifecycle = screen.getByRole("heading", { name: "From proposal to replacement." }).parentElement!.querySelector("ol")!;
+    const lifecycle = screen.getByRole("heading", { name: "From proposal to replacement." }).closest("section")!.querySelector("ol")!;
     expect(within(lifecycle).getAllByRole("heading", { level: 3 }).map((step) => step.textContent)).toEqual(["Proposal", "Review", "Decided", "Replaced"]);
   });
 

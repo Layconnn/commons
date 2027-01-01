@@ -182,6 +182,41 @@
 .joints { fill: none; stroke: var(--ink); stroke-opacity: 0.34; }
 .shade { fill: none; stroke: var(--ink); stroke-opacity: 0.5; }
 
+/* The bridge as a picture (Viaduct.tsx). Only decoration, so print and forced
+   colours leave it out. */
+.still {
+  container: none;
+  line-height: 0;
+}
+.stillSvg,
+.spanSvg {
+  display: block;
+  width: 100%;
+}
+.spanSvg {
+  height: clamp(132px, 13.4vw, 300px);
+}
+.planned {
+  fill: none;
+  stroke: var(--cream);
+  stroke-width: 2;
+  stroke-dasharray: 10 8;
+}
+.spanName {
+  fill: var(--ink);
+  font-family: var(--font-besley), Georgia, serif;
+  font-size: 30px;
+  font-weight: 600;
+}
+.spanPlanned {
+  fill: var(--cream);
+}
+@media print, (forced-colors: active) {
+  .still {
+    display: none;
+  }
+}
+
 /* The drawing. */
 @media screen and (forced-colors: none) {
   @container text-size (width > 16rem) {

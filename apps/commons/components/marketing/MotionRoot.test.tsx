@@ -35,6 +35,20 @@ describe("MotionRoot", () => {
     </section>`)).toEqual([]);
   });
 
+  it("shows a list that is too tall to ever have 15% of itself on a phone's screen", () => {
+    let report: (entries: object[]) => void = () => undefined;
+    vi.stubGlobal("IntersectionObserver", class { constructor(callback: typeof report) { report = callback; } observe() {} unobserve() {} disconnect() {} });
+    // jsdom puts everything at 0, which counts as in view: move the lists down.
+    const below = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top: 5000, bottom: 11000, height: 6000 } as DOMRect);
+    const [list] = lists("<section><ul><li>1</li><li>2</li></ul></section>");
+    below.mockRestore();
+    expect(list!.classList.contains("is-in")).toBe(false);
+    report([{ target: list, intersectionRatio: 0.02, intersectionRect: { height: innerHeight * 0.1 } }]);
+    expect(list!.classList.contains("is-in")).toBe(false);
+    report([{ target: list, intersectionRatio: 0.05, intersectionRect: { height: innerHeight * 0.4 } }]);
+    expect(list!.classList.contains("is-in")).toBe(true);
+  });
+
   it("tags every section, and the blocks of a page that has none", () => {
     lists("<section></section><div><section></section></div>");
     expect(document.querySelectorAll("section[data-reveal]")).toHaveLength(2);

@@ -42,6 +42,26 @@ const RING = "M52 190A98 98 0 0 1 248 190H230A80 80 0 0 0 70 190Z";
 const JOINTS = "M228.3 173.4L245.9 169.6M223.1 157.5L239.5 150.1M214.7 143.0L229.3 132.4M203.5 130.5L215.6 117.2M190.0 120.7L199.0 105.1M174.7 113.9L180.3 96.8M158.4 110.4L160.2 92.5M141.6 110.4L139.8 92.5M125.3 113.9L119.7 96.8M110.0 120.7L101.0 105.1M96.5 130.5L84.4 117.2M85.3 143.0L70.7 132.4M76.9 157.5L60.5 150.1M71.7 173.4L54.1 169.6";
 const KEYSTONE = "M141 110L137 84H163L159 110Z";
 
+/** One arch's stones, one pitch (300) wide and 190 high. */
+export function ArchShapes({ stone, hatch, coral }: Patterns & { coral: boolean }) {
+  return <>
+    <path d={INTRADOS} className={styles.reveal} /><path d={INTRADOS} fill={`url(#${hatch})`} />
+    <path d={SPANDRELS} className={styles.stone} /><path d={MASONRY} fill={`url(#${stone})`} />
+    <path d={RING} className={styles.cut} /><path d={JOINTS} className={styles.line} /><path d={KEYSTONE} className={styles.keystone} />
+    <rect width="300.5" height="58" className={joinClasses(styles.band, coral && styles.coral)} />
+    <path d="M0 .75H300.5M0 58H300.5M0 64H300.5" className={styles.course} />
+  </>;
+}
+
+/** A pier under an arch in a drawing that does not move: 140 wide from `x`. */
+export function PierShape({ stone, hatch, x, height }: Patterns & { x: number; height: number }) {
+  return <g transform={`translate(${x} 190)`}>
+    <rect x="140" width="20" height={height - 190} className={styles.reveal} /><rect x="140" width="20" height={height - 190} fill={`url(#${hatch})`} />
+    <rect width="140" height={height - 190} className={styles.stone} /><rect width="140" height={height - 190} fill={`url(#${stone})`} />
+    <path d={`M.75 0V${height - 190}M139.25 0V${height - 190}`} className={styles.course} />
+  </g>;
+}
+
 /**
  * One arch, in a 300 by 190 box that is one pitch wide. At either end of a row
  * it also carries the half pier that no neighbour covers, drawn a little over the
@@ -50,11 +70,7 @@ const KEYSTONE = "M141 110L137 84H163L159 110Z";
 export function ArchDrawing({ stone, hatch, coral, ends = false }: Patterns & { coral: boolean; ends?: boolean }) {
   const band = joinClasses(styles.band, coral && styles.coral);
   return <svg viewBox="0 0 300 190" aria-hidden="true" focusable="false" className={styles.archSvg}>
-    <path d={INTRADOS} className={styles.reveal} /><path d={INTRADOS} fill={`url(#${hatch})`} />
-    <path d={SPANDRELS} className={styles.stone} /><path d={MASONRY} fill={`url(#${stone})`} />
-    <path d={RING} className={styles.cut} /><path d={JOINTS} className={styles.line} /><path d={KEYSTONE} className={styles.keystone} />
-    <rect width="300.5" height="58" className={band} />
-    <path d="M0 .75H300.5M0 58H300.5M0 64H300.5" className={styles.course} />
+    <ArchShapes stone={stone} hatch={hatch} coral={coral} />
     {ends ? <>
       <g className={styles.startEnd}>
         <rect x="-70" y="56" width="74" height="134.5" className={styles.stone} /><rect x="-70" y="64" width="74" height="126" fill={`url(#${stone})`} />

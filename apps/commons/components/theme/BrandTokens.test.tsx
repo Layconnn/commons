@@ -229,7 +229,7 @@ describe("the focus ring", () => {
       [".bg-sidebar", "--sidebar"],
       [".bg-auth-stage", "--auth-stage"],
       [".on-forest", "--brand-primary"],
-      ['[data-theme="light"] .mk-forest', "--brand-primary"],
+      [".mk-forest", "--sidebar"],
       [".on-coral", "--attention"],
       [".on-mint", "--mint"],
       [".canopy-panel", FIELD],

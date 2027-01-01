@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
+import { Check, type LucideIcon } from "lucide-react";
 
 // Shared pieces of the public pages (arch redesign FRD, FR-1 to FR-8): type
 // styles, buttons, cards and tick lists.
@@ -18,31 +18,34 @@ export const secondary = "mk-press inline-flex min-h-12 items-center rounded-sm 
 // The main action on forest, which is the same in both themes.
 export const creamButton = "mk-press inline-flex min-h-[54px] items-center rounded-sm bg-stone px-[22px] text-[17px] font-semibold text-on-mint hover:bg-plaque";
 
-// A forest green band (issue 307): full width and forest in light mode,
-// invisible in dark mode. `top` runs it up behind the navbar (heroes).
-export function Band({ top = false, children }: { top?: boolean; children: ReactNode }) {
-  return <div data-band="" className={`mk-forest${top ? " mk-forest-top" : ""}`}>{children}</div>;
+// A forest band, in both themes like the navbar. `top` runs it up behind the
+// navbar (heroes); `flush` leaves its foot to what it holds.
+export function Band({ top = false, flush = false, children }: { top?: boolean; flush?: boolean; children: ReactNode }) {
+  return <div data-band="" className={`mk-forest${top ? " mk-forest-top" : ""}${flush ? " mk-forest-flush" : ""}`}>{children}</div>;
 }
 
-// A flat card. `compact` drops the icon tile for dense two-column grids;
-// `kicker` is a small label above the title (for "Next" items). A grid of cards
-// enters one after another: MotionRoot finds it by data-stagger-item.
+// One thing Commons does, under a line: no box (arch redesign FRD, FR-20).
+// `compact` puts the icon beside the title, for dense grids; `kicker` is a small
+// label above the title (for "Next" items). A grid of cards enters one after
+// another: MotionRoot finds it by data-stagger-item.
 export function Card({ icon: Icon, title, kicker, compact = false, children }: { icon: LucideIcon; title: string; kicker?: string; compact?: boolean; children: ReactNode }) {
-  const card = "rounded-sm border border-[var(--mk-line)] bg-[var(--mk-card)]";
-  if (compact) return <div data-stagger-item="" className={`${card} p-5`}>
-    {kicker ? <span className="text-sm font-semibold text-[var(--mk-coral)]">{kicker}</span> : null}
-    <h3 className={`${kicker ? "mt-2" : ""} mb-1.5 flex items-center gap-2 text-base font-semibold`}><Icon aria-hidden="true" size={17} strokeWidth={1.8} className="shrink-0 text-[var(--mk-accent)]" />{title}</h3>
-    <p className="text-base leading-relaxed text-[var(--mk-muted)]">{children}</p>
+  const card = "border-t border-[var(--mk-line)] pt-4";
+  const name = "text-balance font-serif text-[1.3125rem] leading-[1.3]";
+  const text = "mt-1.5 text-pretty text-[1.03125rem] leading-[1.5]";
+  if (compact) return <div data-stagger-item="" className={card}>
+    {kicker ? <span className={label}>{kicker}</span> : null}
+    <h3 className={`${name} ${kicker ? "mt-1.5" : ""} flex items-start gap-2.5`}><Icon aria-hidden="true" size={19} strokeWidth={1.6} className="mt-[0.24em] shrink-0 text-[var(--mk-accent)]" />{title}</h3>
+    <p className={text}>{children}</p>
   </div>;
-  return <div data-stagger-item="" className={`${card} p-6`}>
+  return <div data-stagger-item="" className={card}>
     <Icon aria-hidden="true" size={22} strokeWidth={1.8} className="text-[var(--mk-accent)]" />
-    <h3 className="mb-1.5 mt-3.5 text-lg font-semibold">{title}</h3>
-    <p className="text-base leading-relaxed text-[var(--mk-muted)]">{children}</p>
+    <h3 className={`${name} mt-3`}>{title}</h3>
+    <p className={text}>{children}</p>
   </div>;
 }
 
 export function Ticks({ items }: { items: string[] }) {
-  return <ul className="mt-5 grid gap-2.5 text-base text-[var(--mk-muted)]">
-    {items.map((item) => <li key={item} className="flex gap-2.5"><span aria-hidden="true" className="mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--mk-accent)_16%,transparent)] text-[var(--mk-accent)]"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m6 12 4 4 8-8" /></svg></span>{item}</li>)}
+  return <ul className="mt-6 border-b border-[var(--mk-line)] text-[1.0625rem] leading-[1.5]">
+    {items.map((item) => <li key={item} className="flex gap-3 border-t border-[var(--mk-line)] py-3"><Check aria-hidden="true" size={19} strokeWidth={1.8} className="mt-[0.22em] shrink-0 text-[var(--mk-accent)]" />{item}</li>)}
   </ul>;
 }

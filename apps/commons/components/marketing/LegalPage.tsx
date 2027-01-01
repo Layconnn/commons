@@ -1,29 +1,30 @@
 import type { ReactNode } from "react";
 
-import { display, eyebrow, wrap } from "@/components/marketing/landing";
+import { wrap } from "@/components/marketing/landing";
+import { PageHero } from "@/components/marketing/PublicPage";
 
 // A readable legal page: title, last-updated date, an on-page contents list
 // and numbered sections (landing pages PRD, FR-10).
 export type LegalSection = { id: string; title: string; body: ReactNode };
 
-export function LegalPage({ kicker, title, updated, intro, sections }: { kicker: string; title: string; updated: string; intro: ReactNode; sections: LegalSection[] }) {
-  return <section className={`${wrap} pt-16 sm:pt-20`}>
-    <span className={eyebrow}>{kicker}</span>
-    <h1 className={`${display} mt-5 text-[clamp(2.75rem,6vw,4.5rem)]`}>{title}</h1>
-    <p className="mt-3 text-sm text-[var(--mk-faint)]">Last updated <time dateTime={updated}>{new Date(`${updated}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</time></p>
-    <div className="mt-6 max-w-[65ch] text-[17px] leading-relaxed text-[var(--mk-muted)]">{intro}</div>
-    <div className="mt-12 grid gap-10 lg:grid-cols-[15rem_1fr] lg:gap-14">
-      <nav aria-label="Contents" className="lg:sticky lg:top-24 lg:self-start">
-        <ol className="grid gap-1 rounded-sm border border-[var(--mk-line)] bg-[var(--mk-card)] p-4 text-sm">
-          {sections.map((section, index) => <li key={section.id}><a href={`#${section.id}`} className="block rounded-lg px-2 py-1.5 text-[var(--mk-muted)] hover:text-[var(--mk-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">{index + 1}. {section.title}</a></li>)}
+export function LegalPage({ title, phrases, updated, intro, sections }: { title: string; phrases: string[]; updated: string; intro: ReactNode; sections: LegalSection[] }) {
+  return <div className="text-lg leading-[1.55]">
+    <PageHero title={title} phrases={phrases} foot={null}>
+      <div>{intro}</div>
+      <p className="text-[1.03125rem] text-[var(--mk-muted)]">Last updated <time dateTime={updated}>{new Date(`${updated}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</time></p>
+    </PageHero>
+    <div className={`${wrap} grid gap-x-16 gap-y-12 pt-[clamp(44px,5vw,80px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)]`}>
+      <nav aria-label="Contents" className="lg:sticky lg:top-28 lg:self-start">
+        <ol className="border-b-2 border-t-2 border-text-primary text-[1.03125rem]">
+          {sections.map((section, index) => <li key={section.id} className={index ? "border-t border-border" : ""}><a href={`#${section.id}`} className="flex min-h-11 items-center gap-3 py-2 decoration-1 underline-offset-[5px] hover:underline"><span className="w-5 shrink-0 font-semibold">{index + 1}.</span>{section.title}</a></li>)}
         </ol>
       </nav>
-      <div className="grid max-w-[68ch] gap-10">
-        {sections.map((section, index) => <section key={section.id} id={section.id} aria-labelledby={`${section.id}-title`} className="scroll-mt-24">
-          <h2 id={`${section.id}-title`} className="text-xl font-semibold">{index + 1}. {section.title}</h2>
-          <div className="mt-3 grid gap-3 text-[16px] leading-relaxed text-[var(--mk-muted)] [&_a]:text-[var(--mk-accent)] [&_a]:underline [&_a]:underline-offset-4 [&_li]:ml-5 [&_li]:list-disc [&_strong]:text-[var(--mk-ink)]">{section.body}</div>
+      <div className="grid max-w-[72ch] gap-12">
+        {sections.map((section, index) => <section key={section.id} id={section.id} aria-labelledby={`${section.id}-title`} className="scroll-mt-28">
+          <h2 id={`${section.id}-title`} className="text-balance font-serif text-[clamp(25px,2.1vw,30px)] leading-[1.25]">{index + 1}. {section.title}</h2>
+          <div className="mt-4 grid gap-4 text-pretty [&_a]:underline [&_a]:decoration-1 [&_a]:underline-offset-[5px] [&_a:hover]:decoration-2 [&_li+li]:mt-2 [&_li]:ml-5 [&_li]:list-disc [&_strong]:font-semibold">{section.body}</div>
         </section>)}
       </div>
     </div>
-  </section>;
+  </div>;
 }
