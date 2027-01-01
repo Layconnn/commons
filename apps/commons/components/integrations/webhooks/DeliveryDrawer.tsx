@@ -17,7 +17,7 @@ import { When } from "./times";
 // text. Redeliver starts a new series of attempts with the same event id.
 
 function Code({ label, text }: { label: string; text: string }) {
-  return <div tabIndex={0} role="region" aria-label={label} className="mt-1.5 max-h-72 overflow-auto rounded-[10px] border border-border-subtle bg-surface-subtle focus-visible:outline-2 focus-visible:outline-focus-ring">
+  return <div tabIndex={0} role="region" aria-label={label} className="mt-1.5 max-h-72 overflow-auto rounded-sm border border-border-subtle bg-surface-subtle">
     <pre className="m-0 p-3 font-mono text-xs leading-5 text-text-primary whitespace-pre-wrap wrap-anywhere">{text}</pre>
   </div>;
 }

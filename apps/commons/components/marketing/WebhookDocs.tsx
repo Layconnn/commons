@@ -10,11 +10,11 @@ import { focus, h2, label } from "./landing";
 // code that sends deliveries.
 
 const text = "max-w-[68ch] text-base leading-relaxed text-[var(--mk-muted)]";
-const h3 = "text-xl font-semibold text-[var(--mk-ink)]";
+const h3 = "font-serif text-[1.3125rem] leading-snug text-[var(--mk-ink)]";
 const code = "font-mono text-[0.9em] text-[var(--mk-ink)]";
 
 function CodeBlock({ name, children }: { name: string; children: string }) {
-  return <div role="region" aria-label={name} tabIndex={0} className={`glass mt-4 overflow-x-auto rounded-[18px] ${focus}`}>
+  return <div role="region" aria-label={name} tabIndex={0} className={`glass mt-4 overflow-x-auto rounded-sm ${focus}`}>
     <pre className="m-0 p-5 font-mono text-[13px] leading-6 text-[var(--mk-ink)]"><code>{children}</code></pre>
   </div>;
 }
@@ -36,7 +36,7 @@ export function WebhookDocs() {
     <p className={`${text} mt-3`}>Who did what, with titles and links. Text, emails and anything private are never included; read those through the API, which checks permissions.</p>
     <CodeBlock name="Example event">{PAYLOAD_EXAMPLE}</CodeBlock>
     <dl className="mt-5 grid gap-3 sm:grid-cols-2">
-      {HEADERS.map(([name, meaning]) => <div key={name} className="glass rounded-[18px] p-4">
+      {HEADERS.map(([name, meaning]) => <div key={name} className="glass rounded-sm p-4">
         <dt className="font-mono text-[13px] font-medium text-[var(--mk-ink)]">{name}</dt>
         <dd className="m-0 mt-1 text-[15px] leading-relaxed text-[var(--mk-muted)]">{meaning}</dd>
       </div>)}

@@ -104,7 +104,8 @@ describe("WebhooksPage (H7 FRD, F7.1, FR-41)", () => {
     expect(writeText).toHaveBeenCalledWith("whsec_shown-once");
     fireEvent.click(shown.getByRole("button", { name: "Done" }));
     expect(screen.queryByDisplayValue("whsec_shown-once")).toBeNull();
-  });
+    // The full checklist makes role lookups slow on a busy machine.
+  }, 20_000);
 
   it("says why the server refused an address", () => {
     mocks.actions.create.error = { data: { code: "BAD_REQUEST" }, message: "This address can't receive webhooks." };

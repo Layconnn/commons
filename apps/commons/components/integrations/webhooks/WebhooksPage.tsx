@@ -26,7 +26,7 @@ function EndpointRow({ workspaceId, endpoint }: { workspaceId: string; endpoint:
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
           <h3 className="m-0 min-w-0 text-sm font-semibold">
-            <Link href={`/workspace/${workspaceId}/settings/webhooks/${endpoint.id}`} className="text-text-primary wrap-anywhere after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-focus-ring">{endpoint.description || endpointHost(endpoint.url)}</Link>
+            <Link href={`/workspace/${workspaceId}/settings/webhooks/${endpoint.id}`} className="text-text-primary wrap-anywhere after:absolute after:inset-0">{endpoint.description || endpointHost(endpoint.url)}</Link>
           </h3>
           <EndpointStatusPill status={endpoint.status} />
         </div>
@@ -59,9 +59,9 @@ export function WebhooksPage({ workspaceId }: { workspaceId: string }) {
         {endpoints.length ? add : null}
       </div>
       {full ? <p className="m-0 mt-2 text-[0.8125rem] text-text-muted">This workspace has the most endpoints it can. Delete one to add another.</p> : null}
-      {endpoints.length ? <ul aria-label="Webhook endpoints" className="m-0 mt-3 list-none overflow-hidden rounded-[14px] border border-border-subtle bg-surface p-0 shadow-card">
+      {endpoints.length ? <ul aria-label="Webhook endpoints" className="m-0 mt-3 list-none overflow-hidden rounded-sm border border-border-subtle bg-surface p-0 shadow-card">
         {endpoints.map((endpoint) => <EndpointRow key={endpoint.id} workspaceId={workspaceId} endpoint={endpoint} />)}
-      </ul> : <div className="mt-3 flex flex-col items-center gap-3 rounded-[14px] border border-dashed border-border px-6 py-14 text-center">
+      </ul> : <div className="mt-3 flex flex-col items-center gap-3 rounded-sm border border-dashed border-border px-6 py-14 text-center">
         <span aria-hidden="true" className="grid size-11 place-items-center rounded-xl bg-surface-subtle text-text-muted"><Webhook size={20} /></span>
         <p className="m-0 max-w-[46ch] text-sm leading-6 text-text-secondary">No endpoints yet. Webhooks tell your systems when something happens in Commons.</p>
         {add}

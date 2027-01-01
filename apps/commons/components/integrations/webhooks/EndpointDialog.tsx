@@ -13,7 +13,7 @@ import { CATALOG_BY_AREA } from "@/lib/enterprise/webhook-labels";
 // and the events, all of them or a grouped checklist. What is typed stays
 // put while live updates arrive; the server checks the address (FR-46).
 
-const FIELD = "w-full min-h-10 rounded-[10px] border border-control-border bg-surface px-3 text-sm text-text-primary !outline-none focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25";
+const FIELD = "w-full min-h-10 pointer-coarse:min-h-11 rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary";
 const CHOICE = "size-4 shrink-0 accent-[var(--color-brand-link)]";
 
 type ChosenType = Exclude<WebhookEventType, "ping">;
@@ -83,10 +83,10 @@ export function EndpointDialog({ workspaceId, endpoint, onCreated, onClose }: {
       <fieldset className="m-0 min-w-0 border-0 p-0" aria-describedby={problem?.field === "events" ? ids.problem : undefined}>
         <legend className="p-0 text-sm font-semibold text-text-primary">Events</legend>
         <div className="mt-1 flex flex-wrap gap-x-6">
-          <label className="inline-flex min-h-10 cursor-pointer items-center gap-2.5 text-sm text-text-primary"><input type="radio" name={ids.scope} className={CHOICE} checked={all} onChange={() => { setAll(true); clear(); }} /> All events</label>
-          <label className="inline-flex min-h-10 cursor-pointer items-center gap-2.5 text-sm text-text-primary"><input type="radio" name={ids.scope} className={CHOICE} checked={!all} onChange={() => { setAll(false); clear(); }} /> Choose events</label>
+          <label className="inline-flex min-h-10 cursor-pointer pointer-coarse:min-h-11 items-center gap-2.5 text-sm text-text-primary"><input type="radio" name={ids.scope} className={CHOICE} checked={all} onChange={() => { setAll(true); clear(); }} /> All events</label>
+          <label className="inline-flex min-h-10 cursor-pointer pointer-coarse:min-h-11 items-center gap-2.5 text-sm text-text-primary"><input type="radio" name={ids.scope} className={CHOICE} checked={!all} onChange={() => { setAll(false); clear(); }} /> Choose events</label>
         </div>
-        {all ? <p className="m-0 mt-1 text-xs leading-5 text-text-muted">Includes events Commons adds later.</p> : <div className="mt-2 divide-y divide-border-subtle rounded-[12px] border border-border-subtle">
+        {all ? <p className="m-0 mt-1 text-xs leading-5 text-text-muted">Includes events Commons adds later.</p> : <div className="mt-2 divide-y divide-border-subtle rounded-sm border border-border-subtle">
           {CATALOG_BY_AREA.map(({ area, label, entries }) => {
             const types = entries.map((entry) => entry.type as ChosenType);
             const every = types.every((type) => events.has(type));
@@ -95,11 +95,11 @@ export function EndpointDialog({ workspaceId, endpoint, onCreated, onClose }: {
               <div className="flex items-center justify-between gap-3">
                 <span aria-hidden="true" className="text-xs font-semibold text-text-secondary">{label}</span>
                 <button type="button" onClick={() => toggle(types, !every)} aria-label={`${every ? "Clear" : "Select"} all ${label} events`}
-                  className="min-h-7 rounded-md px-2 text-xs font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">{every ? "Clear" : "Select all"}</button>
+                  className="min-h-9 rounded-sm px-2 text-xs pointer-coarse:min-h-11 font-medium text-brand-link hover:bg-surface-hover">{every ? "Clear" : "Select all"}</button>
               </div>
               <ul className="m-0 mt-1 list-none p-0">
                 {entries.map((entry) => <li key={entry.type}>
-                  <label className="flex min-h-9 cursor-pointer items-start gap-2.5 py-1.5">
+                  <label className="flex min-h-9 cursor-pointer pointer-coarse:min-h-11 items-start gap-2.5 py-1.5">
                     <input type="checkbox" className={`${CHOICE} mt-0.5`} checked={events.has(entry.type as ChosenType)} onChange={(event) => toggle([entry.type as ChosenType], event.target.checked)} />
                     <span className="min-w-0 text-[0.8125rem] leading-5"><span className="font-mono text-xs text-text-primary">{entry.type}</span> <span className="block text-xs text-text-muted">{entry.description}</span></span>
                   </label>
