@@ -5,7 +5,7 @@ import { sendBatches } from "./send";
 import type { ImportPlan } from "./types";
 
 const counts = (next: Partial<ImportPlan["expected"]> = {}) => ({ pages: 0, databases: 0, rows: 0, tasks: 0, ...next });
-const plan: ImportPlan = { kind: "MARKDOWN", name: "n", expected: counts({ pages: 3 }), warnings: [], batches: [1, 2, 3].map((n) => [{ type: "page", sourceKey: `${n}`, title: `${n}`, markdown: "" }]) };
+const plan: ImportPlan = { kind: "MARKDOWN", name: "n", expected: counts({ pages: 3 }), warnings: [], batches: [1, 2, 3].map((n) => [{ type: "page", sourceKey: `${n}`, title: `${n}`, markdown: "", importedFrom: "n" }]) };
 const wait = async () => undefined;
 const failure = (code?: string) => Object.assign(new Error("no"), code ? { data: { code } } : {});
 

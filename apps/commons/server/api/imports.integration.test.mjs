@@ -242,7 +242,7 @@ test("CSV rows become tasks matched to people, teams and decisions, without a no
 
 test("batches are checked: order, size, kind, keys and how much an import may hold (FR-49, FR-53)", async () => {
   const s = await setup();
-  const page = (key, markdownText = "x") => ({ type: "page", sourceKey: key, title: key, markdown: markdownText });
+  const page = (key, markdownText = "x") => ({ type: "page", sourceKey: key, title: key, markdown: markdownText, importedFrom: "n" });
   const job = await api(s.admin.id).importer.start({ workspaceId: s.ws.id, kind: "MARKDOWN", name: "n", expected: { pages: 3, databases: 0, rows: 0, tasks: 0 } });
   const add = (batch, items) => api(s.admin.id).importer.addBatch({ jobId: job.id, batch, items });
   await assert.rejects(add(2, [page("a")]), { code: "CONFLICT" });
