@@ -1,45 +1,64 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 
 import Home from "@/app/(marketing)/page";
 
-// The landing pages planned in the landing pages PRD; Home links only to these.
+// The public pages that exist; Home links only to these.
 const LANDING_PATHS = new Set(["/", "/login", "/register", "/features", "/decisions", "/security", "/changelog", "/roadmap", "/about", "/terms", "/privacy"]);
 
 describe("Home", () => {
   afterEach(cleanup);
 
-  it("leads with one heading and a way to start", () => {
-    render(<Home />);
+  it("leads with one heading, a way to start and a way to the story", () => {
+    const { container } = render(<Home />);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1, name: "Where your team’s reasoning lives." })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Get started free" }).getAttribute("href")).toBe("/register");
-    expect(screen.getByRole("link", { name: "See the product" }).getAttribute("href")).toBe("/features");
+    expect(screen.getByRole("heading", { level: 1, name: "It was right at the time." })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: "Start a workspace" }).map((link) => link.getAttribute("href"))).toEqual(["/register", "/register"]);
+    const how = screen.getByRole("link", { name: "See how it works" }).getAttribute("href")!;
+    expect(container.querySelector(how)).toBeTruthy();
+  });
+
+  it("has its sections in order (arch redesign FR-15)", () => {
+    render(<Home />);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
+      "How a decision finds its way back to you",
+      "The argument, the answer and the objection, kept together",
+      "Free while Commons is in early access.",
+    ]);
+  });
+
+  it("tells one story in four dated steps, labelled as an example (FR-17)", () => {
+    const { container } = render(<Home />);
+    const story = container.querySelector<HTMLElement>("#decision")!;
+    expect(within(story).getByText("Example.")).toBeTruthy();
+    expect(within(story).getAllByRole("listitem").map((step) => step.querySelector("p")?.textContent)).toEqual(["12 February 2024", "The same day", "20 March 2024", "9 April 2024"]);
+    expect(within(story).getAllByRole("heading", { level: 3 })).toHaveLength(4);
+  });
+
+  it("lists five features in a grid that enters item by item (FR-39)", () => {
+    const { container } = render(<Home />);
+    expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual(["Discussions", "Reviews", "Replacements", "Edit history", "Your data"]);
+    expect(container.querySelector("#record dl")?.hasAttribute("data-stagger")).toBe(true);
   });
 
   it("shows the real product in both themes, with alt text", () => {
     const { container } = render(<Home />);
     const shots = [...container.querySelectorAll("img")];
-    expect(shots).toHaveLength(6);
-    for (const name of ["home", "decision", "discussion"]) {
-      expect(shots.filter((img) => img.getAttribute("src")?.includes(`${name}-light`))).toHaveLength(1);
-      expect(shots.filter((img) => img.getAttribute("src")?.includes(`${name}-dark`))).toHaveLength(1);
-    }
+    expect(shots.map((img) => /(\w+-(?:light|dark))\.png/.exec(decodeURIComponent(img.getAttribute("src") ?? ""))?.[1])).toEqual(["replaced-light", "replaced-dark"]);
     expect(shots.every((img) => (img.getAttribute("alt") ?? "").length > 20)).toBe(true);
   });
 
-  it("walks the loop in order, lists eight features and three numbers", () => {
-    render(<Home />);
-    const loop = screen.getByRole("list", { name: "The Commons loop" });
-    expect(within(loop).getAllByRole("listitem").map((item) => item.textContent?.replace("→", ""))).toEqual(["Discuss", "Decide", "Document", "Do", "Review"]);
-    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(11);
-    expect(within(screen.getByRole("region", { name: "Commons in numbers" })).getAllByRole("definition").map((value) => value.textContent)).toEqual(["0", "90", "$0"]);
-  });
-
-  it("links only to landing pages and sign-up", () => {
+  it("links only to pages that exist", () => {
     const { container } = render(<Home />);
     const links = [...container.querySelectorAll<HTMLAnchorElement>('a[href^="/"]')].map((link) => link.getAttribute("href") ?? "");
     expect(links.length).toBeGreaterThan(0);
     expect(links.filter((href) => !LANDING_PATHS.has(href))).toEqual([]);
+  });
+
+  it("does not say that Commons watches facts, or speak of a register, before either exists", () => {
+    const text = renderToString(<Home />).replace(/<[^>]+>/g, " ").toLowerCase();
+    expect(text).toContain("on the day you choose to look again");
+    for (const claim of ["watch", "premise", "register ", "reopen", "check a repository", "thousands"]) expect(text, claim).not.toContain(claim);
   });
 });

@@ -682,9 +682,8 @@ select:not([multiple]):not([size]) {
   --mk-card: var(--surface);
 }
 
-/* A flat card on the landing pages. The name stays until the landing page is
-   rebuilt: MotionRoot finds the grids whose cards enter one after another by
-   it. In the components layer so utilities (absolute, rounded-*) win. */
+/* A flat card on the public pages that are not rebuilt yet. The name has no
+   meaning to MotionRoot. In the components layer so utilities win. */
 @layer components {
   .glass {
     position: relative;
@@ -723,22 +722,9 @@ select:not([multiple]):not([size]) {
   padding-bottom: 6rem;
   background: var(--brand-primary);
 }
-/* The Home screenshot straddles the hero band's bottom edge. */
-[data-theme="light"] .mk-forest-deep { padding-bottom: 8rem; }
-[data-theme="light"] .mk-straddle { margin-top: -4.5rem; }
-@media (min-width: 640px) {
-  [data-theme="light"] .mk-forest-deep { padding-bottom: 14rem; }
-  [data-theme="light"] .mk-straddle { margin-top: -10rem; }
-}
 [data-theme="light"] .mk-forest .mk-only-dark { display: block; }
 [data-theme="light"] .mk-forest .mk-only-light { display: none; }
-/* The current page's marker on the navbar, which has the same fill. */
-.mk-pill .glass {
-  border-color: transparent;
-  background: var(--surface-active);
-}
-
-/* The navbar's active pill: it slides (transform and width), in
+/* The line under the navbar's active link: it slides (transform and width), in
    about 240 ms. */
 .mk-pill { transition: transform 240ms cubic-bezier(0.7, 0, 0.2, 1), width 240ms cubic-bezier(0.7, 0, 0.2, 1); }
 

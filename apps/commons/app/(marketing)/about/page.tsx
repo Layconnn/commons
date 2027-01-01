@@ -40,8 +40,8 @@ export default function About() {
     <section aria-labelledby="values-title" className={`${wrap} mt-24 sm:mt-28`}>
       <span className={label}>What we value</span>
       <h2 id="values-title" className={`${h2} mt-3.5`}>Four rules we build by.</h2>
-      <div className="mt-8 grid gap-4 sm:grid-cols-2">
-        {VALUES.map((value) => <div key={value.title} className="glass rounded-[22px] p-6">
+      <div data-stagger="" className="mt-8 grid gap-4 sm:grid-cols-2">
+        {VALUES.map((value) => <div key={value.title} className="glass rounded-sm p-6">
           <h3 className="text-lg font-semibold">{value.title}</h3>
           <p className="mt-1.5 text-[15px] leading-relaxed text-[var(--mk-muted)]">{value.body}</p>
         </div>)}

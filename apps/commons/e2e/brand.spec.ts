@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 // The logo, titles and social image on every public page (arch redesign FRD,
 // FR-9 to FR-13). A new public page joins this list.
 const TITLES: Record<string, string> = {
-  "/": "Commons: decisions that know when they stop being right",
+  "/": "Commons: decisions that come back when it is time to look again",
   "/features": "Product | Commons",
   "/decisions": "Decisions | Commons",
   "/security": "Security | Commons",

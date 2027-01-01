@@ -16,6 +16,10 @@ export type HeroArchesProps = {
   onPress: (id: string) => void;
   /** One sentence above the drawing, announced when it changes but not on load. */
   status: ReactNode;
+  /** Around the sentence: its margins, when they are not the drawing's. */
+  statusClassName?: string;
+  /** Under a decision whose reason gave way. */
+  gaveWayLabel?: string;
   label?: string;
   className?: string;
 };
@@ -27,7 +31,7 @@ const BEYOND = [1, 2, 3, 4, 5, 6];
  * The landing page's bridge: a row of decisions that runs off both edges of the
  * screen. It fills the width it is given and expects the forest behind it.
  */
-export function HeroArches({ piers, decisions, onPress, status, label = "The reasons these decisions rest on", className }: HeroArchesProps) {
+export function HeroArches({ piers, decisions, onPress, status, statusClassName, gaveWayLabel = "Reopened", label = "The reasons these decisions rest on", className }: HeroArchesProps) {
   const id = useId();
   const patterns = patternIds(id);
   const views = HERO_SHOWN.map((shown) => ({ shown, ...middlePiers(piers.length, shown) }));
@@ -38,7 +42,7 @@ export function HeroArches({ piers, decisions, onPress, status, label = "The rea
   )]));
 
   return <div className={joinClasses(styles.bridge, styles.hero, className)}>
-    <div role="status" className={styles.heroStatus}>{status}</div>
+    <div className={statusClassName}><div role="status" className={styles.heroStatus}>{status}</div></div>
     <div className={styles.measure}>
       <div className={styles.probe}>
         <PatternDefs {...patterns} />
@@ -69,7 +73,7 @@ export function HeroArches({ piers, decisions, onPress, status, label = "The rea
                   <div aria-hidden="true" data-rest={rest} className={joinClasses(styles.arch, styles.between, styles.moves)}><ArchDrawing {...patterns} coral={rest !== "level"} /></div>
                   <BandText rest={rest} className={joinClasses(styles.between, styles.heroWords)}>
                     <span className={styles.title}>{decisions[index]}</span>
-                    {rest === "level" ? null : <span className={styles.second}>Reopened</span>}
+                    {rest === "level" ? null : <span className={styles.second}>{gaveWayLabel}</span>}
                   </BandText>
                 </> : null}
               </li>;

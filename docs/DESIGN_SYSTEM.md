@@ -125,7 +125,7 @@ Prime and the other alphabets load when a page uses them.
 | `glass-float` | Menus, popovers, composers, action bars: a field with an edge |
 | `glass-sheet` | Dialogs and the command palette |
 | `canopy-scrim` | The layer behind a dialog, `--scrim`, with no blur |
-| `glass` | A flat card on the public pages |
+| `glass` | A flat card on the public pages not rebuilt yet; use `Card` |
 
 The names are from the earlier look. They stay so that 20 files did not have to
 change with the colours. `shadow-card` and `shadow-lift` are empty;
@@ -152,10 +152,10 @@ it stays, with its timing.** Removing or retiming any of it needs their word.
 | The navbar hides on the way down and returns on the way up, 240 ms | `mk-navbar` |
 | Headings arrive in phrases | `TextReveal`, `text-reveal` |
 
-`MotionRoot` finds a grid to stagger when all its items are `li` or have the class
-`glass`. **Don't remove `glass` from a card on a public page** until `MotionRoot`
-reads an attribute instead (row B4 of the redesign): the cards would stop entering
-one by one, and nothing else would show it.
+`MotionRoot` staggers a list when all its items are `li`, or all are a `Card`
+(`data-stagger-item`), or when it has `data-stagger`. **Give a new grid that is none
+of these `data-stagger`**, or its items enter all at once. `data-stagger="none"`
+keeps a part of the page out, as the landing page's bridge does.
 
 In the app: `canopy-rise`, `canopy-stagger` (40 ms steps), `canopy-lift` (a card
 that opens something: 1 px up and a darker edge), `canopy-zoom`, `canopy-row`,
@@ -228,7 +228,7 @@ shadows are dropped there.
 
 ## Still to come in the redesign
 
-The public pages (B4), the rail (B5), the decision record (B6), Home (B7) and the
+The rail (B5), the decision record (B6), Home (B7) and the
 discussion page (B8) each land in their own pull request. Until the sweep (B9), pages outside `components/ui` still
 set some corners, small sizes and capitals by hand. Fix them where you are
 working; don't copy them.

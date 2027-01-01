@@ -1,50 +1,46 @@
 "use client";
 
-import { ArrowRight, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
+import { LogoLink } from "@/components/brand/Logo";
+import { creamButton, wrap } from "@/components/marketing/landing";
 import { MotionRoot } from "@/components/marketing/MotionRoot";
 import { PublicThemeControl } from "@/components/theme/PublicThemeControl";
 import { navbarNext, type NavbarState } from "@/lib/motion";
 
-// The layout every landing page shares (landing pages and liquid glass PRD,
-// FR-1 and FR-2): a navbar on liquid glass whose active page sits on a glass
-// pill, that slides away while you scroll down and back when you scroll up
-// (landing motion FRD, FR-11 to FR-13), a footer with every page, and a
-// short content fade between pages.
+// The layout every public page shares (landing pages PRD, FR-1 and FR-2; arch
+// redesign FRD, FR-18): a forest navbar that runs into the page's forest hero,
+// underlines the current page, slides away while you scroll down and back when
+// you scroll up (landing motion FRD, FR-11 to FR-13); a footer with every page,
+// which is also how a phone without JavaScript reaches them; and a short
+// content fade between pages.
 
+const GITHUB = { label: "GitHub", href: "https://github.com/Layconnn/commons" } as const;
 export const MARKETING_LINKS = [
   { label: "Product", href: "/features" },
   { label: "Decisions", href: "/decisions" },
   { label: "Security", href: "/security" },
   { label: "Changelog", href: "/changelog" },
   { label: "Roadmap", href: "/roadmap" },
+  GITHUB,
 ] as const;
 
-const FOOTER = [
-  { title: "Product", links: [...MARKETING_LINKS.map((link) => ({ label: link.label === "Product" ? "Features" : link.label, href: link.href }))] },
-  { title: "Company", links: [{ label: "About", href: "/about" }, { label: "GitHub", href: "https://github.com/Layconnn/commons" }] },
-  { title: "Legal", links: [{ label: "Terms", href: "/terms" }, { label: "Privacy", href: "/privacy" }] },
+const FOOTER_LINKS = [
+  ...MARKETING_LINKS,
+  { label: "About", href: "/about" },
+  { label: "Terms", href: "/terms" },
+  { label: "Privacy", href: "/privacy" },
+  { label: "Sign in", href: "/login" },
 ];
 
 const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 // useLayoutEffect warns during server rendering; the pill only matters in the browser.
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-function Brand() {
-  // Named by its visible text plus a hidden "home", so voice control can say
-  // "Commons" (WCAG 2.5.3).
-  return <Link href="/" className="flex items-center gap-2.5 rounded-md text-[15px] font-semibold text-[var(--mk-ink)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring">
-    <span aria-hidden="true" className="grid size-8 place-items-center rounded-[9px] bg-[var(--mk-ink)] text-sm font-bold text-[var(--mk-bg)]">C</span>
-    Commons<span className="sr-only"> home</span>
-  </Link>;
-}
-
-// The active link's glass pill. It slides to the next link (transform and
-// width) and stretches like liquid on the way (a keyed inner layer that
-// replays a scale animation).
+// A line under the active link. It slides to the next one (transform and width).
 function NavLinks({ pathname }: { pathname: string }) {
   const listRef = useRef<HTMLUListElement>(null);
   const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
@@ -65,19 +61,13 @@ function NavLinks({ pathname }: { pathname: string }) {
     return () => { live = false; window.removeEventListener("resize", place); };
   }, [active]);
 
-  return <ul ref={listRef} className="relative m-0 hidden list-none items-center p-0 md:flex">
-    {pill ? <li aria-hidden="true" data-testid="nav-pill" className="mk-pill absolute inset-y-0 left-0 z-0" style={{ transform: `translateX(${pill.x}px)`, width: pill.w }}>
-      <span key={pathname} className="mk-pill-liquid glass block h-full rounded-full" />
+  return <ul ref={listRef} className="relative m-0 hidden list-none items-center gap-7 p-0 min-[1100px]:flex xl:gap-[34px]">
+    {pill ? <li aria-hidden="true" data-testid="nav-pill" className="mk-pill pointer-events-none absolute inset-y-0 left-0" style={{ transform: `translateX(${pill.x}px)`, width: pill.w }}>
+      <span className="absolute inset-x-0 bottom-1 h-[3px] bg-stone" />
     </li> : null}
-    {MARKETING_LINKS.map((link) => {
-      const on = isActive(pathname, link.href);
-      return <li key={link.href} className="relative z-10">
-        <Link href={link.href} aria-current={on ? "page" : undefined}
-          className={`block rounded-full px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring ${on ? "text-[var(--mk-ink)]" : "text-[var(--mk-muted)] hover:text-[var(--mk-ink)]"}`}>
-          {link.label}
-        </Link>
-      </li>;
-    })}
+    {MARKETING_LINKS.map((link) => <li key={link.href}>
+      <Link href={link.href} aria-current={isActive(pathname, link.href) ? "page" : undefined} className="flex min-h-11 items-center text-base decoration-1 underline-offset-[5px] hover:underline aria-[current=page]:font-semibold aria-[current=page]:no-underline">{link.label}</Link>
+    </li>)}
   </ul>;
 }
 
@@ -91,17 +81,19 @@ function MobileMenu({ pathname, open, setOpen }: { pathname: string; open: boole
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, setOpen]);
-  return <div className="md:hidden">
+  const row = "flex min-h-12 items-center text-lg aria-[current=page]:font-semibold aria-[current=page]:underline aria-[current=page]:underline-offset-[5px]";
+  return <div className="min-[1100px]:hidden">
     <button type="button" aria-expanded={open} aria-controls="mk-menu" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((value) => !value)}
-      className="glass grid size-10 place-items-center rounded-full text-[var(--mk-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">
-      {open ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
+      className="-mr-2.5 grid size-11 place-items-center rounded-sm">
+      {open ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
     </button>
-    {open ? <nav id="mk-menu" aria-label="Site menu" className="glass absolute inset-x-3 top-[calc(100%+8px)] rounded-3xl p-3">
-      <ul className="m-0 grid list-none gap-1 p-0">
+    {open ? <nav id="mk-menu" aria-label="Site menu" data-lenis-prevent="" className="absolute inset-x-0 top-full max-h-[calc(100dvh-80px)] overflow-y-auto overscroll-contain border-y border-reveal bg-sidebar px-[22px] pb-6 pt-3 min-[800px]:px-[72px]">
+      <ul className="m-0 list-none p-0">
         {MARKETING_LINKS.map((link) => <li key={link.href}>
-          <Link href={link.href} aria-current={isActive(pathname, link.href) ? "page" : undefined} className="block rounded-2xl px-4 py-3 text-[15px] font-medium text-[var(--mk-ink)] aria-[current=page]:bg-[var(--mk-line)]">{link.label}</Link>
+          <Link href={link.href} aria-current={isActive(pathname, link.href) ? "page" : undefined} className={row}>{link.label}</Link>
         </li>)}
-        <li className="mt-1 border-t border-[var(--mk-line)] pt-2"><Link href="/login" className="block rounded-2xl px-4 py-3 text-[15px] font-medium text-[var(--mk-ink)]">Sign in</Link></li>
+        <li className="mt-2 border-t border-reveal pt-2"><Link href="/login" className={row}>Sign in</Link></li>
+        <li className="mt-2"><Link href="/register" className={creamButton}>Start a workspace</Link></li>
       </ul>
     </nav> : null}
   </div>;
@@ -151,34 +143,33 @@ export function MarketingShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const { headerRef, hidden } = useHideOnScroll(menuOpen);
-  return <div className="mk-shell relative min-h-dvh min-w-0 overflow-x-clip bg-[var(--mk-bg)] text-[var(--mk-ink)]">
+  const home = pathname === "/";
+  return <div className="mk-shell relative min-h-dvh min-w-0 overflow-x-clip bg-[var(--mk-bg)] text-[var(--mk-ink)] [--mk-head:5rem]">
     <a href="#main-content" className="sr-only z-50 rounded bg-surface px-3 py-2 text-sm font-medium text-text-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
-    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[1100px] overflow-hidden">
-      <span className="mk-light -left-32 -top-40 size-[620px] bg-[radial-gradient(circle,var(--mk-light-1)_0%,transparent_70%)] opacity-55" />
-      <span className="mk-light -right-32 top-28 size-[520px] bg-[radial-gradient(circle,var(--mk-light-2)_0%,transparent_70%)] opacity-40 [animation-duration:26s]" />
-    </div>
-    <header ref={headerRef} data-hidden={hidden ? "true" : "false"} className="mk-navbar sticky top-0 z-30 px-3 pt-3 sm:px-4 sm:pt-4">
-      <div data-testid="navbar-bar" className="glass relative mx-auto flex max-w-[1180px] items-center gap-3 rounded-full py-1.5 pl-3 pr-1.5">
-        <div className="mr-auto"><Brand /></div>
-        <nav aria-label="Site"><NavLinks pathname={pathname} /></nav>
-        <div className="flex items-center gap-1.5">
-          <Link href="/login" className="hidden rounded-full px-4 py-2 text-sm font-semibold text-[var(--mk-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring sm:block">Sign in</Link>
-          <Link href="/register" className="mk-press inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--mk-ink)] px-4 py-2 text-sm font-semibold text-[var(--mk-bg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">Get started<ArrowRight size={15} aria-hidden="true" className="hidden sm:block" /></Link>
+    <header ref={headerRef} data-hidden={hidden ? "true" : "false"} className="mk-navbar sticky top-0 z-30">
+      <div data-testid="navbar-bar" className="relative bg-sidebar text-stone">
+        <div className={`${wrap} flex h-20 items-center gap-6`}>
+          <LogoLink width={36} className="mr-auto text-[1.0625rem]" />
+          <nav aria-label="Site"><NavLinks pathname={pathname} /></nav>
+          <Link href="/login" className="flex min-h-11 items-center whitespace-nowrap text-base underline decoration-1 underline-offset-[5px] hover:decoration-2">Sign in</Link>
+          <Link href="/register" className="mk-press hidden min-h-11 items-center whitespace-nowrap rounded-sm bg-stone px-4 text-base font-semibold text-on-mint hover:bg-plaque sm:inline-flex">Start a workspace</Link>
           <MobileMenu pathname={pathname} open={menuOpen} setOpen={setMenuOpen} />
         </div>
       </div>
     </header>
     <main id="main-content" key={pathname} className="mk-page-enter relative">{children}</main>
     <MotionRoot pathname={pathname} />
-    <footer className="relative mt-28 border-t border-[var(--mk-line)]">
-      <div className="mx-auto grid max-w-[1180px] gap-8 px-5 py-12 sm:grid-cols-[1.4fr_repeat(3,1fr)] sm:px-8">
-        <div className="col-span-full sm:col-span-1"><Brand /><p className="mt-3.5 max-w-[32ch] text-sm leading-6 text-[var(--mk-muted)]">Where a team&rsquo;s reasoning lives. Built in public, open source under the MIT license.</p></div>
-        {FOOTER.map((column) => <nav key={column.title} aria-label={column.title}>
-          <h2 className="m-0 mb-3 font-mono text-xs font-medium uppercase tracking-[0.12em] text-[var(--mk-faint)]">{column.title}</h2>
-          <ul className="m-0 list-none p-0">{column.links.map((link) => <li key={link.href}><Link href={link.href} className="block py-1.5 text-sm text-[var(--mk-muted)] hover:text-[var(--mk-ink)]">{link.label}</Link></li>)}</ul>
-        </nav>)}
+    <footer className={`relative bg-sidebar text-stone ${home ? "" : "mt-28"}`}>
+      <div className={`${wrap} pb-20 sm:pb-11`}>
+        <div className={`flex flex-wrap justify-between gap-x-10 gap-y-[18px] text-base text-[var(--editorial-stage-muted)] ${home ? "border-t border-reveal pt-9" : "pt-11"}`}>
+          <p>Open source under the MIT license. Made in Lagos.</p>
+          <nav aria-label="Footer">
+            <ul className="m-0 flex list-none flex-wrap gap-x-7 gap-y-1 p-0">
+              {FOOTER_LINKS.map((link) => <li key={link.href}><Link href={link.href} className="flex min-h-11 items-center underline decoration-1 underline-offset-[5px] hover:decoration-2 sm:min-h-8">{link.label}</Link></li>)}
+            </ul>
+          </nav>
+        </div>
       </div>
-      <p className="mx-auto max-w-[1180px] px-5 pb-8 text-[13px] text-[var(--mk-faint)] sm:px-8">© 2026 Commons · Lagos</p>
     </footer>
     <PublicThemeControl />
   </div>;
