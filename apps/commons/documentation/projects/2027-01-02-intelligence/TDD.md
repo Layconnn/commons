@@ -231,7 +231,7 @@ Output types row 1 writes in `packages/validators/src/intelligence.ts` so UI row
 
 ### Catch me up (row 4)
 
-- `server/intelligence/catch-up.service.ts`: `homeCards(userId)` (for each membership: `count` of changes since `catchUpFrom` through `collectChanges(..., { countOnly: true })`); `changes(userId, input)` (window from FR-18; `collectChanges` with the viewer; Needs you items from `homeService.needsYou(userId, { workspaceId })`); `cachedBrief` (reads `AiCache` for `(CATCH_UP, user, workspace, window start)`, runs `resolveCitations`, and computes `newSince` = changes after the brief's `createdAt`, counted without text); `brief` (`collectChanges` → eligible changes → fewer than 3: `{ tooLittle: true }` with no call; else `runAi` with `briefOutputSchema` (`{ headline: { text ≤ 160, sources }, sections: [{ title: "Decisions" | "Discussions" | "Channels" | "Pages" | "Tasks", bullets: [{ text ≤ 240, sources }] ≤ 5 }] ≤ 4 }`) and `prompts/brief.ts`); `markCaughtUp` (sets `catchUpFrom = now`, emits `catchup.changed` personal).
+- `server/intelligence/catch-up.service.ts`: `homeCards(userId)` (for each membership: `count` of changes since `catchUpFrom` through `collectChanges(..., { countOnly: true })`); `changes(userId, input)` (window from FR-18; `collectChanges` with the viewer; Needs you items from `homeService.needsYou(userId, { workspaceId })`); `cachedBrief` (reads `AiCache` for `(CATCH_UP, user, workspace, window start)`, runs `resolveCitations`, and computes `newSince` = changes after the brief's `createdAt`, counted without text); `brief` (`collectChanges` → eligible changes → fewer than 3: `{ tooLittle: true }` with no call; else `runAi` with `briefOutputSchema` (`{ headline: { text ≤ 160, sources }, sections: [{ title: "Decisions" | "Discussions" | "Channels" | "Pages" | "Tasks", bullets: [{ text ≤ 240, sources }] ≤ 5 }] ≤ 4 }`) and `prompts/brief.ts`); `markCaughtUp` (sets `catchUpFrom = now`, emits `catchup.changed` personal). A newly made brief (not a reused one) emits `catchup.brief` (personal, w) so the member's other tabs show it (issue 454).
 - Client (`components/intelligence/catch-up/*`): `CatchUpPage.tsx` (window menu, Mark as caught up, Needs you list reusing Home's need rows, `BriefPanel.tsx` that loads `cachedBrief` and offers **Make brief** / **Update brief**; the brief is requested automatically once on open when none is cached and the panel is visible, through `IntersectionObserver`), `WhatChanged.tsx` (sections, counts, links), `CatchUpCards.tsx` (Home), `CatchUpButton.tsx` (workspace navigation), command item "Catch me up"; route `app/(workspace)/workspace/[workspaceId]/catch-up/page.tsx`.
 
 ### Draft a decision (row 5)
@@ -256,15 +256,16 @@ Output types row 1 writes in `packages/validators/src/intelligence.ts` so UI row
 
 ## Live updates
 
-- `packages/validators/src/live.ts` (row 1): `LIVE_KINDS` gains `intelligence.changed` (w: switch and terms), `intelligence.usage` (w: a request was made), `catchup.changed` (personal u: caught up, visit window moved) and `decision.checked` (w, x).
+- `packages/validators/src/live.ts` (row 1): `LIVE_KINDS` gains `intelligence.changed` (w: switch and terms), `intelligence.usage` (w: a request was made), `catchup.changed` (personal u: caught up, visit window moved), `catchup.brief` (personal u with w: a new brief was saved; issue 454) and `decision.checked` (w, x).
 - `server/live/fromActivity.ts` (row 1): AI_ENABLED and AI_DISABLED → `intelligence.changed` (w).
 - `lib/live/rules.ts` (row 1):
   - `intelligence.changed` → `intelligence.state` (w), `intelligence.settings` (w), `intelligence.usage` (w), `catchUp.cachedBrief` (w), `catchUp.changes` (w), `decisionCheck.list`.
   - `intelligence.usage` → `intelligence.usage` (w), `intelligence.state` (w) (limits left).
   - `catchup.changed` (personal) → `catchUp.homeCards`, `catchUp.changes`, `catchUp.cachedBrief`.
+  - `catchup.brief` (personal) → `catchUp.cachedBrief` (w).
   - `decision.checked` → `decisionCheck.list` (x), `decision.getById` (x).
   - `preferences.changed` gains `intelligence.state` (the member's `aiFeatures`).
-  - The shared lists `pulse`, `discussionThread` and `decision`, and the rules for `message.created`, `page.changed` and `page.content`, gain `catchUp.changes` (w), `catchUp.cachedBrief` (w; recomputes `newSince` only) and `catchUp.homeCards`; `decision` also gains `decisionCheck.list` (x) and `decisionCheck.similar` (w).
+  - The shared lists `pulse`, `discussionThread` and `decision`, and the rules for `message.created`, `page.changed` and `page.content`, gain `catchUp.changes` (w) and `catchUp.cachedBrief` (w; recomputes `newSince` only). `catchUp.homeCards` is not on them: it counts changes in up to 12 workspaces, so `CatchUpCards` refetches it from a `useLiveNotices` listener at most once every 30 seconds (leading and trailing), for every notice whose rule includes `catchUp.changes` (`catchUpCounts` in `lib/live/rules.ts`; issue 454); `decision` also gains `decisionCheck.list` (x) and `decisionCheck.similar` (w).
 - `server/live/personal.ts` (row 1): `intelligence.touch` emits nothing unless `catchUpFrom` moved (then `catchup.changed`); `catchUp.markCaughtUp` emits `catchup.changed`.
 - No live notice ever triggers a model call: `cachedBrief` and `decisionCheck.list` read stored results; `newSince` counts rows without text.
 - Every row's Playwright test checks that a second browser context updates (two members, or two tabs for personal changes) (FR-46).

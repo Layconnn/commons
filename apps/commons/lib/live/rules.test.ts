@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { affects, keyMatches } from "./rules";
+import { affects, catchUpCounts, keyMatches } from "./rules";
 
 // Live rules (live updates FR-2, NFR-3): a notice refreshes only the queries
 // whose data it changes.
@@ -123,6 +123,7 @@ describe("live rules", () => {
   });
 
   it("refreshes embeds, decision cells and follow-ups when a decision changes", () => {
+    for (const kind of ["catchup.changed", "catchup.brief", "intelligence.usage", "typing", "profile.changed"]) expect(catchUpCounts(notice(kind)), kind).toBe(false);
     const decided = affects(notice("decision.finalized", { x: "x1" }));
     expect(decided(key("pageLink.embeds", { pageId: "p1", decisionIds: ["x1"] }))).toBe(true);
     expect(decided(key("pageLink.forDecision", { workspaceId: "w1", decisionId: "x1" }))).toBe(true);
@@ -190,6 +191,11 @@ describe("live rules", () => {
     const caughtUp = affects(notice("catchup.changed", { u: "u1", s: "p" }));
     expect(caughtUp(key("catchUp.homeCards"))).toBe(true);
     expect(caughtUp(key("catchUp.changes", { workspaceId: "w1", window: "visit" }))).toBe(true);
+    const briefed = affects(notice("catchup.brief", { u: "u1", s: "p" }));
+    expect(briefed(key("catchUp.cachedBrief", { workspaceId: "w1", window: "visit" }))).toBe(true);
+    expect(briefed(key("catchUp.cachedBrief", { workspaceId: "w2", window: "visit" }))).toBe(false);
+    expect(briefed(key("catchUp.changes", { workspaceId: "w1", window: "visit" }))).toBe(false);
+    expect(briefed(key("catchUp.homeCards"))).toBe(false);
     const checked = affects(notice("decision.checked", { x: "x1" }));
     expect(checked(key("decisionCheck.list", { workspaceId: "w1", decisionId: "x1" }))).toBe(true);
     expect(checked(key("decisionCheck.list", { workspaceId: "w1", decisionId: "x2" }))).toBe(false);
@@ -202,7 +208,9 @@ describe("live rules", () => {
       const refresh = affects(notice(kind, { x: "x1", d: "d1", g: "g1" }));
       expect(refresh(key("catchUp.changes", { workspaceId: "w1", window: "visit" })), kind).toBe(true);
       expect(refresh(key("catchUp.cachedBrief", { workspaceId: "w1", window: "visit" })), kind).toBe(true);
-      expect(refresh(key("catchUp.homeCards")), kind).toBe(true);
+      // Home's cards refetch from CatchUpCards' throttled listener instead.
+      expect(refresh(key("catchUp.homeCards")), kind).toBe(false);
+      expect(catchUpCounts(notice(kind)), kind).toBe(true);
       expect(refresh(key("catchUp.changes", { workspaceId: "w2", window: "visit" })), kind).toBe(false);
     }
     const decided = affects(notice("decision.finalized", { x: "x1" }));

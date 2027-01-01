@@ -22,6 +22,7 @@ import { aiState, WORKSPACE_NOT_FOUND } from "../ai/state";
 import { visitFallback } from "../ai/visits";
 import { prismaTx } from "../db/prisma";
 import { AppError } from "../errors/app-error";
+import { emitLive } from "../live/publish";
 import { BRIEF_SYSTEM, briefPrompt } from "./prompts/brief";
 
 // Catch me up (H6 TDD, Catch me up; FRD FR-17 to FR-24). What changed in a
@@ -30,7 +31,8 @@ import { BRIEF_SYSTEM, briefPrompt } from "./prompts/brief";
 // queries read stored results and count rows, so live notices can refetch
 // them freely (FR-22). What changed needs no AI and works whatever the AI
 // state. markCaughtUp's live notice (catchup.changed, personal) is emitted
-// by server/live/personal.ts.
+// by server/live/personal.ts; a new brief emits catchup.brief (personal) so
+// the member's other tabs show it.
 
 type Db = Prisma.TransactionClient;
 
@@ -187,6 +189,8 @@ export const catchUpService = {
           select: { sourceHash: true, createdAt: true, usageId: true },
         });
     }
+    // Only a newly made brief: a reused one already shows in the other tabs.
+    if (!result.cached) emitLive({ k: "catchup.brief", w: input.workspaceId, u: userId, s: "p", by: userId });
     const brief = briefView(output, result.sources, { sourceHash: row?.sourceHash ?? "", createdAt: row?.createdAt ?? now, usageId: result.usageId }, (result.output as StoredBrief).catchUp?.changeCount ?? meta.changeCount);
     return { status: "ok", brief, cached: result.cached };
   },

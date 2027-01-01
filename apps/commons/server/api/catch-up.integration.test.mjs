@@ -231,6 +231,9 @@ test("the brief is made from eligible changes only, cited, cached and reused; ne
   assert.ok(made.brief.sources.length && made.brief.sources.every((source) => source.href.startsWith(`/workspace/${t.ws.id}/`)));
   assert.equal(made.brief.changeCount, eligible);
   assert.ok(published().some((notice) => notice.k === "intelligence.usage"));
+  // Ada's other tabs show the new brief: a personal notice, never the workspace.
+  const briefed = () => published().filter((notice) => notice.k === "catchup.brief");
+  assert.deepEqual(briefed().map((notice) => [notice.channel, notice.w, notice.s]), [[`user:${t.ada.id}`, t.ws.id, "p"]]);
   assert.deepEqual((await usageRows(t)).map((row) => [row.feature, row.outcome, row.userId]), [["CATCH_UP", "OK", t.ada.id]]);
 
   // Read back for the same window; asking again reuses it without the model.
@@ -239,8 +242,10 @@ test("the brief is made from eligible changes only, cited, cached and reused; ne
   assert.deepEqual(stored.brief.sections, made.brief.sections);
   assert.equal(stored.brief.changeCount, eligible);
   resetFakePrompt();
-  const again = await ada.catchUp.brief(input);
+  const again = await withLiveChanges(() => ada.catchUp.brief(input));
   assert.deepEqual([again.status, again.cached, lastFakePrompt()], ["ok", true, null]);
+  // A reused brief already shows in the other tabs: no second notice.
+  assert.equal(briefed().length, 1);
   assert.equal(again.brief.createdAt, made.brief.createdAt);
   assert.equal(again.brief.changeCount, eligible);
   // The brief is Ada's: Sam has none for his window; another window is another brief.

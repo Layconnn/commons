@@ -1,20 +1,29 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowRight, History } from "lucide-react";
 
+import { useLiveNotices } from "@/components/live/LiveProvider";
 import { SectionLabel } from "@/components/ui/Canopy";
+import { catchUpCounts } from "@/lib/live/rules";
 import { trpc } from "@/lib/trpc/api-client";
 
 import { changesSinceLabel } from "./labels";
 
 // Home's Catch me up cards (H6 FRD, F3.1, FR-24): one per workspace with
 // changes since the member's last visit ("23 changes since Tuesday 16:40"),
-// without AI. Refreshed live by catchUp.homeCards (every change Catch me up
-// lists, and catchup.changed when the member catches up elsewhere). Nothing
-// shows while loading, on error or without changes: Home stays calm.
+// without AI. catchup.changed (caught up elsewhere) refreshes them at once.
+// Every other change Catch me up counts refreshes them at most once every
+// REFRESH_MS, always ending with the latest counts: each refresh counts
+// changes in up to 12 workspaces, and a busy workspace changes many times a
+// minute. Nothing shows while loading, on error or without changes: Home
+// stays calm.
+export const REFRESH_MS = 30_000;
+
 export function CatchUpCards() {
-  const cards = trpc.catchUp.homeCards.useQuery(undefined, { staleTime: 30_000 });
+  const cards = trpc.catchUp.homeCards.useQuery(undefined, { staleTime: REFRESH_MS });
+  useThrottledCardRefresh();
   const items = cards.data ?? [];
   if (!items.length) return null;
   return <section aria-labelledby="catch-up-cards-heading" className="min-w-0 pt-6">
@@ -35,4 +44,22 @@ export function CatchUpCards() {
       </li>)}
     </ul>
   </section>;
+}
+
+// Leading and trailing: the first change refreshes now, later ones within
+// REFRESH_MS wait for one refresh at the end of the interval.
+function useThrottledCardRefresh() {
+  const utils = trpc.useUtils();
+  const state = useRef<{ last: number; timer?: ReturnType<typeof setTimeout> }>({ last: 0 });
+  useEffect(() => () => clearTimeout(state.current.timer), []);
+  useLiveNotices((notice) => {
+    if (!catchUpCounts(notice) || state.current.timer) return;
+    const refresh = () => {
+      state.current = { last: Date.now() };
+      void utils.catchUp.homeCards.invalidate();
+    };
+    const wait = state.current.last + REFRESH_MS - Date.now();
+    if (wait <= 0) refresh();
+    else state.current.timer = setTimeout(refresh, wait);
+  });
 }
