@@ -1,11 +1,13 @@
 import { TRPCError } from "@trpc/server";
 
 import { resolveRequestId } from "../../../../../server/middleware/auth";
+import { AUTH_NOTICE_KEY } from "../../../../../lib/enterprise/sso-messages";
 import { parseCookies } from "../../../../../server/middleware/cookies";
 import { createRateLimitGuardByKey, UNKNOWN_CLIENT } from "../../../../../server/middleware/rateLimit";
 import { resolveClientIp } from "../../../../../server/api/trpc";
 import { oauthService } from "../../../../../server/services/oauth.service";
 import { clientOf } from "../../../../../server/services/session.service";
+import { moveOn } from "../../../../../server/utils/move-on";
 import { buildAuthCookies } from "../../../../../server/utils/auth-cookies";
 import { FLOW_COOKIE, PENDING_COOKIE, buildPendingCookie, clearFlowCookie, clearPendingCookie } from "../../../../../server/utils/oauth-cookies";
 
@@ -13,34 +15,10 @@ export const dynamic = "force-dynamic";
 
 // Where Google and GitHub send the person back (Google and GitHub sign-in TDD).
 // It signs in, records a step still to finish, connects, or confirms, then
-// moves on with a same-site page rather than an HTTP redirect: the session
-// cookies are SameSite=Strict, and a redirect chain that began at the
-// provider would not carry them to the next page.
+// moves on (server/utils/move-on.ts). After signing in, the page also hands
+// the tab its CSRF token, as the sign-in form does from its response, and the
+// provider just connected, for the notice (FRD F3.4).
 const callbackRateLimit = createRateLimitGuardByKey({ routeKey: "auth.providerCallback", limit: 20, windowSeconds: 60 });
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-}
-
-// After signing in, the page also hands the tab its CSRF token, as the sign-in
-// form does from its response (the cookie half is HttpOnly), and the provider
-// just connected, for the notice (FRD F3.4).
-function moveOn(to: string, cookies: string[], csrfToken?: string, connected?: string): Response {
-  const href = escapeHtml(to);
-  const literal = (value: string) => JSON.stringify(value).replace(/</g, "\\u003c");
-  const script = csrfToken
-    ? `<script>try{sessionStorage.setItem("csrf_token",${literal(csrfToken)});${connected ? `sessionStorage.setItem("provider_connected",${literal(connected)});` : ""}}catch(e){}location.replace(${literal(to)})</script>`
-    : "";
-  const headers = new Headers({
-    "content-type": "text/html; charset=utf-8",
-    "cache-control": "no-store",
-    "referrer-policy": "no-referrer",
-    "x-content-type-options": "nosniff",
-  });
-  for (const cookie of cookies) headers.append("set-cookie", cookie);
-  const body = `<!doctype html><html lang="en"><head><meta charset="utf-8">${script ? "" : `<meta http-equiv="refresh" content="0;url=${href}">`}<title>Signing in · Commons</title>${script}</head><body><p>Signing in… <a href="${href}">Continue</a></p></body></html>`;
-  return new Response(body, { status: 200, headers });
-}
 
 // The message names the provider (FRD F9).
 function withError(to: string, code: string, provider: string): string {
@@ -73,12 +51,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
 
   switch (outcome.kind) {
     case "signed-in":
-      return moveOn(outcome.to, [clearFlowCookie(), ...buildAuthCookies(outcome.tokens), ...(outcome.connected ? [clearPendingCookie()] : [])], outcome.tokens.csrfToken, outcome.connected);
+      return moveOn(outcome.to, [clearFlowCookie(), ...buildAuthCookies(outcome.tokens), ...(outcome.connected ? [clearPendingCookie()] : [])], { csrf_token: outcome.tokens.csrfToken, provider_connected: outcome.connected });
     case "pending":
       return moveOn(outcome.to, [clearFlowCookie(), buildPendingCookie(outcome.pendingId)]);
     case "done":
       return moveOn(outcome.to, [clearFlowCookie()]);
     case "error":
-      return moveOn(withError(outcome.to, outcome.code, provider), [clearFlowCookie()]);
+      // Require SSO refused it (H7 FR-62): the sentence names the workspace.
+      return moveOn(withError(outcome.to, outcome.code, provider), [clearFlowCookie()], { [AUTH_NOTICE_KEY]: outcome.message && JSON.stringify({ code: outcome.code, message: outcome.message }) });
   }
 }

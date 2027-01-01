@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUp, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useForm } from "react-hook-form";
 
 import type { ConversationKind } from "@repo/validators/conversation";
@@ -69,7 +69,8 @@ export function Composer({ workspaceId, conversationId, kind, label, disabled = 
   // /H3 slots
 
   // The draft survives a reload or leaving the conversation (live updates FR-16).
-  useEffect(() => {
+  // Restored before the field can be typed in, or it would replace that text.
+  useLayoutEffect(() => {
     const saved = readDraft(storageKey);
     form.reset({ body: saved });
   }, [form, storageKey]);

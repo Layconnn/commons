@@ -13,7 +13,6 @@ import {
 } from "@repo/validators/auth";
 
 import { AppError, execute, toTRPCError } from "../../errors/app-error";
-import { env } from "../../env";
 import { getSessionCookieToken, isCookieAuth } from "../../middleware/auth";
 import { parseCookies } from "../../middleware/cookies";
 import { requireCsrfToken } from "../../middleware/csrf";
@@ -22,6 +21,7 @@ import { PENDING_COOKIE, buildFlowCookie, buildPendingCookie, clearPendingCookie
 import { createRateLimitGuardByKey, UNKNOWN_CLIENT } from "../../middleware/rateLimit";
 import { authService } from "../../services/auth.service";
 import { profileService } from "../../services/profile.service";
+import { siteOrigin } from "../../utils/site-origin";
 import { buildAuthCookies, buildLogoutCookies } from "../../utils/auth-cookies";
 import { clientOf } from "../../services/session.service";
 import { createTRPCRouter, protectedProcedure, publicProcedure } from "../trpc";
@@ -89,15 +89,6 @@ const registerProcedure = publicProcedure.use(async ({ ctx, next }) => {
   await registerRateLimit(ip, ctx.requestId);
   return next();
 });
-
-// The site's own address, for the provider's return URL (it must match the one
-// registered at Google and GitHub).
-function siteOrigin(headers: Headers): string {
-  if (env.NEXT_PUBLIC_APP_URL) return env.NEXT_PUBLIC_APP_URL;
-  const host = headers.get("x-forwarded-host") ?? headers.get("host") ?? "localhost:3000";
-  const proto = headers.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
-}
 
 const pendingId = (headers: Headers) => parseCookies(headers.get("cookie"))[PENDING_COOKIE] ?? null;
 

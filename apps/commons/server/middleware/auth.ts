@@ -250,6 +250,16 @@ export async function invalidateUserSessions(userId: string, keepSessionToken?: 
   }
 }
 
+// Ends every session but those with these session ids (H7 FR-62). A session
+// from before session ids existed ends too.
+export async function invalidateUserSessionsExcept(userId: string, keepSessionIds: ReadonlySet<string>): Promise<void> {
+  const sessionTokens = await redis.smembers(`${USER_SESSIONS_KEY_PREFIX}${userId}`);
+  for (const sessionToken of sessionTokens) {
+    const record = await readSessionRecord(sessionToken);
+    if (!record?.sessionId || !keepSessionIds.has(record.sessionId)) await invalidateSession(sessionToken);
+  }
+}
+
 // The session token behind a session id, for signing out one session from
 // Settings (settings PRD, FR-9). Only the person's own sessions are searched.
 export async function findSessionToken(userId: string, sessionId: string): Promise<string | null> {

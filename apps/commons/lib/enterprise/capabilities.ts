@@ -117,7 +117,7 @@ export const ORGANIZATION_PAGES: ReadonlyArray<{ key: OrganizationPage; label: s
   { key: "api", label: "API", rule: "MANAGE_INTEGRATIONS", built: true },
   { key: "webhooks", label: "Webhooks", rule: "MANAGE_INTEGRATIONS", built: true },
   { key: "imports", label: "Imports", rule: "IMPORT_DATA", built: true },
-  { key: "sso", label: "Domains and SSO", rule: "owner", built: false },
+  { key: "sso", label: "Domains and SSO", rule: "owner", built: true },
   { key: "scim", label: "SCIM", rule: "owner", built: true },
   { key: "data", label: "Data", rule: "owner-or-export", built: false },
 ];
