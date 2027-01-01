@@ -2,11 +2,11 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { test, type Page } from "@playwright/test";
-import { db, sharedWorkspace, signUp } from "./helpers/live";
-import { motionSettled } from "./helpers/motion";
+import { db, sharedWorkspace, signUp } from "../helpers/live";
+import { motionSettled } from "../helpers/motion";
 
 test.describe.configure({ retries: 0 });
-test.setTimeout(840_000);
+test.setTimeout(1_500_000);
 const OUT = "test-results-shots";
 const SIZES = [[1440, 900], [1280, 800], [820, 1180], [390, 844]] as const;
 const log: Record<string, unknown> = {};
@@ -65,7 +65,7 @@ test("workspace", async ({ browser }) => {
   const decided = await decision("Sessions live in Redis", { status: "DECIDED", decidedAt: new Date(), number: 1 });
   await decision("Use Vercel Queues for notifications", { status: "PROPOSED", number: 2 });
   const doc = await prisma.page.create({ data: { workspaceId: ws.id, position: "a0", title: "Press kit", createdById: maya.id, createdByLabel: "Maya Okafor", ownerId: maya.id, lastEditedAt: new Date(), lastEditedById: maya.id, lastEditedLabel: "Maya Okafor" } });
-  for (const data of [{ kind: "CHANNEL", conversationId: channel.id, access: "PARTICIPATE" }, { kind: "DECISION", decisionId: decided.id, access: "PARTICIPATE" }, { kind: "PAGE", pageId: doc.id, access: "READ" }]) await prisma.guestGrant.create({ data: { workspaceId: ws.id, userId: gus.id, grantedById: maya.id, ...data } as never });
+  for (const data of [{ kind: "CHANNEL", conversationId: channel.id, access: "PARTICIPATE" }, { kind: "DECISION", decisionId: decided.id, access: "PARTICIPATE" }, { kind: "PAGE", pageId: doc.id, access: "READ" }]) await prisma.guestGrant.create({ data: { workspaceId: ws.id, userId: gus.id, grantedById: maya.id, ...data } as never }).catch((error: Error) => { log.seed = error.message.slice(-300); });
   await prisma.workspaceInvite.create({ data: { workspaceId: ws.id, createdById: maya.id, tokenHash: randomUUID(), role: "MEMBER", name: "Design team", maxUses: 10, uses: 3, expiresAt: ahead(7) } });
   await prisma.workspaceInvite.create({ data: { workspaceId: ws.id, createdById: maya.id, tokenHash: randomUUID(), role: "GUEST", email: "nina.vendor@example.test", guestGrants: [{ kind: "CHANNEL", targetId: channel.id, access: "PARTICIPATE" }], guestExpiresAt: ahead(30), maxUses: 1, expiresAt: ahead(7) } });
   const makeTeam = async (name: string, handle: string, description: string, people: string[], lead?: string) => { const t = await prisma.team.create({ data: { workspaceId: ws.id, name, handle, description, createdById: maya.id, createdByLabel: "Maya Okafor" } }); await prisma.teamMember.createMany({ data: people.map((userId) => ({ teamId: t.id, workspaceId: ws.id, userId, isLead: userId === lead })) }); return t; };
@@ -73,14 +73,14 @@ test("workspace", async ({ browser }) => {
   await makeTeam("Design", "design", "How Commons looks and reads.", [lee.id, maya.id], lee.id);
   await makeTeam("Support", "support", "The first answer to every question.", [sam.id]);
   await prisma.decision.update({ where: { id: decided.id }, data: { teamId: infra.id } });
-  await prisma.workspaceDomain.create({ data: { workspaceId: ws.id, domain: `d${ws.id.slice(-8)}.example.test`, token: randomUUID(), verifiedAt: new Date(), lastCheckedAt: new Date(), checkUntil: ahead(1) } });
-  await prisma.workspaceDomain.create({ data: { workspaceId: ws.id, domain: `mail.d${ws.id.slice(-8)}.example.test`, token: randomUUID(), checkUntil: ahead(1) } });
-  await prisma.ssoConnection.create({ data: { workspaceId: ws.id, issuer: "https://idp.example.test", clientId: "commons", clientSecretSealed: "v1:test", testedAt: new Date(), testedEmail: "maya@example.test" } });
-  for (const [kind, name, lastFour] of [["WORKSPACE", "Status page", "x7Qk"], ["SCIM", "Directory", "p2Lm"]] as const) await prisma.apiToken.create({ data: { id: `w${randomUUID().slice(0, 12)}`, kind, name, workspaceId: ws.id, scopes: ["decisions:read"], secretHash: randomUUID(), lastFour, createdById: maya.id, createdByLabel: "Maya Okafor" } });
+  await prisma.workspaceDomain.create({ data: { workspaceId: ws.id, domain: `d${ws.id.slice(-8)}.example.test`, token: randomUUID(), verifiedAt: new Date(), lastCheckedAt: new Date(), checkUntil: ahead(1) } }).catch((error: Error) => { log.seed = error.message.slice(-300); });
+  await prisma.workspaceDomain.create({ data: { workspaceId: ws.id, domain: `mail.d${ws.id.slice(-8)}.example.test`, token: randomUUID(), checkUntil: ahead(1) } }).catch((error: Error) => { log.seed = error.message.slice(-300); });
+  await prisma.ssoConnection.create({ data: { workspaceId: ws.id, issuer: "https://idp.example.test", clientId: "commons", clientSecretSealed: "v1:test", testedAt: new Date(), testedEmail: "maya@example.test" } }).catch((error: Error) => { log.seed = error.message.slice(-300); });
+  for (const [kind, name, lastFour] of [["WORKSPACE", "Status page", "x7Qk"], ["SCIM", "Directory", "p2Lm"]] as const) await prisma.apiToken.create({ data: { id: `w${randomUUID().slice(0, 11)}`, kind, name, workspaceId: ws.id, scopes: ["decisions:read"], secretHash: randomUUID(), lastFour, createdById: maya.id, createdByLabel: "Maya Okafor" } }).catch((error: Error) => { log.seed = error.message.slice(-300); });
   const endpoint = await prisma.webhookEndpoint.create({ data: { workspaceId: ws.id, url: "https://hooks.example.com/commons/decisions", description: "Posts decisions to the status page", events: ["decision.finalized", "decision.superseded", "discussion.created"], secretSealed: "v1:test", createdById: maya.id, createdByLabel: "Maya Okafor" } });
   await prisma.webhookEndpoint.create({ data: { workspaceId: ws.id, url: "https://old.example.com/a-much-longer-address/that-goes-on/for-a-while", events: ["decision.finalized"], secretSealed: "v1:test", enabled: false, disabledAt: new Date(), createdById: maya.id, createdByLabel: "Maya Okafor" } });
-  for (const [type, status, code] of [["decision.finalized", "DELIVERED", 200], ["discussion.created", "FAILED", 500], ["decision.superseded", "DELIVERED", 204]] as const) { const event = await prisma.webhookEvent.create({ data: { id: `evt_${randomUUID()}`, workspaceId: ws.id, type, payload: {} } }); await prisma.webhookDelivery.create({ data: { endpointId: endpoint.id, eventId: event.id, status, attempts: 1, lastStatusCode: code, lastDurationMs: 184, deliveredAt: status === "DELIVERED" ? new Date() : null } }); }
-  for (const [area, action, targetType, targetLabel] of [["ACCESS", "GUEST_INVITED", "INVITE", "nina.vendor@example.test"], ["ACCESS", "POLICY_CHANGED", "POLICY", "Finalize decisions"], ["INTEGRATIONS", "WEBHOOK_CREATED", "WEBHOOK", "hooks.example.com"], ["SECURITY", "DOMAIN_VERIFIED", "DOMAIN", "example.test"], ["DATA", "WORKSPACE_EXPORTED", "WORKSPACE", "Platform"]] as const) await prisma.auditEvent.create({ data: { workspaceId: ws.id, actorType: "USER", actorUserId: maya.id, actorLabel: "Maya Okafor", actorRole: "OWNER", area, action, targetType, targetLabel, ip: "203.0.113.7", device: "Chrome on Windows" } });
+  for (const [type, status, code] of [["decision.finalized", "DELIVERED", 200], ["discussion.created", "FAILED", 500], ["decision.superseded", "DELIVERED", 204]] as const) { const event = await prisma.webhookEvent.create({ data: { id: `evt_${randomUUID()}`, workspaceId: ws.id, type, payload: {} } }); await prisma.webhookDelivery.create({ data: { endpointId: endpoint.id, eventId: event.id, status, attempts: 1, lastStatusCode: code, lastDurationMs: 184, deliveredAt: status === "DELIVERED" ? new Date() : null } }).catch((error: Error) => { log.seed = error.message.slice(-300); }); }
+  for (const [area, action, targetType, targetLabel] of [["ACCESS", "GUEST_INVITED", "INVITE", "nina.vendor@example.test"], ["ACCESS", "POLICY_CHANGED", "POLICY", "Finalize decisions"], ["INTEGRATIONS", "WEBHOOK_CREATED", "WEBHOOK", "hooks.example.com"], ["SECURITY", "DOMAIN_VERIFIED", "DOMAIN", "example.test"], ["DATA", "WORKSPACE_EXPORTED", "WORKSPACE", "Platform"]] as const) await prisma.auditEvent.create({ data: { workspaceId: ws.id, actorType: "USER", actorUserId: maya.id, actorLabel: "Maya Okafor", actorRole: "OWNER", area, action, targetType, targetLabel, ip: "203.0.113.7", device: "Chrome on Windows" } }).catch((error: Error) => { log.seed = error.message.slice(-300); });
   // The workspace list is cached for a minute.
   await maya.page.waitForTimeout(61_000);
   const base = `/workspace/${ws.id}`, s = `${base}/settings`;

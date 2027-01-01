@@ -39,7 +39,7 @@ export function ImportPreview({ plan }: { plan: ImportPlan }) {
     <p className="m-0 text-sm text-text-primary">This will create <strong className="font-semibold">{countsText(plan.expected)}</strong>. Nothing is added until you choose Import.</p>
     <Warnings warnings={plan.warnings} label="Before you import" />
     {names.length ? <div>
-      <h3 className="type-canopy-label m-0">{tops.length ? "At the top" : "First rows"}</h3>
+      <h3 className="m-0 text-sm font-semibold text-text-primary">{tops.length ? "At the top" : "First rows"}</h3>
       <ul className="m-0 mt-2 list-none divide-y divide-border rounded-sm border border-border p-0 text-sm">
         {names.map((item) => <li key={item.sourceKey} className="flex items-center justify-between gap-3 px-3 py-2">
           <span className="min-w-0 truncate">{item.title || "Untitled"}</span>

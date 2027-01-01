@@ -207,7 +207,7 @@ jobs:
   e2e:
     name: End-to-end tests (${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:

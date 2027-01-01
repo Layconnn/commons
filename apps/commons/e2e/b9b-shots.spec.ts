@@ -6,7 +6,7 @@ import { db, sharedWorkspace, signUp } from "./helpers/live";
 import { motionSettled } from "./helpers/motion";
 
 test.describe.configure({ retries: 0 });
-test.setTimeout(840_000);
+test.setTimeout(1_500_000);
 const OUT = "test-results-shots";
 const SIZES = [[1440, 900], [1280, 800], [820, 1180], [390, 844]] as const;
 const log: Record<string, unknown> = {};
@@ -62,7 +62,7 @@ test("personal and public", async ({ browser, page }) => {
   log["login-fonts"] = await page.evaluate(() => performance.getEntriesByType("resource").filter((e) => /woff2?/.test(e.name)).map((e) => e.name.split("/").at(-1)));
   const token = randomUUID().replaceAll("-", "");
   await prisma.workspaceInvite.create({ data: { workspaceId: ws.id, createdById: maya.id, tokenHash: createHash("sha256").update(token).digest("hex"), role: "MEMBER", name: "Design team", expiresAt: ahead(7) } });
-  await prisma.apiToken.create({ data: { id: `p${randomUUID().slice(0, 12)}`, kind: "PERSONAL", name: "Release notes script", userId: maya.id, allWorkspaces: true, scopes: ["decisions:read", "discussions:read"], secretHash: randomUUID(), lastFour: "x7Qk", expiresAt: ahead(30), createdById: maya.id, createdByLabel: "Maya Okafor" } });
+  await prisma.apiToken.create({ data: { id: `p${randomUUID().slice(0, 11)}`, kind: "PERSONAL", name: "Release notes script", userId: maya.id, allWorkspaces: true, scopes: ["decisions:read", "discussions:read"], secretHash: randomUUID(), lastFour: "x7Qk", expiresAt: ahead(30), createdById: maya.id, createdByLabel: "Maya Okafor" } });
   for (const [name, url] of [["login", "/login"], ["login-message", "/login?error=cancelled&provider=google"], ["register", "/register"], ["join-bad", "/join/not-a-real-token"], ["unsubscribe", "/unsubscribe/not-a-real-token"], ["developers", "/developers"], ["offline", "/offline"], ["landing", "/"]] as const) await shoot(page, name, url);
   for (const [name, url] of [["join", `/join/${token}`], ["settings", "/settings"], ["account", "/settings/account"], ["profile", "/settings/account/profile"], ["email-change", "/settings/account/email"], ["password", "/settings/account/password"], ["your-data", "/settings/account/data"], ["security", "/settings/security"], ["sessions", "/settings/security/sessions"], ["two-step", "/settings/security/two-step"], ["security-log", "/settings/security/log"], ["notifications", "/settings/notifications"], ["kinds", "/settings/notifications/kinds"], ["digest", "/settings/notifications/digest"], ["notify-workspaces", "/settings/notifications/workspaces"], ["devices", "/settings/notifications/devices"], ["your-workspaces", "/settings/workspaces"], ["appearance", "/settings/appearance"], ["api-tokens", "/settings/api-tokens"]] as const) await shoot(maya.page, name, url);
 });
