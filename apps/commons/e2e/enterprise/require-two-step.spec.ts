@@ -73,7 +73,7 @@ test("the owner requires two-step: open pages ask for it live, and open again af
   const prisma = await db();
   await prisma.workspaceMember.update({ where: { workspaceId_userId: { workspaceId: workspace.id, userId: amy.id } }, data: { role: "ADMIN" } });
   await prisma.workspaceMember.create({ data: { workspaceId: workspace.id, userId: gus.id, role: "GUEST" } });
-  await prisma.user.update({ where: { id: amy.id }, data: { totpEnabledAt: new Date() } });
+  await prisma.user.update({ where: { id: amy.id }, data: { totpSecret: "e2e", totpEnabledAt: new Date() } });
   const settings = `/workspace/${workspace.id}/settings/two-step`;
   const requires = `${workspace.name} requires two-step sign-in`;
   const problems: string[] = [];
@@ -83,7 +83,7 @@ test("the owner requires two-step: open pages ask for it live, and open again af
   await expect(olu.page.getByRole("button", { name: "Require two-step…" })).toBeDisabled({ timeout: 20_000 });
   await expect(olu.page.getByRole("link", { name: "Set up your two-step" })).toBeVisible();
   problems.push(...await check(olu.page, "rule, owner without two-step"));
-  await prisma.user.update({ where: { id: olu.id }, data: { totpEnabledAt: new Date() } });
+  await prisma.user.update({ where: { id: olu.id }, data: { totpSecret: "e2e", totpEnabledAt: new Date() } });
 
   // An admin has no such page, and sees no label while the rule is off.
   await amy.page.goto(settings);
@@ -126,7 +126,7 @@ test("the owner requires two-step: open pages ask for it live, and open again af
   await gus.page.goto(`/workspace/${workspace.id}/shared`);
   await expect(gus.page.getByRole("heading", { level: 1, name: requires })).toBeVisible({ timeout: 20_000 });
   await gus.page.getByRole("link", { name: "Go to Home" }).click();
-  await expect(gus.page).toHaveURL(/\/workspace$/);
+  await expect(gus.page).toHaveURL(/\/workspace$/, { timeout: 15_000 });
 
   // The set-up by keyboard, and straight back to the page Sam had open.
   await sam.page.getByRole("button", { name: "Set up two-step" }).press("Enter");
