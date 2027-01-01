@@ -19,6 +19,7 @@ import { Prisma } from "../../app/generated/prisma/client";
 
 import { prisma, prismaTx } from "../db/prisma";
 import { currentVia } from "../enterprise/actor-context";
+import { authoritySummary, authorityTeam } from "../permissions/authority";
 import { capabilityAuthority, requireCapability } from "../enterprise/capabilities";
 import { fullMemberWhere, hasFullMember } from "../enterprise/membership";
 import { assertActiveTeam } from "../enterprise/teams";
@@ -46,6 +47,7 @@ import {
   startOfUtcDay,
   type Tx,
 } from "./decision-record";
+import { canReadConversation } from "./conversation.access";
 import { attachmentService, attachmentsSelect, newUploadIds } from "./files/attachment.service";
 import { resetReviewsAfterEdit, reviewGate, summarizeReviews } from "./decision-review.service";
 import { notificationService } from "./notification.service";
@@ -57,6 +59,7 @@ import { DECIDED_NO_PLAN_DAYS } from "../../lib/work/limits";
 import { nextDecisionNumber } from "../work/numbering";
 import { recomputeDelivery } from "../work/delivery";
 import { recordWorkEvent } from "../work/events";
+import { canReadPage } from "../pages/page.access";
 import { emitPage } from "../pages/page-live";
 import { captureError } from "../observability/sentry";
 import { assertCanDeleteDecision, assertCanSteward } from "./workspace.permissions";
@@ -141,6 +144,33 @@ const revisionSelect = {
 } as const;
 
 const linkedDecisionSelect = { id: true, question: true, status: true, version: true, deletedAt: true } as const;
+
+// A record as a guest sees it: no discussion, reply, team or poll behind it,
+// and a message's or page's source (with its quote) only when they can open it.
+async function withoutUnshared<T extends {
+  sourceDiscussionId: string | null; sourceDiscussionTitle: string; sourceCommentId: string | null; sourceQuote: string | null;
+  sourceConversationId: string | null; sourceMessageId: string | null; sourcePollId: string | null; sourcePageId: string | null; sourcePageBlockId: string | null;
+  teamId: string | null; finalizedAuthority: string | null;
+}>(userId: string, record: T): Promise<T> {
+  const [conversation, page] = await Promise.all([
+    record.sourceConversationId ? canReadConversation(prismaTx, userId, record.sourceConversationId, { guests: true }) : false,
+    record.sourcePageId ? canReadPage(prismaTx, userId, record.sourcePageId, { guests: true }) : false,
+  ]);
+  return {
+    ...record,
+    sourceDiscussionId: null,
+    sourceDiscussionTitle: conversation || page ? record.sourceDiscussionTitle : "",
+    sourceCommentId: null,
+    sourceQuote: conversation || page ? record.sourceQuote : null,
+    sourceConversationId: conversation ? record.sourceConversationId : null,
+    sourceMessageId: conversation ? record.sourceMessageId : null,
+    sourcePollId: null,
+    sourcePageId: page ? record.sourcePageId : null,
+    sourcePageBlockId: page ? record.sourcePageBlockId : null,
+    teamId: null,
+    finalizedAuthority: null,
+  };
+}
 
 // The owner as lists and the record show them; the stored id stays for checks.
 function withOwner<T extends { owner: { id: string; name: string | null; username: string } | null }>(record: T) {
@@ -468,9 +498,10 @@ export const decisionService = {
     }
   },
 
-  async getById(userId: string, input: DecisionByIdInput) {
-    // H7 slot (guest hook, row 4): a guest reads a decision only through its grant.
-    const guest = await guestDecisionAccess(prismaTx, userId, input.decisionId);
+  // guests: answer a guest too, through their grant (H7 FR-20). Only the
+  // record page's read says so; every other caller stays members only.
+  async getById(userId: string, input: DecisionByIdInput, options: { guests?: boolean } = {}) {
+    const guest = options.guests ? await guestDecisionAccess(prismaTx, userId, input.decisionId) : null;
     const decision = await prisma.decision.findFirst({
       where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null, ...(guest ? {} : { workspace: { members: hasFullMember(userId) } }) },
       select: {
@@ -482,10 +513,19 @@ export const decisionService = {
       },
     });
     if (!decision) throw new AppError("NOT_FOUND", "Decision not found.");
-    const { predecessorLink, replacementLink, sourceComment, ...record } = decision;
-    const matrix = readMatrix(record.optionsMatrix);
+    const { predecessorLink, replacementLink, sourceComment, ...full } = decision;
+    const matrix = readMatrix(full.optionsMatrix);
+    // A guest was given this decision, not what it came from or was replaced
+    // by: those show only when they are shared with the guest too (H7 FR-20).
+    const record = guest ? await withoutUnshared(userId, full) : full;
+    const shown = async (linked: { id: string; deletedAt: Date | null } | undefined) => !guest || Boolean(linked && await guestDecisionAccess(prismaTx, userId, linked.id));
+    const [previousShown, replacementShown] = await Promise.all([shown(predecessorLink?.previousDecision), shown(replacementLink?.replacementDecision)]);
     return {
+      // The viewer is a guest: the page shows the record alone.
+      viewerIsGuest: Boolean(guest),
       ...withOwner(record),
+      // The team whose grant finalized it, for "(Architecture team grant)" (H7 FR-18).
+      finalizedTeam: await authorityTeam(prismaTx, record.finalizedAuthority),
       templateFields: readTemplateFields(record.templateFields),
       // Totals are computed here, never taken from a client (FR-17).
       matrix: matrix ? summarizeMatrix(matrix) : null,
@@ -501,9 +541,9 @@ export const decisionService = {
       pollSource: record.sourcePollId ? { pollId: record.sourcePollId } : null,
       // Knowledge (H4 FR-30): "From page <title>" only for the page's readers.
       pageSource: await pageSourceFor(prisma, userId, record),
-      previousDecision: predecessorLink?.previousDecision.deletedAt ? null : predecessorLink?.previousDecision ?? null,
-      replacementDecision: replacementLink?.replacementDecision.deletedAt ? null : replacementLink?.replacementDecision ?? null,
-      supersession: replacementLink ? {
+      previousDecision: !previousShown || predecessorLink?.previousDecision.deletedAt ? null : predecessorLink?.previousDecision ?? null,
+      replacementDecision: !replacementShown || replacementLink?.replacementDecision.deletedAt ? null : replacementLink?.replacementDecision ?? null,
+      supersession: replacementLink && replacementShown ? {
         reason: replacementLink.reason,
         authorizedByLabel: replacementLink.authorizedByLabel,
         createdAt: replacementLink.createdAt,
@@ -797,7 +837,7 @@ export const decisionService = {
         kind: "DECISION_FINALIZED",
         subjectType: "DECISION",
         subjectId: updated.id,
-        summary: { question: updated.question, status: updated.status, authority, ...(overrideReason ? { overrideReason, waitingFor: gate.waitingFor } : {}) },
+        summary: { question: updated.question, status: updated.status, ...(await authoritySummary(tx, authority)), ...(overrideReason ? { overrideReason, waitingFor: gate.waitingFor } : {}) },
       });
       // Work (H5 FR-23, FR-63): rules react to the decision; tasks done before
       // it was decided may make it delivered now.
@@ -872,7 +912,7 @@ export const decisionService = {
           kind: "DECISION_SUPERSEDED",
           subjectType: "DECISION",
           subjectId: old.id,
-          summary: { question: old.question, replacementDecisionId: replacement.id, replacementQuestion: replacement.question, authority },
+          summary: { question: old.question, replacementDecisionId: replacement.id, replacementQuestion: replacement.question, ...(await authoritySummary(tx, authority)) },
         });
         // Work (H5 FR-63): rules react; the old decision keeps its delivery state.
         await recordWorkEvent(tx, {

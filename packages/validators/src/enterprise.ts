@@ -79,7 +79,7 @@ export const explainPermissionsInputSchema = z.object({ workspaceId: id, userId:
 
 export type CapabilityReason =
   | { kind: "role"; role: "OWNER" | "ADMIN" | "MEMBER" }
-  | { kind: "grant"; grantId?: string; teamId: string | null; teamHandle?: string | null; scope: GrantScope }
+  | { kind: "grant"; teamId: string | null; teamHandle: string | null; scope: GrantScope }
   | { kind: "none" };
 
 // One capability for one person: yes or no and why (FR-19).
@@ -121,7 +121,14 @@ export type CapabilityRow = {
   grants: CapabilityGrantView[];
 };
 
-export type PermissionsMatrix = { canEdit: boolean; rows: CapabilityRow[]; grantCount: number; grantLimit: number };
+export type PermissionsMatrix = {
+  canEdit: boolean;
+  rows: CapabilityRow[];
+  // The active teams a capability can be granted to.
+  teams: Array<{ id: string; handle: string; name: string }>;
+  grantCount: number;
+  grantLimit: number;
+};
 
 // ---------------------------------------------------------------------------
 // Teams (FR-7 to FR-13; row 2)
@@ -205,7 +212,9 @@ export const addGuestGrantInputSchema = z.object({ workspaceId: id, userId: id, 
 export const removeGuestGrantInputSchema = z.object({ workspaceId: id, grantId: id });
 export const setGuestExpiryInputSchema = z.object({ workspaceId: id, userId: id, expiresAt: z.coerce.date().nullable() });
 export const guestMemberInputSchema = z.object({ workspaceId: id, userId: id });
+export const revokeGuestInviteInputSchema = z.object({ workspaceId: id, inviteId: id });
 export const sharedWithMeInputSchema = workspaceInput;
+export const guestLabelsInputSchema = workspaceInput;
 export const guestGrantTargetsInputSchema = z.object({ workspaceId: id, query: z.string().trim().max(100).default("") });
 
 export type GuestGrantView = {
@@ -229,7 +238,9 @@ export type GuestView = {
   joinedAt: Date;
 };
 
-export type PendingGuestInviteView = { inviteId: string; email: string | null; grantCount: number; expiresAt: Date; createdAt: Date };
+// label: the address, or @username when they were invited by username (their
+// address is theirs to share). expiresAt is the link's end.
+export type PendingGuestInviteView = { inviteId: string; label: string; email: string | null; grantCount: number; expiresAt: Date; createdAt: Date };
 
 // A single-use link, emailed when email is on; the guest joins by opening
 // it. A full member is refused (FR-21).
@@ -242,6 +253,11 @@ export type SharedWithMeView = {
   decisions: Array<{ id: string; number: number | null; question: string; status: "PROPOSED" | "DECIDED" | "SUPERSEDED" }>;
   expiresAt: Date | null;
 };
+
+// Who shows a "Guest" label beside their name (FR-23): the workspace's guests,
+// and people who were guests and have left. A guest is told only about those
+// they can already see in what is shared with them.
+export type GuestLabelsView = { guests: Array<{ userId: string; username: string }> };
 
 export type GuestGrantTarget = { kind: GuestGrantKind; id: string; title: string; subtitle: string | null; private: boolean };
 
@@ -263,7 +279,12 @@ export type AuditFilters = z.infer<typeof auditFiltersSchema>;
 
 export const listAuditInputSchema = z.object({ workspaceId: id, filters: auditFiltersSchema, cursor });
 export const auditFilterOptionsInputSchema = workspaceInput;
-export const exportAuditInputSchema = z.object({ workspaceId: id, filters: auditFiltersSchema, format: z.enum(["csv", "jsonl"]) });
+// How many entries matching the filters are newer than `since` (a page's `head`, FR-31).
+export const auditNewCountInputSchema = z.object({ workspaceId: id, filters: auditFiltersSchema, since: z.string().min(1).max(200) });
+export const AUDIT_EXPORT_FORMATS = ["csv", "jsonl"] as const;
+export type AuditExportFormat = (typeof AUDIT_EXPORT_FORMATS)[number];
+export const exportAuditInputSchema = z.object({ workspaceId: id, filters: auditFiltersSchema, format: z.enum(AUDIT_EXPORT_FORMATS) });
+export const auditExportsInputSchema = workspaceInput;
 
 export type AuditEntry = {
   id: string;
@@ -277,20 +298,30 @@ export type AuditEntry = {
     roleNow: string | null;
     teams: Array<{ id: string; handle: string }>;
     guest: boolean;
+    // A guest's email domain (FR-23).
+    emailDomain: string | null;
+    avatarKey: string | null;
   };
   via: { kind: ActionVia; label: string | null };
   area: AuditLogAreaKey;
   action: string;
+  // What happened, after the actor's name: "granted Finalize decisions to @architecture".
   sentence: string;
   target: { type: string; id: string | null; label: string | null; href: string | null };
   // Admin events only: changed values, IP and device.
   details?: { values: Record<string, unknown> | null; ip: string | null; device: string | null };
 };
 
-export type AuditPage = { entries: AuditEntry[]; nextCursor: string | null };
+// head: where the newest entry of this page stands (the time of the answer
+// when nothing matches), for newCount.
+export type AuditPage = { entries: AuditEntry[]; nextCursor: string | null; head: string };
+
+// Counted up to 100; the page shows "99+ new events" beyond that.
+export type AuditNewCount = { count: number };
 
 export type AuditFilterOptions = {
-  people: Array<{ id: string; label: string }>;
+  // Members, guests, and people who left but still have entries.
+  people: Array<{ id: string; label: string; status: "member" | "guest" | "left" }>;
   teams: Array<{ id: string; handle: string; name: string }>;
   actions: Record<AuditLogAreaKey, string[]>;
 };
@@ -455,7 +486,9 @@ export const importItemInputSchema = z.discriminatedUnion("type", [
       name: z.string().trim().min(1).max(100),
       type: z.enum(DATABASE_PROPERTY_IMPORT_TYPES),
       options: z.array(z.string().trim().min(1).max(100)).max(30).optional(),
-    })).min(1).max(50),
+      // A date column whose values carry a time.
+      time: z.boolean().optional(),
+    })).max(50),
   }),
   z.object({
     type: z.literal("row"),
@@ -463,7 +496,8 @@ export const importItemInputSchema = z.discriminatedUnion("type", [
     databaseKey: sourceKey,
     title: importTitle,
     cells: z.record(z.string().max(100), cellValue),
-    pageKey: sourceKey.optional(),
+    // The text of the page Notion exported for the row: the row's own page.
+    markdown: z.string().max(1024 * 1024).optional(),
   }),
   z.object({
     type: z.literal("task"),
@@ -501,6 +535,9 @@ export const addImportBatchInputSchema = z.object({
 });
 export const finishImportInputSchema = z.object({ jobId: id, warnings: z.array(z.string().max(300)).max(200).default([]) });
 export const importJobInputSchema = z.object({ jobId: id });
+// Where a page or a task came from, for anyone who can read it (FR-54).
+export const importSourceInputSchema = z.union([z.object({ workspaceId: id, pageId: id }).strict(), z.object({ workspaceId: id, taskId: id }).strict()]);
+export type ImportSource = { kind: ImportKind; by: string; at: Date };
 
 export type ImportJobView = {
   id: string;

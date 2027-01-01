@@ -18,7 +18,7 @@ import type {
 import { Prisma } from "../../app/generated/prisma/client";
 
 import { redisCache } from "../cache/redis";
-import { prisma } from "../db/prisma";
+import { prisma, prismaTx } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import {
   recordOwnershipTransfer,
@@ -691,7 +691,8 @@ export const workspaceService = {
   // transfers ownership first. Recorded as a removal the person made of
   // themselves, so the activity feed reads "left the workspace".
   async leave(userId: string, input: LeaveWorkspaceInput, context: RequestContext) {
-    const role = await getMembershipRole(input.workspaceId, userId);
+    // Guests leave too (H7 FR-22): their grants go with the membership.
+    const role = (await getAccessRole(prismaTx, input.workspaceId, userId))?.role ?? null;
     if (!role) {
       throw new AppError("NOT_FOUND", "Workspace not found.");
     }
@@ -708,6 +709,7 @@ export const workspaceService = {
     });
 
     await afterMemberRemoved(input.workspaceId, userId);
+    if (role === "GUEST") emitLive({ k: "guest.changed", w: input.workspaceId, u: userId, by: userId });
     await recordWorkspacePermissionAudit({
       operation: "leave",
       requestId: context.requestId,

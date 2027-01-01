@@ -15,6 +15,9 @@ export type LiveTarget = {
 export const EVERYTHING = "*";
 
 const ws = { workspaceId: "w" } as const;
+// Enterprise (H7 FR-23): what a guest's home and navigation list, which
+// follows their channels' unread counts, page titles and decision statuses.
+const sharedWithGuest: LiveTarget = { path: "guest.sharedWithMe", match: ws };
 const disc = { discussionId: "d" } as const;
 const dec = { decisionId: "x" } as const;
 // Real time (H3): a conversation, a poll, and a message (named by c).
@@ -49,9 +52,14 @@ const permissions: LiveTarget[] = [
   { path: "permissions.explain", match: ws },
 ];
 
+// The audit log counts new entries; its open list keeps its order until the
+// reader asks (H7 FR-31). Every activity notice carries this target.
+const auditCount: LiveTarget = { path: "audit.newCount", match: ws };
+
 const pulse: LiveTarget[] = [
   { path: "home.pulse" },
   { path: "activity.listByWorkspace", match: ws },
+  auditCount,
   ...catchUp,
 ];
 
@@ -115,6 +123,7 @@ const decision: LiveTarget[] = [
   { path: "decision.recheck", match: dec },
   { path: "reasons.list", match: ws },
   { path: "premise.useTargets" },
+  sharedWithGuest,
   ...pulse,
 ];
 
@@ -140,6 +149,9 @@ const conversation: LiveTarget[] = [
   { path: "search.query" },
   // Enterprise (H7): a team's page lists its channels.
   { path: "team.get", match: ws },
+  // Channels created, changed and archived are audit entries.
+  auditCount,
+  sharedWithGuest,
 ];
 
 const presence: LiveTarget[] = [
@@ -165,6 +177,9 @@ const membership: LiveTarget[] = [
   // Enterprise (H7): guests, teams, what the member may do, and the counts of
   // members Require SSO would change.
   { path: "guest.list", match: ws },
+  { path: "audit.filterOptions", match: ws },
+  { path: "guest.labels", match: ws },
+  sharedWithGuest,
   { path: "team.list", match: ws },
   { path: "team.get", match: ws },
   { path: "permissions.mine", match: ws },
@@ -191,6 +206,7 @@ const pageChanged: LiveTarget[] = [
   // A row renamed, trashed or restored from its own page (FR-46).
   { path: "database.rows" },
   { path: "database.row", match: { rowId: "g" } },
+  sharedWithGuest,
   // Page events show in the activity feed (FR-70).
   ...pulse,
 ];
@@ -306,12 +322,19 @@ const teamChanged: LiveTarget[] = [
 
 const guestChanged: LiveTarget[] = [
   { path: "guest.list", match: ws },
-  { path: "guest.sharedWithMe", match: ws },
+  sharedWithGuest,
+  { path: "guest.labels", match: ws },
   { path: "workspace.listMembers", match: ws },
   // The guest's own pages, when what is shared with them changes.
   { path: "conversation.list", match: ws },
   { path: "page.tree", match: ws },
   { path: "decision.getById", match: ws },
+  // What they have open closes, or opens, as it is unshared or shared.
+  { path: "conversation.get", match: ws },
+  { path: "channel.members", match: ws },
+  { path: "page.get" },
+  { path: "pageComment.list" },
+  { path: "dissent.list", match: ws },
 ];
 
 export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
@@ -349,13 +372,13 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   "views.changed": [{ path: "savedView.list" }],
   // Real time (H3 TDD, Live updates).
   "conversation.changed": conversation,
-  "conversation.read": [{ path: "conversation.list" }, { path: "notification.listForUser" }, { path: "home.needsYou" }],
-  "message.created": [{ path: "conversation.list", match: ws }, { path: "home.needsYou" }, ...catchUp],
+  "conversation.read": [{ path: "conversation.list" }, sharedWithGuest, { path: "notification.listForUser" }, { path: "home.needsYou" }],
+  "message.created": [{ path: "conversation.list", match: ws }, sharedWithGuest, { path: "home.needsYou" }, ...catchUp],
   "message.updated": [{ path: "conversation.list", match: ws }, { path: "search.query" }, { path: "message.history", match: msg }],
   // Listeners only (the typing line); nothing refetches.
   typing: [],
   "presence.changed": presence,
-  "poll.changed": [{ path: "poll.get", match: poll }, { path: "comment.listByDiscussion", match: disc }],
+  "poll.changed": [{ path: "poll.get", match: poll }, { path: "comment.listByDiscussion", match: disc }, auditCount],
   "schedule.changed": [{ path: "schedule.list" }, { path: "schedule.count" }],
   "reminder.changed": [{ path: "reminder.list" }, { path: "home.needsYou" }],
   "push.changed": [{ path: "push.devices" }, { path: "push.settings" }],
@@ -364,7 +387,7 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   "page.content": [...pageContent, ...catchUp],
   "page.comments": [{ path: "pageComment.list", match: pg }, { path: "pageComment.counts", match: pg }],
   // A named version is also an activity event (FR-40, FR-70).
-  "page.versions": [{ path: "pageHistory.list", match: pg }, { path: "activity.listByWorkspace", match: ws }],
+  "page.versions": [{ path: "pageHistory.list", match: pg }, { path: "activity.listByWorkspace", match: ws }, auditCount],
   // Personal: the member's own action items.
   "page.tasks": [{ path: "pageTask.mine" }, { path: "home.needsYou" }, { path: "task.mine" }],
   "database.changed": [{ path: "database.get", match: db }, { path: "database.rows", match: db }, { path: "database.row", match: db }],
@@ -399,8 +422,7 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   "team.changed": teamChanged,
   "permissions.changed": permissions,
   "guest.changed": guestChanged,
-  // The page shows a "new events" count; the open list keeps its order (F5).
-  "audit.appended": [{ path: "audit.list", match: ws }],
+  "audit.appended": [auditCount],
   "apitoken.changed": [{ path: "apiToken.listMine" }, { path: "apiToken.listWorkspace", match: ws }],
   "webhook.changed": [
     { path: "webhook.list", match: ws },
@@ -410,7 +432,7 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   ],
   "import.changed": [{ path: "importer.list", match: ws }, { path: "importer.get", match: { jobId: "x" } }],
   "sso.changed": [{ path: "sso.get", match: ws }, { path: "scim.get", match: ws }],
-  "data.changed": [{ path: "dataControls.get", match: ws }, { path: "dataControls.exports", match: ws }],
+  "data.changed": [{ path: "dataControls.get", match: ws }, { path: "dataControls.exports", match: ws }, { path: "audit.exports", match: ws }],
   // Public Premises (TDD, Live updates).
   "decision.reopened": decision,
   "decision.kept": decision,

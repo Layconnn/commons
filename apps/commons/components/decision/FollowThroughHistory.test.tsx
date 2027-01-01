@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
 
 const mutation = (fn: ReturnType<typeof vi.fn>) => ({ mutateAsync: fn, isPending: false, error: null });
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: mocks.userId } }) }));
+// Roles as the default policy gives them (H7); the policy has its own tests in components/permissions.
+vi.mock("@/hooks/useCapabilities", () => ({ useCapabilities: () => ({ can: () => mocks.role !== "MEMBER", denies: () => false }) }));
 vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => ({ data: { viewerRole: mocks.role }, error: null }) }));
 vi.mock("@/hooks/useFollowThrough", () => ({
   useFollowThroughHistory: () => ({ data: mocks.history, error: null, isLoading: false, isFetching: false, refetch: vi.fn() }),

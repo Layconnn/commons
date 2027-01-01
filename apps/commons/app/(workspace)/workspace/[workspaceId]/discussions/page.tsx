@@ -12,6 +12,7 @@ import { TopBarActions } from "@/components/shell/TopBarActions";
 import { Button } from "@/components/ui/Button";
 import { SectionLabel } from "@/components/ui/Canopy";
 import { PageIntro } from "@/components/ui/PageIntro";
+import { useCapabilities } from "@/hooks/useCapabilities";
 import { useDiscussionList } from "@/hooks/useDiscussion";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
 
@@ -21,6 +22,8 @@ export default function DiscussionListPage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
   const workspace = useWorkspaceDetail(workspaceId);
   const discussions = useDiscussionList(workspaceId);
+  // Who may start discussions is the workspace's policy (H7 FR-17, FR-19).
+  const mayStart = !useCapabilities(workspaceId).denies("CREATE_DISCUSSION");
   const [composerOpen, setComposerOpen] = useState(false);
   // ?title= fills the new discussion's title (Ask's "Ask the team", H6 FR-29).
   const [initialTitle, setInitialTitle] = useState("");
@@ -69,7 +72,7 @@ export default function DiscussionListPage() {
       {!accessDenied ? (
         <TopBarActions>
           <SaveViewButton workspaceId={workspaceId} page="DISCUSSIONS" />
-          <Button
+          {mayStart || composerOpen ? <Button
             ref={createButtonRef}
             variant={composerOpen ? "secondary" : "primary"}
             aria-expanded={composerOpen}
@@ -78,7 +81,7 @@ export default function DiscussionListPage() {
             icon={composerOpen ? <X size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
           >
             {composerOpen ? "Close composer" : "New discussion"}
-          </Button>
+          </Button> : null}
         </TopBarActions>
       ) : null}
 
@@ -109,7 +112,7 @@ export default function DiscussionListPage() {
 
       <section aria-labelledby="all-discussions-heading" className="pt-7">
         <SectionLabel id="all-discussions-heading" className="mb-3.5">All discussions · newest first</SectionLabel>
-        <DiscussionList workspaceId={workspaceId} query={discussions} onCreate={openComposer} accessDenied={accessDenied} />
+        <DiscussionList workspaceId={workspaceId} query={discussions} onCreate={mayStart ? openComposer : undefined} accessDenied={accessDenied} />
       </section>
     </div>
   );

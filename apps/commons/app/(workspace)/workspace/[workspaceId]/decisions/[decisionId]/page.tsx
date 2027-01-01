@@ -9,6 +9,8 @@ import { useForm } from "react-hook-form";
 
 import { editDecisionInputSchema } from "@repo/validators/decision";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { useViewerIsGuest } from "@/components/guests/GuestContext";
+import { GuestDecisionView } from "@/components/guests/GuestDecisionView";
 import { DecisionDissent } from "@/components/decision/DecisionDissent";
 import { DecisionReviews } from "@/components/decision/DecisionReviews";
 import { FailedAssumptionWarning, FollowThroughHistory } from "@/components/decision/FollowThroughHistory";
@@ -28,6 +30,7 @@ import { Attachments } from "@/components/files/Attachments";
 import { uploadBlocker, useUploader } from "@/hooks/useAttachments";
 import { SupersedeDecisionDialog } from "@/components/decision/SupersedeDecisionDialog";
 import { useAuth } from "@/hooks/useAuth";
+import { useCapabilities } from "@/hooks/useCapabilities";
 import { useDecisionActions, useDecisionDetail, useDecisionRevisions, useReplacementHistory } from "@/hooks/useDecision";
 import { useDecisionReviews } from "@/hooks/useDecisionReviews";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
@@ -123,13 +126,17 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
   const denied = [workspace.error?.data?.code, decision.error?.data?.code, revisions.error?.data?.code, replacementHistory.error?.data?.code].some((code) => code === "FORBIDDEN" || code === "UNAUTHORIZED") || [revisions.error?.data?.code, replacementHistory.error?.data?.code].includes("NOT_FOUND");
   const actionAccessLost = [edit.error?.data?.code, finalize.error?.data?.code].some((code) => code === "FORBIDDEN" || code === "UNAUTHORIZED" || code === "NOT_FOUND");
   const missing = workspace.error?.data?.code === "NOT_FOUND" || decision.error?.data?.code === "NOT_FOUND" || Boolean(decision.data && decision.data.workspaceId !== workspaceId);
+  const capabilities = useCapabilities(workspaceId);
   const role = workspace.data?.viewerRole;
   const manager = role === "ADMIN" || role === "OWNER";
   // Stewards: the creator, the owner or a manager (signature depth FRD, Permissions).
   const steward = Boolean(user && workspace.data && !workspace.error && decision.data && (manager || decision.data.createdById === user.id || decision.data.ownerId === user.id));
   const canEdit = Boolean(steward && decision.data?.status === "PROPOSED");
-  const canFinalize = Boolean(user && workspace.data && !workspace.error && decision.data?.status === "PROPOSED" && manager);
-  const canSupersede = Boolean(user && workspace.data && !workspace.error && decision.data?.status === "DECIDED" && manager);
+  // By role or grant, for this decision's team when the grant is scoped to it
+  // (H7 FR-17, FR-19); the server checks again.
+  const mayFinalize = capabilities.can("FINALIZE_DECISION", { teamId: decision.data?.teamId });
+  const canFinalize = Boolean(user && workspace.data && !workspace.error && decision.data?.status === "PROPOSED" && mayFinalize);
+  const canSupersede = Boolean(user && workspace.data && !workspace.error && decision.data?.status === "DECIDED" && mayFinalize);
   // Records in a replacement history stay; the server enforces the same rule.
   const linked = Boolean(decision.data?.previousDecision || decision.data?.supersession);
   const canDelete = Boolean(user && workspace.data && !workspace.error && decision.data && !linked && (manager || (decision.data.status === "PROPOSED" && decision.data.createdById === user.id)));
@@ -260,7 +267,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
         <span>proposed <time dateTime={new Date(record.createdAt).toISOString()} title={new Date(record.createdAt).toLocaleString()}>{timeAgo(record.createdAt)}</time></span>
         {files ? <><span aria-hidden="true">·</span><span>{files} {files === 1 ? "file" : "files"}</span></> : null}
       </div>
-      {record.decidedAt ? <p className="mt-2 text-[0.8125rem] text-text-secondary">Finalized {finalization ? <>by <strong className="font-medium text-text-primary">{finalization.actorLabel}</strong>{/* H7 slot (finalize stamp): row 3 fills AuthorityNote's body. */}<AuthorityNote workspaceId={workspaceId} authority={record.finalizedAuthority} /> · </> : null}<DecisionDate value={record.decidedAt} />{!finalization && revisions.hasNextPage ? " · Load more history to see who finalized it" : !finalization && !revisions.isLoading && !revisions.error ? " · Finalizer unavailable" : null}</p> : null}
+      {record.decidedAt ? <p className="mt-2 text-[0.8125rem] text-text-secondary">Finalized {finalization ? <>by <strong className="font-medium text-text-primary">{finalization.actorLabel}</strong><AuthorityNote authority={record.finalizedAuthority} team={record.finalizedTeam} /> · </> : null}<DecisionDate value={record.decidedAt} />{!finalization && revisions.hasNextPage ? " · Load more history to see who finalized it" : !finalization && !revisions.isLoading && !revisions.error ? " · Finalizer unavailable" : null}</p> : null}
       {finalization?.overrideReason ? <p className="mt-3 whitespace-pre-wrap wrap-anywhere rounded-xl border-l-2 border-warning bg-surface-subtle px-3.5 py-2.5 text-sm text-text-secondary"><strong className="font-medium text-text-primary">Finalized before the review rule was met.</strong> {finalization.overrideReason}</p> : null}
       {record.previousDecision ? <p className="mt-3 text-sm text-text-secondary"><span className="text-text-muted">Replaces </span><Link href={`/workspace/${workspaceId}/decisions/${record.previousDecision.id}`} className="wrap-anywhere font-medium text-brand-link hover:underline">{record.previousDecision.question}</Link></p> : null}
       {record.supersession ? <div className="mt-5 rounded-2xl border border-border-subtle bg-status-replaced/50 px-5 py-4 text-sm leading-6 text-text-secondary">
@@ -358,5 +365,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
 
 export default function DecisionDetailPage() {
   const { workspaceId, decisionId } = useParams<{ workspaceId: string; decisionId: string }>();
+  const guest = useViewerIsGuest();
+  if (guest) return <GuestDecisionView key={decisionId} workspaceId={workspaceId} decisionId={decisionId} />;
   return <DecisionContent key={`${workspaceId}:${decisionId}`} workspaceId={workspaceId} decisionId={decisionId} />;
 }

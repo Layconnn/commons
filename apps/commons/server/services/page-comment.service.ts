@@ -114,7 +114,7 @@ async function actorLabel(userId: string): Promise<string> {
 
 // Writing needs comment access and a page outside the trash.
 async function requireCommenting(userId: string, pageId: string): Promise<AccessiblePage> {
-  const page = await requirePage(prisma, userId, pageId, "comment");
+  const page = await requirePage(prisma, userId, pageId, "comment", { guests: true });
   if (page.archivedAt) throw new AppError("FORBIDDEN", PAGE_IN_TRASH);
   return page;
 }
@@ -123,7 +123,7 @@ async function requireCommenting(userId: string, pageId: string): Promise<Access
 async function threadFor(userId: string, threadId: string, mode: "read" | "comment") {
   const thread = await prisma.pageCommentThread.findUnique({ where: { id: threadId }, select: { id: true, pageId: true, createdById: true, resolvedAt: true } });
   if (!thread) throw new AppError("NOT_FOUND", THREAD_NOT_FOUND);
-  const page = mode === "comment" ? await requireCommenting(userId, thread.pageId) : await requirePage(prisma, userId, thread.pageId, "read");
+  const page = mode === "comment" ? await requireCommenting(userId, thread.pageId) : await requirePage(prisma, userId, thread.pageId, "read", { guests: true });
   return { thread, page };
 }
 
@@ -173,7 +173,7 @@ export const pageCommentService = {
   // Open or resolved threads of a page, oldest first; the panel puts open
   // threads in document order from their anchors (FR-34).
   async list(userId: string, input: ListPageCommentsInput): Promise<CommentThreadView[]> {
-    const page = await requirePage(prisma, userId, input.pageId, "read");
+    const page = await requirePage(prisma, userId, input.pageId, "read", { guests: true });
     const rows = await prisma.pageCommentThread.findMany({
       where: { pageId: page.id, resolvedAt: input.status === "resolved" ? { not: null } : null, comments: { some: { deletedAt: null } } },
       orderBy: input.status === "resolved" ? [{ resolvedAt: "desc" }, { id: "desc" }] : [{ createdAt: "asc" }, { id: "asc" }],
@@ -184,7 +184,7 @@ export const pageCommentService = {
   },
 
   async counts(userId: string, input: { pageId: string }): Promise<PageCommentCounts> {
-    const page = await requirePage(prisma, userId, input.pageId, "read");
+    const page = await requirePage(prisma, userId, input.pageId, "read", { guests: true });
     const [open, resolved] = await Promise.all([
       prisma.pageCommentThread.count({ where: { pageId: page.id, resolvedAt: null, comments: { some: { deletedAt: null } } } }),
       prisma.pageCommentThread.count({ where: { pageId: page.id, resolvedAt: { not: null }, comments: { some: { deletedAt: null } } } }),

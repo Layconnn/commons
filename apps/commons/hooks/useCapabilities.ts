@@ -15,6 +15,9 @@ export type Capabilities = {
   // Whether the viewer may use a capability. teamId: for a decision of that
   // team, whose members may hold FINALIZE_DECISION for their own decisions.
   can: (capability: CapabilityKey, options?: { teamId?: string | null }) => boolean;
+  // Whether the viewer is known not to hold a capability most members have:
+  // false until the answer arrives, so everyday controls don't flicker.
+  denies: (capability: CapabilityKey) => boolean;
   // Whether an Organization page is theirs to open (FR-1).
   canOpen: (page: OrganizationPage) => boolean;
 };
@@ -27,15 +30,17 @@ export function useCapabilities(workspaceId: string | undefined, enabled = true)
   const code = query.error?.data?.code;
   const denied = code === "NOT_FOUND" || code === "FORBIDDEN" || code === "UNAUTHORIZED";
   const data = denied ? undefined : query.data;
+  const can: Capabilities["can"] = (capability, options) => {
+    const row = data?.capabilities.find((item) => item.capability === capability);
+    return Boolean(row && (row.allowed || (options?.teamId && row.teamOwnOnly.includes(options.teamId))));
+  };
   return {
     data,
     isLoading: query.isLoading,
     denied,
     role: data?.role,
-    can: (capability, options) => {
-      const row = data?.capabilities.find((item) => item.capability === capability);
-      return Boolean(row && (row.allowed || (options?.teamId && row.teamOwnOnly.includes(options.teamId))));
-    },
+    can,
+    denies: (capability) => Boolean(data) && !can(capability),
     canOpen: (page) => Boolean(data?.pages.includes(page)) && ORGANIZATION_PAGES.some((item) => item.key === page),
   };
 }

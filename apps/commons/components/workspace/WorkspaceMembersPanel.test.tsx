@@ -19,11 +19,14 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   transfer: vi.fn(),
 }));
+vi.mock("@/components/guests/GuestsTabLink", () => ({ GuestsTabLink: () => null }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mocks.user }) }));
 // Presence has its own tests (components/presence).
 vi.mock("@/components/presence/PresenceDot", () => ({ PresenceDot: () => null }));
 vi.mock("@/components/presence/StatusText", () => ({ StatusText: () => null }));
 vi.mock("@/components/direct/MessageButton", () => ({ MessageButton: ({ label }: { label: string }) => <button type="button">Message {label}</button> }));
+// Roles as the default policy gives them (H7); the policy has its own tests in components/permissions.
+vi.mock("@/hooks/useCapabilities", () => ({ useCapabilities: () => ({ can: () => false, denies: () => false }) }));
 vi.mock("@/hooks/useWorkspace", () => ({
   useWorkspaceDetail: () => mocks.workspace,
 }));

@@ -27,6 +27,7 @@ import { useDiscussionReactions } from "@/hooks/useReactions";
 import { ErrorState } from "@/components/common/StateNotice";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { useAuth } from "@/hooks/useAuth";
+import { useCapabilities } from "@/hooks/useCapabilities";
 import { useDiscussionActions, useDiscussionDetail } from "@/hooks/useDiscussion";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
 import { resolveUserIdentity } from "@/lib/user-identity";
@@ -108,6 +109,8 @@ export default function DiscussionDetailPage() {
   const editBody = useWatch({ control: form.control, name: "body" });
   const uploader = useUploader(workspaceId);
   const [filesProblem, setFilesProblem] = useState<string | null>(null);
+  // Who may propose decisions is the workspace's policy (H7 FR-17, FR-19).
+  const mayPropose = !useCapabilities(workspaceId).denies("PROPOSE_DECISION");
   const role = workspace.data?.viewerRole;
   const canManageOthers = role === "OWNER" || role === "ADMIN";
   const denied = threadAccessDenied || discussionDenied || comments.error?.data?.code === "FORBIDDEN" || comments.error?.data?.code === "UNAUTHORIZED";
@@ -216,7 +219,7 @@ export default function DiscussionDetailPage() {
           <SaveButton workspaceId={workspaceId} target={{ discussionId }} label="discussion" />
           <FollowControl workspaceId={workspaceId} discussionId={discussionId} />
         </span>
-        <Button ref={proposeButtonRef} variant={proposing ? "secondary" : "primary"} aria-expanded={proposing} aria-controls="decision-proposal-form" onClick={() => toggleProposal(!proposing)} icon={proposing ? <X size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}>{proposing ? "Close proposal" : "Propose decision"}</Button>
+        {mayPropose || proposing ? <Button ref={proposeButtonRef} variant={proposing ? "secondary" : "primary"} aria-expanded={proposing} aria-controls="decision-proposal-form" onClick={() => toggleProposal(!proposing)} icon={proposing ? <X size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}>{proposing ? "Close proposal" : "Propose decision"}</Button> : null}
         {canManage ? (
           <Menu.Root positioning={{ placement: "bottom-end", strategy: "fixed" }}>
             <Menu.Trigger asChild>
@@ -312,7 +315,7 @@ export default function DiscussionDetailPage() {
           workspaceId={workspaceId}
           discussionId={discussionId}
           files={discussion.data.attachments}
-          canPropose={canAct && !proposing}
+          canPropose={canAct && mayPropose && !proposing}
           onPropose={() => toggleProposal(true)}
         />
       </div>

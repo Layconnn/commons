@@ -23,8 +23,11 @@ export function JoinPage({ token }: { token: string }) {
   const invitation = describe.data;
   const signedIn = Boolean(auth.user);
 
-  const onJoin = () => join.mutate({ token }, { onSuccess: (result) => router.push(`/workspace/${result.workspaceId}`) });
-  const roleText = invitation?.role === "ADMIN" ? "an admin" : "a member";
+  const guest = invitation?.role === "GUEST";
+  // A guest lands on what is shared with them (H7 F4.2).
+  const home = (workspaceId: string) => `/workspace/${workspaceId}${guest ? "/shared" : ""}`;
+  const onJoin = () => join.mutate({ token }, { onSuccess: (result) => router.push(home(result.workspaceId)) });
+  const roleText = guest ? "a guest" : invitation?.role === "ADMIN" ? "an admin" : "a member";
 
   return <NoticePage logo={<LogoLink width={36} />}>
       {auth.isLoading || describe.isLoading ? <p className="flex items-center gap-2 text-text-secondary" role="status"><LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> Checking your invitation...</p> : null}
@@ -45,10 +48,11 @@ export function JoinPage({ token }: { token: string }) {
             : signedIn
               ? `You will join as ${roleText}, signed in as ${auth.user?.username}.`
               : `Commons is where the team's discussions and decisions live. You will join as ${roleText}.`}
+          {guest && !invitation.alreadyMember ? " You will see only what they shared with you." : null}
         </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           {invitation.alreadyMember
-            ? <Link href={`/workspace/${invitation.workspace.id}`} className={`${button} bg-brand-action text-on-brand-action hover:bg-brand-action-hover`}>Open {invitation.workspace.name}</Link>
+            ? <Link href={home(invitation.workspace.id)} className={`${button} bg-brand-action text-on-brand-action hover:bg-brand-action-hover`}>Open {invitation.workspace.name}</Link>
             : signedIn
               ? <button type="button" onClick={onJoin} disabled={join.isPending || join.isSuccess} className={`${button} bg-brand-action text-on-brand-action hover:bg-brand-action-hover`}>
                 {join.isPending || join.isSuccess ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : null}

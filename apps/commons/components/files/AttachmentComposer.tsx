@@ -4,6 +4,7 @@ import { AlertCircle, FileText, Paperclip, RotateCw, X } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 
 import { ALLOWED_FILE_TYPES, allowedFileType } from "@repo/validators/files";
+import { useViewerIsGuest } from "@/components/guests/GuestContext";
 import { formatBytes, useAttachmentConfig, type Uploader } from "@/hooks/useAttachments";
 
 const ACCEPT = Object.keys(ALLOWED_FILE_TYPES).map((extension) => `.${extension}`).join(",");
@@ -16,7 +17,9 @@ export function AttachmentComposer({ uploader, disabled = false, children }: { u
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const statusId = useId();
-  const enabled = config.data?.enabled === true;
+  // Uploads belong to members (H7 FR-20).
+  const guest = useViewerIsGuest();
+  const enabled = config.data?.enabled === true && !guest;
 
   if (!enabled) return <>{children}</>;
 

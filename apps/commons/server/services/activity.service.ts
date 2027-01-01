@@ -145,6 +145,116 @@ export type ActivityItem = {
   via: { kind: "API" | "SCIM" | "IMPORT" | "AUTOMATION" | "SYSTEM"; label: string | null } | null;
 };
 
+// The stored columns of an event, as listed.
+export const activityRowSelect = {
+  id: true, kind: true, createdAt: true, actorUserId: true, actorLabel: true,
+  subjectType: true, subjectId: true, summary: true, via: true, viaLabel: true,
+} as const;
+export type ActivityRow = Prisma.ActivityEventGetPayload<{ select: typeof activityRowSelect }>;
+
+// Events as they read today: whether each subject still exists, and never the
+// title of a page that became private. Shared with the audit log (H7 FR-27).
+export async function activityItems(workspaceId: string, page: readonly ActivityRow[]): Promise<ActivityItem[]> {
+  const idsOf = (type: ActivitySubjectType) => [...new Set(page.filter((row) => row.subjectType === type).map((row) => row.subjectId))];
+  const summaryOf = (row: (typeof page)[number]) => (row.summary ?? null) as ActivitySummary | null;
+  const commentDiscussionIds = page
+    .filter((row) => row.subjectType === "COMMENT" || row.subjectType === "QUESTION")
+    .map((row) => summaryOf(row)?.discussionId)
+    .filter((id): id is string => typeof id === "string");
+  const discussionIds = [...new Set([...idsOf("DISCUSSION"), ...commentDiscussionIds])];
+
+  // A question's subject is its comment's id.
+  const commentIds = [...new Set([...idsOf("COMMENT"), ...idsOf("QUESTION")])];
+  const [discussions, comments, decisions, members, channels, polls, pages, tasks, projects, cycles, integrations, automations, teams, imports] = await Promise.all([
+    discussionIds.length
+      ? prisma.discussion.findMany({ where: { workspaceId, id: { in: discussionIds } }, select: { id: true, title: true } })
+      : [],
+    commentIds.length
+      ? prisma.comment.findMany({ where: { workspaceId, id: { in: commentIds } }, select: { id: true } })
+      : [],
+    idsOf("DECISION").length
+      ? prisma.decision.findMany({ where: { workspaceId, id: { in: idsOf("DECISION") }, deletedAt: null }, select: { id: true } })
+      : [],
+    idsOf("MEMBER").length
+      ? prisma.workspaceMember.findMany({ where: { ...fullMemberWhere(workspaceId), userId: { in: idsOf("MEMBER") } }, select: { userId: true } })
+      : [],
+    // Events exist only for public channels and non-private polls (H3 FR-64).
+    idsOf("CHANNEL").length
+      ? prisma.conversation.findMany({ where: { workspaceId, id: { in: idsOf("CHANNEL") }, kind: "PUBLIC_CHANNEL" }, select: { id: true } })
+      : [],
+    idsOf("POLL").length
+      ? prisma.poll.findMany({ where: { workspaceId, id: { in: idsOf("POLL") } }, select: { id: true } })
+      : [],
+    // Events exist only for non-private pages (H4 FR-70); one made private
+    // or trashed since stays in the feed without its link or title.
+    idsOf("PAGE").length
+      ? prisma.page.findMany({ where: { workspaceId, id: { in: idsOf("PAGE") } }, select: { id: true, access: true, archivedAt: true } })
+      : [],
+    // Work (H5 FR-76): a deleted task, project, connection or rule keeps its event without a link.
+    idsOf("TASK").length
+      ? prisma.task.findMany({ where: { workspaceId, id: { in: idsOf("TASK") } }, select: { id: true } })
+      : [],
+    idsOf("PROJECT").length
+      ? prisma.project.findMany({ where: { workspaceId, id: { in: idsOf("PROJECT") } }, select: { id: true } })
+      : [],
+    idsOf("CYCLE").length
+      ? prisma.cycle.findMany({ where: { workspaceId, id: { in: idsOf("CYCLE") } }, select: { id: true } })
+      : [],
+    idsOf("INTEGRATION").length
+      ? prisma.gitHubConnection.findMany({ where: { workspaceId, id: { in: idsOf("INTEGRATION") } }, select: { id: true } })
+      : [],
+    idsOf("AUTOMATION").length
+      ? prisma.automation.findMany({ where: { workspaceId, id: { in: idsOf("AUTOMATION") } }, select: { id: true } })
+      : [],
+    // Enterprise (H7 FR-78): an archived team keeps its link; an undone import keeps its event.
+    idsOf("TEAM").length
+      ? prisma.team.findMany({ where: { workspaceId, id: { in: idsOf("TEAM") } }, select: { id: true } })
+      : [],
+    idsOf("IMPORT").length
+      ? prisma.importJob.findMany({ where: { workspaceId, id: { in: idsOf("IMPORT") } }, select: { id: true } })
+      : [],
+  ]);
+  const privatePages = new Set(pages.filter((page) => page.access === "PRIVATE").map((page) => page.id));
+  const discussionById = new Map(discussions.map((d) => [d.id, d]));
+  const existing = {
+    DISCUSSION: new Set(discussions.map((d) => d.id)),
+    COMMENT: new Set(comments.map((c) => c.id)),
+    QUESTION: new Set(comments.map((c) => c.id)),
+    DECISION: new Set(decisions.map((d) => d.id)),
+    MEMBER: new Set(members.map((m) => m.userId)),
+    CHANNEL: new Set(channels.map((c) => c.id)),
+    POLL: new Set(polls.map((p) => p.id)),
+    PAGE: new Set(pages.filter((page) => page.access !== "PRIVATE" && !page.archivedAt).map((page) => page.id)),
+    TASK: new Set(tasks.map((task) => task.id)),
+    PROJECT: new Set(projects.map((project) => project.id)),
+    CYCLE: new Set(cycles.map((cycle) => cycle.id)),
+    INTEGRATION: new Set(integrations.map((connection) => connection.id)),
+    AUTOMATION: new Set(automations.map((automation) => automation.id)),
+    TEAM: new Set(teams.map((team) => team.id)),
+    IMPORT: new Set(imports.map((job) => job.id)),
+  };
+
+  return page.map((row): ActivityItem => {
+    const stored = summaryOf(row);
+    // A page that became private keeps its event, never its title (NFR-2).
+    const summary = row.subjectType === "PAGE" && privatePages.has(row.subjectId) ? { private: true } : stored;
+    const discussionId = row.subjectType === "DISCUSSION" ? row.subjectId : row.subjectType === "COMMENT" || row.subjectType === "QUESTION" ? summary?.discussionId : undefined;
+    const discussion = typeof discussionId === "string" ? discussionById.get(discussionId) ?? null : null;
+    return {
+      id: row.id,
+      kind: row.kind,
+      createdAt: row.createdAt,
+      actor: { id: row.actorUserId, label: row.actorLabel },
+      subjectType: row.subjectType,
+      subjectId: row.subjectId,
+      available: row.subjectType === "WORKSPACE" || existing[row.subjectType].has(row.subjectId),
+      discussion,
+      summary,
+      via: row.via && row.via !== "APP" ? { kind: row.via, label: row.viaLabel } : null,
+    };
+  });
+}
+
 export const activityService = {
   async listByWorkspace(userId: string, input: ListActivityInput): Promise<{ items: ActivityItem[]; nextCursor: string | null }> {
     const membership = await prisma.workspaceMember.findFirst({
@@ -174,111 +284,10 @@ export const activityService = {
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: input.take + 1,
-      select: {
-        id: true, kind: true, createdAt: true, actorUserId: true, actorLabel: true,
-        subjectType: true, subjectId: true, summary: true, via: true, viaLabel: true,
-      },
+      select: activityRowSelect,
     });
     const page = rows.slice(0, input.take);
-
-    const idsOf = (type: ActivitySubjectType) => [...new Set(page.filter((row) => row.subjectType === type).map((row) => row.subjectId))];
-    const summaryOf = (row: (typeof page)[number]) => (row.summary ?? null) as ActivitySummary | null;
-    const commentDiscussionIds = page
-      .filter((row) => row.subjectType === "COMMENT" || row.subjectType === "QUESTION")
-      .map((row) => summaryOf(row)?.discussionId)
-      .filter((id): id is string => typeof id === "string");
-    const discussionIds = [...new Set([...idsOf("DISCUSSION"), ...commentDiscussionIds])];
-
-    // A question's subject is its comment's id.
-    const commentIds = [...new Set([...idsOf("COMMENT"), ...idsOf("QUESTION")])];
-    const [discussions, comments, decisions, members, channels, polls, pages, tasks, projects, cycles, integrations, automations, teams, imports] = await Promise.all([
-      discussionIds.length
-        ? prisma.discussion.findMany({ where: { workspaceId: input.workspaceId, id: { in: discussionIds } }, select: { id: true, title: true } })
-        : [],
-      commentIds.length
-        ? prisma.comment.findMany({ where: { workspaceId: input.workspaceId, id: { in: commentIds } }, select: { id: true } })
-        : [],
-      idsOf("DECISION").length
-        ? prisma.decision.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("DECISION") }, deletedAt: null }, select: { id: true } })
-        : [],
-      idsOf("MEMBER").length
-        ? prisma.workspaceMember.findMany({ where: { ...fullMemberWhere(input.workspaceId), userId: { in: idsOf("MEMBER") } }, select: { userId: true } })
-        : [],
-      // Events exist only for public channels and non-private polls (H3 FR-64).
-      idsOf("CHANNEL").length
-        ? prisma.conversation.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("CHANNEL") }, kind: "PUBLIC_CHANNEL" }, select: { id: true } })
-        : [],
-      idsOf("POLL").length
-        ? prisma.poll.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("POLL") } }, select: { id: true } })
-        : [],
-      // Events exist only for non-private pages (H4 FR-70); one made private
-      // or trashed since stays in the feed without its link or title.
-      idsOf("PAGE").length
-        ? prisma.page.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("PAGE") } }, select: { id: true, access: true, archivedAt: true } })
-        : [],
-      // Work (H5 FR-76): a deleted task, project, connection or rule keeps its event without a link.
-      idsOf("TASK").length
-        ? prisma.task.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("TASK") } }, select: { id: true } })
-        : [],
-      idsOf("PROJECT").length
-        ? prisma.project.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("PROJECT") } }, select: { id: true } })
-        : [],
-      idsOf("CYCLE").length
-        ? prisma.cycle.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("CYCLE") } }, select: { id: true } })
-        : [],
-      idsOf("INTEGRATION").length
-        ? prisma.gitHubConnection.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("INTEGRATION") } }, select: { id: true } })
-        : [],
-      idsOf("AUTOMATION").length
-        ? prisma.automation.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("AUTOMATION") } }, select: { id: true } })
-        : [],
-      // Enterprise (H7 FR-78): an archived team keeps its link; an undone import keeps its event.
-      idsOf("TEAM").length
-        ? prisma.team.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("TEAM") } }, select: { id: true } })
-        : [],
-      idsOf("IMPORT").length
-        ? prisma.importJob.findMany({ where: { workspaceId: input.workspaceId, id: { in: idsOf("IMPORT") } }, select: { id: true } })
-        : [],
-    ]);
-    const privatePages = new Set(pages.filter((page) => page.access === "PRIVATE").map((page) => page.id));
-    const discussionById = new Map(discussions.map((d) => [d.id, d]));
-    const existing = {
-      DISCUSSION: new Set(discussions.map((d) => d.id)),
-      COMMENT: new Set(comments.map((c) => c.id)),
-      QUESTION: new Set(comments.map((c) => c.id)),
-      DECISION: new Set(decisions.map((d) => d.id)),
-      MEMBER: new Set(members.map((m) => m.userId)),
-      CHANNEL: new Set(channels.map((c) => c.id)),
-      POLL: new Set(polls.map((p) => p.id)),
-      PAGE: new Set(pages.filter((page) => page.access !== "PRIVATE" && !page.archivedAt).map((page) => page.id)),
-      TASK: new Set(tasks.map((task) => task.id)),
-      PROJECT: new Set(projects.map((project) => project.id)),
-      CYCLE: new Set(cycles.map((cycle) => cycle.id)),
-      INTEGRATION: new Set(integrations.map((connection) => connection.id)),
-      AUTOMATION: new Set(automations.map((automation) => automation.id)),
-      TEAM: new Set(teams.map((team) => team.id)),
-      IMPORT: new Set(imports.map((job) => job.id)),
-    };
-
-    const items = page.map((row): ActivityItem => {
-      const stored = summaryOf(row);
-      // A page that became private keeps its event, never its title (NFR-2).
-      const summary = row.subjectType === "PAGE" && privatePages.has(row.subjectId) ? { private: true } : stored;
-      const discussionId = row.subjectType === "DISCUSSION" ? row.subjectId : row.subjectType === "COMMENT" || row.subjectType === "QUESTION" ? summary?.discussionId : undefined;
-      const discussion = typeof discussionId === "string" ? discussionById.get(discussionId) ?? null : null;
-      return {
-        id: row.id,
-        kind: row.kind,
-        createdAt: row.createdAt,
-        actor: { id: row.actorUserId, label: row.actorLabel },
-        subjectType: row.subjectType,
-        subjectId: row.subjectId,
-        available: row.subjectType === "WORKSPACE" || existing[row.subjectType].has(row.subjectId),
-        discussion,
-        summary,
-        via: row.via && row.via !== "APP" ? { kind: row.via, label: row.viaLabel } : null,
-      };
-    });
+    const items = await activityItems(input.workspaceId, page);
 
     return { items, nextCursor: rows.length > input.take ? page[page.length - 1]?.id ?? null : null };
   },

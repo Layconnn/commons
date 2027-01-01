@@ -98,7 +98,8 @@ test("invites and preferences publish; remembering the last workspace does not",
   await caller(maya).invite.create({ workspaceId: ws.id });
   await caller(maya).preferences.update({ theme: "dark" });
   await caller(maya).preferences.visit({ workspaceId: ws.id });
-  assert.deepEqual(published(), [`user:${maya.id} preferences.changed`, `ws:${ws.id} invite.changed`]);
+  // An invite is also an admin event (H7 FR-4).
+  assert.deepEqual(published(), [`user:${maya.id} preferences.changed`, `ws:${ws.id} audit.appended`, `ws:${ws.id} invite.changed`]);
 });
 
 test("removing a member tells the workspace and the member, and revokes the member's tokens", async () => {

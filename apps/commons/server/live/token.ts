@@ -12,7 +12,7 @@ import { signAblyTokenRequest, type AblyTokenRequest } from "./drivers";
 export async function docChannelsFor(userId: string, docs: readonly string[] = []): Promise<string[]> {
   const readable: string[] = [];
   for (const pageId of [...new Set(docs)].slice(0, MAX_DOC_CHANNELS)) {
-    if (await canReadPage(prisma, userId, pageId)) readable.push(docChannel(pageId));
+    if (await canReadPage(prisma, userId, pageId, { guests: true })) readable.push(docChannel(pageId));
   }
   return readable;
 }

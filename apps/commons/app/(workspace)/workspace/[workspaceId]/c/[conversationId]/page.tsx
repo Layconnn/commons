@@ -6,6 +6,8 @@ import { Suspense, useEffect, useRef } from "react";
 import type { ConversationDetail } from "@repo/validators/conversation";
 import { ChannelHeader } from "@/components/channel/ChannelHeader";
 import { ChannelJoinBar } from "@/components/channel/ChannelJoinBar";
+import { ConversationMentions } from "@/components/guests/ConversationMentions";
+import { useViewerIsGuest } from "@/components/guests/GuestContext";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { Composer } from "@/components/conversation/Composer";
 import { ConversationView, JumpToLatest } from "@/components/conversation/ConversationView";
@@ -49,6 +51,7 @@ function useKeyboardInset() {
 
 function Conversation({ workspaceId, data, focusMessageId }: { workspaceId: string; data: ConversationDetail; focusMessageId: string | null }) {
   const { user } = useAuth();
+  const guest = useViewerIsGuest();
   const store = useConversation(workspaceId, data, user?.id);
   const conversationId = data.id;
   const footer = useKeyboardInset();
@@ -73,11 +76,15 @@ function Conversation({ workspaceId, data, focusMessageId }: { workspaceId: stri
         <TypingIndicator workspaceId={workspaceId} conversationId={conversationId} viewerId={user?.id ?? ""} />
         <ChannelJoinBar workspaceId={workspaceId} conversation={data} />
         {/* /H3 slots */}
-        {data.can.post ? <Composer workspaceId={workspaceId} conversationId={conversationId} kind={data.kind} label={data.label} /> : null}
+        {data.can.post ? <ConversationMentions workspaceId={workspaceId} conversationId={conversationId} kind={data.kind}>
+          <Composer workspaceId={workspaceId} conversationId={conversationId} kind={data.kind} label={data.label} />
+        </ConversationMentions> : null}
       </footer>
     </div>
-    <PromoteSelectionBar workspaceId={workspaceId} conversationId={conversationId} />
-    <PromoteMessageDialog workspaceId={workspaceId} conversation={data} />
+    {guest ? null : <>
+      <PromoteSelectionBar workspaceId={workspaceId} conversationId={conversationId} />
+      <PromoteMessageDialog workspaceId={workspaceId} conversation={data} />
+    </>}
   </ConversationContext.Provider>;
 }
 
@@ -87,8 +94,14 @@ function ConversationPage() {
   const focusMessageId = params?.get("m") ?? null;
   const conversation = trpc.conversation.get.useQuery({ workspaceId, conversationId }, { retry: false });
 
+  const guest = useViewerIsGuest();
+  const code = conversation.error?.data?.code;
+  // Unshared while open (H7 FR-22): close it, whatever is still cached.
+  if (guest && conversation.data && (code === "NOT_FOUND" || code === "FORBIDDEN")) {
+    return <div className="w-full min-w-0 py-6"><EmptyState title="This was unshared with you." description="Ask the person who invited you if you still need it." /></div>;
+  }
+
   if (!conversation.data) {
-    const code = conversation.error?.data?.code;
     return <div className="w-full min-w-0 py-6">{conversation.error
       ? code === "NOT_FOUND" || code === "FORBIDDEN"
         ? <EmptyState title="Conversation not found" description={NOT_FOUND} />
