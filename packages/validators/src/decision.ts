@@ -10,6 +10,14 @@ import {
 } from "./decision-templates";
 import { attachmentIdsSchema } from "./files";
 import { aiDraftTokenSchema, decisionCheckChoiceSchema } from "./intelligence";
+import {
+  decisionReasonSchema,
+  editDecisionReasonSchema,
+  linksEachPremiseOnce,
+  PREMISE_ONCE,
+  premiseAnswersSchema,
+  premiseNumberSchema,
+} from "./premise";
 
 export * from "./decision-templates";
 
@@ -29,6 +37,8 @@ export type DecisionConfidence = (typeof DECISION_CONFIDENCES)[number];
 export type DecisionReversibility = (typeof DECISION_REVERSIBILITIES)[number];
 export type AssumptionState = (typeof ASSUMPTION_STATES)[number];
 export type DecisionStatusValue = (typeof DECISION_STATUSES)[number];
+// Assumptions, called reasons in Public Premises: at most ten a decision.
+export const DECISION_ASSUMPTIONS_MAX = 10;
 
 // Badge text (FRD, States and copy): never colour alone (FR-19).
 export const CONFIDENCE_LABELS: Record<DecisionConfidence, string> = {
@@ -173,6 +183,10 @@ export const createDecisionFieldsSchema = z.object({
   check: decisionCheckChoiceSchema.optional(),
   // Enterprise (H7 FR-12): the owning team, an active team of the workspace.
   teamId: id.optional(),
+  // Public Premises (FR-57 to FR-62): what the decision rests on, and the
+  // answers to notices that no reason carries.
+  reasons: z.array(decisionReasonSchema).max(DECISION_ASSUMPTIONS_MAX).refine(linksEachPremiseOnce, PREMISE_ONCE).optional(),
+  premiseAnswers: premiseAnswersSchema.optional(),
 });
 
 // How many sources a create names; exactly one is allowed.
@@ -225,7 +239,7 @@ export const listDecisionsInputSchema = decisionFiltersSchema.extend({
 const EDITABLE_FIELDS = [
   "question", "outcome", "rationale", "alternatives", "followUp", "attachmentIds",
   "type", "templateFields", "optionsMatrix", "confidence", "reversibility", "ownerId", "revisitAt", "outcomeReviewAt",
-  "teamId",
+  "teamId", "reasons", "premiseAnswers",
 ] as const;
 
 export const editDecisionInputSchema = decisionByIdInputSchema.extend({
@@ -250,6 +264,9 @@ export const editDecisionInputSchema = decisionByIdInputSchema.extend({
   outcomeReviewAt: dateOnlySchema.nullable().optional(),
   // Enterprise (H7 FR-12): the owning team; null clears it.
   teamId: id.nullable().optional(),
+  // Public Premises: the full list of reasons in order; ones left out are removed.
+  reasons: z.array(editDecisionReasonSchema).max(DECISION_ASSUMPTIONS_MAX).refine(linksEachPremiseOnce, PREMISE_ONCE).optional(),
+  premiseAnswers: premiseAnswersSchema.optional(),
 }).refine((value) => EDITABLE_FIELDS.some((field) => value[field] !== undefined), {
   message: "Provide at least one field to edit.",
 }).superRefine((value, ctx) => {
@@ -270,14 +287,15 @@ export const finalizeDecisionInputSchema = decisionByIdInputSchema.extend({
 
 // Details stewards change at any time before supersession (FR-19 to FR-22,
 // FR-26), through the decisionDetails router. Each change is a revision.
-export const DECISION_ASSUMPTIONS_MAX = 10;
-
 export const assumptionInputSchema = z.object({
   // The id of an assumption being kept or edited; omitted for a new one.
   id: id.optional(),
   text: text(300),
   state: z.enum(ASSUMPTION_STATES).default("HOLDING"),
   note: z.string().trim().max(500).nullable().optional(),
+  // Public Premises (FR-29, FR-30): the linked premise's number; null unlinks,
+  // omitted leaves the link as it is. A linked reason's state follows it.
+  premise: premiseNumberSchema.nullable().optional(),
 });
 
 export const setAssumptionsInputSchema = decisionByIdInputSchema.extend({
@@ -287,7 +305,9 @@ export const setAssumptionsInputSchema = decisionByIdInputSchema.extend({
     .refine((items) => {
       const ids = items.flatMap((item) => (item.id ? [item.id] : []));
       return new Set(ids).size === ids.length;
-    }, { message: "Each assumption can be listed once." }),
+    }, { message: "Each assumption can be listed once." })
+    .refine(linksEachPremiseOnce, PREMISE_ONCE),
+  premiseAnswers: premiseAnswersSchema.optional(),
 });
 
 export const setOwnerInputSchema = decisionByIdInputSchema.extend({

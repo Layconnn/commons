@@ -4,6 +4,7 @@ import { useId, useMemo } from "react";
 
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { SettingsHeader } from "@/components/settings/SettingsFrame";
+import { CHECKS_LIVE } from "@/lib/premises/release";
 import { trpc } from "@/lib/trpc/api-client";
 import type { NotificationKind } from "@repo/validators/preferences";
 
@@ -48,6 +49,11 @@ export const KINDS: { kind: Kind; label: string; description: string; important?
   { kind: "WEBHOOK_DISABLED", label: "Webhooks turned off", description: "When a webhook endpoint you manage is turned off after failing." },
   { kind: "EXPORT_READY", label: "Exports ready", description: "When an export you started is ready to download." },
   { kind: "IMPORT_FINISHED", label: "Imports finished", description: "When an import you started completes or is undone." },
+  // Public Premises (FR-44): offered once decisions can reopen.
+  ...(CHECKS_LIVE ? [
+    { kind: "DECISION_REOPENED" as const, label: "Decisions reopened", description: "When a fact that a decision of yours rests on is no longer true." },
+    { kind: "DECISION_REOPENING_CORRECTED" as const, label: "Reopenings corrected", description: "When the change that reopened a decision of yours was a mistake." },
+  ] : []),
 ];
 
 export const LEVELS: { level: Level; label: string }[] = [

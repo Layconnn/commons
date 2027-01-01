@@ -109,6 +109,8 @@ const KINDS_BY_FILTER: Record<Exclude<ActivityFilter, "all">, ActivityKind[]> = 
     "DECISION_PROPOSED_FROM_PAGE",
     // Work (H5 FRD, FR-76).
     "DECISION_DELIVERED",
+    // Public Premises.
+    "DECISION_REOPENED", "DECISION_KEPT",
   ],
   // Public channels and polls outside private conversations (H3 FR-64).
   channels: ["CHANNEL_CREATED", "CHANNEL_UPDATED", "CHANNEL_ARCHIVED", "CHANNEL_UNARCHIVED", "POLL_CREATED", "POLL_CLOSED", "POLL_CONVERTED"],

@@ -115,6 +115,9 @@ export function describeActivity(item: ActivityEntry, workspaceId: string): { le
       tail: `with “${summaryText(item.summary, "replacementQuestion", "a newer decision")}”`,
       gone,
     };
+    // Public Premises (FR-33, FR-36): Commons reopens, a person keeps.
+    case "DECISION_REOPENED": return { lead: "reopened", subject: subjectLink(`${base}/decisions/${item.subjectId}`, question), tail: item.summary?.cause ? `: ${summaryText(item.summary, "cause", "")}` : undefined, gone };
+    case "DECISION_KEPT": return { lead: "kept", subject: subjectLink(`${base}/decisions/${item.subjectId}`, question), tail: item.summary?.reason ? `: “${summaryText(item.summary, "reason", "")}”` : undefined, gone };
     case "DECISION_DELETED": return { lead: "deleted the decision", subject: plain(question) };
     // Signature depth (H2 FRD, FR-39).
     case "DECISION_PROMOTED_FROM_COMMENT": return { lead: "promoted a reply to the proposal", subject: subjectLink(`${base}/decisions/${item.subjectId}`, question), gone };

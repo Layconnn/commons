@@ -64,6 +64,9 @@ const titles: Record<NotificationItem["type"], string> = {
   WEBHOOK_DISABLED: "Webhook turned off",
   EXPORT_READY: "Export ready",
   IMPORT_FINISHED: "Import finished",
+  // Public Premises (FR-44): both open the decision.
+  DECISION_REOPENED: "Decision reopened",
+  DECISION_REOPENING_CORRECTED: "Reopening corrected",
 };
 
 // Where an enterprise notice opens (H7 FR-77): its Organization page, or the team.

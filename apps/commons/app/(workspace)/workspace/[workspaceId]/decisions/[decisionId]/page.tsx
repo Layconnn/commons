@@ -50,6 +50,9 @@ import { FollowUpsAction } from "@/components/work/delivery/FollowUpsDialog";
 import { AskScopeItem } from "@/components/intelligence/ask/AskScopeItem";
 import { AiAssistedBadge } from "@/components/intelligence/draft/AiAssistedBadge";
 import { DecisionChecks } from "@/components/intelligence/checks/DecisionChecks";
+import { FinalizeNotices } from "@/components/premises/record/FinalizeNotices";
+import { RecordNotices } from "@/components/premises/record/RecordNotices";
+import { ReopenedBand } from "@/components/premises/record/ReopenedBand";
 import { useDecisionCheck } from "@/components/intelligence/checks/useDecisionCheck";
 import { AuthorityNote } from "@/components/permissions/AuthorityNote";
 import { TeamChip } from "@/components/teams/TeamChip";
@@ -222,6 +225,8 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
     <Link href={`/workspace/${workspaceId}/decisions`} className="mb-5 inline-flex min-h-9 items-center gap-2 text-sm font-medium text-brand-link hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring lg:hidden"><ArrowLeft size={16} aria-hidden="true" /> Back to decisions</Link>
 
     <article className="canopy-rise">
+      {/* Public Premises slot (above everything, FR-35): A8 fills ReopenedBand's body. */}
+      <ReopenedBand workspaceId={workspaceId} decisionId={decisionId} version={record.version} />
       <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
         <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
         {record.status === "DECIDED" ? <span className="text-xs font-medium text-success">Current decision</span> : null}
@@ -300,6 +305,8 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
         <FollowUpBanner workspaceId={workspaceId} decisionId={decisionId} />
         <DeliveryPanel workspaceId={workspaceId} decisionId={decisionId} />
         {/* /H5 slots */}
+        {/* Public Premises slot (record body, FR-68): A13b fills RecordNotices's body. */}
+        <RecordNotices workspaceId={workspaceId} decisionId={decisionId} version={record.version} canAnswer={steward} />
         {/* H6 slots (record body): intelligence rows fill their own component's body. */}
         <DecisionChecks workspaceId={workspaceId} decisionId={decisionId} />
         {/* /H6 slots */}
@@ -327,6 +334,8 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
           <textarea id="override-reason" rows={3} maxLength={2000} value={overrideReason} onChange={(event) => setOverrideReason(event.target.value)} aria-describedby="override-help" className="w-full rounded-[10px] border border-control-border bg-surface px-3 py-2 text-sm text-text-primary focus-visible:border-focus-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring/25" />
           <p id="override-help" className="text-xs text-text-muted">At least 10 characters.</p>
         </div> : null}
+        {/* Public Premises slot (finalize, FR-69): A13b fills FinalizeNotices's body. */}
+        <FinalizeNotices workspaceId={workspaceId} decisionId={decisionId} />
         {finalize.error ? <div role="alert" className="mt-4 text-sm text-danger">{decisionError(finalize.error, "Finalization failed. Please try again.")}{finalize.error.data?.code === "CONFLICT" ? <button type="button" onClick={() => { setConfirming(false); void decision.refetch(); requestAnimationFrame(() => headingRef.current?.focus()); }} className="ml-2 font-semibold underline">Review latest version</button> : null}</div> : null}
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><Button variant="ghost" disabled={finalize.isPending} onClick={() => { setConfirming(false); requestAnimationFrame(() => finalizeButton.current?.focus()); }}>Cancel</Button><Button variant="primary" disabled={finalize.isPending || finalizeCheck.checking || (needsOverride && overrideReason.trim().length < 10)} onClick={() => void onFinalize()}>{finalizeCheck.status ?? (finalize.isPending ? "Finalizing..." : needsOverride ? "Finalize anyway" : "Confirm finalization")}</Button></div>
       </div>

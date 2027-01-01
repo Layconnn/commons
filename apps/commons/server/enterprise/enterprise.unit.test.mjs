@@ -57,7 +57,9 @@ test("tokens parse back, keep only a hash, and are recognised by kind", () => {
 test("tokens and signing secrets never leave in a log line or an error report", () => {
   const token = mintToken("PERSONAL").display;
   assert.equal(redactTokens(`Authorization: Bearer ${token}`), "Authorization: Bearer cmns_[redacted]");
-  const report = { message: `failed with ${token}`, extra: { list: [`x ${token}`, 1, null], secret: "whsec_abcdefghijklmnopqrstuvwxyz" } };
+  // Built here, so no scanner reads it as a real secret.
+  const signingSecret = "whsec_" + "x".repeat(26);
+  const report = { message: `failed with ${token}`, extra: { list: [`x ${token}`, 1, null], secret: signingSecret } };
   report.extra.self = report;
   redactReport(report);
   assert.equal(report.message, "failed with cmns_[redacted]");

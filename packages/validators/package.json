@@ -46,7 +46,8 @@
     "./adr": "./src/adr.ts",
     "./why": "./src/why.ts",
     "./intelligence": "./src/intelligence.ts",
-    "./enterprise": "./src/enterprise.ts"
+    "./enterprise": "./src/enterprise.ts",
+    "./premise": "./src/premise.ts"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",
