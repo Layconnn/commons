@@ -49,7 +49,7 @@ export async function toActionItems(db: Db, userId: string, rows: TaskRow[], can
   const decisionIds = [...new Set(rows.flatMap((row) => (row.decisionId ? [row.decisionId] : [])))];
   const [users, members, decisions] = await Promise.all([
     ownerIds.length ? db.user.findMany({ where: { id: { in: ownerIds } }, select: { id: true, name: true, username: true } }) : [],
-    ownerIds.length ? db.workspaceMember.findMany({ where: { userId: { in: ownerIds }, workspaceId: { in: [...new Set(rows.map((row) => row.workspaceId))] } }, select: { userId: true, workspaceId: true } }) : [],
+    ownerIds.length ? db.workspaceMember.findMany({ where: { ...fullMemberWhere(), userId: { in: ownerIds }, workspaceId: { in: [...new Set(rows.map((row) => row.workspaceId))] } }, select: { userId: true, workspaceId: true } }) : [],
     decisionIds.length ? db.decision.findMany({ where: { id: { in: decisionIds }, deletedAt: null }, select: { id: true, workspaceId: true, question: true, status: true } }) : [],
   ]);
   const userById = new Map(users.map((user) => [user.id, user]));

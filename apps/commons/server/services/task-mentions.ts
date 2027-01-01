@@ -1,6 +1,7 @@
 import { prisma } from "../db/prisma";
 import { extractMentions } from "../utils/mentions";
 import { notificationService } from "./notification.service";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Mentions in task descriptions and comments (work FRD, FR-12): @username of
 // a current member of the workspace, never the writer. Edits notify only the
@@ -11,7 +12,7 @@ export async function mentionedMemberIds(workspaceId: string, writerId: string |
   const usernames = extractMentions(text);
   if (!usernames.length) return [];
   const members = await prisma.workspaceMember.findMany({
-    where: { workspaceId, user: { username: { in: usernames, mode: "insensitive" } } },
+    where: { ...fullMemberWhere(workspaceId), user: { username: { in: usernames, mode: "insensitive" } } },
     select: { userId: true },
   });
   return [...new Set(members.map((member) => member.userId))].filter((userId) => userId !== writerId);

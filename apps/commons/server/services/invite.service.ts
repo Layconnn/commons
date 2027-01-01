@@ -59,7 +59,7 @@ export const inviteService = {
   // FR-1, FR-2, FR-5: the token is returned here and never again.
   async create(userId: string, input: CreateInviteInput, context: RequestContext, now = new Date()) {
     const role = await requireWorkspaceAction(input.workspaceId, userId, WORKSPACE_ACTIONS.ADD_MEMBER, context.requestId);
-    assertCanAssignRoleOnAddMember(role, input.role);
+    assertCanAssignRoleOnAddMember(role, input.role, true);
     if (!(INVITE_EXPIRY_DAYS as readonly number[]).includes(input.expiresInDays)) throw new AppError("BAD_REQUEST", "Choose 1, 7 or 30 days.");
     const token = randomBytes(32).toString("base64url");
 
@@ -148,6 +148,7 @@ export const inviteService = {
         await tx.workspaceInviteUse.create({ data: { inviteId: invite.id, userId } });
         return { workspaceId: invite.workspaceId, joined: true as const, invite, label: await memberLabel(tx, userId) };
       }
+      // membership: full (a write; guest invites returned above)
       await tx.workspaceMember.create({ data: { workspaceId: invite.workspaceId, userId, role: invite.role } });
       await tx.workspaceInvite.update({ where: { id: invite.id }, data: { uses: { increment: 1 } } });
       await tx.workspaceInviteUse.create({ data: { inviteId: invite.id, userId } });

@@ -7,13 +7,14 @@ import type {
 } from "@repo/validators/dissent";
 import type { ActivityKind } from "../../app/generated/prisma/client";
 
-import { prisma } from "../db/prisma";
+import { prisma, prismaTx } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { recordActivity } from "./activity.service";
 import { actorLabel, lockDecision, requireMutationMember, type Tx } from "./decision-record";
 import { notificationService } from "./notification.service";
 import { canChangeDissent } from "./workspace.permissions";
 import { hasFullMember } from "../enterprise/membership";
+import { guestDecisionAccess } from "../guests/guest-access";
 
 // Dissent notes (signature depth FRD, F4, FR-11, FR-12): after a decision is
 // finalized, any member can put their disagreement on the record. One note
@@ -41,8 +42,10 @@ const noteSelect = { ...visibleSelect, withdrawnAt: true } as const;
 
 // The decision, for a reader who is a member of its workspace.
 async function readableDecision(userId: string, input: { workspaceId: string; decisionId: string }) {
+  // H7 slot (guest hook, row 4): a guest reads a decision shared with them (FR-20).
+  const guest = await guestDecisionAccess(prismaTx, userId, input.decisionId);
   const decision = await prisma.decision.findFirst({
-    where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null, workspace: { members: hasFullMember(userId) } },
+    where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null, ...(guest ? {} : { workspace: { members: hasFullMember(userId) } }) },
     select: { id: true, status: true },
   });
   if (!decision) throw new AppError("NOT_FOUND", "Decision not found.");
@@ -53,7 +56,8 @@ async function readableDecision(userId: string, input: { workspaceId: string; de
 // removal, finalizing or deleting are applied one at a time, and one member's
 // two quick saves cannot both create a note.
 async function lockedDecision(tx: Tx, userId: string, input: { workspaceId: string; decisionId: string }) {
-  await requireMutationMember(tx, input.workspaceId, userId);
+  // H7 slot (guest hook, row 4): a guest records their own dissent on a decision shared with them (FR-20).
+  if (!(await guestDecisionAccess(tx, userId, input.decisionId))) await requireMutationMember(tx, input.workspaceId, userId);
   await lockDecision(tx, input.workspaceId, input.decisionId);
   const decision = await tx.decision.findFirst({
     where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null },

@@ -16,7 +16,7 @@ import { prisma } from "../db/prisma";
 export type WorkSearchContext = {
   userId: string;
   input: SearchInput;
-  // JOIN "WorkspaceMember" m ... JOIN "Workspace" w ... for an alias.
+  // The searcher's full memberships (m) and their workspaces (w), joined for an alias.
   scope: (alias: string) => Prisma.Sql;
   // The input's workspace and "updated after" filters for an alias, as one
   // AND-joined condition.

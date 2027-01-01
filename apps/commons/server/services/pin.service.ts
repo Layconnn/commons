@@ -34,9 +34,10 @@ export const pinService = {
   async list(userId: string, input: PinnedRepliesInput) {
     const discussion = await prisma.discussion.findFirst({
       where: { id: input.discussionId, workspaceId: input.workspaceId, workspace: { members: hasFullMember(userId) } },
+      // membership: full (the filter above)
       select: { authorId: true, workspace: { select: { members: { where: { userId }, select: { role: true } } } } },
     });
-    const role = discussion?.workspace.members[0]?.role;
+    const role = discussion?.workspace.members[0]?.role; // membership: full
     if (!discussion || !role) throw new AppError("NOT_FOUND", "Discussion not found.");
     const pinned = await prisma.comment.findMany({
       where: { discussionId: input.discussionId, workspaceId: input.workspaceId, pinnedAt: { not: null } },
@@ -65,7 +66,8 @@ export const pinService = {
   async set(userId: string, input: SetPinnedReplyInput) {
     const discussionId = await prisma.$transaction(async (tx) => {
       const member = await tx.$queryRaw<Array<{ role: WorkspaceRole }>>`
-        SELECT "role" FROM "WorkspaceMember" WHERE "workspaceId" = ${input.workspaceId} AND "userId" = ${userId} FOR SHARE
+        SELECT "role" FROM "WorkspaceMember" -- membership: full
+        WHERE "workspaceId" = ${input.workspaceId} AND "userId" = ${userId} AND "role" <> 'GUEST' FOR SHARE
       `;
       if (!member[0]) throw new AppError("NOT_FOUND", "Reply not found.");
       const comment = await tx.comment.findFirst({

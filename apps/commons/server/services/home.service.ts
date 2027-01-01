@@ -203,6 +203,7 @@ const proposalsWaiting: Provider = async ({ userId }) =>
       status: "PROPOSED",
       deletedAt: null,
       NOT: [{ createdById: userId }, { reviews: { some: { reviewerId: userId, state: "PENDING" } } }],
+      // membership: full (managers only)
       workspace: { members: { some: { userId, role: { in: ["OWNER", "ADMIN"] } } } },
     },
     orderBy: { createdAt: "asc" },
@@ -422,17 +423,17 @@ export async function workspacePulse(userId: string, now = new Date()): Promise<
         count(r."id") FILTER (WHERE r."kind" = 'DISCUSSION_CREATED')::int AS discussions_started,
         count(r."id") FILTER (WHERE r."kind" = 'COMMENT_CREATED')::int AS replies,
         count(DISTINCT r."actorUserId")::int AS active_people
-      FROM "WorkspaceMember" m
+      FROM "WorkspaceMember" m -- membership: full
       JOIN "Workspace" w ON w."id" = m."workspaceId"
       LEFT JOIN "ActivityEvent" r ON r."workspaceId" = w."id" AND r."createdAt" > ${since}::timestamp AND r."createdAt" <= ${now}::timestamp
-      WHERE m."userId" = ${userId}
+      WHERE m."userId" = ${userId} AND m."role" <> 'GUEST'
       GROUP BY w."id", w."name", m."role"`,
     prisma.$queryRaw<DailyRow[]>`
       SELECT e."workspaceId" AS workspace_id,
         floor(extract(epoch FROM (${now}::timestamp - e."createdAt")) / 86400)::int AS days_ago,
         count(*)::int AS events
       FROM "ActivityEvent" e
-      JOIN "WorkspaceMember" m ON m."workspaceId" = e."workspaceId" AND m."userId" = ${userId}
+      JOIN "WorkspaceMember" m ON m."workspaceId" = e."workspaceId" AND m."userId" = ${userId} AND m."role" <> 'GUEST' -- membership: full
       WHERE e."createdAt" > ${since}::timestamp AND e."createdAt" <= ${now}::timestamp
       GROUP BY 1, 2`,
     prisma.decision.groupBy({

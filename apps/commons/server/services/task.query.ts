@@ -5,6 +5,7 @@ import { formatKey } from "../../lib/work/keys";
 import { OPEN_STATUSES } from "../../lib/work/statuses";
 import { addDays } from "../../lib/work/task-order";
 import { activityActorLabel } from "./activity.service";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // One client type (the root client is passed as it): calls on a union of the
 // two can exceed TypeScript's comparison depth in the production type check.
@@ -80,7 +81,7 @@ export async function toTaskListItems(db: Db, rows: readonly TaskListRow[]): Pro
   const [workspaces, users, members, decisions, projects, cycles, pulls] = await Promise.all([
     db.workspace.findMany({ where: { id: { in: workspaceIds } }, select: { id: true, taskPrefix: true } }),
     assigneeIds.length ? db.user.findMany({ where: { id: { in: assigneeIds } }, select: { id: true, name: true, username: true, avatarKey: true } }) : [],
-    assigneeIds.length ? db.workspaceMember.findMany({ where: { workspaceId: { in: workspaceIds }, userId: { in: assigneeIds } }, select: { workspaceId: true, userId: true } }) : [],
+    assigneeIds.length ? db.workspaceMember.findMany({ where: { ...fullMemberWhere(), workspaceId: { in: workspaceIds }, userId: { in: assigneeIds } }, select: { workspaceId: true, userId: true } }) : [],
     decisionIds.length ? db.decision.findMany({ where: { id: { in: decisionIds }, deletedAt: null }, select: { id: true, number: true, question: true, status: true } }) : [],
     projectIds.length ? db.project.findMany({ where: { id: { in: projectIds } }, select: { id: true, name: true, icon: true } }) : [],
     cycleIds.length ? db.cycle.findMany({ where: { id: { in: cycleIds } }, select: { id: true, number: true } }) : [],

@@ -42,8 +42,8 @@ export async function requireMutationMember(tx: Tx, workspaceId: string, userId:
   // Hold the membership row through commit so removal and a decision mutation
   // have a clear order; an already removed member cannot commit a mutation.
   const rows = await tx.$queryRaw<Array<{ role: WorkspaceRole }>>`
-    SELECT "role" FROM "WorkspaceMember"
-    WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId}
+    SELECT "role" FROM "WorkspaceMember" -- membership: full
+    WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId} AND "role" <> 'GUEST'
     FOR SHARE
   `;
   if (!rows[0]) throw new AppError("NOT_FOUND", "Decision not found.");

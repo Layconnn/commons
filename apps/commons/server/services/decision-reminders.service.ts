@@ -4,6 +4,7 @@ import { prisma } from "../db/prisma";
 import { emitLive } from "../live/publish";
 import type { NotificationJobData } from "../queue/notification.queue";
 import { applyNotificationPreferences } from "./notification.preferences";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Revisit and outcome review reminders (signature depth TDD, Background work;
 // FRD FR-23, FR-27, NFR-6). The hourly scheduler calls
@@ -122,7 +123,7 @@ export async function runDecisionReminders(options: { now?: Date; onlyWorkspaceI
       // Only owners who are still members (the owner is cleared on removal;
       // this also covers a removal racing the run), then their levels.
       const members = await prisma.workspaceMember.findMany({
-        where: { OR: planned.map((item) => ({ workspaceId: item.workspaceId, userId: item.recipientUserId })) },
+        where: { ...fullMemberWhere(), OR: planned.map((item) => ({ workspaceId: item.workspaceId, userId: item.recipientUserId })) },
         select: { workspaceId: true, userId: true },
       });
       const isMember = new Set(members.map((member) => `${member.workspaceId}:${member.userId}`));

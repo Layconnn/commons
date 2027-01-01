@@ -86,8 +86,8 @@ export function summarizeReviews(
 async function requireMutationMember(tx: Tx, workspaceId: string, userId: string): Promise<WorkspaceRole> {
   // Held through commit, so a member removed meanwhile cannot commit a change.
   const rows = await tx.$queryRaw<Array<{ role: WorkspaceRole }>>`
-    SELECT "role" FROM "WorkspaceMember"
-    WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId}
+    SELECT "role" FROM "WorkspaceMember" -- membership: full
+    WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId} AND "role" <> 'GUEST'
     FOR SHARE
   `;
   if (!rows[0]) throw new AppError("NOT_FOUND", "Decision not found.");
@@ -162,7 +162,7 @@ async function applyRule(
 
 // Withdraws every open request a member has in a workspace, recorded as done
 // by the person who removed them. Called inside the removal's transaction.
-export async function withdrawReviewsForMember(tx: Tx, workspaceId: string, memberId: string, actor: { userId: string; label: string }) {
+export async function withdrawReviewsForMember(tx: Tx, workspaceId: string, memberId: string, actor: { userId: string | null; label: string }) {
   const reviews = await tx.decisionReview.findMany({
     where: { workspaceId, reviewerId: memberId, state: { in: ACTIVE_STATES }, decision: { status: "PROPOSED", deletedAt: null } },
     select: { id: true, reviewerLabel: true, decision: { select: { id: true, question: true, reviewRule: true, requiredApprovals: true } } },

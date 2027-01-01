@@ -26,6 +26,7 @@ import { actorLabel, type Tx } from "./decision-record";
 import { notificationService } from "./notification.service";
 import { canPerformWorkspaceAction, WORKSPACE_ACTIONS } from "./workspace.permissions";
 import { fullMemberWhere } from "../enterprise/membership";
+import { bumpCapabilityVersion } from "../enterprise/capabilities";
 
 // Channels (real time FRD, F1 to F3, FR-1 to FR-10; TDD, APIs). Public
 // channels are found in Browse and read by any member; private channels exist
@@ -64,8 +65,8 @@ const isManager = (role: WorkspaceRole) => canPerformWorkspaceAction(role, WORKS
 async function lockMember(tx: Tx, workspaceId: string, userId: string): Promise<Actor & { role: WorkspaceRole }> {
   const rows = await tx.$queryRaw<Array<{ role: WorkspaceRole; name: string | null; username: string }>>`
     SELECT m."role", u."name", u."username"
-    FROM "WorkspaceMember" m JOIN "User" u ON u."id" = m."userId"
-    WHERE m."workspaceId" = ${workspaceId} AND m."userId" = ${userId}
+    FROM "WorkspaceMember" m JOIN "User" u ON u."id" = m."userId" -- membership: full
+    WHERE m."workspaceId" = ${workspaceId} AND m."userId" = ${userId} AND m."role" <> 'GUEST'
     FOR SHARE OF m
   `;
   const row = rows[0];
@@ -397,6 +398,8 @@ export const channelService = {
       if (!isManager(actor.role)) throw new AppError("FORBIDDEN", "Only managers can change who creates channels.");
       await tx.workspace.update({ where: { id: input.workspaceId }, data: { channelCreation: input.policy } });
     });
+    // The setting is CREATE_CHANNEL's policy (H7 FR-17).
+    await bumpCapabilityVersion(input.workspaceId);
     emitLive({ k: "workspace.updated", w: input.workspaceId, by: userId });
     return this.creationPolicy(userId, input);
   },

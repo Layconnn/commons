@@ -30,6 +30,7 @@ import { emitPage, type PageAudience } from "../pages/page-live";
 import { activityActorLabel, memberLabel, recordActivity } from "./activity.service";
 import { getMembershipRole } from "./workspace.access";
 import { fullMemberWhere } from "../enterprise/membership";
+import { requireCapability } from "../enterprise/capabilities";
 
 // Pages (knowledge FRD, F1 to F4, FR-1 to FR-11; TDD, APIs). A workspace's
 // pages form one tree (parentId, fractional position); private pages form
@@ -385,6 +386,8 @@ export const pageService = {
   // (row 4) pass the first document state and where it came from.
   async create(userId: string, input: CreatePageInput, options: { docState?: Uint8Array; fromTemplate?: string } = {}): Promise<{ id: string }> {
     await requireMemberRole(input.workspaceId, userId);
+    // H7 FR-17: creating pages and databases is a capability.
+    await requireCapability(input.workspaceId, userId, "CREATE_PAGE", "page.create");
     return prisma.$transaction(async (tx) => {
       await lockTree(tx, input.workspaceId);
       let access: PageAccess = input.private ? "PRIVATE" : "WORKSPACE";

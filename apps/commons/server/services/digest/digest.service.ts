@@ -2,6 +2,7 @@ import { prisma } from "../../db/prisma";
 import { digestBriefsFor, type DigestBrief } from "../../intelligence/digest-brief.service";
 import { captureError } from "../../observability/sentry";
 import { homeService, plainExcerpt, recentDecisions, type NeedItem, type RecentDecision } from "../home.service";
+import { fullMemberWhere } from "../../enterprise/membership";
 
 // The daily digest (daily digest PRD, FR-1 to FR-4): what needs a member, what
 // was decided in the last day and what changed in their workspaces. It reuses
@@ -70,7 +71,8 @@ export async function buildDigest(userId: string, options: { now?: Date; exclude
   const excluded = new Set(options.excludedWorkspaceIds ?? []);
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, name: true, username: true, email: true, preference: { select: { aiDigest: true } }, memberships: { select: { workspace: { select: { id: true, name: true } } } } },
+    // membership: full
+    select: { id: true, name: true, username: true, email: true, preference: { select: { aiDigest: true } }, memberships: { where: fullMemberWhere(), select: { workspace: { select: { id: true, name: true } } } } },
   });
   if (!user) return null;
   // Only workspaces the member belongs to now and has not turned off (FR-2).

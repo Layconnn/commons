@@ -1,9 +1,10 @@
 import type { PageViewer } from "@repo/validators/page";
 
 import { Prisma, type PageAccess, type PageKind, type WorkspaceRole } from "../../app/generated/prisma/client";
-import { pagePermissions } from "../../lib/pages/permissions";
+import { NO_ACCESS, pagePermissions } from "../../lib/pages/permissions";
 import { AppError } from "../errors/app-error";
-import { hasFullMember } from "../enterprise/membership";
+import { fullMemberSql, hasFullMember } from "../enterprise/membership";
+import { guestPageAccess, guestPageGrantSql, guestPageWhere, type GuestPageAccess } from "../guests/guest-access";
 
 // Who may read, comment on, edit, manage and verify a page (knowledge TDD,
 // "Access"; FRD Permissions, FR-5, NFR-7). Every H4 service goes through
@@ -59,6 +60,12 @@ function allowed(viewer: PageViewer, mode: PageAccessMode): boolean {
   return viewer.canVerify;
 }
 
+// What a guest may do with a page shared with them: read, and comment when
+// granted; never edit, manage, trash or verify (H7 FR-20).
+function guestPageViewer(grant: GuestPageAccess | null): PageViewer {
+  return { ...NO_ACCESS, canRead: grant !== null, canComment: grant?.access === "COMMENT" };
+}
+
 // The page with the caller's permissions, or NOT_FOUND / FORBIDDEN.
 export async function requirePage(db: Db, userId: string, pageId: string, mode: PageAccessMode, options: { workspaceId?: string } = {}): Promise<AccessiblePage> {
   const page = await db.page.findUnique({
@@ -66,17 +73,20 @@ export async function requirePage(db: Db, userId: string, pageId: string, mode: 
     select: {
       ...accessSelect,
       editors: { where: { userId }, select: { userId: true } },
+      // membership: guest-aware (a guest needs a grant, checked below)
       workspace: { select: { members: { where: { userId }, select: { role: true } } } },
       database: { select: { ...accessSelect, editors: { where: { userId }, select: { userId: true } } } },
     },
   });
   if (!page || (options.workspaceId && page.workspaceId !== options.workspaceId)) throw new AppError("NOT_FOUND", PAGE_NOT_FOUND);
-  const role = page.workspace.members[0]?.role ?? null;
+  const role = page.workspace.members[0]?.role ?? null; // membership: guest-aware
   if (!role) throw new AppError("NOT_FOUND", PAGE_NOT_FOUND);
   // A row answers to its database.
   const governing = page.database ?? page;
   const archived = Boolean(page.archivedAt || page.database?.archivedAt);
-  const viewer = pagePermissions({
+  // H7 slot (guest hook, row 4): a guest reads, or reads and comments on, a
+  // page shared with them; everything else answers NOT_FOUND (FR-20).
+  const viewer = role === "GUEST" ? guestPageViewer(archived ? null : await guestPageAccess(db, userId, page.id)) : pagePermissions({
     access: governing.access,
     createdById: governing.createdById,
     ownerId: governing.ownerId,
@@ -142,7 +152,7 @@ export type ReadableOptions = {
 export function readablePageFilter(userId: string, options: ReadableOptions = {}, alias = "p"): Prisma.Sql {
   const p = Prisma.raw(`"${alias.replace(/"/g, "")}"`);
   const parts: Prisma.Sql[] = [
-    Prisma.sql`EXISTS (SELECT 1 FROM "WorkspaceMember" pm WHERE pm."workspaceId" = ${p}."workspaceId" AND pm."userId" = ${userId})`,
+    fullMemberSql(userId, Prisma.sql`${p}."workspaceId"`),
     Prisma.sql`(${p}."access" <> 'PRIVATE' OR ${p}."createdById" = ${userId})`,
     Prisma.sql`(${p}."databaseId" IS NULL OR EXISTS (
       SELECT 1 FROM "Page" pd WHERE pd."id" = ${p}."databaseId"
@@ -152,7 +162,8 @@ export function readablePageFilter(userId: string, options: ReadableOptions = {}
   ];
   if (!options.templates) parts.push(Prisma.sql`NOT ${p}."isTemplate"`);
   if (!options.trashed) parts.push(Prisma.sql`${p}."archivedAt" IS NULL`);
-  return Prisma.sql`(${Prisma.join(parts, " AND ")})`;
+  // H7 slot (guest hook, row 4): pages shared with a guest (never templates or trash).
+  return Prisma.sql`((${Prisma.join(parts, " AND ")}) OR (${guestPageGrantSql(userId, alias)} AND NOT ${p}."isTemplate" AND ${p}."archivedAt" IS NULL))`;
 }
 
 // The same condition for Prisma queries.
@@ -161,7 +172,7 @@ export function readablePageWhere(userId: string, options: ReadableOptions = {})
     OR: [{ access: { not: "PRIVATE" } }, { createdById: userId }],
     ...extra,
   });
-  return {
+  const member: Prisma.PageWhereInput = {
     workspace: { members: hasFullMember(userId) },
     AND: [
       notPrivateOfOthers(),
@@ -170,4 +181,7 @@ export function readablePageWhere(userId: string, options: ReadableOptions = {})
     ...(options.templates ? {} : { isTemplate: false }),
     ...(options.trashed ? {} : { archivedAt: null }),
   };
+  // H7 slot (guest hook, row 4): the same as readablePageFilter. Nested in AND,
+  // so a caller that spreads this beside its own conditions keeps both.
+  return { AND: [{ OR: [member, { ...guestPageWhere(userId), isTemplate: false, archivedAt: null }] }] };
 }

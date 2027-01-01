@@ -199,7 +199,7 @@ export const catchUpService = {
   // FR-23: the window starts now on every device. lastActiveAt moves too, so
   // the next visit after a gap starts here rather than before it.
   async markCaughtUp(userId: string, workspaceId: string, db: Db = prismaTx, now = new Date()): Promise<{ catchUpFrom: string }> {
-    const updated = await db.workspaceMember.updateMany({ where: { workspaceId, userId }, data: { catchUpFrom: now, lastActiveAt: now } });
+    const updated = await db.workspaceMember.updateMany({ where: fullMemberWhere(workspaceId, userId), data: { catchUpFrom: now, lastActiveAt: now } });
     if (!updated.count) throw new AppError("NOT_FOUND", WORKSPACE_NOT_FOUND);
     return { catchUpFrom: now.toISOString() };
   },

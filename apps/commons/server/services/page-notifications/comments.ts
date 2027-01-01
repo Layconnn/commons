@@ -55,6 +55,7 @@ export async function planPageComment(event: PageCommentEvent): Promise<Notifica
   // Mentioned members of the workspace, by username.
   const usernames = extractMentions(comment.body);
   const mentioned = usernames.length
+    // membership: guest-aware (readersAmong below keeps only people who can read the page)
     ? (await prisma.workspaceMember.findMany({ where: { workspaceId: event.workspaceId, user: { username: { in: usernames, mode: "insensitive" } } }, select: { userId: true } }))
       .map((member) => member.userId).filter((userId) => userId !== author)
     : [];

@@ -21,6 +21,9 @@ export async function docChannelsFor(userId: string, docs: readonly string[] = [
 // belong to right now (live updates TDD, "Tokens and permissions"; NFR-7),
 // plus the page channels of readable pages open in the tab (H4).
 export async function liveChannelsFor(userId: string, docs: readonly string[] = []): Promise<string[]> {
+  // Guests listen to the workspace channel too: notices carry only ids, and
+  // every refetch is a checked query (H7 TDD, Security and privacy).
+  // membership: guest-aware
   const memberships = await prisma.workspaceMember.findMany({ where: { userId }, select: { workspaceId: true }, orderBy: { workspaceId: "asc" } });
   return [userChannel(userId), ...memberships.map((membership) => workspaceChannel(membership.workspaceId)), ...(await docChannelsFor(userId, docs))];
 }

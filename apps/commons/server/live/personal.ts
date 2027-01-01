@@ -27,6 +27,7 @@ export async function emitPersonalChange(path: string, userId: string) {
   }
   if (PROFILE_MUTATIONS.has(path)) {
     emitLive({ k: "profile.changed", u: userId, by: userId });
+    // membership: guest-aware (their name shows wherever they take part)
     const memberships = await prisma.workspaceMember.findMany({ where: { userId }, select: { workspaceId: true } });
     for (const { workspaceId } of memberships) emitLive({ k: "profile.changed", w: workspaceId, by: userId });
   }

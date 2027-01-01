@@ -75,7 +75,7 @@ async function resolveMentionUserIds(
   const mentionSet = new Set(mentions);
   const members = await prisma.workspaceMember.findMany({
     where: {
-      workspaceId,
+      ...fullMemberWhere(workspaceId),
       user: {
         username: {
           in: mentions,
@@ -112,7 +112,7 @@ async function getWorkspaceRecipients(
 ): Promise<string[]> {
   const members = await prisma.workspaceMember.findMany({
     where: {
-      workspaceId,
+      ...fullMemberWhere(workspaceId),
       userId: {
         not: actorUserId,
       },
@@ -633,6 +633,7 @@ export const notificationService = {
     const rows = await prisma.notification.findMany({
       where: {
         recipientUserId: userId,
+        // membership: guest-aware (their own notifications)
         workspace: {
           members: {
             some: {

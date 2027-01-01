@@ -73,7 +73,7 @@ export function unclassifiedReads(text) {
       found.push({ line, pattern: pattern.name, text: here.trim() });
     }
   }
-  return found;
+  return found.sort((a, b) => a.line - b.line);
 }
 
 test("every WorkspaceMember read in server/** is classified as full or guest-aware (H7 FR-2, NFR-2)", () => {

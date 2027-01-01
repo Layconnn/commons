@@ -48,6 +48,7 @@ import { recordWorkEvent } from "../work/events";
 import { nextTaskNumber } from "../work/numbering";
 import { applyTaskChanges, checkValues, emitTaskChanged, statusTimestamps, TASK_WRITE_SELECT, type TaskChanges } from "../work/task-write";
 import { canDeleteTask, isManager, requireManager, requireTask, requireWorkMember } from "../work/work.access";
+import { fullMemberWhere } from "../enterprise/membership";
 
 type Tx = Prisma.TransactionClient;
 
@@ -91,7 +92,7 @@ async function mentionedMembers(workspaceId: string, authorId: string, text: str
   const usernames = extractMentions(text);
   if (!usernames.length) return new Set();
   const rows = await prisma.workspaceMember.findMany({
-    where: { workspaceId, userId: { not: authorId }, user: { username: { in: usernames } } },
+    where: { ...fullMemberWhere(workspaceId), userId: { not: authorId }, user: { username: { in: usernames } } },
     select: { userId: true, user: { select: { username: true } } },
   });
   return new Set(rows.filter((row) => usernames.includes(normalizeUsername(row.user.username ?? ""))).map((row) => row.userId));
@@ -434,7 +435,7 @@ export const taskService = {
   // items in pages I can read, grouped by when they are due in my zone.
   async mine(userId: string, input: MyTasksInput, now = new Date()): Promise<MyTasksResult> {
     const memberships = await prisma.workspaceMember.findMany({
-      where: { userId, ...(input.workspaceId ? { workspaceId: input.workspaceId } : {}) },
+      where: fullMemberWhere(input.workspaceId, userId),
       select: { workspace: { select: { id: true, name: true } } },
     });
     const workspaces = new Map(memberships.map((row) => [row.workspace.id, row.workspace]));

@@ -31,6 +31,7 @@ import { cycleState, daysLeft, mostRecentStart, windowsFrom } from "../work/cycl
 import { applyTaskChanges, TASK_WRITE_SELECT } from "../work/task-write";
 import { isManager, requireManager, requireWorkMember } from "../work/work.access";
 import { activityActorLabel } from "./activity.service";
+import { fullMemberWhere } from "../enterprise/membership";
 
 type Tx = Prisma.TransactionClient;
 
@@ -219,7 +220,8 @@ export const cycleService = {
         take: CYCLE_TASKS_MAX,
         select: {
           id: true, number: true, title: true, status: true, priority: true,
-          assignee: { select: { id: true, name: true, username: true, avatarKey: true, memberships: { where: { workspaceId }, select: { id: true } } } },
+          // membership: full
+          assignee: { select: { id: true, name: true, username: true, avatarKey: true, memberships: { where: fullMemberWhere(workspaceId), select: { id: true } } } },
           decision: { select: { id: true, number: true, question: true, deletedAt: true } },
         },
       }),

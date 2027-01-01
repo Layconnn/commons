@@ -47,6 +47,7 @@ import { emitPage, type PageAudience } from "../pages/page-live";
 import { activityActorLabel, memberLabel, recordActivity } from "./activity.service";
 import { checkQuery, filterRows, sortRows, type QueryRow } from "./database.query";
 import { getMembershipRole } from "./workspace.access";
+import { requireCapability } from "../enterprise/capabilities";
 
 // Databases (knowledge FRD, F11, FR-44 to FR-51; TDD, APIs and Performance).
 // A database is a page of kind DATABASE whose dbSchema lists its properties;
@@ -338,6 +339,8 @@ export const databaseService = {
   // top level, under Private, or inside a page the member can edit.
   async create(userId: string, input: CreateDatabaseInput): Promise<{ id: string }> {
     if (!(await getMembershipRole(input.workspaceId, userId))) throw new AppError("NOT_FOUND", WORKSPACE_NOT_FOUND);
+    // H7 FR-17: creating pages and databases is a capability.
+    await requireCapability(input.workspaceId, userId, "CREATE_PAGE", "database.create");
     return prisma.$transaction(async (tx) => {
       await lockTree(tx, input.workspaceId);
       let access: PageAccess = input.private ? "PRIVATE" : "WORKSPACE";

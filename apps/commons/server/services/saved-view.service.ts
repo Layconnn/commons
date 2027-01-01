@@ -40,8 +40,8 @@ type ViewRow = { id: string; name: string; page: SavedViewPage; query: string };
 // and a save have a clear order.
 async function lockMember(tx: Tx, workspaceId: string, userId: string): Promise<WorkspaceRole> {
   const rows = await tx.$queryRaw<Array<{ role: WorkspaceRole }>>`
-    SELECT "role" FROM "WorkspaceMember"
-    WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId}
+    SELECT "role" FROM "WorkspaceMember" -- membership: full
+    WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId} AND "role" <> 'GUEST'
     FOR UPDATE
   `;
   const role = rows[0]?.role;

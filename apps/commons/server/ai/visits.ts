@@ -21,11 +21,11 @@ export async function touchVisit(db: Db, userId: string, workspaceId: string, no
   const fallback = new Date(now.getTime() - VISIT_FALLBACK_DAYS * 24 * 60 * 60 * 1000);
   const rows = await db.$queryRaw<Array<{ moved: boolean; catchUpFrom: Date | null }>>`
     WITH prev AS (
-      SELECT "id", "catchUpFrom" AS old FROM "WorkspaceMember"
-      WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId}
+      SELECT "id", "catchUpFrom" AS old FROM "WorkspaceMember" -- membership: full
+      WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId} AND "role" <> 'GUEST'
       FOR UPDATE
     )
-    UPDATE "WorkspaceMember" m SET
+    UPDATE "WorkspaceMember" m SET -- membership: full (through prev)
       "catchUpFrom" = CASE
         WHEN m."lastActiveAt" IS NULL OR m."lastActiveAt" < ${gapStart}
           THEN coalesce(m."lastActiveAt", greatest(m."createdAt", ${fallback}::timestamp))

@@ -169,7 +169,7 @@ export const presenceService = {
   async list(userId: string, input: PresenceListInput, now = new Date()): Promise<PresenceState[]> {
     await requireMember(input.workspaceId, userId);
     const members = await prisma.workspaceMember.findMany({
-      where: { workspaceId: input.workspaceId },
+      where: fullMemberWhere(input.workspaceId),
       select: { userId: true, user: { select: { preference: { select: { dndUntil: true, setAway: true } } } } },
       orderBy: { userId: "asc" },
     });

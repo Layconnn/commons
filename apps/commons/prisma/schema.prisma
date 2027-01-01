@@ -193,7 +193,6 @@ model User {
   ssoIdentities            SsoIdentity[]
   scimIdentities           ScimIdentity[]
   auditEvents              AuditEvent[]            @relation("AuditActor")
-  capabilityGrants         CapabilityGrant[]       @relation("CapabilityGrantUser")
 
   // The daily erasure job finds accounts past their grace period.
   @@index([closedAt])
@@ -449,6 +448,7 @@ model WorkspaceMember {
   guestExpiryNotifiedAt   DateTime?
   teamMemberships         TeamMember[]
   guestGrants             GuestGrant[]
+  capabilityGrants        CapabilityGrant[]
   // Recommended (optional): @@index([userId, workspaceId, role]) for permission-heavy joins.
 
   @@unique([workspaceId, userId])
@@ -2894,11 +2894,12 @@ model CapabilityGrant {
   createdAt   DateTime   @default(now())
   workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   team        Team?      @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  user        User?      @relation("CapabilityGrantUser", fields: [userId], references: [id], onDelete: Cascade)
+  // Leaves with the membership, so someone who returns does not regain it.
+  membership  WorkspaceMember? @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
 
   @@index([workspaceId, capability])
   @@index([teamId])
-  @@index([userId])
+  @@index([workspaceId, userId])
 }
 
 // One guest's access to one channel, page or decision (FR-20 to FR-22).

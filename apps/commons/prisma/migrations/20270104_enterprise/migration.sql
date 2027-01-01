@@ -463,7 +463,7 @@ CREATE INDEX "CapabilityGrant_workspaceId_capability_idx" ON "CapabilityGrant"("
 CREATE INDEX "CapabilityGrant_teamId_idx" ON "CapabilityGrant"("teamId");
 
 -- CreateIndex
-CREATE INDEX "CapabilityGrant_userId_idx" ON "CapabilityGrant"("userId");
+CREATE INDEX "CapabilityGrant_workspaceId_userId_idx" ON "CapabilityGrant"("workspaceId", "userId");
 
 -- CreateIndex
 CREATE INDEX "GuestGrant_workspaceId_userId_idx" ON "GuestGrant"("workspaceId", "userId");
@@ -610,7 +610,7 @@ ALTER TABLE "CapabilityGrant" ADD CONSTRAINT "CapabilityGrant_workspaceId_fkey" 
 ALTER TABLE "CapabilityGrant" ADD CONSTRAINT "CapabilityGrant_teamId_fkey" FOREIGN KEY ("teamId") REFERENCES "Team"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "CapabilityGrant" ADD CONSTRAINT "CapabilityGrant_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "CapabilityGrant" ADD CONSTRAINT "CapabilityGrant_workspaceId_userId_fkey" FOREIGN KEY ("workspaceId", "userId") REFERENCES "WorkspaceMember"("workspaceId", "userId") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "GuestGrant" ADD CONSTRAINT "GuestGrant_workspaceId_userId_fkey" FOREIGN KEY ("workspaceId", "userId") REFERENCES "WorkspaceMember"("workspaceId", "userId") ON DELETE CASCADE ON UPDATE CASCADE;

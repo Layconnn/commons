@@ -165,7 +165,7 @@ export const directService = {
     const query = input.query?.trim().replace(/^@/, "");
     const rows = await prisma.workspaceMember.findMany({
       where: {
-        workspaceId: input.workspaceId,
+        ...fullMemberWhere(input.workspaceId),
         ...(query ? {
           user: {
             OR: [

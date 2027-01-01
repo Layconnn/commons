@@ -213,8 +213,11 @@ export function canChangeSavedView(view: { userId: string }, userId: string): bo
   return view.userId === userId;
 }
 
-export function assertCanAssignRoleOnAddMember(actorRole: WorkspaceRole, assignedRole: WorkspaceRole): void {
-  assertCanPerformWorkspaceAction(actorRole, WORKSPACE_ACTIONS.ADD_MEMBER);
+// mayInvite: the caller was already checked for INVITE_MEMBERS (H7 FR-17), which a
+// policy or a grant can give to members. They bring in members only; making
+// someone an admin still takes a manager.
+export function assertCanAssignRoleOnAddMember(actorRole: WorkspaceRole, assignedRole: WorkspaceRole, mayInvite = false): void {
+  if (!mayInvite || assignedRole === "ADMIN") assertCanPerformWorkspaceAction(actorRole, WORKSPACE_ACTIONS.ADD_MEMBER);
 
   if (assignedRole === "OWNER") {
     throw new AppError("BAD_REQUEST", "Use transferOwnership endpoint to assign OWNER role.");
@@ -227,6 +230,11 @@ export function assertCanUpdateMemberRole(
   nextRole: WorkspaceRole,
 ): void {
   assertCanPerformWorkspaceAction(actorRole, WORKSPACE_ACTIONS.UPDATE_MEMBER_ROLE);
+
+  // Guests are managed on the Guests page (H7 FR-26), never through a role change.
+  if (targetRole === "GUEST" || nextRole === "GUEST") {
+    throw new AppError("BAD_REQUEST", "Change a guest's access on the Guests page.");
+  }
 
   if (nextRole === "OWNER") {
     throw new AppError("BAD_REQUEST", "Use transferOwnership endpoint to assign OWNER role.");
