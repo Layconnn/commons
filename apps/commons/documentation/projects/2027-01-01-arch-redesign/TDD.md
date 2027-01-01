@@ -196,17 +196,17 @@ The hero says "When a reason stops being true, the decision comes back to you." 
 
 With the second release this line joins the first paragraph: "Commons checks the sources every day, and reopens your decision when an answer changes."
 
-*Section 3, before the closing call. Approved by the author. Shown when `premises/examples.json` exists; it does not wait for the register.*
+*Section 3, before the closing call. Approved by the author; **the corrected numbers, 5 and 2, await the author's OK.** Shown when `premises/examples.json` exists; it does not wait for the register.*
 
 > **What did you decide that is no longer true?**
 >
-> On 1 January 2027 we checked 20 public projects that write down their decisions. In 6 we found something worth acting on. In 3 of those, a decision relied on software that had already been dropped when it was written.
+> On 1 January 2027 we checked 20 public projects that write down their decisions. In 5 we found something worth acting on. In 2 of those, a decision relied on software that had already been dropped when it was written.
 >
-> That is our own reading. We haven't asked the projects' maintainers.
+> That is our own reading. On 1 January 2027 we wrote to four maintainers, about four of the five findings.
 >
 > Start a workspace / Read the register
 
-The last sentence has two versions, chosen by `maintainersAskedOn` in that file. Before anyone is contacted: the one above. After: "We have written to the projects' maintainers about what we found." "Read the register" appears only once the register is live. The mock-up's repository box and its sample results are not built.
+The numbers and the last sentence come from that file (`maintainersAsked`). It must not say "the projects' maintainers", since one finding has not been sent to anyone. "Read the register" appears only once the register is live. The mock-up's repository box and its sample results are not built.
 
 ### Scroll animation
 
