@@ -269,7 +269,7 @@ In the order they are written and published. "Read" means I read the source for 
 | P-0064 | MariaDB 10.6 has community support | Ended 2026-07-06 | [MariaDB](https://mariadb.org/about/maintenance-policy/), from the test |
 | P-0065 | Debian 11 gets LTS security updates | Ended 2026-08-31 | [Debian](https://wiki.debian.org/LTS), from the test |
 | P-0066 | `rustls-pemfile` is maintained | No. Archived August 2025; use `rustls-pki-types` | [RUSTSEC-2025-0134](https://rustsec.org/advisories/RUSTSEC-2025-0134.html), read |
-| P-0067 | Earmark is maintained | No, 2026-06-17; its author suggests MDEx | [Hex](https://hex.pm/packages/earmark), read |
+| P-0067 | **Reserved, not published.** Earmark is maintained | Unclear. Hex marks 1.4.49 as no longer maintained, but 1.4.50 (2026-11-24) has no mark, and the repository is archived. The number is not reused | [Hex](https://hex.pm/packages/earmark), read |
 | P-0068 | `numo-tiny_linalg` is developed | No, 2025-10-01; use Numo::Linalg Alternative | [Its README](https://github.com/yoshoku/numo-tiny_linalg), from the test; archive flag read |
 | P-0069 | `serde_yaml` is maintained | No, 2024-03-25 | [Its README](https://github.com/dtolnay/serde-yaml), read |
 | P-0070 | TSLint is maintained | No; use ESLint. No day found, so `knownBy` | npm registry, read |
@@ -312,7 +312,7 @@ matchText(field: string, text: string, entries: Entry[]): Hit[];
    - an exact identifier from `ids`, with no letter, digit or hyphen touching it: `nodejs22-debian12`, `numo-tiny_linalg`;
    - a name from `names`, as a whole word. If the premise has a `version`, the version must follow the name directly, after a space, `:`, `@` or `-`, and may have a `v`. "Node 20", "node:20-alpine" and "Node v20.11" match version 20; "Node 200" does not. A two-part version matches its patches only: "5.0.8" is 5.0.
 4. **Drop open ranges:** `>=`, `^`, "at least" or "minimum" before the version; `+`, "or later", "and up" after it.
-5. **Require context** when the name is also an ordinary word. Earmark needs "Elixir", "Hex", "Markdown", "package", "library", "dependency" or "mix" in the sentence. So do `request` and Atom, with their own lists.
+5. **Require context** when the name is also an ordinary word. `request` (P-0055) needs "npm", "dependency" or "node module" in the sentence. Atom (P-0056) has its own list.
 6. **Require the claim** for a licence: the sentence must state it. "Redis for sessions" does not match P-0031. "Redis is BSD licensed" does.
 7. **Drop the sentence** if it holds a word of refusal, comparison, replacement or history: not, never, no longer, instead of, rather than, unlike, versus, replace, migrate from, move away from, drop, remove, reject, used to, previously, was, had, measured, benchmark.
 8. **Keep** the first hit for each premise. `NO_LONGER` gives a notice; `HOLDS` gives a "Watch this" line in reasons only.
@@ -471,11 +471,11 @@ There is no route that takes a repository. `scripts/check-repository.mjs owner/r
 | Licence changes only where a record states the licence | Every Terraform user |
 | Version lists in test matrices are reported last, as "may be on purpose" | Deliberate old versions |
 
-The 59 hits in the test's `findings.json` become fixtures: path, line and evidence, without repository names.
+The 59 hits in the test's `findings.json` become fixtures: path, line and evidence, without repository names. The withdrawn Earmark hit is one that must be dropped: 1.4.50 satisfies the range and is not deprecated.
 
-**Examples.** `premises/examples.json` holds the totals, `maintainersAskedOn` (null until the first message is posted) and up to three entries: `{ text, foundOn, reviewedBy, reviewedOn, named: false, agreedBy: null }`. A file test fails on a missing review, a repository address while `named` is false, or totals that do not add up. `reviewedBy` is the curator. The author approved showing the totals, without project names, on 2027-01-01. The three entries stay empty until the curator has reviewed each one. The line about maintainers is chosen by `maintainersAskedOn`; a test covers both. **Whoever posts the first message sets the date in the same hour**, or the page says something untrue.
+**Examples.** `premises/examples.json` holds the totals, `maintainersAsked` (`{ on: "2027-01-01", maintainers: 4, findings: 4 }`) and up to three entries: `{ text, foundOn, reviewedBy, reviewedOn, named: false, agreedBy: null }`. A file test fails on a missing review, a repository address while `named` is false, or totals that do not add up. `reviewedBy` is the curator. The author approved showing the totals, without project names, on 2027-01-01. They have since been corrected to 5 and 2, and **the file is not added until the author OKs the new numbers.** The three entries stay empty until the curator has reviewed each one. The line about maintainers is written from `maintainersAsked`, so it can only say how many were written to and about how many findings.
 
-**Messages to maintainers** are drafted outside this repository, next to the test's report. The author approved posting them on 2027-01-01; the coordinating session does so after a duplicate check. No other agent contacts anyone.
+**Messages to maintainers** are drafted outside this repository, next to the test's report. With the author's approval, four were sent on 2027-01-01, for four of the five findings. No other agent contacts anyone.
 
 ## Live updates
 
@@ -524,7 +524,7 @@ Public pages use `unstable_cache` with the tag `premises` and expire on publish,
 | FR-29 to FR-42 | `server/api/reopening.integration.test.mjs` | Stop the sweep after each decision; proposed, decided, replaced, deleted; kept then corrected; replaced then corrected; true again; stale version on Keep |
 | FR-43 to FR-49 | Same; `home`, `search`, `decision-insights`, `account` suites | Recipients when the owner left; counts unchanged; export |
 | FR-50 | Same | Key list; ETag 304; CORS |
-| FR-51 to FR-56 | Vitest `lib/premises/match/repo.test.ts`, `examples.test.ts` | The 59 hits: 6 kept, 29 dropped; no name or address in an example; `/premises/check` is a 404 |
+| FR-51 to FR-56 | Vitest `lib/premises/match/repo.test.ts`, `examples.test.ts` | The 59 hits: 5 kept, 30 dropped (the 29 false and the withdrawn one); no name or address in an example; `/premises/check` is a 404 |
 | FR-57 to FR-67 | Vitest `lib/premises/match/text.test.ts`, `PremiseNotice.test.tsx`, `ReasonsField.test.tsx`; Playwright `e2e/premises/writing.spec.ts` | Each file's own sentences; every rule; the 29 false hits written as sentences; the three answers by keyboard; no request while typing; 360 px |
 | FR-60 to FR-62, FR-68 to FR-71 | `server/api/premise-writing.integration.test.mjs` | Create by form, comment, message, page, poll, draft, `/decide` and meeting lines; a sent state is ignored; a matcher that throws; retry; finalize with open notices |
 | FR-63 | The same | Confirm, then undo inside the hold: never in the list |
@@ -575,7 +575,7 @@ If the redesign is late, every row uses the current components and tokens; the r
 
 ## January list
 
-- A self-serve repository check, only if maintainers' replies to the six messages say that it taught them something.
+- A self-serve repository check, only if maintainers' replies to the four messages say that it taught them something.
 - A fifth check kind for images and bundles: is this tag still being published?
 - Check decisions that already exist, once, with the results shown to their owners first.
 - Notices in discussions, comments and pages before anything is proposed.
