@@ -3,7 +3,7 @@ import Form from "next/form";
 import Link from "next/link";
 
 import { primary, sectionTitle, wrap } from "@/components/marketing/landing";
-import { TextReveal } from "@/components/marketing/TextReveal";
+import { PageHero } from "@/components/marketing/PublicPage";
 import { PREMISES_NAME, premiseNumber, premisePath } from "@/lib/premises/name";
 import { facts, standing, suggestUrl } from "@/lib/premises/register-words";
 import { premiseDayText } from "@/lib/premises/words";
@@ -91,15 +91,10 @@ const STEPS = [
 
 export function RegisterPage({ page, total, onlyGone, view }: { page: PublicPremisePage; total: number; onlyGone: boolean; view: RegisterView }) {
   return <div className="text-lg leading-[1.5]">
-    <div className="-mt-2 bg-sidebar pt-2 text-stone">
-      <section className={`${wrap} grid items-end gap-x-16 gap-y-8 pb-[clamp(48px,5vw,76px)] pt-[clamp(20px,2vw,30px)] min-[900px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]`}>
-        <TextReveal as="h1" text={PREMISES_NAME} phrases={PREMISES_NAME.split(" ")} className="font-display text-[clamp(50px,8.3vw,120px)] leading-[.98] tracking-[-0.04em]" />
-        <div className="max-w-[46ch] pb-3 text-xl">
-          <p>Engineering decisions rest on facts: a version still gets fixes, a license still allows what you do. Here each fact has a number, its official source and a current answer. Anyone can read it and cite it.</p>
-          {total && onlyGone ? <p className="mt-4 text-[17px] text-[var(--editorial-stage-muted)]">So far, every fact here is one that stopped being true.</p> : null}
-        </div>
-      </section>
-    </div>
+    <PageHero title={PREMISES_NAME} phrases={PREMISES_NAME.split(" ")}>
+      <p>Engineering decisions rest on facts: a version still gets fixes, a license still allows what you do. Here each fact has a number, its official source and a current answer. Anyone can read it and cite it.</p>
+      {total && onlyGone ? <p className="text-[17px] text-[var(--mk-muted)]">So far, every fact here is one that stopped being true.</p> : null}
+    </PageHero>
 
     {total
       ? <Register page={page} total={total} view={view} />
