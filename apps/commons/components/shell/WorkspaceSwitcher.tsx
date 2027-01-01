@@ -67,13 +67,10 @@ export function WorkspaceSwitcher({
       >
         <LogoMark width={34} />
         {!collapsed ? (
-          <>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-serif text-[1.1875rem] font-semibold leading-tight">{label}</span>{" "}
               <span className="block truncate text-[0.84375rem] leading-tight text-sidebar-text">Switch workspace</span>
             </span>
-            <AppIcon name="chevron" className="size-4 shrink-0 text-sidebar-muted transition-transform group-open:rotate-180" />
-          </>
         ) : null}
       </summary>
       <div className={`${solidPanelClasses} z-30 overflow-y-auto ${collapsed ? "absolute left-full top-0 ml-2 max-h-[calc(100dvh-5rem)] w-[min(18rem,calc(100vw-5.5rem))]" : "absolute left-0 right-0 top-full mt-2 max-h-[min(22rem,60dvh)]"}`}>
