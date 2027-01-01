@@ -13,7 +13,8 @@ import { RATES } from "../../../lib/ai/limits";
 import { aiStateView } from "../../ai/state";
 import { touchVisit } from "../../ai/visits";
 import { prismaTx } from "../../db/prisma";
-import { AppError, execute } from "../../errors/app-error";
+import { execute } from "../../errors/app-error";
+import { intelligenceSettingsService } from "../../intelligence/settings.service";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
@@ -27,11 +28,8 @@ function limited(routeKey: string, limit: number) {
 
 // Intelligence: availability, visits, the workspace switch, usage and
 // feedback (H6 TDD, APIs; FRD FR-1 to FR-9, FR-17, FR-49). Budgets from
-// NFR-9 (RATES in lib/ai/limits.ts). state and touch are complete in row 1;
-// row 2 replaces each notBuiltYet() with its service call and removes the helper.
-async function notBuiltYet<T = never>(): Promise<T> {
-  throw new AppError("SERVICE_UNAVAILABLE", "This isn't available yet.");
-}
+// NFR-9 (RATES in lib/ai/limits.ts). state and touch from row 1; settings,
+// setEnabled, usage and feedback from row 2 (server/intelligence/settings.service.ts).
 
 export type AiFeedbackResult = { rating: "HELPFUL" | "NOT_HELPFUL"; reason: "WRONG" | "MISSING_SOURCE" | "NOT_USEFUL" | "OTHER" | null };
 
@@ -47,8 +45,20 @@ export const intelligenceRouter = createTRPCRouter({
       return { moved: visit.moved, catchUpFrom: visit.catchUpFrom?.toISOString() ?? null };
     }),
   ),
-  settings: limited("intelligence.settings", RATES.read).input(intelligenceSettingsInputSchema).query(() => execute<AiSettingsView>(notBuiltYet)),
-  setEnabled: limited("intelligence.setEnabled", RATES.settings).input(setAiEnabledInputSchema).mutation(() => execute<AiSettingsView>(notBuiltYet)),
-  usage: limited("intelligence.usage", RATES.read).input(aiUsageInputSchema).query(() => execute<UsageSummary>(notBuiltYet)),
-  feedback: limited("intelligence.feedback", RATES.feedback).input(aiFeedbackInputSchema).mutation(() => execute<AiFeedbackResult>(notBuiltYet)),
+  // FR-1 to FR-3: the switch, who changed it and when, and the disclosure. Any member.
+  settings: limited("intelligence.settings", RATES.read).input(intelligenceSettingsInputSchema).query(({ ctx, input }) =>
+    execute<AiSettingsView>(() => intelligenceSettingsService.settings(ctx.user.id, input.workspaceId)),
+  ),
+  // FR-2, FR-3, FR-49: managers turn AI on (accepting the current terms) or off.
+  setEnabled: limited("intelligence.setEnabled", RATES.settings).input(setAiEnabledInputSchema).mutation(({ ctx, input }) =>
+    execute<AiSettingsView>(() => intelligenceSettingsService.setEnabled(ctx.user.id, input, ctx.requestId)),
+  ),
+  // FR-8: managers only.
+  usage: limited("intelligence.usage", RATES.read).input(aiUsageInputSchema).query(({ ctx, input }) =>
+    execute<UsageSummary>(() => intelligenceSettingsService.usage(ctx.user.id, input, ctx.requestId)),
+  ),
+  // FR-9: Helpful or Not helpful, with an optional reason; never text.
+  feedback: limited("intelligence.feedback", RATES.feedback).input(aiFeedbackInputSchema).mutation(({ ctx, input }) =>
+    execute<AiFeedbackResult>(() => intelligenceSettingsService.feedback(ctx.user.id, input)),
+  ),
 });

@@ -661,11 +661,6 @@ test("the stub routers are registered with their final inputs and answer \"not y
   const ws = { workspaceId: t.ws.id };
   const x = { workspaceId: t.ws.id, decisionId: t.discussion.id };
   const notYet = [
-    // Row 2.
-    () => caller.intelligence.settings(ws),
-    () => caller.intelligence.setEnabled({ ...ws, enabled: false }),
-    () => caller.intelligence.usage({ ...ws, days: 14 }),
-    () => caller.intelligence.feedback({ usageId: "1", rating: "HELPFUL" }),
     // Row 3.
     () => caller.ask.ask({ ...ws, question: "What did we decide?" }),
     // Row 4.
