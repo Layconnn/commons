@@ -18,7 +18,7 @@ describe("Security", () => {
   it("covers signing in, the account, files and data, with no dead links", () => {
     const { container } = render(<Security />);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    for (const id of ["sign-in", "account", "files", "ai", "data"]) expect(container.querySelector(`#${id}`)).toBeTruthy();
+    for (const id of ["sign-in", "account", "files", "ai", "enterprise", "data"]) expect(container.querySelector(`#${id}`)).toBeTruthy();
     // Google and GitHub sign-in (Google and GitHub sign-in FRD, FR-26).
     for (const title of ["Passwords hashed with argon2id", "Two-step sign-in", "Google and GitHub, identity only", "No linking by email alone", "Short-lived downloads", "Download everything"]) {
       expect(screen.getByRole("heading", { level: 3, name: title })).toBeTruthy();
@@ -29,6 +29,12 @@ describe("Security", () => {
       "Off until a manager turns it on", "Only what you can read", "Cited and checked", "Written text is data", "No content in logs", "Limits and an off switch",
     ]);
     expect(screen.getByText(/AI ratings and usage counts/)).toBeTruthy();
+    // Enterprise (H7 FR-80): sign-in, provisioning, the log, retention and signatures.
+    const enterprise = container.querySelector<HTMLElement>("#enterprise")!;
+    expect(within(enterprise).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
+      "Single sign-on", "SCIM", "Audit log", "Retention", "Signed webhooks", "Scoped API tokens",
+    ]);
+    expect(within(enterprise).getByText(/HMAC-SHA256/)).toBeTruthy();
     expect(internalLinks(container).filter((href) => !LANDING_PATHS.has(href))).toEqual([]);
     // Private vulnerability reporting is enabled on the repository.
     expect(screen.getByRole("link", { name: /Report a vulnerability/ }).getAttribute("href")).toBe("https://github.com/Layconnn/commons/security/advisories/new");
@@ -55,13 +61,13 @@ describe("Changelog", () => {
 describe("Roadmap", () => {
   afterEach(cleanup);
 
-  it("shows seven horizons in order, with H1 to H6 shipped and H7 next (H6 FR-51)", () => {
+  it("shows seven horizons in order, all shipped (H7 FR-80)", () => {
     const { container } = render(<Roadmap />);
     const horizons = within(screen.getByRole("list", { name: "Horizons" })).getAllByRole("article");
     expect(horizons.map((horizon) => within(horizon).getByRole("heading", { level: 2 }).textContent)).toEqual([
       "Foundations and daily use", "Signature depth", "Real time", "Knowledge", "Work", "Intelligence", "Enterprise",
     ]);
-    for (const shipped of horizons.slice(0, 6)) {
+    for (const shipped of horizons) {
       expect(within(shipped).getByText("Shipped")).toBeTruthy();
       expect(within(shipped).getAllByText("(live)").length).toBeGreaterThanOrEqual(6);
       expect(within(shipped).queryByRole("heading", { level: 3, name: "In progress" })).toBeNull();
@@ -71,9 +77,8 @@ describe("Roadmap", () => {
     expect(within(horizons[4]!).getByText("ADR export")).toBeTruthy();
     expect(within(horizons[5]!).getByText("Catch me up")).toBeTruthy();
     expect(within(horizons[5]!).getByText("Cited sources throughout")).toBeTruthy();
-    expect(within(horizons[6]!).getByText("Next")).toBeTruthy();
-    expect(within(horizons[6]!).getByRole("heading", { level: 3, name: "Planned" })).toBeTruthy();
-    expect(screen.queryByText("Later")).toBeNull();
+    expect(within(horizons[6]!).getByText("SSO and SCIM")).toBeTruthy();
+    for (const waiting of ["Now", "Next", "Later", "Planned"]) expect(screen.queryByText(waiting)).toBeNull();
     expect(internalLinks(container).filter((href) => !LANDING_PATHS.has(href))).toEqual([]);
   });
 });

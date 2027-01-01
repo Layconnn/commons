@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import Decisions from "@/app/(marketing)/decisions/page";
 import Features from "@/app/(marketing)/features/page";
 
-const LANDING_PATHS = new Set(["/", "/login", "/register", "/features", "/decisions", "/security", "/changelog", "/roadmap", "/about", "/terms", "/privacy"]);
+const LANDING_PATHS = new Set(["/", "/login", "/register", "/features", "/decisions", "/security", "/changelog", "/roadmap", "/about", "/terms", "/privacy", "/developers", "/security#enterprise"]);
 
 function routeLinks(container: HTMLElement) {
   return [...container.querySelectorAll<HTMLAnchorElement>('a[href^="/"]')].map((link) => link.getAttribute("href") ?? "");
@@ -13,23 +13,23 @@ function routeLinks(container: HTMLElement) {
 describe("Features", () => {
   afterEach(cleanup);
 
-  it("lists the four pillars, the depth, real-time, knowledge, work and intelligence bands with an in-page link to each", () => {
+  it("lists the four pillars, the depth, real-time, knowledge, work, intelligence and enterprise bands with an in-page link to each", () => {
     const { container } = render(<Features />);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     const jump = screen.getByRole("navigation", { name: "On this page" });
     const anchors = within(jump).getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(anchors).toEqual(["#home", "#decisions", "#depth", "#conversations", "#realtime", "#knowledge", "#work", "#intelligence", "#security"]);
+    expect(anchors).toEqual(["#home", "#decisions", "#depth", "#conversations", "#realtime", "#knowledge", "#work", "#intelligence", "#enterprise", "#security"]);
     for (const anchor of anchors) expect(container.querySelector(anchor ?? "")).toBeTruthy();
   });
 
-  it("shows four live features per pillar beside a real screen, and three next items", () => {
+  it("shows four live features per pillar beside a real screen, and lists nothing as coming next", () => {
     const { container } = render(<Features />);
     for (const id of ["home", "decisions", "conversations", "security"]) {
       const section = container.querySelector<HTMLElement>(`#${id}`);
       expect(within(section!).getAllByRole("heading", { level: 3 })).toHaveLength(4);
       expect(section!.querySelectorAll("img")).toHaveLength(2);
     }
-    expect(screen.getAllByText("Next · Horizon 7")).toHaveLength(3);
+    expect(screen.queryByText(/^Next · /)).toBeNull();
     expect(routeLinks(container).filter((href) => !LANDING_PATHS.has(href))).toEqual([]);
   });
 });
@@ -111,7 +111,7 @@ describe("Features: work (H5 FR-81)", () => {
 describe("Features: intelligence (H6 FR-51)", () => {
   afterEach(cleanup);
 
-  it("describes every Horizon 6 feature in its own band, between Work and Security", () => {
+  it("describes every Horizon 6 feature in its own band, between Work and Enterprise", () => {
     const { container } = render(<Features />);
     const band = container.querySelector<HTMLElement>("#intelligence")!;
     expect(within(band).getByRole("heading", { level: 2, name: "Read the record so you do not have to." })).toBeTruthy();
@@ -122,11 +122,7 @@ describe("Features: intelligence (H6 FR-51)", () => {
     ]);
     const order = [...container.querySelectorAll("section[id]")].map((section) => section.id);
     expect(order.indexOf("intelligence")).toBe(order.indexOf("work") + 1);
-    expect(order.indexOf("security")).toBe(order.indexOf("intelligence") + 1);
-    // Horizon 6 is no longer listed as coming next; Horizon 7 is.
-    expect(screen.queryByText("Next · Horizon 6")).toBeNull();
-    expect(screen.getByRole("heading", { level: 2, name: "Enterprise, up next." })).toBeTruthy();
-    expect(screen.getAllByText("Next · Horizon 7")).toHaveLength(3);
+    expect(order.indexOf("enterprise")).toBe(order.indexOf("intelligence") + 1);
   });
 
   it("says what is sent, to whom and under the free-tier terms, with the daily limits", () => {
@@ -162,5 +158,22 @@ describe("Decisions", () => {
     }
     expect(container.querySelectorAll("img")).toHaveLength(6);
     expect(routeLinks(container).filter((href) => !LANDING_PATHS.has(href))).toEqual([]);
+  });
+});
+
+describe("Features: enterprise (H7 FR-80)", () => {
+  afterEach(cleanup);
+
+  it("describes every Horizon 7 feature in its own band, between Intelligence and Security, with links to the details", () => {
+    const { container } = render(<Features />);
+    const band = container.querySelector<HTMLElement>("#enterprise")!;
+    expect(within(band).getByRole("heading", { level: 2, name: "Ready for a larger team." })).toBeTruthy();
+    expect(within(band).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
+      "Teams", "Granular permissions", "Guests", "Audit log", "API", "Webhooks", "Imports", "SSO and SCIM", "Export and retention",
+    ]);
+    const order = [...container.querySelectorAll("section[id]")].map((section) => section.id);
+    expect(order.indexOf("enterprise")).toBe(order.indexOf("intelligence") + 1);
+    expect(order.indexOf("security")).toBe(order.indexOf("enterprise") + 1);
+    expect(routeLinks(band)).toEqual(["/security#enterprise", "/developers"]);
   });
 });
