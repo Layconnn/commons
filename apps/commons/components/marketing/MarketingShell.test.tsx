@@ -43,6 +43,20 @@ describe("MarketingShell", () => {
     expect(screen.getByRole("link", { name: "Skip to content" }).getAttribute("href")).toBe("#main-content");
   });
 
+  it("links to the register only when something is published (Public Premises TDD, Rollout)", () => {
+    const { unmount } = render(<MarketingShell><p>Body</p></MarketingShell>);
+    expect(document.querySelector('a[href="/premises"]')).toBeNull();
+    unmount();
+    mocks.pathname = "/premises/P-0031";
+    render(<MarketingShell premises><p>Body</p></MarketingShell>);
+    const link = within(screen.getByRole("navigation", { name: "Site" })).getByRole("link", { name: "Public Premises" });
+    expect(link.getAttribute("href")).toBe("/premises");
+    expect(link.getAttribute("aria-current")).toBe("page");
+    expect(hrefs(screen.getByRole("navigation", { name: "Footer" }))).toContain("/premises");
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    expect(hrefs(screen.getByRole("navigation", { name: "Site menu" }))).toContain("/premises");
+  });
+
   it("opens and closes the phone menu, which has every page too", () => {
     render(<MarketingShell><p>Body</p></MarketingShell>);
     const toggle = screen.getByRole("button", { name: "Open menu" });
