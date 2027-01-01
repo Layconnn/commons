@@ -4,12 +4,13 @@ Status: draft for the author's review, 2027-01-01 · Issue #457. Requirements fo
 
 ## Summary
 
-A premise is a numbered public statement with an answer. Commons checks the source of each holding premise daily. A curator confirms changes. Ten minutes later, decisions resting on it reopen.
+A premise is a numbered public statement with an answer. While someone writes a decision, Commons shows any premise it relies on that is no longer true. After that it watches: Commons checks the source of each holding premise daily. A curator confirms changes. Ten minutes later, decisions resting on it reopen.
 
 Words used here:
 
 - **Premise**: a public statement with a number, `P-0031`. Its **answer** is "Still true" or "No longer true".
 - **Reason**: an assumption on a decision (H2). A reason may be linked to a premise.
+- **Notice**: the message beside a reason or field saying that a premise it relies on is no longer true.
 - **Finding**: something a check noticed, waiting for the curator.
 - **Change**: a confirmed move of an answer. Changes are never deleted.
 - **Curator**: an account listed in `PREMISE_CURATORS`. Not a workspace role.
@@ -31,9 +32,36 @@ Words used here:
 
 **F7. Linking a reason.** While editing a decision's assumptions, a member picks "Link a public premise", searches "redis" and chooses P-0031. It is already no longer true, so a dialog asks: "Link and reopen the decision" or "Link only".
 
-**F8. Checking a repository.** A visitor pastes `owner/repo`. Within seconds they see each premise the repository depends on or mentions that is no longer true, with the file it was found in.
+**F8. Writing on an old fact.** A member proposes "Run the importer on Node 20" and adds the reason "Node 20 gets security fixes". Under it they read that this stopped on 30 April 2026. They press "Change it", write Node 24, and the notice goes. Commons offers to watch "Node 24 gets security fixes", and they accept.
+
+**F9. Choosing it anyway.** Same start, but the customer's machines only run Node 20. They press "Rely on it anyway" and write that. The record shows the reason, the fact and the note to everyone who reads it.
+
+**F10. A wrong match.** The reason says "Node 20 in the cluster diagram is the gateway". They press "Not about this". It does not come back on this decision, and the curator's count for that premise goes up by one.
+
+**F11. No form.** Someone types `/decide Use Redis Stack for search` in a channel. The card posts as always. The new record shows "Check before you finalize: Redis Stack no longer gets maintenance releases."
 
 ## Functional requirements
+
+### While writing
+
+| ID | Requirement | PRD goal | Acceptance criteria |
+| --- | --- | --- | --- |
+| FR-57 | The proposal form has "What does this rest on?": up to 10 reasons, each with its text and an optional premise. Today reasons can only be added after the decision exists | G2, G2b | They are saved with the decision in one step. Leaving it empty is fine |
+| FR-58 | While a person types in a reason, the title, the outcome, or a field that states the choice, a notice appears beside it when the text relies on a premise that is no longer true | G2 | Within half a second after typing stops. It goes when the text no longer matches |
+| FR-59 | A notice says: what is no longer true, since when, the source as a link, the number, and what the project suggests instead if it names something | G2 | For Node 20 it holds "30 April 2026" and a link to the Node.js schedule |
+| FR-60 | Three answers. **Change it** moves the cursor to the matched words. **Rely on it anyway** needs a note of 1 to 500 characters. **Not about this** hides the notice for this decision | G2 | Each works by keyboard, and can be changed until the decision is replaced |
+| FR-61 | Nothing is blocked. Proposing, saving and finalizing work with unanswered notices, and need no extra step | G2 | The Propose button never changes state because of a notice |
+| FR-62 | "Rely on it anyway" keeps the reason on the decision, linked, marked as no longer true and acknowledged, with the note. If the words were in another field, a reason is added with the premise's statement | G2 | The decision is not reopened. The note shows on the record with the person's name |
+| FR-63 | Only published premises are used, with the answer the curator confirmed. A change still in its 10-minute hold, and an open finding, show nothing | G1, G2 | An undone confirmation never reached a form |
+| FR-64 | A premise that is still true is offered only beside a reason, as one quiet line: "Watch this: P-0052, true until 30 April 2028". It is never shown as proof that the reason is right | G2b | Accepting links it. It is not offered in other fields |
+| FR-65 | Matching uses fixed rules on exact names, versions and identifiers, and no AI. The rules are in the TDD | G2 | The same text and register always give the same result |
+| FR-66 | Commons stays silent when unsure: open version ranges, rejected options, comparisons, history, quotes and code blocks do not match. A licence premise matches only when the text states the licence | G2 | Each of the 29 false hits from the test, as written text, gives no notice |
+| FR-67 | At most three notices at once in a form, in the order of the text; "2 more" opens the rest. One per premise | G2 | |
+| FR-68 | Where there is no form (`/decide`, lines proposed from meeting notes), the same check runs on saving and the notices wait on the record as "Check before you finalize", shown to everyone and answerable by those who can edit its reasons | G2 | The slash command and the meeting panel behave and answer exactly as before |
+| FR-69 | Finalizing runs the check again on the saved text and lists unanswered notices in the dialog. Finalize stays one press | G2 | A fact that changed between proposing and finalizing is shown |
+| FR-70 | The AI draft's text is checked like a person's, after it is in the form. Notices are not sent to the AI | G2 | Works with AI turned off |
+| FR-71 | With H7: creating a decision through the API answers with its notices, and never fails because of one. Its imports create no decisions, so they need nothing | G2 | |
+| FR-72 | The curator sees, for each premise, how many notices were answered and how many "Not about this", and can switch its matching off | G1, G2 | Two numbers. No text, name or workspace. Switching off leaves the premise public and linkable |
 
 ### The register
 
@@ -45,7 +73,7 @@ Words used here:
 | FR-4 | Any spelling of a number (`/premises/31`, `/premises/p-31`) goes to the canonical address. An unknown or unpublished number is a 404 | G4 | `/premises/31` answers with a permanent redirect to `/premises/P-0031` |
 | FR-5 | The page states where things stand, in words | G1 | See "States and copy" |
 | FR-6 | "Cite it" copies "while P-0031 holds" and a link | G4 | Given the clipboard is refused, then the text is selected for the person to copy |
-| FR-7 | "Use in a decision" sends a signed-in person to a picker of their own open decisions in workspaces where they can edit; a signed-out person signs in first and returns there | G2 | The premise is kept through sign-in |
+| FR-7 | "Use in a decision" sends a signed-in person to a picker of their own open decisions in workspaces where they can edit; a signed-out person signs in first and returns there | G2b | The premise is kept through sign-in |
 | FR-8 | "Suggest a correction" opens a new issue on the Commons repository with the number filled in | G1 | No personal data is put in the address |
 | FR-9 | The public page never says who confirmed or how many decisions rest on a premise | G1 | The page and the JSON hold neither |
 
@@ -74,7 +102,7 @@ Words used here:
 | FR-23 | After Confirm the screen says "Confirmed. Decisions reopen at 14:32." with Undo until then | G1 | Undo before the sweep starts means no decision is touched. If it has started, Undo becomes Correct (FR-25) |
 | FR-24 | Two people or tabs cannot settle a finding twice | G1 | The second gets "Already settled" and sees the result |
 | FR-25 | A curator can correct any confirmed change later, with a reason of 10 characters or more. The change stays in public history, struck through, marked "Corrected", with the reason | G1 | The answer returns to what it was before. Only the latest uncorrected change can be corrected |
-| FR-26 | A curator can change an answer without a finding (a reader's report, or true again), with the same three fields and the same hold | G1 | It is recorded as "by hand" |
+| FR-26 | A curator can change an answer without a finding (a reader's report, or true again), with the same three fields and the same hold | G1 | It is recorded as "by hand". History shows every turn: for Elasticsearch, open source until 2021, not until 2024, then again |
 | FR-27 | New premises arrive as drafts. The curator reads the statement, the quoted evidence and the source, then publishes one at a time or sends it back with a note | G1 | There is no action that publishes several |
 | FR-28 | Every publish, confirm, rejection, undo, correction and text edit adds an event with the account, the time and the before and after | G1 | Events cannot be edited or deleted from the app |
 
@@ -82,49 +110,49 @@ Words used here:
 
 | ID | Requirement | PRD goal | Acceptance criteria |
 | --- | --- | --- | --- |
-| FR-29 | Whoever can edit a decision's assumptions can link one to a published premise or unlink it. A new reason can be made from a premise | G2 | A reason has at most one premise, and a decision cannot link the same premise twice |
-| FR-30 | A linked reason's state follows the premise. It cannot be set by hand, in the form or through the API. Unlinking keeps the last state and makes it editable | G2 | A request that sets a linked reason to "holds" while the premise is false is refused |
-| FR-31 | Linking a premise that is no longer true to a decided decision asks "Link and reopen the decision" or "Link only". On a proposal it links and marks the reason failed | G2 | "Link only" marks the reason failed and acknowledged; the decision is not reopened |
-| FR-32 | A reason shows its number, the answer and a link to the public page | G2 | Deleting or replacing a decision does not affect the premise |
+| FR-29 | Whoever can edit a decision's assumptions can link one to a published premise or unlink it. A new reason can be made from a premise | G2b | A reason has at most one premise, and a decision cannot link the same premise twice |
+| FR-30 | A linked reason's state follows the premise. It cannot be set by hand, in the form or through the API. Unlinking keeps the last state and makes it editable | G2b | A request that sets a linked reason to "holds" while the premise is false is refused |
+| FR-31 | Linking a premise that is no longer true to a decided decision asks "Link and reopen the decision" or "Link only". On a proposal it links and marks the reason failed | G2b | "Link only" marks the reason failed and acknowledged; the decision is not reopened |
+| FR-32 | A reason shows its number, the answer and a link to the public page | G2b | Deleting or replacing a decision does not affect the premise |
 
 ### Reopened decisions
 
 | ID | Requirement | PRD goal | Acceptance criteria |
 | --- | --- | --- | --- |
-| FR-33 | After the hold, for each decision with a linked reason still marked as holding: the reason becomes failed with the change's sentence; a DECIDED decision gets a reopening; a revision and an activity entry by "Commons" are written | G2 | Given the sweep dies halfway, then the next run finishes and no decision is reopened twice |
-| FR-34 | A PROPOSED decision is not reopened. Its reason fails and its author is notified. A replaced or deleted decision is untouched | G2 | Three decisions, one of each: only the first two change |
-| FR-35 | The record shows, above everything else: what gave way, when, "Keep it" and "Discuss a replacement". Reasons, rejected options, objections and dissent follow | G2, G3 | Given two reasons gave way, then both are listed under one marker |
+| FR-33 | After the hold, for each decision with a linked reason still marked as holding: the reason becomes failed with the change's sentence; a DECIDED decision gets a reopening; a revision and an activity entry by "Commons" are written | G2b | Given the sweep dies halfway, then the next run finishes and no decision is reopened twice |
+| FR-34 | A PROPOSED decision is not reopened. Its reason fails and its author is notified. A replaced or deleted decision is untouched | G2b | Three decisions, one of each: only the first two change |
+| FR-35 | The record shows, above everything else: what gave way, when, "Keep it" and "Discuss a replacement". Reasons, rejected options, objections and dissent follow | G2b, G3 | Given two reasons gave way, then both are listed under one marker |
 | FR-36 | "Keep it" needs a reason of 1 to 2,000 characters. It closes every open reopening on the decision and marks the failed reasons as acknowledged | G3 | The marker goes in every open tab. History shows who kept it, when and why |
 | FR-37 | "Keep it" refuses if the decision changed since the page loaded | G3 | The text typed is kept and the new state is shown |
 | FR-38 | "Discuss a replacement" opens the new discussion form with a title and a link to the decision filled in. Nothing is created until it is submitted | G3 | Anyone who can start a discussion can use it |
 | FR-39 | Replacing a reopened decision closes the reopening as Replaced | G3 | Needs you no longer lists it |
-| FR-40 | If a change is corrected: open reopenings it caused close as Corrected; reasons it failed return to "holds"; the same people are notified. A decision already kept or replaced keeps that outcome, and its owner is told | G2 | A reason someone has since unlinked is not touched |
-| FR-41 | If a premise becomes true again, the reason returns to "holds". The decision stays reopened, and says "True again since 3 March" | G2 | "Keep it" then offers "The premise is true again" as text to edit |
-| FR-42 | A kept decision reopens again only for a new change | G2 | Later checks of the same state do nothing |
+| FR-40 | If a change is corrected: open reopenings it caused close as Corrected; reasons it failed return to "holds"; the same people are notified. A decision already kept or replaced keeps that outcome, and its owner is told | G2b | A reason someone has since unlinked is not touched |
+| FR-41 | If a premise becomes true again, the reason returns to "holds". The decision stays reopened, and says "True again since 3 March" | G2b | "Keep it" then offers "The premise is true again" as text to edit |
+| FR-42 | A kept decision reopens again only for a new change | G2b | Later checks of the same state do nothing |
 
 ### Everywhere else
 
 | ID | Requirement | PRD goal | Acceptance criteria |
 | --- | --- | --- | --- |
-| FR-43 | Needs you lists a reopened decision for its owner; without one, its author; without either (or if they left), the workspace's managers. It ranks just below a requested review | G2 | It goes when the reopening closes, not when it is read |
-| FR-44 | One notification per decision, change and person; it follows notification preferences and sits in the "about you" group | G2 | Muted workspaces stay muted |
-| FR-45 | Decision lists, the timeline, the graph and search show "Reopened" in words beside Decided. Lists and search can filter by it | G2 | Counts of decided decisions do not change |
-| FR-46 | Health gains "Reopened". "Failed assumptions" leaves out acknowledged ones | G2 | A kept decision counts in neither |
-| FR-47 | The downloaded ADR and the account export hold the premise number, the answer at that time and the reopenings | G2 | A closed account shows as "Former member" on a "Keep it" |
-| FR-48 | `/workspace/[id]/reasons` lists reasons by premise, then private ones, with the decisions resting on each; filter "Gave way" | G2 | It lists only decisions the viewer can read |
-| FR-49 | Home shows "What we rely on" for the current workspace: how many reasons are marked as holding, and which gave way | G2 | It says "marked as holding", because a private reason is not checked by anyone |
+| FR-43 | Needs you lists a reopened decision for its owner; without one, its author; without either (or if they left), the workspace's managers. It ranks just below a requested review | G2b | It goes when the reopening closes, not when it is read |
+| FR-44 | One notification per decision, change and person; it follows notification preferences and sits in the "about you" group | G2b | Muted workspaces stay muted |
+| FR-45 | Decision lists, the timeline, the graph and search show "Reopened" in words beside Decided. Lists and search can filter by it | G2b | Counts of decided decisions do not change |
+| FR-46 | Health gains "Reopened". "Failed assumptions" leaves out acknowledged ones | G2b | A kept decision counts in neither |
+| FR-47 | The downloaded ADR and the account export hold the premise number, the answer at that time and the reopenings | G2b | A closed account shows as "Former member" on a "Keep it" |
+| FR-48 | `/workspace/[id]/reasons` lists reasons by premise, then private ones, with the decisions resting on each; filter "Gave way" | G2b | It lists only decisions the viewer can read |
+| FR-49 | Home shows "What we rely on" for the current workspace: how many reasons are marked as holding, and which gave way | G2b | It says "marked as holding", because a private reason is not checked by anyone |
 
-### Open data and the repository check
+### Open data and reviewed examples
 
 | ID | Requirement | PRD goal | Acceptance criteria |
 | --- | --- | --- | --- |
 | FR-50 | `GET /api/premises/v1/premises` and `/premises/P-0031` answer JSON without a key, from any origin, with an ETag, the licence name and link, and the credit line to use | G4 | No draft, curator, finding detail or count of decisions is in it |
-| FR-51 | `/premises/check` accepts `owner/repo` or a github.com address and checks that repository's default branch | G5 | Any other host, a longer path, a port or a credential in the address is refused before any request |
-| FR-52 | It reads at most 30 files of at most 256 KB, chosen by a fixed order, within 8 seconds, and says how many it read | G5 | A large repository ends with "We read 30 files of this repository" |
-| FR-53 | Each result names the file and one of three kinds of evidence: **names it** ("Node 18 is set in .nvmrc"), **depends on it** ("request is a dependency in package.json"), **mentions it** ("docs/adr/0007.md mentions Redis"). A file that cites a number shows "cites P-0031" | G5 | The word "decided" never appears in a result. A version range such as `>=18` is not read as Node 18 |
-| FR-54 | A result says what the premise says and when it still holds. It does not say the repository is wrong | G5 | For Redis with no version found: "If you run 7.4 or later…" |
-| FR-55 | Nothing found, private or missing, GitHub down, and too busy each have their own plain message. Private and missing read the same | G5 | See "States and copy" |
-| FR-56 | A result can be shared as a link that runs the check again. Nothing about the repository is stored beyond a 24-hour cache | G5 | The cache holds results, not file contents |
+| FR-51 | `/premises` has a block "What we found when we looked": how many projects were read, in how many something was worth acting on, and in how many the fact was already false when the decision was written, with the date and the limits | G5 | The numbers equal the reviewed result file |
+| FR-52 | Nothing found in a public project is shown, here or anywhere, before the curator has reviewed it. Each example holds who reviewed it and when | G5 | An example without a review fails the build |
+| FR-53 | An example describes what was found without naming the project, linking to it or quoting it, until its maintainer has agreed in writing. Then it may name it | G5 | |
+| FR-54 | There is no page where a visitor can have a repository checked | G5 | `/premises/check` is a 404 |
+| FR-55 | The curator can run the check on a public repository from a terminal. It prints every hit with its file, line, evidence and rule, and says that it is unreviewed | G5 | It writes only to the screen or a file the curator names, and contacts nobody |
+| FR-56 | Hits are worded by their evidence: "names", "depends on" or "mentions", never "decided" | G5 | |
 
 ## Non-functional requirements
 
@@ -135,8 +163,11 @@ Words used here:
 | NFR-3 | Reopening is repeatable and survives a crash | Test stops the sweep between any two decisions |
 | NFR-4 | Reopening 1,000 decisions | Under 4 minutes of sweep time on Neon's free plan |
 | NFR-5 | The public pages come from cache | No database read for a cached page |
-| NFR-6 | Repository checks cannot reach any host but `api.github.com` | Unit test over hostile inputs |
-| NFR-7 | Limits: 3 repository checks a minute and 10 an hour per address; 120 uncached an hour in all; open data 60 a minute per address | Existing rate limiter |
+| NFR-6 | The server asks only the three fixed hosts named in the TDD, and no address comes from a visitor | Unit test |
+| NFR-7 | Open data: 60 requests a minute per address | Existing rate limiter |
+| NFR-11 | Matching runs in the browser; unsaved text is sent nowhere for it | Test: no request while typing |
+| NFR-12 | One match of 5,000 characters against 300 premises takes under 10 ms on a mid-range phone; the list is under 40 KB compressed and loads only with a decision form | Benchmark test; bundle check |
+| NFR-13 | A notice appears without moving the cursor, and is announced politely once | axe and keyboard tests |
 | NFR-8 | No AI anywhere in this project | No import from `server/ai` |
 | NFR-9 | WCAG 2.2 AA; answers never shown by colour alone; 360 px to full width; light and dark | axe and keyboard tests |
 | NFR-10 | $0, no new required setting | `PREMISE_CURATORS` unset: everything public works and nothing can be confirmed |
@@ -145,9 +176,11 @@ Words used here:
 
 | Action | Visitor | Guest (H7) | Member | Owner of the decision | Manager | Curator |
 | --- | --- | --- | --- | --- | --- | --- |
-| Read premises, cite, open data, check a repository | Yes | Yes | Yes | Yes | Yes | Yes |
+| Read premises, cite, open data, see examples | Yes | Yes | Yes | Yes | Yes | Yes |
 | See a reopened marker | No | On decisions shared with them | Yes | Yes | Yes | As their role |
 | Link or unlink a reason | No | No | If they can edit assumptions | Yes | Yes | As their role |
+| See notices and notes on a record | No | On decisions shared with them | Yes | Yes | Yes | As their role |
+| Answer a notice | No | No | If they can edit assumptions | Yes | Yes | As their role |
 | Keep a decision | No | No | Only its author when it has no owner | Yes | Yes | As their role |
 | Replace a decision | No | No | As today | As today | Yes | As their role |
 | Reasons page | No | No | Yes | Yes | Yes | As their role |
@@ -170,21 +203,27 @@ Being a curator gives no access to any workspace.
 | Keep | "Why does it still stand?" · "Keep decision" |
 | Curator, nothing to do | "Nothing to confirm. Commons checked 42 premises today." |
 | Curator, already settled | "This was settled at 14:20. Here is what was recorded." |
-| Check, nothing found | "We read 18 files and found nothing in the register that is no longer true. That covers the 42 facts we track." |
-| Check, private or missing | "We can't read that repository. It may be private, or the name may be wrong." |
-| Check, GitHub down | "GitHub isn't answering right now. Try again in a few minutes." |
-| Check, limit | "A lot of people are checking right now. Try again at 15:00." |
+| Notice, ended | "**Node 20 no longer gets security fixes.** It stopped on 30 April 2026. Source: Node.js release schedule. P-0060" |
+| Notice, with a successor | "**Earmark is no longer maintained** since 17 June 2026. Its author suggests MDEx. Source: Hex. P-0067" |
+| Notice, licence | "**Redis is no longer BSD licensed** from version 7.4, since 20 March 2024. Version 7.2 and earlier keep the license. P-0031" |
+| Its answers | "Change it" · "Rely on it anyway" · "Not about this" |
+| The note | "Why is it still right to rely on this?" · "Save" |
+| After relying | "No longer true, and relied on anyway. Maya Okafor: the customer's machines only run Node 20." |
+| On a record | "Check before you finalize" |
+| Nothing matches | Nothing is shown |
+| Examples | "We read 20 public projects that write down their decisions. In 6 we found something worth acting on. In 3 of those, a decision relied on software that had already been dropped when it was written. This is our reading, from 1 January 2027. The projects' maintainers have not been asked." |
 
 ## Out of scope
 
-AI matching; private sources; voting; a comment scanner; writing to repositories; emailing maintainers; GitLab and Bitbucket; private repositories; lockfiles; reopening by hand; withdrawing a premise; following a premise without a decision; more check kinds; translations.
+AI matching; private sources; voting; a comment scanner; writing to repositories; messages sent to maintainers by the product or an agent; a self-serve repository check; checking decisions that already exist; notices in discussions, comments and pages before a proposal; reopening by hand; withdrawing a premise; following a premise without a decision; more check kinds; translations.
 
 ## Traceability
 
 | PRD goal | Requirements |
 | --- | --- |
-| G1 | FR-1 to FR-5, FR-8 to FR-28 |
-| G2 | FR-7, FR-29 to FR-35, FR-40 to FR-49 |
+| G1 | FR-1 to FR-5, FR-8 to FR-28, FR-63, FR-72 |
+| G2 | FR-57 to FR-63, FR-65 to FR-72 |
+| G2b | FR-7, FR-29 to FR-35, FR-40 to FR-49, FR-57, FR-64 |
 | G3 | FR-35 to FR-39 |
 | G4 | FR-3, FR-4, FR-6, FR-50 |
 | G5 | FR-51 to FR-56 |
