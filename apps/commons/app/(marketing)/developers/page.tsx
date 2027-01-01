@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { AlertTriangle, ArrowRight, Gauge, KeyRound, ListOrdered, Repeat2, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Gauge, KeyRound, ListOrdered, Repeat2, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { API_SCOPES } from "@repo/validators/enterprise";
 
-import { Band, Card, display, eyebrow, focus, h2, label, primary, secondary, wrap } from "@/components/marketing/landing";
+import { Card, creamButton, focus, label, sectionTitle, underlined, wrap } from "@/components/marketing/landing";
+import { PageHero } from "@/components/marketing/PublicPage";
 import { WebhookDocs } from "@/components/marketing/WebhookDocs";
 import { API_SCOPE_DESCRIPTIONS } from "@/lib/enterprise/api-scopes";
 import { API_RATE, PERSONAL_TOKENS_PER_PERSON, WORKSPACE_TOKENS_PER_WORKSPACE } from "@/lib/enterprise/limits";
@@ -36,20 +37,20 @@ const ERRORS: Record<RestErrorCode, string> = {
 function Code({ title, children }: { title: string; children: string }) {
   return <figure className="m-0 min-w-0">
     <figcaption className={label}>{title}</figcaption>
-    <pre role="region" tabIndex={0} aria-label={title} className={`border border-border bg-surface mt-2.5 overflow-x-auto rounded-sm p-5 font-mono text-[13px] leading-relaxed text-[var(--mk-ink)] ${focus}`}>{children}</pre>
+    <pre role="region" tabIndex={0} aria-label={title} className={`border border-[var(--mk-line)] bg-[var(--mk-card)] mt-2.5 overflow-x-auto rounded-sm p-5 font-mono text-[13px] leading-relaxed text-[var(--mk-ink)] ${focus}`}>{children}</pre>
   </figure>;
 }
 
 function Section({ id, name, title, children }: { id: string; name: string; title: string; children: ReactNode }) {
-  return <section id={id} aria-labelledby={`${id}-title`} className={`${wrap} mt-20 scroll-mt-24 sm:mt-24`}>
+  return <section id={id} aria-labelledby={`${id}-title`} className={`${wrap} mt-20 scroll-mt-4 sm:mt-24`}>
     <span className={label}>{name}</span>
-    <h2 id={`${id}-title`} className={`${h2} mt-3.5`}>{title}</h2>
+    <h2 id={`${id}-title`} className={`${sectionTitle} mt-3`}>{title}</h2>
     {children}
   </section>;
 }
 
 function Table({ title, head, children }: { title: string; head: string[]; children: ReactNode }) {
-  return <div role="region" aria-label={title} tabIndex={0} className={`border border-border bg-surface mt-8 overflow-x-auto rounded-sm ${focus}`}>
+  return <div role="region" aria-label={title} tabIndex={0} className={`border border-[var(--mk-line)] bg-[var(--mk-card)] mt-8 overflow-x-auto rounded-sm ${focus}`}>
     <table className="w-full min-w-[640px] border-collapse text-left text-[15px]">
       <thead><tr>{head.map((cell) => <th key={cell} scope="col" className="px-5 py-3.5 text-sm font-semibold text-[var(--mk-ink)]">{cell}</th>)}</tr></thead>
       <tbody>{children}</tbody>
@@ -60,18 +61,14 @@ const row = "border-t border-[color-mix(in_srgb,var(--mk-ink)_12%,transparent)] 
 const cell = "px-5 py-3.5 text-[var(--mk-muted)]";
 
 export default function Developers() {
-  return <>
-    <Band top>
-      <section className={`${wrap} pt-16 sm:pt-20`}>
-        <span className={eyebrow}>Developers</span>
-        <h1 className={`${display} mt-5 max-w-[16ch] text-[clamp(3rem,7vw,5.5rem)]`}>Your decisions, in your tools.</h1>
-        <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)] sm:text-[19px]">Read decisions, discussions, pages, tasks and activity over plain HTTP. Propose decisions and post from scripts. Everything a script writes shows as the person who owns its token, marked &ldquo;via API&rdquo;.</p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/settings/api-tokens" className={primary}>Create a token<ArrowRight size={17} aria-hidden="true" /></Link>
-          <a href="/api/v1/openapi.json" className={secondary}>OpenAPI 3.1 document</a>
-        </div>
-      </section>
-    </Band>
+  return <div className="pb-20 sm:pb-24">
+    <PageHero title="Your decisions, in your tools." phrases={["Your decisions,", "in your tools."]}>
+      <p>Read decisions, discussions, pages, tasks and activity over plain HTTP. Propose decisions and post from scripts. Everything a script writes shows as the person who owns its token, marked &ldquo;via API&rdquo;.</p>
+      <p className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3">
+        <Link href="/settings/api-tokens" className={creamButton}>Create a token</Link>
+        <a href="/api/v1/openapi.json" className={`${underlined} py-3 text-[17px]`}>OpenAPI 3.1 document</a>
+      </p>
+    </PageHero>
 
     <Section id="start" name="First request" title="One token, one header.">
       <p className={`${MUTED} mt-5 max-w-[65ch]`}>Create a token in Settings, API tokens, and send it as a bearer token, here from an environment variable. The base address is <code className={code}>/api/v1</code> on this site; requests and answers are JSON.</p>
@@ -141,5 +138,5 @@ export default function Developers() {
 
     {/* Webhooks and signatures (FR-44). */}
     <div className={`${wrap} mt-20 sm:mt-24`}><WebhookDocs /></div>
-  </>;
+  </div>;
 }
