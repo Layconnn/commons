@@ -2,8 +2,7 @@ import { createHmac, randomUUID } from "node:crypto";
 
 import { expect, test } from "@playwright/test";
 
-// The CSRF token lives in sessionStorage, so a signed-in journey must stay in
-// one page. Each run uses a fresh user and its own client IP for rate limits.
+// Each run uses a fresh user and its own client IP for rate limits.
 const unique = () => randomUUID().replaceAll("-", "").slice(0, 10);
 
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.0.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` } });

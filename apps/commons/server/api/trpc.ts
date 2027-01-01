@@ -10,7 +10,7 @@ import {
   signAccessToken,
   trackAuthFailure,
 } from "../middleware/auth";
-import { requireCsrfToken } from "../middleware/csrf";
+import { CsrfRefusal, requireCsrfToken } from "../middleware/csrf";
 import { buildAccessTokenCookie } from "../utils/auth-cookies";
 import { sessionService } from "../services/session.service";
 import { emitPersonalChange } from "../live/personal";
@@ -86,8 +86,9 @@ const t = initTRPC.context<TRPCContext>().create({
   transformer: superjson,
   // An AI refusal carries its state (H6 FRD, FR-1): the client shows the exact
   // state, such as which limit was reached, never anything else of the cause.
+  // A call refused for its CSRF token says so (#530): the client may repeat it.
   errorFormatter({ shape, error }) {
-    return { ...shape, data: { ...shape.data, aiState: aiStateFromCause(error.cause) ?? null } };
+    return { ...shape, data: { ...shape.data, aiState: aiStateFromCause(error.cause) ?? null, csrfRefused: error.cause instanceof CsrfRefusal } };
   },
 });
 
