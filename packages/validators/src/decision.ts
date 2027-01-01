@@ -291,7 +291,10 @@ export const assumptionInputSchema = z.object({
   // The id of an assumption being kept or edited; omitted for a new one.
   id: id.optional(),
   text: text(300),
-  state: z.enum(ASSUMPTION_STATES).default("HOLDING"),
+  // Left out: a new one holds, an existing one keeps the state it has. There is
+  // no default, so that a state sent for a linked reason can be told from one
+  // left out (Public Premises FR-30): only a sent one is checked and refused.
+  state: z.enum(ASSUMPTION_STATES).optional(),
   note: z.string().trim().max(500).nullable().optional(),
   // Public Premises (FR-29, FR-30): the linked premise's number; null unlinks,
   // omitted leaves the link as it is. A linked reason's state follows it.

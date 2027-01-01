@@ -4,6 +4,7 @@ import type {
   RecordRevisitInput,
 } from "@repo/validators/follow-through";
 
+import { premiseNumber } from "../../lib/premises/name";
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { emitLive } from "../live/publish";
@@ -105,7 +106,7 @@ export const followThroughService = {
       const existing = await tx.decisionAssumption.findMany({
         where: { decisionId: current.id },
         orderBy: { position: "asc" },
-        select: { id: true, text: true, state: true, note: true },
+        select: { id: true, text: true, state: true, note: true, premiseId: true, premise: { select: { number: true } } },
       });
       const marked = new Map(input.assumptions.map((item) => [item.id, item]));
       if (marked.size !== input.assumptions.length || marked.size !== existing.length || existing.some((item) => !marked.has(item.id))) {
@@ -114,8 +115,15 @@ export const followThroughService = {
       const snapshot: AssumptionSnapshot[] = [];
       for (const item of existing) {
         const mark = marked.get(item.id)!;
+        // A linked reason follows its premise: a revisit shows it and leaves it
+        // as it is, with what was said about it (Public Premises FR-30).
+        if (item.premiseId) {
+          if (mark.state !== item.state) throw new AppError("BAD_REQUEST", `“${item.text}” follows ${premiseNumber(item.premise!.number)}, so its state can't be set by hand.`);
+          snapshot.push({ id: item.id, text: item.text, state: item.state, note: item.note });
+          continue;
+        }
         const note = mark.note?.trim() ? mark.note.trim() : null;
-        await tx.decisionAssumption.update({ where: { id: item.id }, data: { state: mark.state, note, checkedAt: now } });
+        await tx.decisionAssumption.update({ where: { id: item.id }, data: { state: mark.state, note, checkedAt: now, acknowledgedAt: null, failedByChangeId: null } });
         snapshot.push({ id: item.id, text: item.text, state: mark.state, note });
       }
       await tx.decision.update({ where: { id: current.id }, data: { revisitAt: nextAt } });

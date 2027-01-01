@@ -7,7 +7,8 @@ import createJiti from "jiti";
 // Public Premises, row A4, against a real database: what the migration's
 // constraints hold, who may call the curator's procedures (FR-17), and the
 // stub routers. Later rows change the stub expectations. What the curator's
-// procedures do is in premise-curator.integration.test.mjs.
+// procedures do is in premise-curator.integration.test.mjs; reasons and notices
+// on a decision are in premise-writing.integration.test.mjs.
 const databaseUrl = process.env.DECISION_TEST_DATABASE_URL;
 if (!databaseUrl || !new URL(databaseUrl).pathname.endsWith("_decision_test")) {
   throw new Error("Set DECISION_TEST_DATABASE_URL to an isolated database ending in _decision_test.");
@@ -195,27 +196,10 @@ test("the other procedures are registered and refuse until their rows land", asy
   const me = api(owner.id);
   const notYet = { code: "SERVICE_UNAVAILABLE" };
   // Without an account.
-  await assert.rejects(api(null).premise.search({}), notYet);
   await assert.rejects(api(null).premise.byNumber({ number: 31 }), notYet);
   await assert.rejects(api(null).premise.useTargets({}), { code: "UNAUTHORIZED" });
   await assert.rejects(api(null).reasons.list({ workspaceId: at.workspaceId }), { code: "UNAUTHORIZED" });
   await assert.rejects(me.premise.useTargets({}), notYet);
   await assert.rejects(me.reasons.list({ workspaceId: at.workspaceId }), notYet);
-  await assert.rejects(me.decision.linkPremise({ ...at, expectedVersion: 1, number: 31, text: "Redis is BSD licensed" }), notYet);
-  await assert.rejects(me.decision.unlinkPremise({ ...at, expectedVersion: 1, assumptionId: at.decisionId }), notYet);
-  await assert.rejects(me.decision.answerNotice({ ...at, expectedVersion: 1, number: 31, answer: "NOT_ABOUT" }), notYet);
   await assert.rejects(me.decision.keep({ ...at, expectedVersion: 1, reason: "Still right" }), notYet);
-  await assert.rejects(me.decision.recheck(at), notYet);
-});
-
-test("a reason or an answer that nothing saves yet is refused, and the decision is untouched", async () => {
-  const { at, owner } = await decisionRow("PROPOSED");
-  const me = api(owner.id);
-  const notYet = { code: "SERVICE_UNAVAILABLE" };
-  const before = await prisma.decision.count({ where: { workspaceId: at.workspaceId } });
-  await assert.rejects(me.decision.create({ workspaceId: at.workspaceId, sourceDiscussionId: at.decisionId, question: "Which one?", idempotencyKey: suffix(), reasons: [{ text: "Node 20 gets security fixes" }] }), notYet);
-  await assert.rejects(me.decision.edit({ ...at, expectedVersion: 1, question: "Changed?", premiseAnswers: [{ number: 60, answer: "NOT_ABOUT" }] }), notYet);
-  await assert.rejects(me.decisionDetails.setAssumptions({ ...at, expectedVersion: 1, assumptions: [{ text: "Node 20 gets security fixes", premise: 60 }] }), notYet);
-  assert.equal(await prisma.decision.count({ where: { workspaceId: at.workspaceId } }), before);
-  assert.equal((await prisma.decision.findUniqueOrThrow({ where: { id: at.decisionId } })).question, "Which runtime?");
 });

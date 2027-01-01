@@ -49,6 +49,13 @@ vi.mock("@/hooks/useDecisionDetails", () => ({
     setAssumptions: { mutate: mocks.setAssumptions, isPending: false, error: null },
   }),
 }));
+// Linking and answering have their own tests (components/premises).
+vi.mock("@/hooks/usePremiseActions", () => ({
+  usePremiseActions: () => Object.fromEntries(["link", "unlink", "answer"].map((name) => [name, { mutate: vi.fn(), isPending: false, error: null }])),
+  usePremiseRecheck: () => ({ data: [] }),
+  usePremiseSearch: () => ({ data: undefined, error: null, isLoading: false }),
+}));
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "user-1" } }) }));
 vi.mock("@/hooks/useWorkspaceMembers", () => ({ useWorkspaceMembers: () => ({ members: { data: { pages: [{ items: mocks.members }] }, hasNextPage: false } }) }));
 
 import { CreateDecisionForm, questionFromQuote } from "./CreateDecisionForm";
@@ -113,7 +120,7 @@ describe("decision types and templates on the form", () => {
     fireEvent.change(screen.getByLabelText("Alternatives considered"), { target: { value: "Kafka" } });
     fireEvent.click(screen.getByRole("radio", { name: /ADR/ }));
     expect((screen.getByLabelText("Alternatives considered") as HTMLTextAreaElement).value).toBe("Kafka");
-    expect(screen.getByRole("status").textContent).toBe("Fields not in ADR are kept until you close the form.");
+    expect(screen.getAllByRole("status").map((status) => status.textContent)).toContain("Fields not in ADR are kept until you close the form.");
     fireEvent.click(screen.getByRole("radio", { name: /General/ }));
     expect((screen.getByLabelText("Why") as HTMLTextAreaElement).value).toBe("It is simpler");
   });

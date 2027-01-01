@@ -21,7 +21,7 @@ vi.mock("@/hooks/useFollowThrough", () => ({
 vi.mock("./SupersedeDecisionDialog", () => ({ SupersedeDecisionDialog: () => <div role="dialog" aria-label="Supersede decision" /> }));
 
 import { FailedAssumptionWarning, FollowThroughHistory } from "./FollowThroughHistory";
-import type { FollowThroughDecision } from "./RevisitDialog";
+import { RevisitDialog, type FollowThroughDecision } from "./RevisitDialog";
 
 const ws = "c000000000000000000000001", id = "c000000000000000000000002";
 const record = (overrides: Partial<FollowThroughDecision> = {}): FollowThroughDecision => ({
@@ -32,6 +32,29 @@ const record = (overrides: Partial<FollowThroughDecision> = {}): FollowThroughDe
     { id: "a2", text: "The team knows SQL", state: "HOLDING", note: null },
   ],
   ...overrides,
+});
+
+describe("a reason linked to a public premise", () => {
+  afterEach(cleanup);
+  const premise = { number: 60, statement: "Node 20 gets security fixes", answer: "NO_LONGER" as const, changedOn: new Date("2026-04-30T00:00:00Z"), sourceUrl: "https://nodejs.org/", sourceName: "Node.js" };
+  const linked = { id: "a3", text: "Node 20 is supported", state: "FAILED" as const, note: null, premise };
+
+  it("is not warned about twice, nor once someone relied on it anyway", () => {
+    const warn = (extra: object, notices: { premise: { number: number } }[] = []) => render(<FailedAssumptionWarning record={{ status: "DECIDED", assumptions: [{ ...linked, ...extra }], premiseNotices: notices }} />).container.textContent;
+    expect(warn({})).toContain("An assumption failed");
+    expect(warn({}, [{ premise: { number: 60 } }])).toBe("");
+    expect(warn({ acknowledgedAt: new Date() })).toBe("");
+  });
+
+  it("cannot be marked by hand in a revisit", async () => {
+    mocks.recordRevisit.mockReset().mockResolvedValue({});
+    render(<RevisitDialog workspaceId={ws} decision={record({ assumptions: [linked, { id: "a1", text: "Ours", state: "HOLDING", note: null }] })} canSupersede={false} onClose={vi.fn()} onSupersede={vi.fn()} />);
+    expect(screen.getAllByRole("radio", { name: "Holds" })).toHaveLength(1);
+    expect(screen.getByText(/P-0060 · No longer true since 30 April 2026/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Record revisit" }));
+    await waitFor(() => expect(mocks.recordRevisit).toHaveBeenCalled());
+    expect(mocks.recordRevisit.mock.lastCall![0].assumptions[0]).toEqual({ id: "a3", state: "FAILED", note: null });
+  });
 });
 
 describe("FollowThroughHistory", () => {

@@ -9,6 +9,7 @@ import type {
 import { prisma } from "../db/prisma";
 import { assertActiveTeam } from "../enterprise/teams";
 import { AppError } from "../errors/app-error";
+import { entriesForSave, givenAnswers, saveReasons, syncNotices, type Actor } from "../premises/writing";
 import { recordActivity } from "./activity.service";
 import {
   actorLabel,
@@ -35,13 +36,28 @@ type DetailChange = "assumptions" | "owner" | "dates" | "badges" | "team";
 
 type Target = { workspaceId: string; decisionId: string; expectedVersion: number };
 
+type Current = { id: string; question: string; status: "PROPOSED" | "DECIDED"; ownerId: string | null; teamId: string | null };
+
 async function changeDetails(
   userId: string,
   input: Target,
   change: DetailChange,
-  apply: (tx: Tx, current: { id: string; question: string; ownerId: string | null; teamId: string | null }) => Promise<Record<string, unknown>>,
+  apply: (tx: Tx, current: Current, actor: Actor) => Promise<Record<string, unknown>>,
 ) {
-  await prisma.$transaction(async (tx) => {
+  await saveDetails(userId, input, change, apply);
+  return decisionService.getById(userId, input);
+}
+
+// The change itself, for whoever needs only the new version. apply answers
+// null when nothing that a revision holds has changed: then the version stays,
+// so an edit that someone has open is not turned away.
+export async function saveDetails(
+  userId: string,
+  input: Target,
+  change: DetailChange,
+  apply: (tx: Tx, current: Current, actor: Actor) => Promise<Record<string, unknown> | null>,
+): Promise<{ version: number }> {
+  return prisma.$transaction(async (tx) => {
     const role = await requireMutationMember(tx, input.workspaceId, userId);
     await lockDecision(tx, input.workspaceId, input.decisionId);
     const current = await tx.decision.findFirst({
@@ -53,14 +69,15 @@ async function changeDetails(
     if (current.status === "SUPERSEDED") throw new AppError("CONFLICT", "A replaced decision keeps its details as they were.");
     if (current.version !== input.expectedVersion) throw new AppError("CONFLICT", "Someone changed this decision. Reload to see their changes.");
 
-    const summary = await apply(tx, current);
+    const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true, username: true } });
+    const summary = await apply(tx, { ...current, status: current.status }, { userId, label: actorLabel(user) });
+    if (!summary) return { version: input.expectedVersion };
     const updated = await tx.decision.updateMany({
       where: { id: current.id, workspaceId: input.workspaceId, deletedAt: null, version: input.expectedVersion },
       data: { version: { increment: 1 } },
     });
     if (updated.count !== 1) throw new AppError("CONFLICT", "Someone changed this decision. Reload to see their changes.");
 
-    const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true, username: true } });
     await tx.decisionRevision.create({
       data: {
         decisionId: current.id,
@@ -80,42 +97,22 @@ async function changeDetails(
       subjectId: current.id,
       summary: { question: current.question, change, ...summary },
     });
+    return { version: input.expectedVersion + 1 };
   });
-  return decisionService.getById(userId, input);
 }
 
 export const decisionDetailsService = {
   // The full list in order (FR-21): kept ids are updated, new ones added,
-  // the rest removed. A state change stamps checkedAt.
+  // the rest removed. A state change stamps checkedAt. A reason linked to a
+  // public premise takes its state from there (Public Premises FR-30).
   async setAssumptions(userId: string, input: SetAssumptionsInput) {
-    return changeDetails(userId, input, "assumptions", async (tx, decision) => {
-      const existing = await tx.decisionAssumption.findMany({
-        where: { decisionId: decision.id },
-        select: { id: true, state: true },
-      });
-      const byId = new Map(existing.map((item) => [item.id, item]));
-      for (const item of input.assumptions) {
-        if (item.id && !byId.has(item.id)) throw new AppError("BAD_REQUEST", "An assumption was removed meanwhile. Reload and try again.");
-      }
-      const keep = new Set(input.assumptions.flatMap((item) => (item.id ? [item.id] : [])));
-      const removed = existing.filter((item) => !keep.has(item.id)).map((item) => item.id);
-      if (removed.length) await tx.decisionAssumption.deleteMany({ where: { id: { in: removed }, decisionId: decision.id } });
-      const now = new Date();
-      for (const [position, item] of input.assumptions.entries()) {
-        const note = item.note?.trim() ? item.note.trim() : null;
-        const previous = item.id ? byId.get(item.id) : undefined;
-        if (previous) {
-          await tx.decisionAssumption.update({
-            where: { id: previous.id },
-            data: { position, text: item.text, state: item.state, note, ...(previous.state !== item.state ? { checkedAt: now } : {}) },
-          });
-        } else {
-          await tx.decisionAssumption.create({
-            data: { workspaceId: input.workspaceId, decisionId: decision.id, position, text: item.text, state: item.state, note, checkedAt: item.state === "FAILED" ? now : null },
-          });
-        }
-      }
-      return { count: input.assumptions.length, failed: input.assumptions.filter((item) => item.state === "FAILED").length };
+    const entries = await entriesForSave();
+    return changeDetails(userId, input, "assumptions", async (tx, decision, actor) => {
+      const place = { workspaceId: input.workspaceId, decisionId: decision.id };
+      const { unlinked } = await saveReasons(tx, place, input.assumptions.map((item) => ({ ...item, note: item.note ?? null })), { decided: decision.status === "DECIDED" });
+      await syncNotices(tx, place, { actor, entries, answers: givenAnswers(input.premiseAnswers), unlinked });
+      const saved = await tx.decisionAssumption.findMany({ where: { decisionId: decision.id }, select: { state: true } });
+      return { count: saved.length, failed: saved.filter((item) => item.state === "FAILED").length };
     });
   },
 
