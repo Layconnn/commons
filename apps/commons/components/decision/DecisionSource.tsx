@@ -1,7 +1,7 @@
 import { Quote } from "lucide-react";
 import Link from "next/link";
 
-import { SectionLabel } from "@/components/ui/Canopy";
+import { recordHeading } from "./recordStyles";
 
 // Where a promoted decision came from (signature depth FRD, F1 step 4,
 // FR-1 to FR-3): "From a comment by …", the quoted text kept from the moment
@@ -17,9 +17,9 @@ export function DecisionSource({ workspaceId, discussionId, source }: { workspac
   if (!source) return null;
   const comment = source.comment;
   const at = comment ? new Date(comment.createdAt) : null;
-  return <section aria-labelledby="decision-source-heading" className="mt-7">
-    <SectionLabel as="h2" id="decision-source-heading">Source</SectionLabel>
-    <figure className="mt-2.5 rounded-xl border border-border-subtle bg-surface-subtle px-4 py-3">
+  return <section aria-labelledby="decision-source-heading" className="min-w-0">
+    <h2 id="decision-source-heading" className={recordHeading}>Source</h2>
+    <figure className="mt-2.5 rounded-sm border border-border-subtle bg-surface-subtle px-4 py-3">
       <figcaption className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-text-muted">
         <Quote size={13} aria-hidden="true" />
         {comment && at
@@ -28,7 +28,7 @@ export function DecisionSource({ workspaceId, discussionId, source }: { workspac
       </figcaption>
       <blockquote className="mt-2 border-l-2 border-brand-link pl-3 text-sm leading-6 whitespace-pre-wrap wrap-anywhere text-text-secondary">{source.quote}</blockquote>
       {comment && discussionId
-        ? <Link href={`/workspace/${workspaceId}/discussions/${discussionId}#comment-${comment.id}`} className="mt-2 inline-flex min-h-10 items-center text-sm font-semibold text-brand-link hover:text-brand-link-hover hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">View the comment</Link>
+        ? <Link href={`/workspace/${workspaceId}/discussions/${discussionId}#comment-${comment.id}`} className="mt-2 inline-flex min-h-10 items-center text-sm font-semibold text-brand-link hover:text-brand-link-hover hover:underline">View the comment</Link>
         : null}
     </figure>
   </section>;

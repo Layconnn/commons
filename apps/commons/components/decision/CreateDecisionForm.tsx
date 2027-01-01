@@ -47,7 +47,7 @@ export function questionFromQuote(quote: string): string {
   return line.length > QUESTION_MAX ? `${line.slice(0, QUESTION_MAX - 1).trimEnd()}…` : line;
 }
 
-const selectClass = "mt-2 min-h-10 w-full rounded-[10px] border border-control-border bg-surface pl-3 text-sm text-text-primary disabled:opacity-60";
+const selectClass = "mt-2 min-h-10 w-full rounded-sm border border-control-border bg-surface pl-3 text-sm text-text-primary disabled:opacity-60";
 
 export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle, onCancel, onPrefill, onCreated }: {
   // No discussion when promoting a message (H3 FR-26): the source is the message.
@@ -193,8 +193,8 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
           <label htmlFor="propose-decision-revisit" className="block text-sm font-medium text-text-primary">Revisit on</label>
           <input id="propose-decision-revisit" type="date" min={tomorrowInput()} value={revisitAt} onChange={(event) => setRevisitAt(event.target.value)} aria-describedby="propose-decision-revisit-picks" className={`${selectClass} pr-3`} />
           <div id="propose-decision-revisit-picks" role="group" aria-label="Revisit in" className="mt-2 flex flex-wrap gap-1.5">
-            {REVISIT_QUICK_PICKS.map((months) => <button key={months} type="button" onClick={() => setRevisitAt(monthsFromNowInput(months))} className="min-h-8 rounded-full border border-border-subtle px-2.5 text-xs text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">{months === 12 ? "1 year" : `${months} ${months === 1 ? "month" : "months"}`}</button>)}
-            {revisitAt ? <button type="button" onClick={() => setRevisitAt("")} className="min-h-8 rounded-full px-2.5 text-xs text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">Clear</button> : null}
+            {REVISIT_QUICK_PICKS.map((months) => <button key={months} type="button" onClick={() => setRevisitAt(monthsFromNowInput(months))} className="min-h-8 rounded-full border border-border-subtle px-2.5 text-xs text-text-secondary hover:bg-surface-hover hover:text-text-primary">{months === 12 ? "1 year" : `${months} ${months === 1 ? "month" : "months"}`}</button>)}
+            {revisitAt ? <button type="button" onClick={() => setRevisitAt("")} className="min-h-8 rounded-full px-2.5 text-xs text-brand-link hover:bg-surface-hover">Clear</button> : null}
           </div>
         </div>
       </div>
@@ -203,7 +203,7 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
     <TeamSelect workspaceId={workspaceId} value={teamId} onChange={setTeamId} disabled={busy} />
     {/* /H7 slots */}
     {blocked && uploadBlocker(uploader) ? <p role="alert" className="text-sm text-danger">{uploadBlocker(uploader)}</p> : null}
-    {create.error ? <div role="alert" className="rounded-[10px] border-l-2 border-danger bg-surface-subtle px-4 py-3 text-sm text-danger">{decisionError(create.error, create.error.data?.code === "BAD_REQUEST" && create.error.message ? `${create.error.message} Your draft is still here.` : "Could not save the proposal. Your draft is still here; please try again.")}{["FORBIDDEN", "UNAUTHORIZED", "NOT_FOUND"].includes(create.error.data?.code ?? "") ? <Link href={`/workspace/${workspaceId}/decisions`} className="mt-2 block font-semibold underline">Open decisions</Link> : null}</div> : null}
+    {create.error ? <div role="alert" className="rounded-sm border-l-2 border-danger bg-surface-subtle px-4 py-3 text-sm text-danger">{decisionError(create.error, create.error.data?.code === "BAD_REQUEST" && create.error.message ? `${create.error.message} Your draft is still here.` : "Could not save the proposal. Your draft is still here; please try again.")}{["FORBIDDEN", "UNAUTHORIZED", "NOT_FOUND"].includes(create.error.data?.code ?? "") ? <Link href={`/workspace/${workspaceId}/decisions`} className="mt-2 block font-semibold underline">Open decisions</Link> : null}</div> : null}
     {createdId ? <p role="status" className="text-sm text-text-secondary">Proposal saved. <Link href={`/workspace/${workspaceId}/decisions/${createdId}`} className="font-semibold text-brand-link underline">Open decision</Link></p> : null}
     <div className="flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
       <Button variant="ghost" onClick={cancel} disabled={busy}>Cancel</Button>

@@ -92,7 +92,7 @@ export function editContent(draft: DecisionDraft) {
   };
 }
 
-const control = "mt-2 w-full rounded-[10px] border border-control-border bg-surface px-3.5 py-2.5 text-sm leading-6 text-text-primary placeholder:text-text-muted disabled:opacity-60";
+const control = "mt-2 w-full rounded-sm border border-control-border bg-surface px-3.5 py-2.5 text-sm leading-6 text-text-primary placeholder:text-text-muted disabled:opacity-60";
 
 // What the form sends about its reasons and notices, read when it is sent.
 export type PremisesHandle = RefObject<(() => ReturnType<typeof premisePayload>) | null>;
@@ -138,7 +138,7 @@ export function DecisionFields({ prefix, form, disabled = false, premisesRef, an
       <FieldNotices premises={premises} fieldId={`${prefix}-question`} />
     </div>
     <DecisionTypePicker prefix={prefix} value={type} disabled={disabled} onChange={(next) => setValue("type", next, { shouldDirty: true })} />
-    {notice ? <p role="status" className="rounded-[10px] border-l-2 border-info bg-surface-subtle px-3 py-2 text-sm text-text-secondary">{notice}</p> : null}
+    {notice ? <p role="status" className="rounded-sm border-l-2 border-info bg-surface-subtle px-3 py-2 text-sm text-text-secondary">{notice}</p> : null}
     <div>
       <label htmlFor={`${prefix}-outcome`} className="block text-sm font-medium text-text-primary">Proposed outcome</label>
       <p id={`${prefix}-outcome-help`} className="mt-1 text-xs leading-5 text-text-muted">What should the team do? Required before finalization.</p>
@@ -149,7 +149,7 @@ export function DecisionFields({ prefix, form, disabled = false, premisesRef, an
     <TemplateFieldsEditor prefix={prefix} type={type} register={register} errors={errors} disabled={disabled} premises={premises} />
     {matrix
       ? <OptionsMatrixEditor prefix={prefix} value={matrix} onChange={setMatrix} onRemove={() => setMatrix(null)} disabled={disabled} error={errors.matrix?.message} />
-      : <button type="button" disabled={disabled} onClick={() => setMatrix(blankMatrix())} className="inline-flex min-h-10 items-center gap-2 rounded-[10px] border border-dashed border-control-border px-3.5 text-sm font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60">
+      : <button type="button" disabled={disabled} onClick={() => setMatrix(blankMatrix())} className="inline-flex min-h-10 items-center gap-2 rounded-sm border border-dashed border-control-border px-3.5 text-sm font-medium text-brand-link hover:bg-surface-hover disabled:opacity-60">
         <Grid3x3 size={15} aria-hidden="true" />Add options matrix
       </button>}
     <ReasonsField prefix={prefix} value={reasons} onChange={(next) => setValue("reasons", next, { shouldDirty: true })} premises={premises} disabled={disabled} />

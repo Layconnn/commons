@@ -44,7 +44,7 @@ describe("DecisionDissent", () => {
 
   it("lists notes with their author and date", () => {
     render(<DecisionDissent workspaceId={ws} decisionId={decision} record={decided} />);
-    expect(screen.getByRole("heading", { name: "Dissent · 1" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Lee objected" })).toBeTruthy();
     const items = within(screen.getByRole("list", { name: "Dissent notes" })).getAllByRole("listitem");
     expect(items[0]!.textContent).toContain("Lee");
     expect(items[0]!.textContent).toContain("We should have waited for the survey.");

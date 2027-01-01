@@ -4,6 +4,7 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { motionSettled } from "../helpers/motion";
 
 // Public Premises, row A13b (FR-57 to FR-62, FR-68, FR-69): Maya writes a
 // proposal that relies on a fact that is no longer true, answers the notice
@@ -34,6 +35,7 @@ async function publish() {
 // axe-core is a direct dev dependency, as in a11y.spec.ts.
 async function axe(page: Page) {
   await page.addScriptTag({ path: path.resolve(process.cwd(), "node_modules/axe-core/axe.min.js") });
+  await motionSettled(page);
   return page.evaluate(async () => {
     const { axe } = window as unknown as { axe: { run: (context: Document, options: object) => Promise<{ violations: { id: string; nodes: { target: string[] }[] }[] }> } };
     const result = await axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
@@ -102,13 +104,15 @@ test("a notice while writing, answered by keyboard; the record follows in a seco
     await page.getByRole("button", { name: "Add one from a public premise" }).click();
     await page.getByLabel("Search public premises").fill(product);
     await page.getByRole("button", { name: `${product} gets security fixes` }).click();
-    await expect(sam.page.getByText(new RegExp(`P-${number} · No longer true since 30 April 2026`))).toBeVisible({ timeout: 10_000 });
+    await expect(sam.page.getByRole("button", { name: `${product} gets security fixes No longer true P-${number}` })).toBeVisible({ timeout: 10_000 });
   });
 
   // And unlinked again: the reason stays, without its fact.
+  // Its controls open when the reason is selected on the bridge.
+  await page.getByRole("button", { name: `${product} gets security fixes No longer true P-${number}` }).click();
   await expectLive(sam.page, async () => {
     await page.getByRole("button", { name: `Unlink P-${number}` }).click();
-    await expect(sam.page.getByText(new RegExp(`P-${number} · `))).toHaveCount(0, { timeout: 10_000 });
+    await expect(sam.page.getByRole("button", { name: new RegExp(`P-${number}$`) })).toHaveCount(0, { timeout: 10_000 });
   });
 });
 
@@ -146,7 +150,8 @@ test("a record with a notice and a linked reason, its search and its Finalize di
         await page.goto(`/workspace/${workspace.id}/decisions/${decision.id}`);
         await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
         await expect(page.getByRole("group", { name: `${open.product} no longer gets security fixes` }), label).toBeVisible({ timeout: 20_000 });
-        await expect(page.getByText(new RegExp(`P-${linked.number} · No longer true since 30 April 2026`)), label).toBeVisible();
+        await page.getByRole("button", { name: `The runtime still gets fixes No longer true P-${linked.number}` }).click();
+        await expect(page.getByRole("link", { name: `Read P-${linked.number}`, exact: true }), label).toBeVisible();
         await check(page, label);
       }
 

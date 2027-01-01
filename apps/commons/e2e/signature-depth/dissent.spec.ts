@@ -38,7 +38,7 @@ test("a reviewer disagrees and commits; the author sees it counted as an approva
   const { maya, sam, path } = await decision(browser, "PROPOSED");
   await maya.page.goto(path);
   await waitUntilLive(maya.page);
-  await expect(maya.page.getByText("0 of 1 approved").first()).toBeVisible();
+  await expect(maya.page.getByRole("heading", { name: "Review · 0 of 1 approved" })).toBeVisible();
 
   await sam.page.setViewportSize(PHONE);
   await sam.page.goto(path);
@@ -53,7 +53,7 @@ test("a reviewer disagrees and commits; the author sees it counted as an approva
   await expect(sam.page.getByText("You disagreed and committed to this version. It counts as an approval.")).toBeVisible();
 
   await expectLive(maya.page, async () => {
-    await expect(maya.page.getByText("1 of 1 approved").first()).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(maya.page.getByRole("heading", { name: "Review · 1 of 1 approved" })).toBeVisible({ timeout: LIVE_WITHIN });
     const disagreed = maya.page.getByRole("list", { name: "Disagreed and committed", exact: true });
     await expect(disagreed).toContainText("Sam");
     await expect(disagreed).toContainText("Pricing should wait a quarter.");
@@ -64,7 +64,7 @@ test("a member records, edits and withdraws dissent; the owner's open record fol
   const { maya, sam, path } = await decision(browser, "DECIDED");
   await maya.page.goto(path);
   await waitUntilLive(maya.page);
-  await expect(maya.page.getByRole("heading", { name: "Dissent", exact: true })).toBeVisible();
+  await expect(maya.page.getByRole("heading", { name: "Who objected", exact: true })).toBeVisible();
 
   await sam.page.setViewportSize(PHONE);
   await sam.page.goto(path);
@@ -78,7 +78,7 @@ test("a member records, edits and withdraws dissent; the owner's open record fol
 
   const mayaNotes = maya.page.getByRole("list", { name: "Dissent notes" });
   await expectLive(maya.page, async () => {
-    await expect(maya.page.getByRole("heading", { name: "Dissent · 1" })).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(maya.page.getByRole("heading", { name: "Sam objected" })).toBeVisible({ timeout: LIVE_WITHIN });
     await expect(mayaNotes).toContainText("Sam");
     await expect(mayaNotes).toContainText("We should have waited for the pricing survey.");
   });

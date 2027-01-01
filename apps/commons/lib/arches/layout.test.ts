@@ -76,6 +76,10 @@ describe("the style sheet", () => {
     expect(css).toContain(`At most 2 piers a row. */\n    @container bridge (${LIST_BELOW}px <= width`);
   });
 
+  it("keeps the record's drawing on its ground: a row's last pier has no dark side", () => {
+    for (const perRow of PER_ROW) expect(css).toContain(`.record .item[data-per-${perRow}~="last"]:not([data-per-${perRow}~="alone"]) .side,`);
+  });
+
   it("gives its own colours enough contrast", () => {
     const value = (name: string) => css.match(new RegExp(`--${name}: (?:var\\([^,]+, )?(#[0-9a-f]{6})`))![1]!;
     const light = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)

@@ -21,7 +21,7 @@ import { DeliveryChip } from "@/components/work/delivery/DeliveryChip";
 import { useDeliveryChips } from "@/components/work/delivery/useDelivery";
 import { useDecisionList } from "@/hooks/useDecision";
 import { useDecisionFilters } from "@/hooks/useDecisionFilters";
-import { hasFilters } from "@/lib/decision-filters";
+import { hasFilters, serializeFilters } from "@/lib/decision-filters";
 
 type DecisionItem = inferRouterOutputs<AppRouter>["decision"]["listByWorkspace"]["items"][number];
 type GroupKey = "waiting" | "proposals" | "decided" | "replaced";
@@ -40,23 +40,23 @@ export function groupOf(item: Pick<DecisionItem, "status" | "review">): GroupKey
   return item.status === "DECIDED" ? "decided" : "replaced";
 }
 
-function Item({ item, workspaceId, current, chip }: { item: DecisionItem; workspaceId: string; current: boolean; chip?: DeliveryChipData }) {
+function Item({ item, workspaceId, query, current, chip }: { item: DecisionItem; workspaceId: string; query: string; current: boolean; chip?: DeliveryChipData }) {
   const replaced = item.status === "SUPERSEDED";
   const detail = item.status === "PROPOSED"
     ? `${item.createdByLabel} · ${item.review ? reviewProgress(item.review) : `open ${timeAgo(item.createdAt)}`}`
     : item.decidedAt ? `${replaced ? "Replaced" : "Decided"} ${timeAgo(item.updatedAt)}` : timeAgo(item.updatedAt);
   return <li>
     <Link
-      href={`/workspace/${workspaceId}/decisions/${item.id}`}
+      href={`/workspace/${workspaceId}/decisions/${item.id}${query}`}
       aria-current={current ? "page" : undefined}
-      className={`canopy-row block rounded-[10px] px-3 py-3 focus-visible:outline-2 focus-visible:outline-focus-ring ${current ? "bg-surface-active shadow-[inset_2px_0_0_var(--live)]" : "hover:bg-surface-subtle"}`}
+      className={`canopy-row block px-3 py-3 ${current ? "border-l-[3px] border-live bg-surface-active" : "hover:bg-surface-hover"}`}
     >
-      <span className={`block wrap-anywhere leading-snug ${replaced ? "text-text-muted line-through decoration-text-muted/60" : "font-medium text-text-primary"}`}>{item.question}</span>
-      <span className="mt-1.5 flex min-w-0 flex-wrap items-center gap-2 text-xs text-text-muted">
+      <span className={`block wrap-anywhere leading-snug ${replaced ? "text-text-muted line-through decoration-text-muted/60" : "font-semibold text-text-primary"}`}>{item.question}</span>
+      <span className="mt-1.5 flex min-w-0 flex-wrap items-center gap-2 text-xs text-text-secondary">
         {item.status === "PROPOSED" ? <StatusPill tone="proposal" className="!py-px">Proposal</StatusPill> : item.status === "DECIDED" ? <StatusPill tone="decided" className="!py-px">Decided</StatusPill> : null}
         <span className="min-w-0 truncate">{detail}</span>
       </span>
-      <DecisionBadges type={item.type} confidence={item.confidence} reversibility={item.reversibility} className="mt-1.5" />
+      <DecisionBadges type={item.type} confidence={item.confidence} reversibility={item.reversibility} className="mr-1.5 mt-1.5" />
       {/* H5 slots (decision list row): work rows replace their own placeholder with one line. */}
       {item.status === "PROPOSED" && !chip?.total ? null : <DeliveryChip workspaceId={workspaceId} decisionId={item.id} chip={chip ?? null} className="mt-1.5" />}
       {/* /H5 slots */}
@@ -69,11 +69,15 @@ function Item({ item, workspaceId, current, chip }: { item: DecisionItem; worksp
 // The filter narrows the loaded records by their question; type, owner,
 // status, confidence and health filters (FR-34, FR-35) come from the address
 // and narrow the list on the server.
-export function DecisionRail({ workspaceId, workspaceName, selectedId }: { workspaceId: string; workspaceName: string; selectedId?: string }) {
+export function DecisionRail({ workspaceId, selectedId }: { workspaceId: string; selectedId?: string }) {
   const filterState = useDecisionFilters("DECISIONS");
   const filtered = hasFilters(filterState.filters);
   const decisions = useDecisionList(workspaceId, filterState.filters);
   const [filter, setFilter] = useState("");
+  // A record opens with the list's filters in its address, so the list beside it
+  // and the way back keep them.
+  const serialized = serializeFilters(filterState.filters, "DECISIONS");
+  const address = serialized ? `?${serialized}` : "";
   const items = decisions.data?.pages.flatMap((page) => page.items) ?? [];
   // H5 row 4: one delivery.chips query for the loaded decisions (FR-22).
   const chips = useDeliveryChips(workspaceId, items.map((item) => item.id));
@@ -87,53 +91,54 @@ export function DecisionRail({ workspaceId, workspaceName, selectedId }: { works
   const Title = selectedId ? "h2" : "h1";
 
   return <nav aria-label="Decision list" className="canopy-rise min-w-0">
-    <div className="px-1">
-      <p className="type-canopy-label m-0 text-xs tracking-[0.06em]">{workspaceName} · decision record</p>
-      <Title className="type-canopy-title mt-1.5 text-[2.5rem]">Decisions</Title>
-      {decisions.data ? <p className="mt-2 text-[0.8125rem] text-text-muted">
+    <div>
+      <Title className={selectedId ? "type-section-title m-0" : "type-canopy-title m-0 text-[2.125rem] min-[801px]:text-[2.875rem]"}>Decisions</Title>
+      {decisions.data ? <p className={`${selectedId ? "mt-1 text-sm" : "mt-3 text-[1.0625rem]"} text-text-secondary`}>
         {plural(items.length, "record")}{more} · {plural(counts.proposals, "proposal")}
-        {counts.waiting ? <> · <span className="font-medium text-attention-text">{counts.waiting} waiting on you</span></> : null}
+        {counts.waiting ? <> · <span className="font-semibold text-attention-text">{counts.waiting} waiting on you</span></> : null}
       </p> : null}
-      <SaveViewButton workspaceId={workspaceId} page="DECISIONS" className="mt-3" />
-      {/* H5 slots (decisions toolbar): work rows replace their own placeholder with one line. */}
-      <ExportAdrsButton workspaceId={workspaceId} className="ml-2 mt-3" />
-      {/* /H5 slots */}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <SaveViewButton workspaceId={workspaceId} page="DECISIONS" />
+        {/* H5 slots (decisions toolbar): work rows replace their own placeholder with one line. */}
+        <ExportAdrsButton workspaceId={workspaceId} />
+        {/* /H5 slots */}
+      </div>
     </div>
     <SavedViewNotice workspaceId={workspaceId} className="mt-3" />
 
-    <label className="mt-4 flex min-h-9 items-center gap-2 rounded-[9px] border border-border-subtle bg-surface px-2.5 text-text-muted canopy-field-frame">
+    <label className="mt-4 flex min-h-9 items-center gap-2 rounded-sm max-w-xl border border-control-border bg-surface px-2.5 text-text-muted canopy-field-frame pointer-coarse:min-h-11">
       <Search size={14} aria-hidden="true" />
       <span className="sr-only">Filter decisions</span>
-      <input value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="Filter decisions" className="canopy-inset min-w-0 flex-1 bg-transparent text-[0.8125rem] text-text-primary outline-none placeholder:text-text-muted" />
+      <input value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="Filter decisions" className="canopy-inset min-w-0 flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-muted" />
     </label>
 
     {decisions.isLoading && !decisions.data ? <div role="status" aria-label="Loading decisions" className="mt-5 space-y-2">
-      {[1, 2, 3, 4].map((row) => <span key={row} aria-hidden="true" className="block h-14 animate-pulse rounded-[10px] bg-surface-active" />)}
+      {[1, 2, 3, 4].map((row) => <span key={row} aria-hidden="true" className="block h-14 animate-pulse rounded-sm bg-surface-active" />)}
     </div> : null}
     {decisions.error && !decisions.data ? <div className="mt-5"><ErrorState title="Could not load decisions" description="The decision record is temporarily unavailable." onRetry={() => void decisions.refetch()} retrying={decisions.isFetching} /></div> : null}
     {decisions.error && decisions.data ? <div className="mt-4"><ErrorState title={decisions.isFetchNextPageError ? "Could not load more decisions" : "Could not refresh decisions"} description="Already loaded decisions remain available." onRetry={() => void (decisions.isFetchNextPageError ? decisions.fetchNextPage() : decisions.refetch())} retrying={decisions.isFetching} /></div> : null}
 
     <DecisionFiltersBar workspaceId={workspaceId} page="DECISIONS" state={filterState} compact />
 
-    {decisions.data && !items.length && filtered ? <div className="mt-5 rounded-2xl border border-dashed border-border px-4 py-6">
-      <p className="font-serif text-[1.375rem] text-text-primary">No decisions match</p>
-      <p className="mt-1 text-[0.8125rem] leading-relaxed text-text-secondary">Nothing in this workspace fits these filters.</p>
+    {decisions.data && !items.length && filtered ? <div className="mt-8 border-t border-border pt-6">
+      <p className="type-section-title">No decisions match</p>
+      <p className="mt-1.5 max-w-[60ch] text-text-secondary">Nothing in this workspace fits these filters.</p>
       <Button variant="secondary" size="sm" className="mt-3" onClick={filterState.clear}>Clear filters</Button>
     </div> : null}
-    {decisions.data && !items.length && !filtered ? <div className="mt-5 rounded-2xl border border-dashed border-border px-4 py-6">
-      <p className="font-serif text-[1.375rem] text-text-primary">No decisions yet</p>
-      <p className="mt-1 text-[0.8125rem] leading-relaxed text-text-secondary">Open a discussion and propose a decision to keep its reasoning here.</p>
-      <Link href={`/workspace/${workspaceId}/discussions`} className="mt-3 inline-flex min-h-9 items-center text-[0.8125rem] font-medium text-brand-link hover:underline">Browse discussions →</Link>
+    {decisions.data && !items.length && !filtered ? <div className="mt-8 border-t border-border pt-6">
+      <p className="type-section-title">No decisions yet</p>
+      <p className="mt-1.5 max-w-[60ch] text-text-secondary">Open a discussion and propose a decision to keep its reasoning here.</p>
+      <Link href={`/workspace/${workspaceId}/discussions`} className="mt-3 inline-flex min-h-9 items-center text-sm font-semibold text-brand-link underline decoration-1 underline-offset-4 hover:decoration-2 pointer-coarse:min-h-11">Browse discussions</Link>
     </div> : null}
-    {items.length && !shown.length ? <p role="status" className="mt-5 px-1 text-[0.8125rem] text-text-muted">No loaded decision matches &ldquo;{filter.trim()}&rdquo;.</p> : null}
+    {items.length && !shown.length ? <p role="status" className="mt-5 text-sm text-text-secondary">No loaded decision matches &ldquo;{filter.trim()}&rdquo;.</p> : null}
 
     {GROUPS.map((group) => {
       const groupItems = shown.filter((item) => groupOf(item) === group.key);
       if (!groupItems.length) return null;
-      return <section key={group.key} aria-labelledby={`rail-${group.key}`} className="mt-5">
-        <h2 id={`rail-${group.key}`} className={`mb-1.5 px-1 font-mono text-[10px] uppercase tracking-[0.1em] ${group.attention ? "text-attention-text" : "text-text-muted"}`}>{group.label} · {groupItems.length}</h2>
-        <ul className="flex flex-col gap-0.5">
-          {groupItems.map((item) => <Item key={item.id} item={item} workspaceId={workspaceId} current={item.id === selectedId} chip={chips.get(item.id)} />)}
+      return <section key={group.key} aria-labelledby={`rail-${group.key}`} className={selectedId ? "mt-5" : "mt-8"}>
+        <h2 id={`rail-${group.key}`} className={`m-0 mb-1.5 ${selectedId ? "type-canopy-label" : "type-card-title"} ${group.attention ? "!text-attention-text" : ""}`}>{group.label} · {groupItems.length}</h2>
+        <ul className="divide-y divide-border border-y border-border">
+          {groupItems.map((item) => <Item key={item.id} item={item} workspaceId={workspaceId} query={address} current={item.id === selectedId} chip={chips.get(item.id)} />)}
         </ul>
       </section>;
     })}

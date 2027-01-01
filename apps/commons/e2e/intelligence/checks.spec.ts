@@ -87,7 +87,7 @@ test("a contradicting proposal is linked from the check dialog, and the other me
 
   // Ada's record of her decision shows the conflict link without a reload (decision.linked).
   await expectLive(ada.page, async () => {
-    await expect(ada.page.getByText("Should workspace search use Postgres full-text search?").first()).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(ada.page.getByRole("region", { name: /^Related decisions/ }).getByRole("link", { name: "Should workspace search use Postgres full-text search?" })).toBeVisible({ timeout: LIVE_WITHIN });
   });
 
   // Ada opens the new record; Sam (its creator) dismisses the verdict and her panel follows (decision.checked).

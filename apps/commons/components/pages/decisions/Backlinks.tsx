@@ -38,7 +38,7 @@ export function PageLinkList({ workspaceId, items, label }: { workspaceId: strin
         <span aria-hidden="true" className="mt-px inline-flex size-5 shrink-0 items-center justify-center text-[15px] leading-none text-text-muted">{item.icon ?? <FileText size={15} />}</span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium text-text-primary wrap-anywhere">{pageTitleOrUntitled(item.title)}</span>
-          {item.snippet ? <span className="mt-0.5 line-clamp-2 block text-[0.8125rem] leading-5 text-text-secondary wrap-anywhere">{item.snippet}</span> : null}
+          {item.snippet ? <span className="mt-0.5 line-clamp-2 block text-xs leading-5 text-text-secondary wrap-anywhere">{item.snippet}</span> : null}
         </span>
       </Link>
     </li>)}

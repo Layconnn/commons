@@ -36,7 +36,7 @@ export function ConvertToTask({ workspaceId, pageId, blockId, task, all, private
   const [notice, setNotice] = useState<string | null>(null);
 
   if (task) {
-    return <Link href={`/workspace/${workspaceId}/tasks/${encodeURIComponent(task.key)}`} className="mt-1.5 inline-flex min-h-6 items-center gap-1 rounded-md bg-surface-active px-1.5 font-mono text-[0.6875rem] font-medium text-text-secondary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">
+    return <Link href={`/workspace/${workspaceId}/tasks/${encodeURIComponent(task.key)}`} className="mt-1.5 inline-flex min-h-6 items-center gap-1 rounded-md bg-surface-active px-1.5 text-xs font-medium text-text-secondary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">
       <SquareCheckBig size={11} aria-hidden="true" /><span className="sr-only">Task </span>{task.key}
     </Link>;
   }
