@@ -21,10 +21,10 @@ export function CapabilityList({ data, label, className = "" }: { data: Capabili
     {data.capabilities.map((row) => {
       const answer = answerOf(row);
       const Icon = ICONS[answer];
-      return <li key={row.capability} className="flex min-w-0 items-start gap-3 border-t border-border-subtle py-2.5 first:border-t-0">
-        <span aria-hidden="true" className={`mt-px grid size-5 shrink-0 place-items-center rounded-full ${TONES[answer]}`}><Icon size={12} strokeWidth={2.5} /></span>
+      return <li key={row.capability} className="flex min-w-0 items-start gap-3 border-t border-border py-2.5 first:border-t-0">
+        <span aria-hidden="true" className={`mt-px grid size-5 shrink-0 place-items-center rounded-sm ${TONES[answer]}`}><Icon size={12} strokeWidth={2.5} /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[0.8125rem] font-medium text-text-primary">{CAPABILITY_BY_KEY[row.capability].label}</span>
+          <span className="block text-sm font-semibold text-text-primary">{CAPABILITY_BY_KEY[row.capability].label}</span>
           <span className="block wrap-anywhere text-xs leading-5 text-text-muted">{row.reasons.map(reasonText).join(" · ")}</span>
         </span>
         <span className={`shrink-0 text-xs font-medium ${answer === "no" ? "text-text-muted" : "text-text-primary"}`}>{ANSWER_LABELS[answer]}</span>

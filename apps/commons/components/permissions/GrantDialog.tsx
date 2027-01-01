@@ -9,9 +9,9 @@ import { Button } from "@/components/ui/Button";
 import { CAPABILITY_BY_KEY } from "@/lib/enterprise/capabilities";
 import { permissionError, usePeople, usePermissionActions } from "./usePermissions";
 
-const field = "mt-1.5 min-h-10 w-full rounded-[10px] border border-control-border bg-surface px-3 text-sm text-text-primary disabled:opacity-60";
+const field = "mt-1.5 min-h-10 w-full pointer-coarse:min-h-11 rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary disabled:opacity-60";
 const radio = "mt-0.5 size-4 accent-[var(--color-brand-action)]";
-const option = (checked: boolean) => `flex min-h-11 cursor-pointer items-start gap-3 rounded-[10px] border px-3 py-2.5 hover:bg-surface-hover ${checked ? "border-brand-link bg-callout" : "border-border-subtle"}`;
+const option = (checked: boolean) => `flex min-h-11 cursor-pointer items-start gap-3 rounded-sm border px-3 py-2.5 hover:bg-surface-hover ${checked ? "border-brand-link bg-callout" : "border-border"}`;
 
 // Add grant (H7 FRD, F3.1, FR-16): a capability for a team or a person beyond
 // their role. A team's grant to finalize decisions can be limited to the
@@ -56,17 +56,17 @@ export function GrantDialog({ workspaceId, row, teams, onClose, onGranted }: {
   return <Modal title={`Grant “${row.label}”`} description={`${row.description} A grant adds to what a role allows and applies at once.`} busy={addGrant.isPending} onClose={onClose}>
     <form onSubmit={submit} noValidate className="space-y-5">
       {takesTeams ? <fieldset disabled={addGrant.isPending}>
-        <legend className="text-sm font-medium text-text-primary">Grant to</legend>
+        <legend className="text-sm font-semibold text-text-primary">Grant to</legend>
         <div className="mt-2 grid grid-cols-2 gap-2">
           {(["team", "person"] as const).map((value) => <label key={value} className={option(kind === value)}>
             <input type="radio" name={ids.kind} value={value} checked={kind === value} onChange={() => pick(value)} className={radio} />
-            <span className="text-sm font-medium text-text-primary">{value === "team" ? "A team" : "A person"}</span>
+            <span className="text-sm font-semibold text-text-primary">{value === "team" ? "A team" : "A person"}</span>
           </label>)}
         </div>
       </fieldset> : null}
 
       {kind === "team" ? <div>
-        <label htmlFor={ids.team} className="text-sm font-medium text-text-primary">Team</label>
+        <label htmlFor={ids.team} className="text-sm font-semibold text-text-primary">Team</label>
         <select id={ids.team} value={teamId} disabled={addGrant.isPending || !openTeams.length} aria-describedby={problem ? ids.problem : undefined} aria-invalid={missing && !chosen}
           onChange={(event) => setTeamId(event.target.value)} className={field}>
           <option value="">{openTeams.length ? "Choose a team" : "No teams to choose"}</option>
@@ -74,7 +74,7 @@ export function GrantDialog({ workspaceId, row, teams, onClose, onGranted }: {
         </select>
         {!teams.length ? <p className="m-0 mt-1.5 text-xs leading-5 text-text-muted">This workspace has no active teams yet.</p> : null}
       </div> : <div>
-        <label htmlFor={ids.person} className="text-sm font-medium text-text-primary">Person</label>
+        <label htmlFor={ids.person} className="text-sm font-semibold text-text-primary">Person</label>
         <select id={ids.person} value={userId} disabled={addGrant.isPending || !openPeople.length} aria-describedby={problem ? ids.problem : undefined} aria-invalid={missing && !chosen}
           onChange={(event) => setUserId(event.target.value)} className={field}>
           <option value="">{openPeople.length ? "Choose a person" : loading ? "Loading people…" : "Nobody to choose"}</option>
@@ -84,21 +84,21 @@ export function GrantDialog({ workspaceId, row, teams, onClose, onGranted }: {
       </div>}
 
       {kind === "team" && scoped ? <fieldset disabled={addGrant.isPending}>
-        <legend className="text-sm font-medium text-text-primary">Which decisions</legend>
+        <legend className="text-sm font-semibold text-text-primary">Which decisions</legend>
         <div className="mt-2 space-y-2">
           <label className={option(scope === "TEAM_OWN")}>
             <input type="radio" name={ids.scope} value="TEAM_OWN" checked={scope === "TEAM_OWN"} onChange={() => setScope("TEAM_OWN")} className={radio} />
-            <span className="min-w-0 text-sm"><span className="block font-medium text-text-primary">Only the team&rsquo;s own decisions</span><span className="block text-xs leading-5 text-text-muted">Decisions whose owning team is this team.</span></span>
+            <span className="min-w-0 text-sm"><span className="block font-semibold text-text-primary">Only the team&rsquo;s own decisions</span><span className="block text-xs leading-5 text-text-muted">Decisions whose owning team is this team.</span></span>
           </label>
           <label className={option(scope === "ALL")}>
             <input type="radio" name={ids.scope} value="ALL" checked={scope === "ALL"} onChange={() => setScope("ALL")} className={radio} />
-            <span className="min-w-0 text-sm"><span className="block font-medium text-text-primary">All decisions</span><span className="block text-xs leading-5 text-text-muted">Every decision in the workspace.</span></span>
+            <span className="min-w-0 text-sm"><span className="block font-semibold text-text-primary">All decisions</span><span className="block text-xs leading-5 text-text-muted">Every decision in the workspace.</span></span>
           </label>
         </div>
       </fieldset> : null}
 
       {problem ? <p id={ids.problem} role="alert" className="m-0 text-sm text-danger">{problem}</p> : null}
-      <div className="flex flex-wrap justify-end gap-2 border-t border-border-subtle pt-4">
+      <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
         <Button variant="ghost" disabled={addGrant.isPending} onClick={onClose}>Cancel</Button>
         <Button type="submit" variant="primary" disabled={addGrant.isPending}>{addGrant.isPending ? "Granting..." : "Grant permission"}</Button>
       </div>

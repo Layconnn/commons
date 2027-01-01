@@ -18,11 +18,11 @@ export function YourPermissions({ workspaceId, workspaceName }: {
   const capabilities = useCapabilities(workspaceId, open);
   return <div className="mt-2 sm:pl-14">
     <button type="button" aria-expanded={open} aria-controls={panelId} aria-label={`Your permissions in ${workspaceName}`} onClick={() => setOpen((value) => !value)}
-      className="-ml-2 inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-[0.8125rem] font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
+      className="-ml-2 inline-flex min-h-9 items-center gap-1.5 pointer-coarse:min-h-11 rounded-sm px-2 text-sm font-semibold text-brand-link hover:bg-surface-hover">
       Your permissions
       <ChevronDown size={14} aria-hidden="true" className={`transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
     </button>
-    <div id={panelId} hidden={!open} className="mt-2 rounded-[12px] border border-border-subtle bg-surface-subtle px-4 py-1.5">
+    <div id={panelId} hidden={!open} className="mt-2 rounded-sm border border-border bg-surface-subtle px-4 py-1.5">
       {!open ? null
         : capabilities.data ? <CapabilityList data={capabilities.data} label={`Your permissions in ${workspaceName}`} className="lg:columns-2 lg:gap-8 lg:[&>li]:break-inside-avoid" />
           : capabilities.isLoading ? <div className="py-2"><LoadingState label="Loading your permissions…" /></div>

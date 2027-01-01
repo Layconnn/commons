@@ -20,12 +20,12 @@ export function ExplainPanel({ workspaceId, manager }: { workspaceId: string; ma
   const person = people.find((item) => item.userId === userId);
   const gone = explain.error?.data?.code === "NOT_FOUND";
 
-  return <section aria-labelledby={ids.title} className="min-w-0 rounded-2xl border border-border-subtle bg-surface p-5 shadow-card">
+  return <section aria-labelledby={ids.title} className="min-w-0 rounded-sm border border-border bg-surface p-5">
     <SectionLabel id={ids.title}>{manager ? "What can this person do?" : "What you can do"}</SectionLabel>
     {manager ? <div className="mt-3">
-      <label htmlFor={ids.person} className="text-[0.8125rem] font-medium text-text-primary">Person</label>
+      <label htmlFor={ids.person} className="text-sm font-semibold text-text-primary">Person</label>
       <select id={ids.person} value={userId ?? ""} onChange={(event) => setPicked(event.target.value)}
-        className="mt-1.5 min-h-10 w-full rounded-[10px] border border-control-border bg-surface px-3 text-sm text-text-primary">
+        className="mt-1.5 min-h-10 w-full pointer-coarse:min-h-11 rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary">
         {person ? null : <option value={userId ?? ""}>{loading ? "Loading people…" : "Choose a person"}</option>}
         {people.map((item) => <option key={item.userId} value={item.userId}>{item.label}{item.userId === user?.id ? " (you)" : ""}</option>)}
       </select>
