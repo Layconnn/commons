@@ -53,8 +53,10 @@ test("catch me up: Home card, What changed and the brief, new changes live witho
   }
   const usage = () => prisma.aiUsage.count({ where: { workspaceId: workspace.id, userId: ada.id } });
 
-  // Home: a Catch me up card for the workspace (no AI).
-  const home = await ada.context.newPage();
+  // Home: a Catch me up card for the workspace (no AI). Ada's first tab holds
+  // her session's CSRF token, so the mutations (brief, mark as caught up) run
+  // here; her other tabs only read.
+  const home = ada.page;
   await home.goto("/workspace");
   const cards = home.getByRole("list", { name: "Catch me up" });
   const card = cards.getByRole("link", { name: new RegExp(`${workspace.name}.*3 changes since`) });
@@ -79,7 +81,7 @@ test("catch me up: Home card, What changed and the brief, new changes live witho
   await other.goto(`/workspace/${workspace.id}/catch-up`);
   await expect(other.getByRole("link", { name: "Hiring plan", exact: true })).toBeVisible({ timeout: 15_000 });
   await waitUntilLive(other);
-  const homeAgain = ada.page;
+  const homeAgain = await ada.context.newPage();
   await homeAgain.goto("/workspace");
   await expect(homeAgain.getByRole("list", { name: "Catch me up" }).getByRole("link", { name: new RegExp(workspace.name) })).toBeVisible({ timeout: 15_000 });
   await waitUntilLive(homeAgain);
