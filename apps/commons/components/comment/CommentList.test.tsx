@@ -68,6 +68,7 @@ vi.mock("@/hooks/useQuestions", () => ({
   useQuestionError: () => questionMocks.error,
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: questionMocks.push, replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
+vi.mock("@/components/teams/teamMentionItems", () => ({ useTeamMentionItems: () => [], teamMentionHint: () => "" }));
 vi.mock("@/hooks/useMentionMembers", () => ({
   useMentionMembers: () => ({ data: [], isFetching: false, isError: false, refetch: vi.fn() }),
 }));

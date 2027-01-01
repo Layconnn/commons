@@ -357,6 +357,38 @@ test("knowledge screens meet WCAG 2.2 AA in light and dark", async ({ browser })
   expect(problems, problems.join("\n")).toEqual([]);
 });
 
+test("team screens meet WCAG 2.2 AA in light and dark", async ({ browser }) => {
+  // Teams (H7 FRD, NFR-5): the directory, the New team dialog, and a team's
+  // people, decisions and channels.
+  test.setTimeout(180_000);
+  const maya = await signUp(browser, "Maya");
+  const workspace = await sharedWorkspace(maya);
+  const prisma = await db();
+  const team = await prisma.team.create({ data: { workspaceId: workspace.id, name: "Platform", handle: "platform", description: "Runs the platform.", createdById: maya.id, createdByLabel: maya.name } });
+  await prisma.teamMember.create({ data: { teamId: team.id, workspaceId: workspace.id, userId: maya.id, isLead: true } });
+  const page = maya.page;
+  const base = `/workspace/${workspace.id}/teams`;
+  const problems: string[] = [];
+  const report = (screen: string, violations: Awaited<ReturnType<typeof auditHere>>) => {
+    for (const violation of violations) problems.push(`${screen}: ${violation.id} (${violation.impact}) ${violation.help} at ${violation.targets.join(", ")}`);
+  };
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    report(`${colorScheme} teams`, await audit(page, base, () => expect(page.getByRole("link", { name: "Platform", exact: true })).toBeVisible({ timeout: 15_000 })));
+    await page.getByRole("button", { name: "New team" }).click();
+    await expect(page.getByRole("dialog", { name: "New team" })).toBeVisible();
+    report(`${colorScheme} new team`, await auditHere(page));
+    await page.keyboard.press("Escape");
+    report(`${colorScheme} team`, await audit(page, `${base}/platform`, () => expect(page.getByRole("list", { name: "Team members" })).toBeVisible({ timeout: 15_000 })));
+    for (const tab of ["Decisions", "Channels"]) {
+      await page.getByRole("tab", { name: tab, exact: true }).click();
+      await page.waitForTimeout(500);
+      report(`${colorScheme} team ${tab}`, await auditHere(page));
+    }
+  }
+  expect(problems, problems.join("\n")).toEqual([]);
+});
+
 test("work screens meet WCAG 2.2 AA in light and dark", async ({ browser }) => {
   // Work FRD, NFR-5: the Tasks list and board, the task form, a task page,
   // My tasks, a decision's Delivery, projects with a project board, the cycles

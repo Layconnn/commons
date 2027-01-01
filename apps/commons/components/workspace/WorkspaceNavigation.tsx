@@ -113,7 +113,7 @@ export function WorkspaceNavigation({
             {workspaceId ? <CatchUpButton workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} /> : null}
             {/* /H6 slots */}
             {/* H7 slots (workspace sections): enterprise rows replace their own placeholder with one line. */}
-            {/* H7 row 2: the "Teams" link (/workspace/<id>/teams, icon "members") */}
+            {workspaceId ? <NavLink item={{ label: "Teams", href: `/workspace/${workspaceId}/teams`, icon: "members", active: pathname.startsWith(`/workspace/${workspaceId}/teams`) }} collapsed={collapsed} onNavigate={onNavigate} /> : null}
             {/* /H7 slots */}
           </nav>
         </div>

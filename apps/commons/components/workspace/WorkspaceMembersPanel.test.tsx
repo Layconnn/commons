@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/components/two-step/NoTwoStep", () => ({ NoTwoStep: () => null }));
 vi.mock("@/components/guests/GuestsTabLink", () => ({ GuestsTabLink: () => null }));
+vi.mock("@/components/teams/MemberTeams", () => ({ MemberTeams: () => null }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mocks.user }) }));
 // Presence has its own tests (components/presence).
 vi.mock("@/components/presence/PresenceDot", () => ({ PresenceDot: () => null }));

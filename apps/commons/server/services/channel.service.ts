@@ -82,9 +82,11 @@ async function memberRole(workspaceId: string, userId: string): Promise<Workspac
   return member.role;
 }
 
+// Exported for teams in channels (H7 FR-11, server/teams/team-channels.ts), with
+// the steward checks, system lines and notices below.
 // The channel locked for this transaction, checked for the caller. Direct and
 // group messages are not channels: a participant hears NOT_FOUND here too.
-async function lockedChannel(tx: Tx, userId: string, input: ChannelRefInput) {
+export async function lockedChannel(tx: Tx, userId: string, input: ChannelRefInput) {
   const actor = await lockMember(tx, input.workspaceId, userId);
   await tx.$queryRaw`SELECT "id" FROM "Conversation" WHERE "id" = ${input.conversationId} AND "workspaceId" = ${input.workspaceId} FOR UPDATE`;
   const channel = await requireConversation(tx, userId, input.conversationId, "read", { workspaceId: input.workspaceId });
@@ -92,19 +94,19 @@ async function lockedChannel(tx: Tx, userId: string, input: ChannelRefInput) {
   return { actor, channel };
 }
 
-function refuseArchived(channel: AccessibleConversation, userId: string) {
+export function refuseArchived(channel: AccessibleConversation, userId: string) {
   if (!channel.archivedAt) return;
   throw new AppError("FORBIDDEN", isChannelSteward(channel, userId) ? ERROR_COPY.archivedSteward : ERROR_COPY.archived);
 }
 
-function requireSteward(channel: AccessibleConversation, userId: string) {
+export function requireSteward(channel: AccessibleConversation, userId: string) {
   if (!isChannelSteward(channel, userId)) throw new AppError("FORBIDDEN", STEWARDS_ONLY);
 }
 
 // A system line (FRD, States and copy), stored with its metadata so names
 // render current. Written here in the change's transaction; its notice goes
 // out with the change's after commit.
-async function systemLine(tx: Tx, channel: AccessibleConversation, actor: Actor, metadata: SystemMetadata): Promise<string> {
+export async function systemLine(tx: Tx, channel: Pick<AccessibleConversation, "id" | "workspaceId">, actor: Actor, metadata: SystemMetadata): Promise<string> {
   const line = await tx.message.create({
     data: {
       workspaceId: channel.workspaceId, conversationId: channel.id, authorId: actor.userId, authorLabel: actor.label,
@@ -130,14 +132,14 @@ function channelEvent(tx: Tx, channel: { id: string; workspaceId: string }, acto
 // just left or were removed from a private channel (it leaves their sidebar).
 // A public channel's change already reached the workspace through its
 // activity event when `logged`.
-async function announce(tx: Tx, channel: AccessibleConversation, actorId: string, options: { lines?: string[]; logged?: boolean; formerIds?: string[] } = {}) {
+export async function announce(tx: Tx, channel: Pick<AccessibleConversation, "id" | "workspaceId" | "kind">, actorId: string | undefined, options: { lines?: string[]; logged?: boolean; formerIds?: string[] } = {}) {
   for (const lineId of options.lines ?? []) await emitConversation(channel, { k: "message.created", c: lineId, by: actorId }, tx);
   if (!options.logged || channel.kind !== "PUBLIC_CHANNEL") await emitConversation(channel, { k: "conversation.changed", by: actorId }, tx);
   if (options.formerIds?.length && channel.kind !== "PUBLIC_CHANNEL") emitToUsers(channel, { k: "conversation.changed", by: actorId }, options.formerIds);
 }
 
 // A private channel whose last participant left is archived (FR-5).
-async function archiveIfEmpty(tx: Tx, channel: AccessibleConversation) {
+export async function archiveIfEmpty(tx: Tx, channel: Pick<AccessibleConversation, "id" | "kind">) {
   if (channel.kind !== "PRIVATE_CHANNEL") return;
   await tx.conversation.updateMany({ where: { id: channel.id, memberCount: { lte: 0 }, archivedAt: null }, data: { archivedAt: new Date() } });
 }
@@ -294,9 +296,13 @@ export const channelService = {
       where: { conversationId: channel.id },
       select: {
         joinedAt: true,
+        viaTeamId: true,
         membership: { select: { role: true, user: { select: { id: true, name: true, username: true, avatarKey: true } } } },
       },
     });
+    // "via @platform" (H7 FR-11); guests cannot see teams.
+    const teamIds = channel.role === "GUEST" ? [] : [...new Set(rows.flatMap((row) => (row.viaTeamId ? [row.viaTeamId] : [])))];
+    const teams = new Map((teamIds.length ? await prisma.team.findMany({ where: { id: { in: teamIds } }, select: { id: true, handle: true } }) : []).map((team) => [team.id, team.handle]));
     return rows
       .map((row) => {
         const person = row.membership.user;
@@ -304,6 +310,7 @@ export const channelService = {
         return {
           id: person.id, label: actorLabel(person), username: person.username, avatarKey: person.avatarKey,
           role, joinedAt: row.joinedAt, steward: isChannelSteward({ createdById: channel.createdById, role }, person.id),
+          viaTeam: (row.viaTeamId && teams.get(row.viaTeamId)) || null,
         };
       })
       .sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" }));

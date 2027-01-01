@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { blockList, extractReferences, extractTasks, extractText, snippetOf } from "./derive";
+import { blockList, extractReferences, extractTasks, extractTeamMentions, extractText, snippetOf } from "./derive";
 import type { PageJson } from "./schema";
 
 // What the server derives from content (knowledge TDD, Derive; FR-27, FR-33, FR-67).
@@ -28,6 +28,17 @@ const doc: PageJson = {
     ] },
   ],
 };
+
+describe("extractTeamMentions", () => {
+  it("finds handles in text once a block, never in code or a person's chip", () => {
+    const code = { type: "text", text: "@infra", marks: [{ type: "code" }] } as PageJson;
+    expect(extractTeamMentions({ type: "doc", content: [
+      paragraph("p1", text("Ask @platform, then @platform or "), mention("u1", "platform-lead"), text(" "), code),
+      paragraph("p2", text("And @design-ops")),
+      { type: "codeBlock", attrs: { blockId: "c1" }, content: [text("@platform")] },
+    ] })).toEqual([{ blockId: "p1", handle: "platform" }, { blockId: "p2", handle: "design-ops" }]);
+  });
+});
 
 describe("extractText", () => {
   it("joins block text with mentions as names and counts words", () => {

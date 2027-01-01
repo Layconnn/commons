@@ -1,5 +1,7 @@
 import type { JSONContent } from "@tiptap/core";
 
+import { extractTeamHandles } from "../enterprise/team-handles";
+
 import { SNIPPET_MAX, TASK_TEXT_MAX } from "./limits";
 import { isBlockType } from "./schema/block-id";
 
@@ -167,6 +169,28 @@ export function extractReferences(doc: Json): ExtractedReference[] {
     for (const child of node.content ?? []) visit(child, currentBlock, currentSnippet);
   };
   visit(doc, null, "");
+  return [...found.values()];
+}
+
+// What may be a team's @handle, once per block (H7 FR-10). Teams are written as
+// text, so only text counts: a person's mention chip, and code, never do.
+export function extractTeamMentions(doc: Json): { blockId: string; handle: string }[] {
+  const found = new Map<string, { blockId: string; handle: string }>();
+  const plain = (node: Json): string => {
+    if (node.type === "text") return node.marks?.some((mark) => mark.type === "code") ? "\uFFFC" : node.text ?? "";
+    if (node.type === "hardBreak") return " ";
+    return node.content ? node.content.map(plain).join("") : "\uFFFC";
+  };
+  const visit = (node: Json, blockId: string | null) => {
+    const current = (node.type && isBlockType(node.type) ? attr(node, "blockId") : null) ?? blockId;
+    if (node.type === "codeBlock") return;
+    if (node.type && TEXTBLOCKS.has(node.type)) {
+      if (current) for (const handle of extractTeamHandles(plain(node))) found.set(`${current}\n${handle}`, { blockId: current, handle });
+      return;
+    }
+    for (const child of node.content ?? []) visit(child, current);
+  };
+  visit(doc, null);
   return [...found.values()];
 }
 

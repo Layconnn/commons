@@ -6,6 +6,7 @@ import type { TaskCommentView } from "@repo/validators/task";
 
 const mocks = vi.hoisted(() => ({ edit: vi.fn(), remove: vi.fn() }));
 
+vi.mock("@/components/teams/teamMentionItems", () => ({ useTeamMentionItems: () => [], teamMentionHint: () => "" }));
 vi.mock("@/hooks/useMentionMembers", () => ({
   useMentionMembers: () => ({ data: [], isFetching: false, isError: false, refetch: vi.fn() }),
 }));
