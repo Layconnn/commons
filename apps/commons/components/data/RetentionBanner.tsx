@@ -12,14 +12,15 @@ export const retentionDay = (date: Date) => dayFormat.format(date);
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 
 // The time, moving on when `at` passes, so a notice left open ends by itself.
+// An `at` already past moves it on at once: the page may have been open longer.
 function useNowUntil(at: Date | string | null | undefined): Date {
   const [now, setNow] = useState(() => new Date());
+  const time = at ? new Date(at).getTime() : null;
   useEffect(() => {
-    const wait = at ? new Date(at).getTime() - Date.now() : 0;
-    if (wait <= 0) return;
-    const timer = setTimeout(() => setNow(new Date()), Math.min(wait + 1000, MAX_TIMEOUT_MS));
+    if (time === null) return;
+    const timer = setTimeout(() => setNow(new Date()), Math.min(Math.max(time - Date.now(), 0), MAX_TIMEOUT_MS));
     return () => clearTimeout(timer);
-  }, [at]);
+  }, [time]);
   return now;
 }
 

@@ -96,6 +96,24 @@ describe("the Data page", () => {
     expect(screen.queryByText(/will be deleted from/)).toBeNull();
   });
 
+  it("ends the notice on a page opened before its date, when the change arrives after it", () => {
+    vi.useFakeTimers({ now: new Date("2027-01-03T12:00:00Z") });
+    const { rerender } = show(view({ messageRetentionDays: 90, retentionStartsAt: new Date("2027-01-10T12:00:00Z") }));
+    vi.setSystemTime(new Date("2027-01-03T13:00:00Z"));
+    mocks.query.data = view({ messageRetentionDays: 90, retentionStartsAt: new Date("2027-01-03T12:30:00Z") });
+    rerender(<DataPage workspaceId="w1" />);
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(screen.queryByText(/will be deleted from/)).toBeNull();
+  });
+
+  it("ends the notice by itself when its date comes", () => {
+    vi.useFakeTimers({ now: new Date("2027-01-03T12:00:00Z") });
+    show(view({ messageRetentionDays: 90, retentionStartsAt: new Date("2027-01-03T12:10:00Z") }));
+    expect(screen.getByText(/will be deleted from/)).toBeTruthy();
+    act(() => { vi.advanceTimersByTime(10 * 60 * 1000); });
+    expect(screen.queryByText(/will be deleted from/)).toBeNull();
+  });
+
   it("shows the periods without controls to someone who only exports", () => {
     show(view({ canManage: false, messageRetentionDays: 30 }));
     expect(screen.queryByRole("combobox")).toBeNull();
