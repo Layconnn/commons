@@ -38,13 +38,17 @@
       "node.js",
       "nodejs"
     ],
-    "version": "18"
+    "version": "18",
+    "ids": [
+      "nodejs18.x"
+    ]
   },
   "examples": {
     "match": [
       "Node 18 gets security fixes, so we stay on it.",
       "Build the API image from node:18-slim.",
-      "Deploy the importer on Node.js 18."
+      "Deploy the importer on Node.js 18.",
+      "The Lambda runtime is nodejs18.x."
     ],
     "noMatch": [
       "We migrated from Node 18 last year.",

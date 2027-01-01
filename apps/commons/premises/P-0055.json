@@ -40,10 +40,11 @@
     "names": [
       "request"
     ],
+    "ids": [
+      "request package"
+    ],
     "context": [
       "npm",
-      "package",
-      "library",
       "dependency",
       "node module"
     ]
@@ -56,6 +57,7 @@
     ],
     "noMatch": [
       "Every request is logged by the gateway.",
+      "Send the request to the package registry.",
       "We replaced the request package with fetch.",
       "Send one request per customer."
     ]

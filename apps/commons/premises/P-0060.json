@@ -38,13 +38,17 @@
       "node.js",
       "nodejs"
     ],
-    "version": "20"
+    "version": "20",
+    "ids": [
+      "nodejs20.x"
+    ]
   },
   "examples": {
     "match": [
       "Run the new service on Node 20, because it still gets security fixes.",
       "The image is built from node:20-alpine.",
-      "We standardise on Node.js v20.11 for all workers."
+      "We standardise on Node.js v20.11 for all workers.",
+      "The Lambda runtime is nodejs20.x."
     ],
     "noMatch": [
       "The package supports Node >= 20.",

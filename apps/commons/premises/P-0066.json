@@ -33,14 +33,16 @@
   ],
   "match": {
     "ids": [
-      "rustls-pemfile"
+      "rustls-pemfile",
+      "rustls_pemfile"
     ]
   },
   "examples": {
     "match": [
       "Read the certificates with rustls-pemfile.",
       "Add rustls-pemfile = \"2\" to the TLS component.",
-      "rustls-pemfile is maintained by the rustls team."
+      "rustls-pemfile is maintained by the rustls team.",
+      "Call rustls_pemfile::certs to load the chain."
     ],
     "noMatch": [
       "We replaced rustls-pemfile with rustls-pki-types.",
