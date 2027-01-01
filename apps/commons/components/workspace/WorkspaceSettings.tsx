@@ -14,6 +14,7 @@ import { CycleSettings } from "@/components/work/cycles/CycleSettings";
 import { GitHubSettingsLink } from "@/components/work/github/GitHubSettingsLink";
 import { PrefixSetting } from "@/components/work/tasks/PrefixSetting";
 import { IntelligenceSettings } from "@/components/intelligence/IntelligenceSettings";
+import { RetentionBanner } from "@/components/data/RetentionBanner";
 
 // Workspace settings (workspace settings PRD, FR-1 and FR-2): every member
 // can read them; admins and the owner change the name and address.
@@ -110,6 +111,8 @@ export function WorkspaceSettings({ workspaceId, children }: { workspaceId: stri
       <p className="mt-3 max-w-[60ch] text-[0.8125rem] leading-6 text-text-muted">The workspace&rsquo;s name and address, and how much file storage it uses.</p>
       <OrganizationNav workspaceId={workspaceId} className="mt-6" />
     </header>
+    {/* H7 (row 11): managers hear of a coming deletion here too (FR-70). */}
+    {data.viewerRole === "OWNER" || data.viewerRole === "ADMIN" ? <RetentionBanner workspaceId={workspaceId} className="mt-7" /> : null}
     <div className="max-w-[48rem]">
       <WorkspaceSection id="general-title" title="General">
         <GeneralForm workspace={data} />

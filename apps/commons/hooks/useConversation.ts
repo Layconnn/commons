@@ -134,10 +134,19 @@ export function useConversation(workspaceId: string, conversation: Pick<Conversa
     }
   }, [utils, workspaceId, remember]);
 
+  const dropDeleted = useCallback(async () => {
+    const started = Date.now();
+    const result = await pages.refetch();
+    // The pages hold what is left; keep only what arrived while they loaded.
+    if (!result.error) setExtra((current) => new Map([...current].filter(([, entry]) => entry.at >= started)));
+  }, [pages]);
+
   useLiveNotices((notice) => {
     if (notice.t !== conversationId) return;
     if (notice.k === "message.created") void fetchNew();
     else if (notice.k === "message.updated" && notice.c) void refreshOne(notice.c);
+    // Commons itself changed it: message retention deleted old messages (H7 FR-71).
+    else if (notice.k === "conversation.changed" && !notice.by) void dropDeleted();
   });
 
   const post = useCallback(async (item: PendingMessage) => {

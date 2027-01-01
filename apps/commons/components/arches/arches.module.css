@@ -196,6 +196,12 @@
 .spanSvg {
   height: clamp(132px, 13.4vw, 300px);
 }
+/* From a tablet up, every span fits; a phone shows the newest ones. */
+@media (min-width: 700px) {
+  .spanSvg {
+    height: min(13.4vw, 300px);
+  }
+}
 .planned {
   fill: none;
   stroke: var(--cream);
