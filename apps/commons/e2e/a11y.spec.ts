@@ -3,7 +3,7 @@ import { gzipSync } from "node:zlib";
 
 import { randomUUID } from "node:crypto";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { db, sharedWorkspace, signUp, type Member } from "./helpers/live";
 
@@ -536,50 +536,57 @@ test("intelligence screens meet WCAG 2.2 AA in light and dark", async ({ browser
 
   const page = maya.page;
   const base = `/workspace/${workspace.id}`;
-  const cited = () => expect(page.getByRole("link", { name: /^Source \d+: / }).first()).toBeVisible({ timeout: 20_000 });
   const problems: string[] = [];
   const report = (colorScheme: string, screen: string, violations: Awaited<ReturnType<typeof auditHere>>) => {
     for (const violation of violations) problems.push(`${colorScheme} ${screen}: ${violation.id} (${violation.impact}) ${violation.help} at ${violation.targets.join(", ")}`);
   };
-  async function proposeContradiction() {
-    await page.goto(`${base}/discussions/${engineThread.id}`);
-    await page.getByRole("button", { name: "Propose decision" }).click();
-    const form = page.locator("#decision-proposal-form");
+  // Waits for an AI result, and names the state shown instead if it fails (a limit, busy, an error).
+  async function settled(ready: Locator, within: Locator = page.locator("main")) {
+    const refused = within.locator("p[role=alert]");
+    await expect(ready.or(refused).first()).toBeVisible({ timeout: 20_000 });
+    if (await refused.count()) throw new Error(`AI refused: ${(await refused.allInnerTexts()).join(" | ")}`);
+  }
+  const cited = () => settled(page.getByRole("link", { name: /^Source \d+: / }).first());
+  async function fillProposal(who: Page) {
+    await who.goto(`${base}/discussions/${engineThread.id}`);
+    await who.getByRole("button", { name: "Propose decision" }).click();
+    const form = who.locator("#decision-proposal-form");
     await form.getByLabel("Decision question").fill("Should workspace search use Postgres full-text search?");
     await form.getByLabel("Proposed outcome").fill("Use Postgres full-text search for workspace search.");
     await form.getByLabel("Why", { exact: true }).fill("One database to run for workspace search.");
     await form.getByRole("button", { name: "Save proposal" }).click();
-    const dialog = page.getByRole("dialog", { name: /^This may contradict / });
+    const dialog = who.getByRole("dialog", { name: /^This may contradict / });
     await expect(dialog).toBeVisible({ timeout: 20_000 });
     return dialog;
   }
 
-  // One proposal linked from the check dialog, for its record's Checks panel.
-  await (await proposeContradiction()).getByRole("button", { name: "Link as conflicts with and propose", exact: true }).click();
-  await expect(page).toHaveURL(/\/decisions\/[a-z0-9]+$/, { timeout: 20_000 });
-  const proposal = new URL(page.url()).pathname;
+  // Sam proposes one decision linked from the check dialog, for its record's
+  // Checks panel. AI requests are spread over both members and reused from
+  // the cache in the second pass, so the per-person limit (6 a minute) holds.
+  await (await fillProposal(sam.page)).getByRole("button", { name: "Link as conflicts with and propose", exact: true }).click();
+  await expect(sam.page).toHaveURL(/\/decisions\/[a-z0-9]+$/, { timeout: 20_000 });
+  const proposal = new URL(sam.page.url()).pathname;
+  // The disclosure dialog is audited in a second workspace where AI is still off.
+  const off = await sharedWorkspace(maya);
 
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-    // Workspace settings, Intelligence, then the disclosure dialog (off, then on again).
-    const toggle = page.getByRole("switch", { name: `Use AI in ${workspace.name}`, exact: true });
-    report(colorScheme, "intelligence settings", await audit(page, `${base}/settings`, () => expect(toggle).toHaveAttribute("aria-checked", "true", { timeout: 15_000 })));
+    // Workspace settings, Intelligence: on (with usage), then off with the disclosure dialog.
+    report(colorScheme, "intelligence settings", await audit(page, `${base}/settings`, () => expect(page.getByRole("switch", { name: `Use AI in ${workspace.name}`, exact: true })).toHaveAttribute("aria-checked", "true", { timeout: 15_000 })));
+    const toggle = page.getByRole("switch", { name: `Use AI in ${off.name}`, exact: true });
+    report(colorScheme, "intelligence settings, off", await audit(page, `/workspace/${off.id}/settings`, () => expect(toggle).toHaveAttribute("aria-checked", "false", { timeout: 15_000 })));
     await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-checked", "false");
-    await toggle.click();
-    const enable = page.getByRole("dialog", { name: `Turn on AI in ${workspace.name}?` });
+    const enable = page.getByRole("dialog", { name: `Turn on AI in ${off.name}?` });
     await expect(enable.getByText("Google's Gemini API.")).toBeVisible();
     report(colorScheme, "turn on AI dialog", await auditHere(page));
-    await enable.getByRole("checkbox", { name: `I understand and want to use AI in ${workspace.name}`, exact: true }).check();
-    await enable.getByRole("button", { name: "Turn on AI", exact: true }).click();
+    await enable.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(enable).toHaveCount(0);
-    await expect(toggle).toHaveAttribute("aria-checked", "true");
     // Settings, Appearance: the AI preferences.
     report(colorScheme, "ai preferences", await audit(page, "/settings/appearance", () => expect(page.getByRole("switch", { name: /^Show AI features/ })).toBeChecked({ timeout: 15_000 })));
-    // Ask, with an answer, its sources and a decision card.
+    // Ask, with an answer, its sources and a decision card (the same question: cached the second time).
     report(colorScheme, "ask", await audit(page, `${base}/ask`, async () => {
       const field = page.getByRole("textbox", { name: `Ask about decisions, discussions, channels and pages in ${workspace.name}`, exact: true });
-      await field.fill(`What did we decide about Postgres search? (${colorScheme})`);
+      await field.fill("What did we decide about Postgres search?");
       await field.press("Enter");
       await cited();
     }));
@@ -592,12 +599,13 @@ test("intelligence screens meet WCAG 2.2 AA in light and dark", async ({ browser
     await page.goto(`${base}/discussions/${draftThread.id}`);
     await page.getByRole("complementary", { name: "About this discussion" }).getByRole("button", { name: "Draft a decision", exact: true }).click();
     const sheet = page.getByRole("dialog", { name: "Draft from this discussion" });
-    await expect(sheet.getByRole("button", { name: "Use this draft", exact: true })).toBeEnabled({ timeout: 20_000 });
+    await settled(sheet.getByText(/^Drafted with AI from /), sheet);
+    await expect(sheet.getByRole("button", { name: "Use this draft", exact: true })).toBeEnabled();
     report(colorScheme, "draft sheet", await auditHere(page));
     await sheet.getByRole("button", { name: "Discard", exact: true }).click();
     await expect(sheet).toHaveCount(0);
     // The check dialog when proposing; Cancel saves nothing.
-    const check = await proposeContradiction();
+    const check = await fillProposal(page);
     report(colorScheme, "check dialog", await auditHere(page));
     await check.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(check).toHaveCount(0);
@@ -634,12 +642,9 @@ test("a keyboard-only flow asks the workspace a question and opens a cited sourc
   expect(name).toMatch(/^Source \d+: /);
   const href = await page.evaluate(() => document.activeElement?.getAttribute("href") ?? "");
   expect(href.startsWith(`${base}/`)).toBe(true);
-  // Sources open in a new tab.
-  const opened = page.context().waitForEvent("page");
+  // Enter follows the citation to the source, in the same tab.
   await page.keyboard.press("Enter");
-  const source = await opened;
-  await source.waitForLoadState();
-  expect(new URL(source.url()).pathname).toBe(href.split(/[?#]/)[0]);
+  await expect(page).toHaveURL((url) => url.pathname === href.split(/[?#]/)[0], { timeout: 15_000 });
   if (href.includes("/decisions/")) expect(href).toBe(`${base}/decisions/${decision.id}`);
-  await expect(source.getByRole("main")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("main")).toBeVisible({ timeout: 15_000 });
 });
