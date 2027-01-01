@@ -30,7 +30,7 @@ import { useUiStore } from "@/stores/ui.store";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const URGENT_MS = 2 * DAY_MS;
 
-type NeedItem = {
+export type NeedItem = {
   id: string;
   kind: "REVIEW_REQUESTED" | "MENTION" | "REPLY" | "PROPOSAL_WAITING" | "OWN_PROPOSAL" | "REVISIT" | "OUTCOME_REVIEW" | "QUESTION"
     // Real time (H3 FR-24, FR-46).
@@ -208,6 +208,15 @@ function OwnProposalRow({ item, now }: { item: NeedItem; now: number }) {
   </article>;
 }
 
+// One Needs you item in the card its kind calls for; also used by Catch me
+// up's Needs you list (H6 FRD, FR-20).
+export function NeedCard({ item, now, onDone, doneDisabled }: { item: NeedItem; now: number; onDone: () => void; doneDisabled: boolean }) {
+  if (item.kind === "REVIEW_REQUESTED" || item.kind === "PROPOSAL_WAITING") return <ProposalCard item={item} now={now} onOpen={onDone} />;
+  if (item.kind === "OWN_PROPOSAL") return <OwnProposalRow item={item} now={now} />;
+  if (isFollowThroughNeed(item)) return <FollowThroughNeed item={item} />;
+  return <ConversationCard item={item} onOpen={onDone} onDone={onDone} doneDisabled={doneDisabled} />;
+}
+
 function NeedsYou({ now }: { now: number }) {
   const [showAll, setShowAll] = useState(false);
   const needs = useNeedsYou(showAll);
@@ -234,13 +243,7 @@ function NeedsYou({ now }: { now: number }) {
 
     {items.length ? <ul aria-label="Needs you" className="canopy-stagger flex flex-col gap-3.5">
       {items.map((item) => <li key={item.id} className="min-w-0">
-        {item.kind === "REVIEW_REQUESTED" || item.kind === "PROPOSAL_WAITING"
-          ? <ProposalCard item={item} now={now} onOpen={() => done(item)} />
-          : item.kind === "OWN_PROPOSAL"
-            ? <OwnProposalRow item={item} now={now} />
-            : isFollowThroughNeed(item)
-              ? <FollowThroughNeed item={item} />
-              : <ConversationCard item={item} onOpen={() => done(item)} onDone={() => done(item)} doneDisabled={dismiss.isPending} />}
+        <NeedCard item={item} now={now} onDone={() => done(item)} doneDisabled={dismiss.isPending} />
       </li>)}
     </ul> : null}
     {needs.data && total > items.length ? <Button variant="ghost" className="mt-3" onClick={() => setShowAll(true)}>Show all {total}</Button> : null}
