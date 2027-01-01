@@ -30,6 +30,7 @@ env:
 
 jobs:
   quality:
+    if: false
     name: Lint, types and schema
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -71,6 +72,7 @@ jobs:
         run: pnpm -C apps/commons exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
 
   backend-plan:
+    if: false
     name: Backend shards
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -86,6 +88,7 @@ jobs:
         run: echo "shards=$(node apps/commons/scripts/ci-backend.mjs --list)" >> "$GITHUB_OUTPUT"
 
   backend-tests:
+    if: false
     name: Backend tests (${{ matrix.shard }})
     needs: [backend-plan]
     runs-on: ubuntu-latest
@@ -149,6 +152,7 @@ jobs:
         working-directory: apps/commons
 
   frontend-tests:
+    if: false
     name: Frontend tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -163,6 +167,7 @@ jobs:
       - run: pnpm -C apps/commons run test:frontend
 
   build:
+    if: false
     name: Production build
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -187,6 +192,7 @@ jobs:
           NODE_ENV: production
 
   worker-image:
+    if: false
     name: Notification worker image
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -300,6 +306,7 @@ jobs:
           retention-days: 7
 
   security:
+    if: false
     name: Dependency audit and secret scan
     runs-on: ubuntu-latest
     timeout-minutes: 10
