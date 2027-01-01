@@ -49,7 +49,7 @@ function SendLaterDialog({ workspaceId, target, body, onClose, onScheduled }: Om
     <form onSubmit={(event) => { event.preventDefault(); submit(); }} noValidate>
       <blockquote className="mb-4 line-clamp-3 wrap-anywhere rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-2.5 text-sm text-text-secondary">{body}</blockquote>
       <TimePicker legend="When" presets={presets} choice={choice} onChange={setChoice} timeZone={timeZone} bounds={SEND_LATER_BOUNDS} now={now} disabled={busy} showProblem={attempted} />
-      {error ? <p role="alert" className="mt-3 rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
+      {error ? <p role="alert" className="mt-3 rounded-sm border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
       <div className="mt-6 flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
         <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
         <Button type="submit" variant="primary" disabled={busy} icon={busy ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : <Clock3 size={16} aria-hidden="true" />}>

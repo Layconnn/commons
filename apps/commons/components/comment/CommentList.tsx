@@ -2,7 +2,7 @@
 
 import { Menu, Portal } from "@chakra-ui/react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ChevronDown, CornerDownRight, Ellipsis, LoaderCircle, MessageCircle, Pencil, Trash2, Pin, PinOff } from "lucide-react";
+import { ChevronDown, CornerDownRight, Ellipsis, LoaderCircle, Pencil, Trash2, Pin, PinOff } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import type { inferRouterOutputs } from "@trpc/server";
@@ -22,10 +22,12 @@ import { SaveButton } from "@/components/common/SaveButton";
 import { useDiscussionReactions } from "@/hooks/useReactions";
 import { CreatedVia } from "@/components/integrations/CreatedVia";
 import { GuestLabel } from "@/components/common/GuestLabel";
-import { UserAvatar } from "@/components/common/UserAvatar";
 import { useLiveAnnounce } from "@/components/live/LiveProvider";
 import { newRepliesLabel, useNewItems, useScrollAnchor } from "@/lib/live/useLiveThread";
+import { DecisionDay } from "@/components/decision/decisionUI";
 import { EditedButton } from "@/components/discussion/EditHistory";
+import { ProposalCard } from "@/components/discussion/ProposalCard";
+import { useDiscussionQuestions } from "@/hooks/useQuestions";
 import { ErrorState } from "@/components/common/StateNotice";
 import { useCommentActions, useCommentList } from "@/hooks/useComment";
 import type { AppRouter } from "@/server/api/root";
@@ -42,18 +44,18 @@ import { PollCard } from "@/components/poll/PollCard";
 type CommentItem = inferRouterOutputs<AppRouter>["comment"]["listByDiscussion"]["items"][number];
 type Viewer = { id: string | undefined; canAct: boolean; canManageOthers: boolean };
 
-function dateLabel(value: Date | string) {
-  return new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(value));
-}
+// The quiet words under a message: save, pin, reply and its thread.
+const messageAction = "inline-flex min-h-9 items-center gap-1.5 rounded-sm text-sm text-text-secondary hover:text-text-primary pointer-coarse:min-h-11";
+const field = "min-h-28 w-full resize-y rounded-sm border border-control-border bg-surface px-3.5 py-2.5 text-[1.0625rem] leading-[1.5] text-text-primary disabled:opacity-60";
+const tryAgain = "min-h-9 text-sm font-semibold text-brand-link underline decoration-1 underline-offset-4 hover:decoration-2 pointer-coarse:min-h-11";
 
 function CommentSkeleton({ label }: { label: string }) {
   return (
-    <div role="status" aria-label={label} className="space-y-5 py-5">
+    <div role="status" aria-label={label} className="border-t border-border">
       <span className="sr-only">{label}</span>
       {[1, 2, 3].map((item) => (
-        <div key={item} aria-hidden="true" className="flex gap-3">
-          <span className="size-9 shrink-0 animate-pulse rounded-full bg-surface-active" />
-          <span className="min-w-0 flex-1 space-y-2">
+        <div key={item} aria-hidden="true" className="border-b border-border py-6">
+          <span className="block min-w-0 space-y-2.5">
             <span className="block h-3 w-40 animate-pulse rounded-sm bg-surface-active" />
             <span className="block h-4 w-[min(30rem,90%)] animate-pulse rounded-sm bg-surface-subtle" />
             <span className="block h-4 w-[min(23rem,70%)] animate-pulse rounded-sm bg-surface-subtle" />
@@ -111,7 +113,8 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
     requestedRepliesRef.current = false;
     requestAnimationFrame(() => (replyButtonRef.current ?? articleRef.current)?.focus());
   }, [knownEmptyBranch]);
-  const createdAt = new Date(comment.createdAt);
+  // Proposals promoted from this message, while they are open (FR-28).
+  const proposals = useDiscussionQuestions(workspaceId, discussionId).data?.promotions.filter((item) => item.commentId === comment.id && item.status === "PROPOSED") ?? [];
   const editError = commentActionError(update.error, "Your changes could not be saved. Please try again.");
   const deleteError = commentActionError(remove.error, "This comment could not be deleted. Please try again.");
 
@@ -163,20 +166,19 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
 
   return (
     <li className="min-w-0" id={`comment-${comment.id}`} data-live-id={comment.id}>
-      <article ref={articleRef} tabIndex={-1} aria-label={`Comment by ${authorName}`} className={`canopy-row -mx-3 min-w-0 rounded-xl px-3 hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-focus-ring ${comment.depth ? "py-3" : "py-4"}`}>
+      <article ref={articleRef} tabIndex={-1} aria-label={`Comment by ${authorName}`} className={`min-w-0 border-t border-border ${comment.depth ? "pb-3 pt-4" : "pb-4 pt-6"}`}>
         <div className="flex min-w-0 items-start gap-3">
-          <UserAvatar name={author.avatarName} photo={author.photo} className={comment.depth ? "size-7 text-[10px]" : "size-[34px]"} />
           <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs leading-5">
-              <span className="max-w-full truncate text-[0.9375rem] font-semibold text-text-primary">{authorName}</span>
+            <div className="mb-1.5 flex min-w-0 flex-wrap items-baseline gap-x-3.5 gap-y-1 text-sm leading-[1.6] text-text-secondary">
+              <span className="max-w-full truncate text-base font-semibold leading-[1.5] text-text-primary">{authorName}</span>
               {/* H7 slots (author): enterprise rows fill their own component's body. */}
               <GuestLabel workspaceId={workspaceId} member={comment.author} />
               {/* /H7 slots */}
-              {comment.depth > 0 ? <span className="text-text-muted">replied</span> : null}
+              {comment.depth > 0 ? <span>replied</span> : null}
               <CreatedVia via={comment.createdVia} />
-              <time dateTime={createdAt.toISOString()} className="text-text-muted">{dateLabel(createdAt)}</time>
-              {comment.editCount ? <><span aria-hidden="true" className="text-text-muted">·</span><EditedButton target={{ commentId: comment.id }} /></> : null}
-              {pinned ? <StatusPill tone="attention" className="!py-px text-[11px]"><Pin size={11} aria-hidden="true" /> Pinned</StatusPill> : null}
+              <DecisionDay value={comment.createdAt} />
+              {comment.editCount ? <EditedButton target={{ commentId: comment.id }} /> : null}
+              {pinned ? <StatusPill tone="attention" className="self-center"><Pin size={12} aria-hidden="true" /> Pinned</StatusPill> : null}
             </div>
             {editing && canManage ? (
               <form onSubmit={onSubmit} className="mt-3 space-y-2.5" noValidate>
@@ -194,7 +196,7 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
                   disabled={update.isPending}
                   aria-invalid={Boolean(form.formState.errors.body)}
                   aria-describedby={form.formState.errors.body ? `edit-comment-error-${comment.id}` : undefined}
-                  className="min-h-28 w-full resize-y rounded-[10px] border border-control-border bg-surface px-3 py-2.5 text-sm leading-6 text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60"
+                  className={field}
                 />
                 </MarkdownField>
                 </AttachmentComposer>
@@ -208,7 +210,7 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
               </form>
             ) : (
               <>
-                {comment.body ? <Markdown text={comment.body} className="mt-1.5 text-[0.9375rem] leading-relaxed text-text-secondary" /> : null}
+                {comment.body ? <Markdown text={comment.body} className="max-w-[66ch] text-[1.0625rem] leading-[1.5] text-text-primary" /> : null}
                 <Attachments attachments={comment.attachments} />
                 {/* H2 sections (comment): signature depth rows replace their own placeholder with one line. */}
                 <CommentSignals workspaceId={workspaceId} discussionId={discussionId} commentId={comment.id} />
@@ -216,21 +218,21 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
                 {/* H3 slots (comment body): real-time rows replace their own placeholder with one line. */}
                 {comment.pollId ? <PollCard workspaceId={workspaceId} pollId={comment.pollId} showQuestion={false} /> : null}
                 {/* /H3 slots */}
-                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
                   <ReactionBar workspaceId={workspaceId} discussionId={discussionId} commentId={comment.id} reactions={reactions.data?.comments[comment.id] ?? []} disabled={!reactions.data} />
                   <SaveButton workspaceId={workspaceId} target={{ commentId: comment.id }} label="reply" compact />
                   {pins.data?.canPin ? (
-                    <button type="button" onClick={() => setPin.mutate({ workspaceId, commentId: comment.id, pinned: !pinned })} disabled={setPin.isPending || (!pinned && pinLimitReached)} aria-pressed={pinned} title={!pinned && pinLimitReached ? `At most ${pins.data.max} replies can be pinned` : undefined} className="inline-flex min-h-10 items-center gap-1.5 rounded-sm px-2 text-xs font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50">
+                    <button type="button" onClick={() => setPin.mutate({ workspaceId, commentId: comment.id, pinned: !pinned })} disabled={setPin.isPending || (!pinned && pinLimitReached)} aria-pressed={pinned} title={!pinned && pinLimitReached ? `At most ${pins.data.max} replies can be pinned` : undefined} className={`${messageAction} disabled:opacity-50`}>
                       {pinned ? <PinOff size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />} {pinned ? "Unpin" : "Pin"}
                     </button>
                   ) : null}
                   {canReply ? (
-                    <button ref={replyButtonRef} type="button" onClick={replying ? closeReply : openReply} aria-expanded={replying} aria-controls={`reply-form-${comment.id}`} className="inline-flex min-h-10 items-center gap-1.5 rounded-sm px-2 text-xs font-semibold text-brand-link hover:bg-surface-hover hover:text-brand-link-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
+                    <button ref={replyButtonRef} type="button" onClick={replying ? closeReply : openReply} aria-expanded={replying} aria-controls={`reply-form-${comment.id}`} className={`${messageAction} font-semibold !text-brand-link`}>
                       <CornerDownRight size={14} aria-hidden="true" /> {replying ? "Cancel reply" : "Reply"}
                     </button>
                   ) : null}
                   {comment.depth < 8 && !knownEmptyBranch ? (
-                    <button type="button" onClick={toggleReplies} disabled={replies.isLoading && !replies.data} aria-expanded={showReplies} aria-controls={openedReplies ? `replies-${comment.id}` : undefined} className="inline-flex min-h-10 items-center gap-1.5 rounded-sm px-2 text-xs font-medium text-text-muted hover:bg-surface-hover hover:text-text-secondary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60">
+                    <button type="button" onClick={toggleReplies} disabled={replies.isLoading && !replies.data} aria-expanded={showReplies} aria-controls={openedReplies ? `replies-${comment.id}` : undefined} className={`${messageAction} disabled:opacity-60`}>
                       <ChevronDown size={14} className={`transition-transform motion-reduce:transition-none ${showReplies ? "rotate-180" : ""}`} aria-hidden="true" />
                       {replies.isLoading && !replies.data ? "Checking replies..." : replyControlLabel}
                     </button>
@@ -241,13 +243,13 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
             )}
             {!editing && editError ? <p role="alert" className="mt-2 text-sm text-danger">{editError}</p> : null}
             {deleteError ? <p role="alert" className="mt-2 text-sm text-danger">{deleteError}</p> : null}
-            {postedReply ? <p role="status" className="mt-2 text-xs font-medium text-success">Reply posted in this thread.</p> : null}
+            {postedReply ? <p role="status" className="mt-2 text-sm font-semibold text-success">Reply posted in this thread.</p> : null}
           </div>
           {/* Every member who can act may promote a reply (signature depth FR-1); editing and deleting stay with its author or a manager. */}
           {viewer.canAct && viewer.id && !editing ? (
             <Menu.Root positioning={{ placement: "bottom-end", strategy: "fixed" }}>
               <Menu.Trigger asChild>
-                <button ref={menuTriggerRef} type="button" aria-label={`Actions for comment by ${authorName}`} title="Comment actions" disabled={remove.isPending} className="grid size-9 shrink-0 place-items-center rounded-lg text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60">
+                <button ref={menuTriggerRef} type="button" aria-label={`Actions for comment by ${authorName}`} title="Comment actions" disabled={remove.isPending} className="-mt-1.5 grid size-9 shrink-0 place-items-center rounded-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary pointer-coarse:size-11 disabled:opacity-60">
                   {remove.isPending ? <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> : <Ellipsis size={18} aria-hidden="true" />}
                 </button>
               </Menu.Trigger>
@@ -280,27 +282,29 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
         </div>
       </article>
 
+      {proposals.map((item) => <ProposalCard key={item.decisionId} workspaceId={workspaceId} decision={{ id: item.decisionId, question: item.question }} fromMessage />)}
+
       {openedReplyForm && viewer.canAct ? (
-        <div id={`reply-form-${comment.id}`} hidden={!replying} className="thread-reveal mb-2 ml-11 rounded-xl border border-border-subtle bg-surface-subtle px-3 py-4 sm:px-5">
-          <p className="type-canopy-label mb-3">Replying to {authorName}</p>
+        <div id={`reply-form-${comment.id}`} hidden={!replying} className="thread-reveal mb-6">
+          <p className="type-canopy-label mb-2.5">Replying to {authorName}</p>
           <CreateCommentForm discussionId={discussionId} workspaceId={workspaceId} parentCommentId={comment.id} active={replying} onCancel={closeReply} onCreated={() => { setReplying(false); setPostedReply(true); setShowReplies(true); requestAnimationFrame(() => replyButtonRef.current?.focus()); }} />
         </div>
       ) : null}
 
       {showReplyBranch ? (
-        <div id={`replies-${comment.id}`} hidden={!showReplies} className={`thread-reveal ${comment.depth < 2 ? "ml-4 border-l-2 border-border-subtle pl-3 sm:ml-[17px] sm:pl-5" : "ml-0 border-l border-border-subtle pl-1.5 sm:pl-2"}`}>
-          {replies.isLoading && !replies.data ? <p role="status" className="flex items-center gap-2 py-3 text-xs text-text-muted"><LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> Checking this thread...</p> : null}
+        <div id={`replies-${comment.id}`} hidden={!showReplies} className={`thread-reveal ${comment.depth < 2 ? "border-l border-border pl-4 sm:pl-6" : "border-l border-border pl-1.5 sm:pl-2"}`}>
+          {replies.isLoading && !replies.data ? <p role="status" className="flex items-center gap-2 py-3 text-sm text-text-secondary"><LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> Checking this thread...</p> : null}
           {replyDenied ? <ErrorState title="Replies unavailable" description="You may no longer have access to this conversation." /> : null}
           {replies.error && !replyDenied && !replies.data ? (
             <div className="space-y-2 py-3">
               <ErrorState title="Could not load replies" description="The thread is temporarily unavailable." />
-              <button type="button" onClick={() => void replies.refetch()} className="min-h-10 text-sm font-semibold text-brand-link hover:text-brand-link-hover">Try again</button>
+              <button type="button" onClick={() => void replies.refetch()} className={tryAgain}>Try again</button>
             </div>
           ) : null}
           {replies.error && replies.data && !replyDenied ? <div className="py-2"><ErrorState title="Could not refresh replies" description="Replies already loaded remain available." onRetry={() => void (replies.isFetchNextPageError ? replies.fetchNextPage() : replies.refetch())} retrying={replies.isFetching} /></div> : null}
           {replyItems.length ? <ul>{replyItems.map((reply) => <CommentThread key={reply.id} comment={reply} discussionId={discussionId} workspaceId={workspaceId} viewer={viewer} onAccessDenied={onAccessDenied} />)}</ul> : null}
           {replies.hasNextPage && !replyDenied && !replies.isFetchNextPageError ? (
-            <button type="button" onClick={() => void replies.fetchNextPage()} disabled={replies.isFetchingNextPage} className="my-2 min-h-10 rounded-sm px-2 text-xs font-semibold text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60">
+            <button type="button" onClick={() => void replies.fetchNextPage()} disabled={replies.isFetchingNextPage} className={`my-2 ${tryAgain} disabled:opacity-60`}>
               {replies.isFetchingNextPage ? "Loading replies..." : replies.isFetchNextPageError ? "Retry loading replies" : "Load more replies"}
             </button>
           ) : null}
@@ -326,7 +330,7 @@ export function CommentList({ discussionId, workspaceId, viewer, query, onAccess
   if (denied) return <ErrorState title="Conversation access restricted" description="You may no longer have access to these comments." />;
   if (query.isLoading && !query.data) return <CommentSkeleton label="Loading comments" />;
   if (query.error && !query.data) {
-    return <div className="space-y-2"><ErrorState title="Could not load comments" description="The conversation is temporarily unavailable." /><button type="button" onClick={() => void query.refetch()} className="min-h-10 text-sm font-semibold text-brand-link hover:text-brand-link-hover">Try again</button></div>;
+    return <div className="space-y-2"><ErrorState title="Could not load comments" description="The conversation is temporarily unavailable." /><button type="button" onClick={() => void query.refetch()} className={tryAgain}>Try again</button></div>;
   }
 
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
@@ -334,16 +338,15 @@ export function CommentList({ discussionId, workspaceId, viewer, query, onAccess
     <div ref={listRef} className="[overflow-anchor:none]">
       {query.error && query.data ? <div className="mb-3"><ErrorState title="Could not refresh comments" description="Comments already loaded remain available." onRetry={() => void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch())} retrying={query.isFetching} /></div> : null}
       {!items.length && !query.error ? (
-        <div className="rounded-2xl border border-dashed border-border px-5 py-7">
-          <MessageCircle size={22} className="text-brand-link" aria-hidden="true" />
-          <p className="mt-3 font-serif text-[1.375rem] text-text-primary">The conversation starts here.</p>
-          <p className="mt-1 text-sm text-text-secondary">Add the first response below.</p>
+        <div className="border-t border-border py-6">
+          <p className="type-card-title m-0">The conversation starts here.</p>
+          <p className="mt-1 text-text-secondary">Add the first response below.</p>
         </div>
       ) : null}
       {items.length ? <ul aria-label="Replies" className="canopy-stagger flex flex-col">{items.map((comment) => <CommentThread key={comment.id} comment={comment} discussionId={discussionId} workspaceId={workspaceId} viewer={viewer} onAccessDenied={onAccessDenied} />)}</ul> : null}
       {unseen.length ? (
-        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-30 flex justify-center lg:bottom-[17.5rem]">
-          <button type="button" onClick={jump} className="pointer-events-auto inline-flex min-h-10 items-center gap-2 rounded-full bg-brand-action px-4 text-sm font-semibold text-on-brand-action shadow-float focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">
+        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-30 flex justify-center">
+          <button type="button" onClick={jump} className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-sm bg-brand-action px-4 text-sm font-semibold text-on-brand-action shadow-float">
             <ChevronDown size={16} aria-hidden="true" />{newRepliesLabel(unseen)}
           </button>
         </div>

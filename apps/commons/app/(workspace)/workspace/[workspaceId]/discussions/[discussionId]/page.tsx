@@ -2,7 +2,7 @@
 
 import { Menu, Portal } from "@chakra-ui/react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, Ellipsis, LoaderCircle, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, Ellipsis, LoaderCircle, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
@@ -25,45 +25,44 @@ import { FollowControl } from "@/components/discussion/FollowControl";
 import { SaveButton } from "@/components/common/SaveButton";
 import { useDiscussionReactions } from "@/hooks/useReactions";
 import { ErrorState } from "@/components/common/StateNotice";
-import { UserAvatar } from "@/components/common/UserAvatar";
+import { GuestLabel } from "@/components/common/GuestLabel";
 import { useAuth } from "@/hooks/useAuth";
 import { useCapabilities } from "@/hooks/useCapabilities";
-import { useDiscussionActions, useDiscussionDetail } from "@/hooks/useDiscussion";
+import { useDiscussionActions, useDiscussionContext, useDiscussionDetail } from "@/hooks/useDiscussion";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
 import { resolveUserIdentity } from "@/lib/user-identity";
 import { CreateDecisionForm } from "@/components/decision/CreateDecisionForm";
-import { timeAgo } from "@/components/activity/RecentActivity";
+import { DecisionDay } from "@/components/decision/decisionUI";
+import { field, recordHeading } from "@/components/decision/recordStyles";
 import { CreatedVia } from "@/components/integrations/CreatedVia";
 import { DiscussionContext } from "@/components/discussion/DiscussionContext";
+import { ProposalCard } from "@/components/discussion/ProposalCard";
 import { TopBarActions } from "@/components/shell/TopBarActions";
 import { Button } from "@/components/ui/Button";
-import { SectionLabel } from "@/components/ui/Canopy";
 import { floatPanelClasses, menuItemClasses } from "@/components/ui/overlay";
-import { useDiscussionContext } from "@/hooks/useDiscussion";
 import { KeptDraft } from "@/components/live/KeptDraft";
 import { draftKey } from "@/lib/live/drafts";
 import { PromoteSelectionBar, usePromotionSource } from "@/components/comment/PromoteToDecision";
 import { OpenQuestions } from "@/components/discussion/OpenQuestions";
+import { useDiscussionQuestions } from "@/hooks/useQuestions";
 
-function dateLabel(value: Date | string) {
-  return new Intl.DateTimeFormat("en", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(value));
-}
+const backLink = "inline-flex min-h-9 items-center gap-2 font-semibold text-brand-link underline decoration-1 underline-offset-4 hover:decoration-2 pointer-coarse:min-h-11";
 
 function DiscussionSkeleton() {
   return (
-    <div role="status" aria-label="Loading discussion" className="w-full max-w-[52rem] animate-pulse">
+    <div role="status" aria-label="Loading discussion" className="w-full animate-pulse motion-reduce:animate-none">
       <span className="sr-only">Loading discussion...</span>
       <div aria-hidden="true">
-        <div className="h-4 w-36 rounded-sm bg-surface-active" />
-        <div className="mt-10 h-9 w-[min(38rem,85%)] rounded-sm bg-surface-active" />
-        <div className="mt-3 h-9 w-[min(25rem,65%)] rounded-sm bg-surface-active" />
-        <div className="mt-6 flex items-center gap-3"><div className="size-9 rounded-full bg-surface-active" /><div className="h-4 w-48 rounded-sm bg-surface-subtle" /></div>
-        <div className="mt-10 space-y-3 border-b border-border-subtle pb-12">
-          <div className="h-4 w-full rounded-sm bg-surface-subtle" />
-          <div className="h-4 w-[92%] rounded-sm bg-surface-subtle" />
-          <div className="h-4 w-[70%] rounded-sm bg-surface-subtle" />
+        <div className="h-11 w-[min(38rem,85%)] rounded-sm bg-surface-active" />
+        <div className="mt-4 h-5 w-56 rounded-sm bg-surface-active" />
+        <div className="mt-[34px] grid gap-12 min-[1080px]:grid-cols-[minmax(0,1fr)_306px]">
+          <div>{[1, 2, 3].map((item) => <div key={item} className="space-y-2.5 border-t border-border py-6">
+            <div className="h-4 w-40 rounded-sm bg-surface-active" />
+            <div className="h-4 w-[92%] rounded-sm bg-surface-active" />
+            <div className="h-4 w-[70%] rounded-sm bg-surface-active" />
+          </div>)}</div>
+          <div className="hidden h-40 rounded-sm bg-surface-active min-[1080px]:block" />
         </div>
-        <div className="mt-10 h-6 w-40 rounded-sm bg-surface-active" />
       </div>
     </div>
   );
@@ -85,6 +84,7 @@ export default function DiscussionDetailPage() {
     .some((code) => code === "FORBIDDEN" || code === "UNAUTHORIZED");
   const workspaceMismatch = Boolean(discussion.data && discussion.data.workspaceId !== workspaceId);
   const panel = useDiscussionContext(workspaceId, discussionId, Boolean(discussion.data && !discussionDenied && !workspaceMismatch));
+  const questions = useDiscussionQuestions(workspaceId, discussionId, Boolean(discussion.data && !discussionDenied && !workspaceMismatch));
   const comments = useCommentList(discussionId, undefined, Boolean(discussion.data && !discussionDenied && !workspaceMismatch && discussion.error?.data?.code !== "NOT_FOUND"));
   const [editing, setEditing] = useState(false);
   const [proposing, setProposing] = useState(false);
@@ -186,45 +186,48 @@ export default function DiscussionDetailPage() {
     const gone = denied
       ? { title: `You no longer have access to ${shown.workspaceName ?? "this workspace"}.`, href: "/workspace", link: "Go to Home" }
       : { title: "This discussion was deleted.", href: `/workspace/${workspaceId}/discussions`, link: "Back to Discussions" };
-    return <div className="max-w-[52rem] space-y-4 py-8">
-      <div role="alert" className="rounded-xl border border-border-subtle bg-surface p-5">
-        <p className="font-serif text-[1.375rem] text-text-primary">{gone.title}</p>
+    return <div className="max-w-[52rem] space-y-6 py-2">
+      <div role="alert" className="border-y border-border py-6">
+        <p className="type-section-title m-0">{gone.title}</p>
         {/* Without access, nothing cached from the discussion is shown again. */}
-        {denied ? null : <p className="mt-1 text-sm text-text-secondary">&ldquo;{shown.title}&rdquo;</p>}
-        <Link href={gone.href} className="mt-3 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-brand-link hover:text-brand-link-hover"><ArrowLeft size={16} aria-hidden="true" /> {gone.link}</Link>
+        {denied ? null : <p className="mt-1.5 text-text-secondary">&ldquo;{shown.title}&rdquo;</p>}
+        <Link href={gone.href} className={`mt-3 ${backLink}`}><ArrowLeft size={16} aria-hidden="true" /> {gone.link}</Link>
       </div>
       <KeptDraft storageKey={draftKey(discussionId)} />
     </div>;
   }
-  if (denied) return <div className="max-w-[52rem] py-8"><ErrorState title="Discussion access restricted" description="You may no longer have access to this conversation." /></div>;
+  if (denied) return <div className="max-w-[52rem] py-2"><ErrorState title="Discussion access restricted" description="You may no longer have access to this conversation." /></div>;
   if (discussion.isLoading && !discussion.data) return <DiscussionSkeleton />;
   if (missing || (!discussion.data && !discussion.isLoading)) {
-    return <div className="max-w-[52rem] space-y-4 py-8"><ErrorState title={missing ? "Discussion unavailable" : "Could not load discussion"} description={missing ? "This conversation may have been removed." : "Please try again in a moment."} onRetry={missing ? undefined : () => void discussion.refetch()} retrying={discussion.isFetching} /><Link href={`/workspace/${workspaceId}/discussions`} className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-brand-link hover:text-brand-link-hover"><ArrowLeft size={16} aria-hidden="true" /> Back to discussions</Link></div>;
+    return <div className="max-w-[52rem] space-y-4 py-2"><ErrorState title={missing ? "Discussion unavailable" : "Could not load discussion"} description={missing ? "This conversation may have been removed." : "Please try again in a moment."} onRetry={missing ? undefined : () => void discussion.refetch()} retrying={discussion.isFetching} /><Link href={`/workspace/${workspaceId}/discussions`} className={backLink}><ArrowLeft size={16} aria-hidden="true" /> Back to discussions</Link></div>;
   }
   if (!discussion.data) return null;
 
   const author = resolveUserIdentity(discussion.data.author);
-  const createdAt = new Date(discussion.data.createdAt);
   const updatedAt = new Date(discussion.data.updatedAt);
   const updateError = discussionActionError(update.error, "Your changes could not be saved. Please try again.");
   const removeError = discussionActionError(remove.error, "This discussion could not be deleted. Please try again.");
 
   const replies = panel.data?.replies;
   const files = discussion.data.attachments.length;
+  // Open proposals that no message was promoted to stand at the end of the
+  // thread; the others stand under their message (CommentList).
+  const promoted = new Set(questions.data?.promotions.map((item) => item.decisionId));
+  const proposals = questions.data ? panel.data?.decisions.filter((item) => item.status === "PROPOSED" && !promoted.has(item.id)) ?? [] : [];
 
   return (
     <div className="min-w-0">
       {canAct ? <TopBarActions>
         {/* On phones Save and Follow sit under the title, so the bar fits. */}
-        <span className="hidden sm:contents">
-          <SaveButton workspaceId={workspaceId} target={{ discussionId }} label="discussion" />
+        <span className="hidden items-center gap-[22px] sm:flex">
           <FollowControl workspaceId={workspaceId} discussionId={discussionId} />
+          <SaveButton workspaceId={workspaceId} target={{ discussionId }} label="discussion" plain />
         </span>
-        {mayPropose || proposing ? <Button ref={proposeButtonRef} variant={proposing ? "secondary" : "primary"} aria-expanded={proposing} aria-controls="decision-proposal-form" onClick={() => toggleProposal(!proposing)} icon={proposing ? <X size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}>{proposing ? "Close proposal" : "Propose decision"}</Button> : null}
+        {mayPropose || proposing ? <Button ref={proposeButtonRef} variant={proposing ? "secondary" : "primary"} className="sm:ml-3" aria-expanded={proposing} aria-controls="decision-proposal-form" onClick={() => toggleProposal(!proposing)}>{proposing ? "Close proposal" : "Propose decision"}</Button> : null}
         {canManage ? (
           <Menu.Root positioning={{ placement: "bottom-end", strategy: "fixed" }}>
             <Menu.Trigger asChild>
-              <button ref={menuTriggerRef} type="button" aria-label="Discussion actions" title="Discussion actions" disabled={remove.isPending || update.isPending} className="grid size-9 shrink-0 place-items-center rounded-[9px] text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60">
+              <button ref={menuTriggerRef} type="button" aria-label="Discussion actions" title="Discussion actions" disabled={remove.isPending || update.isPending} className="grid size-9 shrink-0 place-items-center rounded-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary pointer-coarse:size-11 disabled:opacity-60">
                 {remove.isPending ? <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> : <Ellipsis size={18} aria-hidden="true" />}
               </button>
             </Menu.Trigger>
@@ -236,36 +239,40 @@ export default function DiscussionDetailPage() {
         ) : null}
       </TopBarActions> : null}
 
-      <div className="flex min-w-0 flex-col gap-8 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:gap-0">
-        <div className="min-w-0 flex-1 min-[1100px]:pr-10">
-          <article className="canopy-rise border-b border-border-subtle pb-7">
-            <p className="type-canopy-label m-0 text-xs tracking-[0.06em]">Discussion · opened <time dateTime={createdAt.toISOString()} title={dateLabel(createdAt)}>{timeAgo(createdAt)}</time></p>
-            <h1 className="type-canopy-title mt-2 text-[2.35rem] wrap-anywhere sm:text-[2.875rem]">{discussion.data.title}</h1>
-            <div className="mt-4 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.8125rem] text-text-muted">
-              <UserAvatar name={author.avatarName} photo={author.photo} className="size-[26px] text-[10px]" />
-              <span className="font-medium text-text-primary">{author.label}</span>
-              <CreatedVia via={discussion.data.createdVia} />
-              {replies !== undefined ? <><span aria-hidden="true">·</span><span>{replies} {replies === 1 ? "reply" : "replies"}</span></> : null}
-              {files ? <><span aria-hidden="true">·</span><span>{files} {files === 1 ? "file" : "files"}</span></> : null}
-              {discussion.data.editCount ? <><span aria-hidden="true">·</span><EditedButton target={{ discussionId }} at={updatedAt} /></> : null}
-            </div>
-            {canAct ? <div className="mt-4 flex flex-wrap gap-2 sm:hidden">
-              <SaveButton workspaceId={workspaceId} target={{ discussionId }} label="discussion" />
-              <FollowControl workspaceId={workspaceId} discussionId={discussionId} />
-            </div> : null}
+      <header className="canopy-rise">
+        <h1 className="type-canopy-title m-0 text-[2.125rem] wrap-anywhere min-[801px]:text-[2.875rem]">{discussion.data.title}</h1>
+        <p className="mt-3 text-[1.0625rem] text-text-secondary">
+          Opened by {author.label} on <DecisionDay value={discussion.data.createdAt} />{replies !== undefined ? ` · ${replies} ${replies === 1 ? "reply" : "replies"}` : ""}{files ? ` · ${files} ${files === 1 ? "file" : "files"}` : ""}
+        </p>
+        {canAct ? <div className="mt-2 flex flex-wrap items-center gap-[22px] sm:hidden">
+          <FollowControl workspaceId={workspaceId} discussionId={discussionId} />
+          <SaveButton workspaceId={workspaceId} target={{ discussionId }} label="discussion" plain />
+        </div> : null}
+      </header>
 
+      <div className="mt-[34px] grid min-w-0 items-start gap-x-12 gap-y-12 min-[1080px]:grid-cols-[minmax(0,1fr)_306px]">
+        <div className="min-w-0">
+          {/* The first message of the thread: what the discussion asks. */}
+          <article className="canopy-rise border-t border-border pb-4 pt-6">
+            <div className="mb-1.5 flex min-w-0 flex-wrap items-baseline gap-x-3.5 gap-y-1 text-sm leading-[1.6] text-text-secondary">
+              <span className="max-w-full truncate text-base font-semibold leading-[1.5] text-text-primary">{author.label}</span>
+              <GuestLabel workspaceId={workspaceId} member={discussion.data.author} />
+              <CreatedVia via={discussion.data.createdVia} />
+              <DecisionDay value={discussion.data.createdAt} />
+              {discussion.data.editCount ? <EditedButton target={{ discussionId }} at={updatedAt} /> : null}
+            </div>
             {editing && canManage ? (
-              <form onSubmit={onSubmit} className="mt-6 space-y-4 rounded-2xl border border-border-subtle bg-surface p-5 shadow-card sm:p-6" noValidate>
+              <form onSubmit={onSubmit} className="mt-4 space-y-5" noValidate>
                 <div>
                   <label htmlFor="edit-discussion-title" className="block text-sm font-semibold text-text-primary">Title</label>
-                  <input id="edit-discussion-title" maxLength={120} disabled={update.isPending} aria-invalid={Boolean(form.formState.errors.title)} aria-describedby={form.formState.errors.title ? "edit-discussion-title-error" : undefined} className="mt-2 min-h-11 w-full rounded-[10px] border border-control-border bg-surface px-3 text-base text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60" {...form.register("title")} />
+                  <input id="edit-discussion-title" maxLength={120} disabled={update.isPending} aria-invalid={Boolean(form.formState.errors.title)} aria-describedby={form.formState.errors.title ? "edit-discussion-title-error" : undefined} className={`mt-2 min-h-11 ${field} !text-base`} {...form.register("title")} />
                   {form.formState.errors.title ? <p id="edit-discussion-title-error" role="alert" className="mt-1 text-sm text-danger">Use a title between 3 and 120 characters.</p> : null}
                 </div>
                 <div>
-                  <label htmlFor="edit-discussion-body" className="block text-sm font-semibold text-text-primary">Context</label>
+                  <label htmlFor="edit-discussion-body" className="mb-2 block text-sm font-semibold text-text-primary">Context</label>
                   <AttachmentComposer uploader={uploader} disabled={update.isPending}>
                   <MarkdownField>
-                  <MentionTextarea workspaceId={workspaceId} registration={form.register("body")} value={editBody ?? ""} onInsert={(value) => form.setValue("body", value, { shouldDirty: true, shouldValidate: true })} id="edit-discussion-body" rows={7} maxLength={5000} disabled={update.isPending} aria-invalid={Boolean(form.formState.errors.body)} aria-describedby={form.formState.errors.body ? "edit-discussion-body-error" : undefined} className="mt-2 min-h-36 w-full resize-y rounded-[10px] border border-control-border bg-surface px-3 py-2.5 text-sm leading-6 text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60" />
+                  <MentionTextarea workspaceId={workspaceId} registration={form.register("body")} value={editBody ?? ""} onInsert={(value) => form.setValue("body", value, { shouldDirty: true, shouldValidate: true })} id="edit-discussion-body" rows={7} maxLength={5000} disabled={update.isPending} aria-invalid={Boolean(form.formState.errors.body)} aria-describedby={form.formState.errors.body ? "edit-discussion-body-error" : undefined} className={`min-h-36 resize-y ${field} !text-[1.0625rem] leading-[1.5]`} />
                   </MarkdownField>
                   </AttachmentComposer>
                   {filesProblem ? <p role="alert" className="mt-1 text-sm text-danger">{filesProblem}</p> : null}
@@ -279,19 +286,18 @@ export default function DiscussionDetailPage() {
               </form>
             ) : (
               <>
-                <div className="mt-5 max-w-[72ch] text-[0.9375rem] leading-[1.7] text-text-secondary">{discussion.data.body ? <Markdown text={discussion.data.body} /> : <p>This discussion has no content.</p>}<Attachments attachments={discussion.data.attachments} /></div>
-                <div className="mt-4"><DiscussionReactions workspaceId={workspaceId} discussionId={discussionId} /></div>
+                <div className="max-w-[66ch] text-[1.0625rem] leading-[1.5] text-text-primary">{discussion.data.body ? <Markdown text={discussion.data.body} /> : <p>This discussion has no content.</p>}<Attachments attachments={discussion.data.attachments} /></div>
+                <div className="mt-1.5"><DiscussionReactions workspaceId={workspaceId} discussionId={discussionId} /></div>
               </>
             )}
-            {!editing && updateError ? <p role="alert" className="mt-5 text-sm text-danger">{updateError}</p> : null}
-            {removeError ? <p role="alert" className="mt-5 text-sm text-danger">{removeError}</p> : null}
-            {discussion.error && discussion.data ? <p role="alert" className="mt-5 text-sm text-danger">This discussion could not be refreshed.</p> : null}
+            {!editing && updateError ? <p role="alert" className="mt-4 text-sm text-danger">{updateError}</p> : null}
+            {removeError ? <p role="alert" className="mt-4 text-sm text-danger">{removeError}</p> : null}
+            {discussion.error && discussion.data ? <p role="alert" className="mt-4 text-sm text-danger">This discussion could not be refreshed.</p> : null}
           </article>
 
-          {canAct ? <section id="decision-proposal" aria-labelledby="decision-proposal-heading" hidden={!proposing} className="canopy-rise mt-6 scroll-mt-24 rounded-2xl border border-border-subtle bg-surface p-5 shadow-card sm:p-7">
-            <SectionLabel as="p">Carry the reasoning forward</SectionLabel>
-            <h2 id="decision-proposal-heading" className="mt-1.5 font-serif text-[1.75rem] leading-tight text-text-primary">Propose a decision</h2>
-            <p className="mt-1.5 max-w-[60ch] text-sm leading-6 text-text-secondary">Capture the question, proposed outcome, and why it matters while this conversation is fresh.</p>
+          {canAct ? <section id="decision-proposal" aria-labelledby="decision-proposal-heading" hidden={!proposing} className="canopy-rise mb-8 scroll-mt-24 rounded-sm border border-control-border bg-surface p-5 sm:p-7">
+            <h2 id="decision-proposal-heading" className={recordHeading}>Propose a decision</h2>
+            <p className="mt-1.5 max-w-[66ch] text-text-secondary">Write down the question, the outcome and why it matters, while this conversation is fresh.</p>
             <div id="decision-proposal-form" className="mt-5">
               <CreateDecisionForm workspaceId={workspaceId} discussionId={discussionId} discussionTitle={discussion.data.title} onCancel={() => toggleProposal(false)} onPrefill={() => toggleProposal(true)} />
             </div>
@@ -300,15 +306,16 @@ export default function DiscussionDetailPage() {
           <OpenQuestions workspaceId={workspaceId} discussionId={discussionId} />
           {canAct ? <PromoteSelectionBar workspaceId={workspaceId} discussionId={discussionId} /> : null}
 
-          <section aria-labelledby="conversation-heading" className="pt-6">
-            <SectionLabel id="conversation-heading" className="mb-1">Conversation{replies !== undefined ? ` · ${replies} ${replies === 1 ? "reply" : "replies"}` : ""}</SectionLabel>
+          <section aria-labelledby="conversation-heading">
+            <h2 id="conversation-heading" className="sr-only">Conversation{replies !== undefined ? ` · ${replies} ${replies === 1 ? "reply" : "replies"}` : ""}</h2>
             <CommentList discussionId={discussionId} workspaceId={workspaceId} viewer={{ id: user?.id, canAct, canManageOthers }} query={comments} onAccessDenied={handleThreadAccessDenied} />
+            {proposals.map((item) => <ProposalCard key={item.id} workspaceId={workspaceId} decision={item} />)}
           </section>
 
           {canAct ? (
-            <section id="add-comment" aria-labelledby="add-comment-heading" className={`glass-float z-10 mt-6 rounded-2xl border p-3 ${proposing || editing ? "" : "lg:sticky lg:bottom-5"}`}>
+            <section id="add-comment" aria-labelledby="add-comment-heading" className="mt-2 scroll-mt-24">
               <h2 id="add-comment-heading" className="sr-only">Add your perspective</h2>
-              <CreateCommentForm discussionId={discussionId} workspaceId={workspaceId} floating />
+              <CreateCommentForm discussionId={discussionId} workspaceId={workspaceId} />
             </section>
           ) : null}
         </div>

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ChakraProvider } from "@chakra-ui/react";
 import { uiSystem } from "@/lib/ui-system";
@@ -143,8 +143,6 @@ describe("CommentList", () => {
     await user.click(screen.getByRole("button", { name: "Check for replies" }));
     expect(screen.getByText(reply.body)).toBeTruthy();
     expect(screen.getByText("lina")).toBeTruthy();
-    expect(screen.getByText("LI")).toBeTruthy();
-    expect(screen.queryByText("?")).toBeNull();
   });
 
   it("names the reply target using the same username policy", async () => {
@@ -410,6 +408,16 @@ describe("CommentList", () => {
     };
     rendered.rerender(view([root], { id: "user-1", canAct: true, canManageOthers: false }));
     expect(screen.getByText("Question · Open")).toBeTruthy();
+    // While it is open, the proposal stands under the reply it came from (arch redesign FR-28).
+    const card = screen.getByRole("region", { name: "Keep setup notes in the repo" });
+    expect(card.textContent).toContain("A decision was proposed from this message");
+    expect(within(card).getByRole("link", { name: "Open the proposal" }).getAttribute("href")).toBe(`/workspace/${workspaceId}/decisions/c000000000000000000000009`);
+    expect(screen.queryByText("Promoted to a decision")).toBeNull();
+
+    // Once decided, a line on the reply names it instead.
+    questionMocks.data = { ...questionMocks.data, promotions: [{ ...questionMocks.data.promotions[0], status: "DECIDED" }] };
+    rendered.rerender(view([root], { id: "user-1", canAct: true, canManageOthers: false }));
+    expect(screen.queryByRole("region", { name: "Keep setup notes in the repo" })).toBeNull();
     expect(screen.getByText("Promoted to a decision")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Keep setup notes in the repo" }).getAttribute("href")).toBe(`/workspace/${workspaceId}/decisions/c000000000000000000000009`);
   });

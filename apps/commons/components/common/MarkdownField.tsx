@@ -4,7 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 
 import { Markdown } from "@/components/common/Markdown";
 
-const tab = "min-h-8 rounded-sm px-2.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-focus-ring";
+const tab = "min-h-8 pointer-coarse:min-h-11 rounded-sm px-2.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-focus-ring";
 
 // Write and Preview around any composer textarea (Markdown PRD, FR-4). The
 // textarea stays mounted while previewing, so form registration and drafts are
@@ -25,7 +25,7 @@ export function MarkdownField({ children }: { children: ReactNode }) {
       <button type="button" aria-pressed={preview !== null} onClick={showPreview} className={`${tab} ${preview !== null ? "bg-surface-active text-text-primary" : "text-text-secondary hover:bg-surface-hover"}`}>Preview</button>
       <details className="ml-auto text-xs text-text-muted">
         <summary className="cursor-pointer rounded-sm px-1.5 py-1 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">Markdown supported</summary>
-        <ul className="mt-1 space-y-0.5 rounded-sm border border-border-subtle bg-surface p-2 font-mono text-[11px] leading-5 text-text-secondary">
+        <ul className="mt-1 space-y-0.5 rounded-sm border border-border-subtle bg-surface p-2 text-xs leading-5 text-text-secondary">
           <li>**bold** · *italic* · ~~struck~~</li>
           <li>- list item · 1. numbered · - [ ] task</li>
           <li>[link](https://…) · `code` · &gt; quote</li>

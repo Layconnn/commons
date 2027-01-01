@@ -78,7 +78,7 @@ function LoadedMessageSource({ workspaceId, source, onRemove, onQuestion, disabl
   }, [key, quote, onQuestion]);
 
   if (message.error) {
-    return <p role="alert" className="rounded-[10px] border-l-2 border-danger bg-surface-subtle px-4 py-3 text-sm text-danger">
+    return <p role="alert" className="rounded-sm border-l-2 border-danger bg-surface-subtle px-4 py-3 text-sm text-danger">
       The message you chose is no longer available. <button type="button" onClick={onRemove} className="font-semibold underline">Propose without it</button>
     </p>;
   }
