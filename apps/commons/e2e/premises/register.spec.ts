@@ -253,6 +253,6 @@ test("Cite it copies the number and the address; Use in a decision keeps the fac
   await page.goto("/premises/use?premise=P-0031");
   await page.getByRole("button", { name: "Add as a reason: Where do sessions live?" }).click();
   await expect(page).toHaveURL(/\/decisions\/[^/]+$/, { timeout: 20_000 });
-  await page.getByRole("link", { name: /P-0031 · No longer true since 20 March 2024/ }).first().click();
+  await page.getByRole("link", { name: "Read P-0031", exact: true }).first().click();
   await expect(page).toHaveURL(`${baseURL}/premises/P-0031`);
 });
