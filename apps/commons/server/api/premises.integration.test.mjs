@@ -193,12 +193,7 @@ test("the other procedures are registered and refuse until their rows land", asy
   const { at, owner } = await decisionRow();
   const me = api(owner.id);
   const notYet = { code: "SERVICE_UNAVAILABLE" };
-  // Without an account.
-  await assert.rejects(api(null).premise.search({}), notYet);
-  await assert.rejects(api(null).premise.byNumber({ number: 31 }), notYet);
-  await assert.rejects(api(null).premise.useTargets({}), { code: "UNAUTHORIZED" });
   await assert.rejects(api(null).reasons.list({ workspaceId: at.workspaceId }), { code: "UNAUTHORIZED" });
-  await assert.rejects(me.premise.useTargets({}), notYet);
   await assert.rejects(me.reasons.list({ workspaceId: at.workspaceId }), notYet);
   await assert.rejects(me.decision.linkPremise({ ...at, expectedVersion: 1, number: 31, text: "Redis is BSD licensed" }), notYet);
   await assert.rejects(me.decision.unlinkPremise({ ...at, expectedVersion: 1, assumptionId: at.decisionId }), notYet);

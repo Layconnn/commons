@@ -171,14 +171,24 @@ export const premiseUseTargetsInputSchema = z.object({
 
 // Never who confirmed it, a finding's values, or how many decisions rest on
 // it (FR-9). A test in A7 compares the keys with a fixed list.
-export type PublicPremiseRow = { number: number; statement: string; answer: PremiseAnswer; kind: PremiseKind; changedOn: Date | null; seenOn: string | null };
+export type PublicPremiseRow = {
+  number: number;
+  statement: string;
+  answer: PremiseAnswer;
+  kind: PremiseKind;
+  changedOn: Date | null;
+  // The day we saw it, when no source gives the day it changed.
+  seenOn: string | null;
+  sourceUrl: string;
+  sourceName: string;
+  // When a person last confirmed the answer: published it, changed it or corrected it.
+  confirmedOn: Date;
+};
 export type PublicPremise = PublicPremiseRow & {
   why: string;
   holdsWhen: string | null;
   ifYouReliedOnIt: string;
   instead: string | null;
-  sourceUrl: string;
-  sourceName: string;
   checkKind: "REPO_LICENSE" | "END_DATE" | "NPM_DEPRECATED" | "REPO_ARCHIVED" | null;
   // The day its support ends, for a premise that holds until a date.
   until: string | null;
