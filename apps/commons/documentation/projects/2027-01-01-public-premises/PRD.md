@@ -61,7 +61,7 @@ This is the product. Everything else can be rough; this cannot.
 
 ## What confirming means
 
-A computer can see that a page changed. It cannot be trusted to say what the change means. So when a check notices something, the curator gets a notification and is asked one question: **is this real?**
+A computer can see that a page changed. It cannot be trusted to say what the change means. So when a check notices something, the curator gets a card on Home (and a push on devices where push is on) and is asked one question: **is this real?**
 
 For example, a check notices that the licence file in the Redis repository is not the one it saw yesterday. The screen shows:
 
