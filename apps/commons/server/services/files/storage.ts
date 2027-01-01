@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { AwsClient } from "aws4fetch";
@@ -22,6 +22,32 @@ export interface FileStorage {
   delete(key: string): Promise<void>;
   // Stores a file the server itself fetched (a provider photo, FR-5).
   put(key: string, body: Uint8Array, contentType: string): Promise<void> | void;
+  // Stores a file the server is still building (an export), a part at a time,
+  // so it never sits in memory whole. Returns its size. When the chunks
+  // throw, nothing is stored and the error is the caller's.
+  putStream(key: string, chunks: AsyncIterable<Uint8Array>, contentType: string): Promise<number>;
+}
+
+// R2 takes parts of at least 5 MB, all the same size but the last.
+export const UPLOAD_PART_BYTES = 8 * 1024 * 1024;
+
+async function* partsOf(chunks: AsyncIterable<Uint8Array>, size: number): AsyncGenerator<Uint8Array> {
+  let part = new Uint8Array(size);
+  let filled = 0;
+  for await (const chunk of chunks) {
+    for (let offset = 0; offset < chunk.byteLength;) {
+      const taken = chunk.subarray(offset, offset + size - filled);
+      part.set(taken, filled);
+      filled += taken.byteLength;
+      offset += taken.byteLength;
+      if (filled === size) {
+        yield part;
+        part = new Uint8Array(size);
+        filled = 0;
+      }
+    }
+  }
+  if (filled) yield part.slice(0, filled);
 }
 
 export class StorageError extends Error {}
@@ -29,8 +55,10 @@ export class StorageError extends Error {}
 export function createR2Storage(options: { accountId: string; accessKeyId: string; secretAccessKey: string; bucket: string }): FileStorage {
   const client = new AwsClient({ accessKeyId: options.accessKeyId, secretAccessKey: options.secretAccessKey, service: "s3", region: "auto" });
   const objectUrl = (key: string) => new URL(`https://${options.accountId}.r2.cloudflarestorage.com/${options.bucket}/${key.split("/").map(encodeURIComponent).join("/")}`);
-  const call = async (key: string, init: RequestInit, okStatuses: number[]) => {
-    const response = await client.fetch(objectUrl(key).toString(), init);
+  const call = async (key: string, init: RequestInit, okStatuses: number[], query: Record<string, string> = {}) => {
+    const url = objectUrl(key);
+    for (const [name, value] of Object.entries(query)) url.searchParams.set(name, value);
+    const response = await client.fetch(url.toString(), init);
     if (!okStatuses.includes(response.status)) throw new StorageError(`Storage answered ${response.status} to ${init.method ?? "GET"}.`);
     return response;
   };
@@ -68,6 +96,39 @@ export function createR2Storage(options: { accountId: string; accessKeyId: strin
     async put(key, body, contentType) {
       await call(key, { method: "PUT", body: new Blob([new Uint8Array(body)], { type: contentType }), headers: { "content-type": contentType } }, [200]);
     },
+    async putStream(key, chunks, contentType) {
+      const parts = partsOf(chunks, UPLOAD_PART_BYTES);
+      const first = (await parts.next()).value ?? new Uint8Array();
+      if (first.byteLength < UPLOAD_PART_BYTES) {
+        await this.put(key, first, contentType);
+        return first.byteLength;
+      }
+      const partCall = (query: Record<string, string>, init: RequestInit, okStatuses: number[]) => call(key, init, okStatuses, query);
+      const started = await (await partCall({ uploads: "" }, { method: "POST", headers: { "content-type": contentType } }, [200])).text();
+      const uploadId = /<UploadId>([^<]+)<\/UploadId>/.exec(started)?.[1];
+      if (!uploadId) throw new StorageError("Storage did not start the upload.");
+      try {
+        const etags: string[] = [];
+        let size = 0;
+        const send = async (part: Uint8Array) => {
+          const response = await partCall({ partNumber: String(etags.length + 1), uploadId }, { method: "PUT", body: new Blob([new Uint8Array(part)]) }, [200]);
+          const etag = response.headers.get("etag");
+          if (!etag) throw new StorageError("Storage did not confirm a part.");
+          etags.push(etag);
+          size += part.byteLength;
+        };
+        await send(first);
+        for await (const part of parts) await send(part);
+        const list = etags.map((etag, index) => `<Part><PartNumber>${index + 1}</PartNumber><ETag>${etag}</ETag></Part>`).join("");
+        const finished = await partCall({ uploadId }, { method: "POST", body: `<CompleteMultipartUpload>${list}</CompleteMultipartUpload>` }, [200]);
+        // S3 may answer 200 and then say it failed.
+        if ((await finished.text()).includes("<Error>")) throw new StorageError("Storage could not finish the upload.");
+        return size;
+      } catch (error) {
+        await partCall({ uploadId }, { method: "DELETE" }, [204, 404]).catch(() => undefined);
+        throw error;
+      }
+    },
   };
 }
 
@@ -96,15 +157,20 @@ export function createMemoryStorage() {
     async delete(key) {
       objects.delete(key);
     },
+    async putStream(key, chunks, contentType) {
+      const body = new Uint8Array(Buffer.concat(await Array.fromAsync(chunks)));
+      objects.set(key, { body, contentType });
+      return body.byteLength;
+    },
   };
   return storage;
 }
 
 // For local runs and end-to-end tests without R2: files on disk, served by
 // app/api/files/local with URLs signed like R2's. Refused on Vercel.
-// Attachment keys and profile photo keys (settings PRD, FR-3); nothing else,
-// so a key can never climb out of the folder.
-const LOCAL_KEY = /^(files\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+|avatars\/[a-z0-9]+\/[a-f0-9]{32}\.(webp|jpg|png))$/;
+// Attachment keys, profile photo keys (settings PRD, FR-3) and exports (H7
+// FR-74); nothing else, so a key can never climb out of the folder.
+const LOCAL_KEY = /^(files\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+|avatars\/[a-z0-9]+\/[a-f0-9]{32}\.(webp|jpg|png)|exports\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\.(zip|csv|jsonl))$/;
 
 export function localSignature(secret: string, parts: string[]) {
   return createHmac("sha256", `commons:local-files:${secret}`).update(parts.join("\n")).digest("base64url");
@@ -154,6 +220,26 @@ export function createLocalStorage(options: { dir: string; secret: string }) {
       const target = file(key);
       await mkdir(path.dirname(target), { recursive: true });
       await writeFile(target, body);
+    },
+    async putStream(key, chunks) {
+      const target = file(key);
+      const partial = `${target}.partial`;
+      await mkdir(path.dirname(target), { recursive: true });
+      const handle = await open(partial, "w");
+      let size = 0;
+      try {
+        for await (const chunk of chunks) {
+          await handle.writeFile(chunk);
+          size += chunk.byteLength;
+        }
+      } catch (error) {
+        await handle.close();
+        await rm(partial, { force: true });
+        throw error;
+      }
+      await handle.close();
+      await rename(partial, target);
+      return size;
     },
   };
   return storage;

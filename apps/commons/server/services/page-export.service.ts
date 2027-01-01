@@ -7,11 +7,12 @@ import { extractReferences } from "../../lib/pages/derive";
 import { ACCESS_LABELS, pageTitleOrUntitled } from "../../lib/pages/labels";
 import { exportFileName, pageMarkdownFile, pageToMarkdown, type MarkdownLinks, type MarkdownTarget } from "../../lib/pages/markdown";
 import { docToJson } from "../../lib/pages/schema";
+import type { Prisma } from "../../app/generated/prisma/client";
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { loadDoc } from "../pages/doc-store";
 import { requirePage, readablePageWhere } from "../pages/page.access";
-import { databaseService } from "./database.service";
+import { databaseService, readDatabaseTable } from "./database.service";
 import { fullMemberWhere } from "../enterprise/membership";
 
 // Exporting knowledge (knowledge FRD, FR-74; TDD, row 12): "Export as
@@ -77,7 +78,7 @@ async function linksFor(readable: Prisma.PageWhereInput, docs: { workspaceId: st
   }
   const workspaces = [...memberOf];
   const [pages, decisions, discussions, attachments] = await Promise.all([
-    pageIds.size ? prisma.page.findMany({ where: { id: { in: [...pageIds] }, ...readable }, select: { id: true, title: true, workspaceId: true } }) : [],
+    pageIds.size ? prisma.page.findMany({ where: { AND: [{ id: { in: [...pageIds] } }, readable] }, select: { id: true, title: true, workspaceId: true } }) : [],
     decisionIds.size ? prisma.decision.findMany({ where: { id: { in: [...decisionIds] }, workspaceId: { in: workspaces }, deletedAt: null }, select: { id: true, question: true, status: true, workspaceId: true } }) : [],
     discussionIds.size ? prisma.discussion.findMany({ where: { id: { in: [...discussionIds] }, workspaceId: { in: workspaces } }, select: { id: true, title: true, workspaceId: true } }) : [],
     files.size ? prisma.attachment.findMany({ where: { id: { in: [...files] }, workspaceId: { in: workspaces }, status: "ATTACHED" }, select: { id: true, fileName: true } }) : [],
@@ -97,7 +98,7 @@ async function linksFor(readable: Prisma.PageWhereInput, docs: { workspaceId: st
 // "Workspace / Parent / Grandparent": the ancestors the reader can read
 // (someone else's private page reads "Private page"); a row sits under its
 // database.
-function locationOf(page: TreePage, tree: ReadonlyMap<string, TreePage>, workspaceName: string, userId: string): string {
+function locationOf(page: TreePage, tree: ReadonlyMap<string, TreePage>, workspaceName: string, userId: string | null): string {
   const names: string[] = [];
   const seen = new Set<string>([page.id]);
   let next = page.databaseId ?? page.parentId;
@@ -105,7 +106,7 @@ function locationOf(page: TreePage, tree: ReadonlyMap<string, TreePage>, workspa
     seen.add(next);
     const ancestor = tree.get(next);
     if (!ancestor) break;
-    names.unshift(ancestor.access === "PRIVATE" && ancestor.createdById !== userId ? PRIVATE_PAGE : pageTitleOrUntitled(ancestor.title));
+    names.unshift(ancestor.access === "PRIVATE" && (!userId || ancestor.createdById !== userId) ? PRIVATE_PAGE : pageTitleOrUntitled(ancestor.title));
     next = ancestor.databaseId ?? ancestor.parentId;
   }
   return [workspaceName, ...names].join(" / ");
@@ -235,4 +236,90 @@ export async function exportKnowledge(userId: string, origin = "") {
     databases,
     actionItems: tasks.map((task) => ({ ...task, dueOn: task.dueOn ? task.dueOn.toISOString().slice(0, 10) : null })),
   };
+}
+
+// The pages every member can read (H7 FR-74): no private pages, no rows of a
+// private database, nothing in the trash. A row answers to its database.
+const openToWorkspace = (workspaceId: string): Prisma.PageWhereInput => ({
+  workspaceId,
+  access: { not: "PRIVATE" },
+  archivedAt: null,
+  OR: [{ databaseId: null }, { database: { access: { not: "PRIVATE" }, archivedAt: null } }],
+});
+
+const WORKSPACE_PAGES_AT_ONCE = 50;
+
+export type WorkspacePageFile = { kind: "page" | "database"; path: string; body: string };
+
+// Every page of a workspace export, in its tree: "Handbook.md" with its child
+// pages in "Handbook/", a database as CSV, and a row that has its own text as
+// a page in its database's folder. Written for the whole workspace, not for
+// whoever asked: links to private pages read as unavailable, theirs too.
+export async function* workspacePageFiles(workspaceId: string, origin: string): AsyncGenerator<WorkspacePageFile> {
+  const open = openToWorkspace(workspaceId);
+  const [workspace, tree, pages] = await Promise.all([
+    prisma.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { name: true } }),
+    treeOf([workspaceId]),
+    prisma.page.findMany({
+      where: { AND: [open, { OR: [{ databaseId: null }, { wordCount: { gt: 0 } }] }] },
+      select: { id: true, kind: true, title: true, parentId: true, databaseId: true },
+      orderBy: [{ position: "asc" }, { id: "asc" }],
+    }),
+  ]);
+  const included = new Map(pages.map((page) => [page.id, page]));
+  const children = new Map<string | null, typeof pages>();
+  for (const page of pages) {
+    // A page under a private one sits at the top, where nothing names it.
+    const above = page.databaseId ?? page.parentId;
+    const parent = above && included.has(above) ? above : null;
+    const siblings = children.get(parent);
+    if (siblings) siblings.push(page);
+    else children.set(parent, [page]);
+  }
+  // Names are unique in their folder whatever the letter case, as most file systems need.
+  const names = new Map<string, string>();
+  const visit = (parent: string | null, folder: string) => {
+    const taken = new Set<string>();
+    for (const page of children.get(parent) ?? []) {
+      const base = exportFileName(pageTitleOrUntitled(page.title), "md").slice(0, -".md".length);
+      let name = base;
+      for (let copy = 2; taken.has(name.toLowerCase()); copy += 1) name = `${base} (${copy})`;
+      taken.add(name.toLowerCase());
+      names.set(page.id, `${folder}${name}`);
+      visit(page.id, `${folder}${name}/`);
+    }
+  };
+  visit(null, "");
+
+  const docs = pages.filter((page) => page.kind === "DOC");
+  for (let start = 0; start < docs.length; start += WORKSPACE_PAGES_AT_ONCE) {
+    const ids = docs.slice(start, start + WORKSPACE_PAGES_AT_ONCE).map((page) => page.id);
+    // Read again: a page made private since the list was read is left out.
+    const records = await prisma.page.findMany({
+      where: { AND: [open, { id: { in: ids } }] },
+      select: { id: true, title: true, access: true, createdAt: true, lastEditedAt: true, contentJson: true, derivedSeq: true, lastSeq: true },
+    });
+    const contents = new Map<string, Json | null>();
+    for (const record of records) contents.set(record.id, record.derivedSeq >= record.lastSeq && record.contentJson ? record.contentJson as Json : await contentOf(record.id));
+    const links = await linksFor(open, records.map((record) => ({ workspaceId, doc: contents.get(record.id) ?? null })), new Set([workspaceId]), origin);
+    for (const record of records) {
+      const self = tree.get(record.id);
+      const path = names.get(record.id);
+      if (!self || !path) continue;
+      const body = pageMarkdownFile({
+        title: pageTitleOrUntitled(record.title),
+        location: locationOf(self, tree, workspace.name, null),
+        access: ACCESS_LABELS[record.access],
+        created: record.createdAt,
+        lastEdited: record.lastEditedAt,
+      }, contents.get(record.id) ?? null, links);
+      yield { kind: "page", path: `${path}.md`, body };
+    }
+  }
+
+  for (const database of pages.filter((page) => page.kind === "DATABASE")) {
+    if (!(await prisma.page.count({ where: { AND: [open, { id: database.id }] } }))) continue;
+    const { schema, rows } = await readDatabaseTable({ id: database.id, workspaceId });
+    yield { kind: "database", path: `${names.get(database.id)!}.csv`, body: databaseCsv(schema.properties, rows) };
+  }
 }
