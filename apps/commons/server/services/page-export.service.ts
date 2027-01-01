@@ -7,7 +7,6 @@ import { extractReferences } from "../../lib/pages/derive";
 import { ACCESS_LABELS, pageTitleOrUntitled } from "../../lib/pages/labels";
 import { exportFileName, pageMarkdownFile, pageToMarkdown, type MarkdownLinks, type MarkdownTarget } from "../../lib/pages/markdown";
 import { docToJson } from "../../lib/pages/schema";
-import type { Prisma } from "../../app/generated/prisma/client";
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { loadDoc } from "../pages/doc-store";
