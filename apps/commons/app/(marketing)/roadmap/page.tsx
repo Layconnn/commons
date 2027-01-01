@@ -8,12 +8,12 @@ import { Closing, PageHero } from "@/components/marketing/PublicPage";
 
 export const metadata: Metadata = {
   title: "Roadmap | Commons",
-  description: "Where Commons is going: seven horizons, from daily use to enterprise, what has shipped and what comes next.",
+  description: "Where Commons is going: seven horizons, from daily use to enterprise, and what has shipped in each.",
 };
 
 // Roadmap (landing pages PRD, FR-9). Mirrors documentation/ROADMAP-commons.md;
-// update both together. Horizons 1 to 6 have shipped (intelligence FRD,
-// FR-51); Horizon 7 is next.
+// update both together. All seven horizons have shipped (enterprise FRD,
+// FR-80).
 type Status = "Shipped" | "Now" | "Next" | "Later";
 type Horizon = { id: string; name: string; status: Status; goal: string; items: string[]; live?: string[]; gate: string };
 
@@ -55,8 +55,9 @@ const HORIZONS: Horizon[] = [
     gate: "People use the brief instead of scrolling back.",
   },
   {
-    id: "H7", name: "Enterprise", status: "Next", goal: "Meet a larger team's admin needs.",
-    items: ["Organizations and teams", "Granular permissions", "Guests", "Audit log", "API and webhooks", "Imports", "SSO and SCIM", "Export and retention"],
+    id: "H7", name: "Enterprise", status: "Shipped", goal: "Meet a larger team's admin needs.",
+    items: [],
+    live: ["Organizations and teams", "Granular permissions", "Guests", "Audit log", "API and webhooks", "Imports", "SSO and SCIM", "Export and retention"],
     gate: "A team larger than 20 could adopt Commons.",
   },
 ];

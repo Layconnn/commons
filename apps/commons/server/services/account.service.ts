@@ -22,7 +22,9 @@ import { eraseIntelligenceForMember } from "../intelligence/erase-member";
 import { exportIntelligence } from "../intelligence/intelligence-export";
 import { eraseWorkForMember } from "../work/erase-member";
 import { exportWork } from "../work/work-export";
-import { invalidateMembershipCaches, invalidateUserWorkspaceLists, invalidateWorkspaceCache } from "./workspace.service";
+import { afterMemberRemoved, invalidateUserWorkspaceLists, invalidateWorkspaceCache } from "./workspace.service";
+import { eraseEnterpriseForMember } from "../enterprise/erase-member";
+import { exportEnterprise } from "../enterprise/enterprise-export";
 import { fullMemberWhere } from "../enterprise/membership";
 
 // Your data (settings PRD, FR-17 to FR-19): download it, close the account
@@ -61,6 +63,9 @@ export const accountService = {
           assumptions: { select: { text: true, state: true, note: true, checkedAt: true, createdAt: true }, orderBy: { position: "asc" } },
           // Intelligence (H6 FRD, FR-35): proposed from an AI draft.
           aiAssisted: true,
+          // Enterprise (H7 FRD, FR-18, FR-79): the right it was finalized
+          // with, the team that owns it, and how it was made.
+          finalizedAuthority: true, createdVia: true, team: { select: { name: true, handle: true } },
         },
         orderBy: { createdAt: "asc" },
       }),
@@ -103,6 +108,9 @@ export const accountService = {
     const work = await exportWork(userId);
     // Intelligence (H6 FRD, FR-50): AI preferences, ratings and usage counts.
     const intelligence = await exportIntelligence(userId);
+    // Enterprise (H7 FRD, FR-79): teams, guest access, tokens (never a
+    // secret), sign-in links, imports and their own admin actions.
+    const enterprise = await exportEnterprise(userId);
     await recordSecurityEvent(userId, "DATA_EXPORTED", options);
     const { statusEmoji, statusText, statusExpiresAt, dndUntil, setAway, ...preferences } = preference ?? {};
     return {
@@ -126,6 +134,7 @@ export const accountService = {
       ...knowledge,
       ...work,
       ...intelligence,
+      ...enterprise,
       connectedAccounts: connections.map((row) => ({ provider: row.provider === "GOOGLE" ? "google" : "github", email: row.email, connectedAt: row.createdAt })),
       settings: {
         preferences: preference ? preferences : null,
@@ -298,7 +307,7 @@ async function eraseAccount(userId: string, storage: FileStorage | null): Promis
   // membership: full (owners only)
   const owns = await prisma.workspaceMember.count({ where: { userId, role: "OWNER" } });
   if (owns) return "skipped";
-  const before = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { avatarKey: true, username: true } });
+  const before = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { avatarKey: true, username: true, email: true } });
   // membership: guest-aware (erasure removes every membership)
   const memberships = await prisma.workspaceMember.findMany({ where: { userId }, select: { workspaceId: true, role: true } });
   // Pages whose content may mention them, rewritten after the transaction (H4 FR-74).
@@ -397,6 +406,10 @@ async function eraseAccount(userId: string, storage: FileStorage | null): Promis
     // with the memberships, AI preferences with the preferences); usage rows
     // and ratings stay as counts without them; decisions keep aiAssisted.
     await eraseIntelligenceForMember(tx, userId);
+    // Enterprise (H7 FRD, FR-79): personal tokens and sign-in identities go
+    // (teams, grants and guest access went with the memberships); what they
+    // set up for a workspace and the admin log stay as "Former member".
+    await eraseEnterpriseForMember(tx, { userId, email: before.email, username: before.username, label: FORMER_MEMBER });
     await tx.$executeRaw(Prisma.sql`
       UPDATE "ActivityEvent" SET "summary" = jsonb_set("summary"::jsonb, '{member}', to_jsonb(${FORMER_MEMBER}::text))
       WHERE "subjectType" = 'MEMBER' AND "subjectId" = ${userId} AND "summary" ? 'member'`);
@@ -417,7 +430,7 @@ async function eraseAccount(userId: string, storage: FileStorage | null): Promis
   // teammates' open pages redraw the name as "Former member" (H3 FR-68).
   await redis.del(presenceKey(userId)).catch((error: unknown) => captureError(error, { area: "account", step: "erase-presence" }));
   for (const membership of memberships) {
-    await invalidateMembershipCaches(membership.workspaceId, userId);
+    await afterMemberRemoved(membership.workspaceId, userId);
     await invalidateWorkspaceCache(membership.workspaceId);
     emitLive({ k: "profile.changed", w: membership.workspaceId, by: userId });
   }
