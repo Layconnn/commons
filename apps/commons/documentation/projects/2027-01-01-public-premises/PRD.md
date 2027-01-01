@@ -1,6 +1,6 @@
 # PRD: Public Premises
 
-Status: draft for the author's review, 2027-01-01 · Issue #457. The name, the address and the curator were settled by the author on 2027-01-01. Changed the same day after the 20-repository test (see "What the test showed"): checking a decision while it is written is now the main feature, and the public repository check is a demonstration. FRD and TDD in this folder. Companion project: `2027-01-01-arch-redesign` (the new look). Either can ship without the other.
+Status: first release approved for building by the author, 2027-01-01, starting with A1, A3 and A13a; the rest is a draft for review · Issue #457. The name, the address, the curator and the data licence were settled by the author on 2027-01-01. Changed the same day after the 20-repository test (see "What the test showed"): checking a decision while it is written is now the main feature, and the public repository check is a demonstration. FRD and TDD in this folder. Companion project: `2027-01-01-arch-redesign` (the new look). Either can ship without the other.
 
 Engineering decisions rest on public facts: "Redis is BSD licensed", "Node 18 gets security fixes". Those facts change, and nobody tells the decision. Often they have already changed when the decision is written.
 
@@ -122,7 +122,7 @@ The screen works on a phone and takes under a minute. It fills in the date and a
 | "Reopened" | A marker on a decided decision, not a new status | The decision was made and stays made. History is not rewritten, and every filter that reads "Decided" keeps working |
 | Who decides after reopening | The decision's owner; without one, its author; managers can also act | The people who can record a revisit today |
 | True again | The reason returns to "holds"; the decision stays reopened until a person acts | The team should still see what happened |
-| Open data licence | **CC BY 4.0** (recommended; the author has not confirmed it) | It asks for credit, which spreads the register, and it covers database rights ([section 4](https://creativecommons.org/licenses/by/4.0/legalcode.en)). CC0 gives up credit; ODbL makes people share derived databases, which discourages use |
+| Open data licence | **CC BY 4.0**. Settled by the author | It asks for credit, which spreads the register, and it covers database rights ([section 4](https://creativecommons.org/licenses/by/4.0/legalcode.en)). CC0 gives up credit; ODbL makes people share derived databases, which discourages use |
 | Reliance counts | Never public. The curator sees totals, without names | "12 teams rely on P-0031" could reveal a team |
 | Checks run from | GitHub Actions calling a protected route, as every sweep here does | The pattern exists and is free |
 
@@ -163,13 +163,13 @@ On 1 January 2027 an agent checked 20 public projects that keep decision records
 
 **What it does not show:**
 
-- The brief's bar was five maintainers saying they learned something they would act on. **No maintainer has been asked**, so the bar is neither passed nor failed. Six is one tester's judgement.
+- The brief's bar was five maintainers saying they learned something they would act on. **No maintainer had been asked when this was written**, so the bar is neither passed nor failed. Six is one tester's judgement.
 - Three projects is a very small number. Only one of the three records gives the changed fact as a reason; the other two only name the software. In that one, a person had to read the record: the simple rules missed it.
 - The sample was limited to projects created before 2026, so the rate for all projects is probably lower.
 - Free tools already report three of the six. They were not running there.
 - It tested public projects, not teams using Commons. Whether notices help people writing decisions is measured after launch (see "Success measures").
 
-**Next.** A **maintainer** is a person who looks after an open source project. The author approved drafting a message to each of the six. **The author reads and approves each message before it is sent, and no agent sends one.** Their replies decide whether a self-serve check is ever built.
+**Next.** A **maintainer** is a person who looks after an open source project. The author has approved posting the drafted messages. The coordinating session posts them after checking that nobody has already reported the same thing. **No other agent contacts anyone**, and the product never does. Their replies decide whether a self-serve check is ever built.
 
 ## Free plan limits checked (2027-01-01)
 
@@ -192,7 +192,7 @@ The client id and secret are the ones already used for GitHub sign-in. Without t
 - From confirmation to every affected decision reopened: about 25 minutes for 1,000 decisions when GitHub runs the schedule on time.
 - A reopened decision can be kept, or sent to a replacement discussion, in under a minute on a phone.
 - At least 30 premises published at launch, each read by two agents and one person.
-- No result about a public project is shown before a person has reviewed it.
+- No result about a public project is shown before a person has reviewed it. The author approved showing the test's totals on 2027-01-01.
 
 ## Risks
 
@@ -200,7 +200,7 @@ The client id and secret are the ones already used for GitHub sign-in. Without t
 | --- | --- |
 | Notices that are wrong make people ignore the right ones | Exact names and versions only; silent when unsure; at most three at once; "Not about this" is counted for each premise |
 | Strict rules miss real cases | Accepted. Linking a premise by hand always works, and every record helps the word lists |
-| Naming a project in public embarrasses its maintainers | Examples name no project until its maintainer agrees |
+| Naming a project in public embarrasses its maintainers | Our pages name no project until its maintainer agrees. A message posted in a project's own tracker is public, so a reader could still connect the two |
 | A wrong answer | Two reads, a person, a 10-minute hold, public correction |
 | The curator is away | Findings wait, and the page says so. A second curator is one more id in the variable |
 | Upkeep | Four check kinds only; no premise without one while it holds |
@@ -208,4 +208,4 @@ The client id and secret are the ones already used for GitHub sign-in. Without t
 | A project moves its licence file | The check is unreadable, never "unchanged" |
 | One change reopens many decisions | One notification per decision and person |
 
-**Open, for the author:** the open data licence (proposed: CC BY 4.0).
+Nothing is open for the author.
