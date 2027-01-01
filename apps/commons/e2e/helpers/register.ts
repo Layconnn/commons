@@ -26,7 +26,7 @@ export async function expireRegister(curator: Page) {
   const prisma = await db();
   const number = 999_999;
   await prisma.premise.create({ data: { number, statement: "Only for the cache", answer: "NO_LONGER", status: "PUBLISHED", publishedAt: new Date(), content: {}, contentHash: "cache", sourceUrl: "https://example.com/" } });
-  const status = await curator.evaluate(async (input) => (await fetch("/api/trpc/premiseCurator.setMatching", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ json: input }) })).status, { number, on: false });
+  const status = await curator.evaluate(async (input) => (await fetch("/api/trpc/premiseCurator.setMatching", { method: "POST", headers: { "content-type": "application/json", "x-csrf-token": sessionStorage.getItem("csrf_token") ?? "" }, body: JSON.stringify({ json: input }) })).status, { number, on: false });
   await prisma.premise.delete({ where: { number } });
   if (status !== 200) throw new Error(`The register was not expired: ${status}`);
 }

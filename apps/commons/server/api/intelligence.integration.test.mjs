@@ -174,10 +174,13 @@ async function expectCode(promise, code, pattern) {
 
 const counters = async (keys) => (await redis.mget(keys.user, keys.workspace, keys.app)).map((value) => Number(value ?? 0));
 // A fixed clock on a day no other test uses, so quota keys never collide.
+// The start is random for each run; each call then takes the next day, because
+// a random day for each call could land on one already counted.
+const firstDay = 1 + Math.floor(Math.random() * 300);
 let dayOffset = 0;
 function fixedNow() {
   dayOffset += 1;
-  return new Date(Date.UTC(2031, 0, 1 + dayOffset + Math.floor(Math.random() * 300), 12));
+  return new Date(Date.UTC(2031, 0, firstDay + dayOffset, 12));
 }
 function trackKeys(viewer) {
   const keys = quotaKeys(viewer);

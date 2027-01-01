@@ -26,8 +26,15 @@ const { findPremise, premisesLive, publishedPremises } = jiti("../premises/regis
 const { fromFile } = jiti("../premises/content.ts");
 const { premiseFiles } = jiti("../../premises/index.ts");
 
+// Every check, as [route, whose], and the real limits per pair.
 const limited = [];
-setRateLimitStore({ limit: async (input) => { limited.push(input); return { success: true }; } });
+let counts = new Map();
+setRateLimitStore({ limit: async (options, identifier) => {
+  limited.push([options.routeKey, identifier]);
+  const key = `${options.routeKey}:${identifier}`;
+  counts.set(key, (counts.get(key) ?? 0) + 1);
+  return { success: counts.get(key) <= options.limit };
+} });
 
 const suffix = () => randomUUID().replaceAll("-", "");
 const userIds = [];
@@ -37,9 +44,9 @@ let number = 100_000 + Math.floor(Math.random() * 300_000);
 // A word no other row in the database has.
 const mark = `zq${suffix().slice(0, 12)}`;
 
-const api = (userId) => appRouter.createCaller({
+const api = (userId, ip = "203.0.113.9") => appRouter.createCaller({
   user: userId ? { id: userId } : null, requestId: `reg-${suffix()}`, headers: new Headers(),
-  requestMethod: "POST", ip: "203.0.113.9", responseHeaders: new Headers(),
+  requestMethod: "POST", ip, responseHeaders: new Headers(),
 });
 const visitor = api(null);
 async function user(name) {
@@ -189,10 +196,18 @@ test("one unreadable text does not take the register down", async () => {
 
 test("without an account, reads are limited by address", async () => {
   limited.length = 0;
+  counts = new Map();
   await visitor.premise.search({});
   await answerOf(visitor.premise.byNumber({ number: 1 }));
-  assert.equal(limited.length, 2);
-  assert.ok(JSON.stringify(limited[0]).includes("premise.search") && JSON.stringify(limited).includes("203.0.113.9"));
+  assert.deepEqual(limited, [["premise.search", "key:203.0.113.9"], ["premise.byNumber", "key:203.0.113.9"]]);
+
+  // The 61st read in a minute is refused, for that address only.
+  for (const read of [(caller) => caller.premise.search({}), (caller) => caller.premise.byNumber({ number: 1 })]) {
+    for (let count = 2; count <= 60; count += 1) assert.doesNotMatch(await answerOf(read(visitor)), /^TOO_MANY_REQUESTS/);
+    assert.match(await answerOf(read(visitor)), /^TOO_MANY_REQUESTS/);
+    assert.doesNotMatch(await answerOf(read(api(null, "203.0.113.10"))), /^TOO_MANY_REQUESTS/);
+  }
+  counts = new Map();
 });
 
 test("Use in a decision lists my open decisions, in workspaces where I can edit (FR-7)", async () => {

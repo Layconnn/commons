@@ -75,6 +75,10 @@ test("a draft answers exactly as a number nobody has used, on every address", as
   expect(await bodyOf("/premises/P-0018")).toBe(await bodyOf("/premises/P-9998"));
   const titleOf = async (address: string) => { await page.goto(address); return page.title(); };
   expect(await titleOf("/premises/P-0018")).toBe(await titleOf("/premises/P-9998"));
+  // The curator's screen has its own address, never read as a number: a visitor signs in first.
+  const curate = await request.get("/premises/curate", { maxRedirects: 0 });
+  expect(curate.status()).toBe(307);
+  expect(curate.headers().location).toContain("/login");
   // A word is no number, and no page takes a repository (FR-54).
   expect((await request.get("/premises/check")).status()).toBe(404);
 
