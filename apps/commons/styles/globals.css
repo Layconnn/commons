@@ -427,6 +427,14 @@ select:not([multiple]):not([size]) {
     color: var(--text-secondary);
   }
 
+  /* A link in a label has the label's weight and size, so it is underlined:
+     colour alone would not show it (FR-8). */
+  .type-canopy-label a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+
   .type-navigation {
     font-size: 0.9375rem;
     font-weight: 500;
@@ -549,6 +557,18 @@ select:not([multiple]):not([size]) {
 }
 .glass-sheet {
   background: var(--glass-sheet);
+}
+
+/* A menu is never taller than the room beside its button, which the menu
+   library measures; a long one scrolls. Rows show their ring inside. */
+@layer components {
+  [data-scope="menu"][data-part="content"] {
+    max-height: var(--available-height);
+    overflow-y: auto;
+  }
+}
+[role^="menuitem"]:focus-visible {
+  outline-offset: -3px;
 }
 
 /* Overlays: a plain scrim behind dialogs and the palette, and a short pop for

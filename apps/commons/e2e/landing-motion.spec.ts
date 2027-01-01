@@ -88,6 +88,9 @@ test("the navbar slides away while scrolling down and returns, solid, when scrol
   await expect(navbar(page)).toHaveAttribute("data-hidden", "true");
   await expect.poll(() => navbar(page).evaluate((header) => header.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
 
+  // Let the ease arrive first: turned back half-way down, 200 px up is still
+  // further down the page, and the navbar is right to stay away.
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(890);
   await page.mouse.wheel(0, -200);
   await expect(navbar(page)).toHaveAttribute("data-hidden", "false");
   await expect.poll(() => navbar(page).evaluate((header) => header.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0);
