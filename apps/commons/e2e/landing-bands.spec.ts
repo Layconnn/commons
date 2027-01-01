@@ -1,15 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Forest bands (issue 307): in light mode each landing hero, and the closing
-// call to action on Home, Decisions and Security, sits on the deep green of
-// the earlier landing page with the dark palette inside; in dark mode the
-// bands blend into the page. Terms and Privacy stay plain.
+// Forest bands (issue 307): in light mode the hero of each public page, and the
+// closing call to action on Decisions and Security, sits on forest with the
+// dark palette inside; in dark mode the bands blend into the page. Terms and
+// Privacy stay plain. On Home the hero and the closing call are forest in both
+// themes, and so are the navbar and the footer everywhere (arch redesign).
 
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.3.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` } });
 
 const FOREST = "rgb(25, 45, 32)";
-const HEROES = ["/", "/features", "/decisions", "/security", "/changelog", "/roadmap", "/about"];
-const CLOSING = ["/", "/decisions", "/security"];
+const HEROES = ["/features", "/decisions", "/security", "/changelog", "/roadmap", "/about"];
+const CLOSING = ["/decisions", "/security"];
 
 const bands = (page: Page) => page.locator("[data-band]").evaluateAll((elements) => elements.map((element) => {
   const style = getComputedStyle(element);
@@ -35,28 +36,29 @@ test("in light mode every hero sits on a forest band that runs up behind the nav
   }
 });
 
-test("in light mode the navbar reads on a band and on cream, and Terms and Privacy stay plain", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/");
-  // Solid, so what is under it cannot make it harder to read.
-  const bar = await page.getByTestId("navbar-bar").evaluate((element) => getComputedStyle(element).backgroundColor);
-  expect(bar).toBe("rgb(255, 255, 255)");
-  for (const path of ["/terms", "/privacy"]) {
-    await page.goto(path);
-    expect(await page.locator("[data-band]").count(), path).toBe(0);
+test("the navbar and the footer are solid forest on every page, and Terms and Privacy have no band", async ({ page }) => {
+  const fill = (selector: string) => page.locator(selector).evaluate((element) => getComputedStyle(element).backgroundColor);
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    for (const path of ["/", "/features", "/terms", "/privacy"]) {
+      await page.goto(path);
+      expect(await fill('[data-testid="navbar-bar"]'), path).toBe(FOREST);
+      expect(await fill("footer"), path).toBe(FOREST);
+      if (path === "/terms" || path === "/privacy") expect(await page.locator("[data-band]").count(), path).toBe(0);
+    }
   }
 });
 
-test("the Home screenshot straddles the bottom edge of the hero band in light mode", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/");
-  const { bandBottom, shotTop, shotBottom } = await page.evaluate(() => {
-    const band = document.querySelector("[data-band]")!.getBoundingClientRect();
-    const shot = document.querySelector('section[aria-label="Commons Home"]')!.getBoundingClientRect();
-    return { bandBottom: band.bottom, shotTop: shot.top, shotBottom: shot.bottom };
-  });
-  expect(shotTop).toBeLessThan(bandBottom);
-  expect(shotBottom).toBeGreaterThan(bandBottom);
+test("Home's hero and closing call are forest in both themes, with cream titles", async ({ page }) => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/");
+    for (const name of ["It was right at the time.", "Free while Commons is in early access."]) {
+      const heading = page.getByRole("heading", { name });
+      expect(await heading.evaluate((element) => getComputedStyle(element).color), name).toBe("rgb(238, 229, 210)");
+      expect(await heading.evaluate((element) => getComputedStyle(element.closest(".bg-sidebar")!).backgroundColor), name).toBe(FOREST);
+    }
+  }
 });
 
 test("in dark mode the bands blend into the page", async ({ page }) => {

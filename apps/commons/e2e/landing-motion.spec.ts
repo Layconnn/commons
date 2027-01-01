@@ -162,6 +162,33 @@ test("a section below the first screen enters once as it scrolls in, its cards o
   await expect(below).toHaveCSS("opacity", "1");
 });
 
+test("every section of Home enters as it is reached, and its lists follow one by one", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("html.mk-motion")).toHaveCount(1);
+  const sections = [["#decision", "ol", 4], ["#record", "dl", 5], ['section[aria-labelledby="start-title"]', null, 0]] as const;
+  // All of them wait at first. The last is short enough to be reached with the one before it.
+  for (const [selector] of sections) {
+    await expect(page.locator(selector), selector).not.toHaveClass(/is-in/);
+    await expect(page.locator(selector), selector).toHaveCSS("opacity", "0");
+  }
+  for (const [selector, list, items] of sections) {
+    const section = page.locator(selector);
+    expect(await section.evaluate((element) => getComputedStyle(element).transitionDuration), selector).toBe("0.56s, 0.56s");
+    if (list) {
+      const stagger = section.locator(`${list}[data-reveal-stagger]`);
+      const look = await stagger.evaluate((element) => [...element.children].map((item) => { const style = getComputedStyle(item); return [style.opacity, style.transitionDuration, Math.round(parseFloat(style.transitionDelay) * 1000)]; }));
+      expect(look, selector).toEqual(Array.from({ length: items }, (_, index) => ["0", "0.48s, 0.48s", index * 60]));
+      await stagger.evaluate((element) => element.scrollIntoView({ block: "center" }));
+      await expect(stagger, selector).toHaveClass(/is-in/);
+      await expect(stagger.locator(":scope > *").last(), selector).toHaveCSS("opacity", "1");
+    } else await section.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    await expect(section, selector).toHaveClass(/is-in/);
+    await expect(section, selector).toHaveCSS("opacity", "1");
+  }
+  // The bridge is in the first screen and never waits for the scroll.
+  await expect(page.locator("[data-hero-bridge] [data-reveal-stagger]")).toHaveCount(0);
+});
+
 test("with reduced motion or without JavaScript, every section is simply there", async ({ page, browser }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");

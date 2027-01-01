@@ -387,6 +387,8 @@
       .title {
         display: -webkit-box;
         max-width: 100%;
+        /* Or the clamp cuts the tails off g, p and y. */
+        padding-bottom: 0.14em;
         overflow: hidden;
         overflow-wrap: anywhere;
         -webkit-box-orient: vertical;
@@ -396,7 +398,7 @@
         -webkit-line-clamp: 1;
       }
       .second {
-        font-family: var(--font-sans, inherit);
+        font-family: var(--font-libre-franklin, inherit), Arial, sans-serif;
         font-size: 0.8125rem;
       }
       .shared {
@@ -500,6 +502,10 @@
         margin-top: 18px;
         font-size: clamp(0.875rem, var(--p) * 0.0567, 1.0625rem);
         padding: clamp(8px, var(--p) * 0.037, 11px) clamp(7px, var(--p) * 0.033, 10px);
+      }
+      /* The page writes these reasons, so the longest is known to fit whole. */
+      .hero .text {
+        -webkit-line-clamp: 4;
       }
       .hero .words {
         font-size: clamp(0.875rem, var(--p) * 0.0634, 1.1875rem);

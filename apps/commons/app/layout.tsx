@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   // Without it, Next.js uses the Vercel address, or localhost.
   ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
   applicationName: "Commons",
-  title: "Commons: decisions that know when they stop being right",
+  title: "Commons: decisions that come back when it is time to look again",
   description: "Commons keeps the reasons behind your team's decisions. It brings each one back on the day you choose to look again.",
   // Each page's own title and description fill in the rest; the picture is app/opengraph-image.tsx.
   openGraph: { type: "website", siteName: "Commons" },

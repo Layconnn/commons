@@ -1,126 +1,109 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, Download, FileText, History, Inbox, KeyRound, Mail, MessageSquare, Scale, Search, ShieldCheck, Users } from "lucide-react";
 
-import { Band, Card, Chip, Ticks, display, eyebrow, h2, label, primary, secondary, wrap } from "@/components/marketing/landing";
+import { HeroBridge } from "@/components/marketing/HeroBridge";
+import { creamButton, sectionTitle, underlined, wrap } from "@/components/marketing/landing";
 import { ProductShot } from "@/components/marketing/ProductShot";
+import { TextReveal } from "@/components/marketing/TextReveal";
 
 // The title and description are the site's own, in app/layout.tsx.
 
-// Home (landing pages PRD, FR-4). Every claim here matches shipped code.
-const LOOP = ["Discuss", "Decide", "Document", "Do", "Review"];
+// Home (arch redesign FRD, FR-15 to FR-17). Every claim here matches shipped
+// code. A decision comes back on the day its team chose to look again
+// (decision-reminders.service.ts); a person marks a reason as failed. Commons
+// does not watch facts yet, so nothing here says it does. The sections about
+// Public Premises are added by its own row (B10), between the story and the record.
+
+// An invented team. What it says about Redis and Valkey, and when, is real.
+const STORY: { date: string; title: string; body: string; broke?: boolean }[] = [
+  {
+    date: "12 February 2024", title: "Maya’s team agrees to keep sessions in Redis.",
+    body: "They write down why. Redis is BSD licensed, so they can host it anywhere. Session reads stay under five milliseconds. They choose 2 April as the day to look again.",
+  },
+  {
+    date: "The same day", title: "Ada disagrees, and it goes on the record.",
+    body: "“One company owns that license. It can change.” Ada commits to the decision anyway.",
+  },
+  {
+    date: "20 March 2024", title: "Redis announces it is leaving the BSD license.", broke: true,
+    body: "The first reason is no longer true. On 2 April Commons reminds Maya to look again. Maya marks the reason as failed, on the same page as Ada’s objection and the options they turned down.",
+  },
+  {
+    date: "9 April 2024", title: "“Move sessions to Valkey” replaces it.",
+    body: "The first record stays readable, with the reason it ended. Whoever joins next year can follow the whole story.",
+  },
+];
 
 const FEATURES = [
-  { icon: Scale, title: "Decision records", body: "Question, outcome, reasons and alternatives, linked to the discussion they came from." },
-  { icon: Users, title: "Reviews before finalizing", body: "Ask named reviewers; require everyone or at least a set number to approve." },
-  { icon: MessageSquare, title: "Threaded discussions", body: "Replies nested where they belong, with mentions, reactions and pinned answers." },
-  { icon: History, title: "Edit history", body: "Every edit is kept, with what changed, so the record stays honest." },
-  { icon: Search, title: "Search and Ctrl K", body: "One search across discussions, replies and decisions, a keystroke away." },
-  { icon: Inbox, title: "Needs you", body: "Reviews, mentions and replies waiting on you, in one place." },
-  { icon: Mail, title: "Daily digest", body: "One email a day at the hour you choose, in your own time zone." },
-  { icon: FileText, title: "Files", body: "Images, PDFs and documents in discussions and decisions, stored privately." },
+  { title: "Discussions", body: "Talk it through in threads, then turn the thread into a proposal." },
+  { title: "Reviews", body: "Name who must agree. Approvals and objections stay with the decision." },
+  { title: "Replacements", body: "A new decision links to the one it replaces, and says why." },
+  { title: "Edit history", body: "Every change is kept, so the record stays honest." },
+  { title: "Your data", body: "Download everything in your account as JSON whenever you like." },
 ];
 
-const SECURITY = [
-  { icon: KeyRound, title: "Two-step sign-in", body: "Authenticator codes and ten recovery codes; secrets stored encrypted." },
-  { icon: ShieldCheck, title: "Sessions and a security log", body: "See every signed-in device, sign one out, read 90 days of events." },
-  { icon: Download, title: "Your data is yours", body: "Download everything as JSON; close your account with 30 days to change your mind." },
-];
-
-const STATS = [
-  { value: "0", label: "WCAG 2.2 AA violations, light and dark" },
-  { value: "90", label: "days of security events you can read" },
-  { value: "$0", label: "a month while teams try it" },
-];
+// A title on the left and a few lines on the right, level at the foot.
+function Opening({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return <div className="grid items-end gap-x-16 gap-y-6 min-[900px]:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+    <h2 id={id} className={sectionTitle}>{title}</h2>
+    <p className="max-w-[46ch] text-pretty text-[19px]">{children}</p>
+  </div>;
+}
 
 export default function Home() {
-  return <>
-    <Band top deep>
-      <section className={`${wrap} pt-16 text-center sm:pt-24`}>
-        <span className={eyebrow}>Decisions, with their reasons</span>
-        <h1 className={`${display} mx-auto mt-5 max-w-[15ch] text-[clamp(3rem,8vw,6.5rem)]`}>Where your team&rsquo;s <span className="text-[var(--mk-coral)]">reasoning</span> lives.</h1>
-        <p className="mx-auto mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)] sm:text-[19px]">Discuss, decide and keep the why. Decisions in Commons link to the conversation that produced them, so months later anyone can see what was decided, by whom, and why.</p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link href="/register" className={primary}>Get started free<ArrowRight size={17} aria-hidden="true" /></Link>
-          <Link href="/features" className={secondary}>See the product</Link>
+  return <div className="text-lg leading-[1.5]">
+    {/* Under the navbar by 8 px, so no paper shows while the page fades in. */}
+    <div className="-mt-2 overflow-x-clip bg-sidebar pt-2 text-stone">
+      <section>
+        <div className={`${wrap} grid items-end gap-x-16 gap-y-10 pt-[clamp(20px,2vw,30px)] min-[900px]:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]`}>
+          <TextReveal as="h1" text="It was right at the time." phrases={["It was right", "at the time."]} lines className="font-display text-[clamp(50px,8.3vw,120px)] leading-[.98] tracking-[-0.04em]" />
+          <div className="flex flex-col gap-[26px] pb-3">
+            <p className="max-w-[34ch] text-xl leading-[1.5]">Commons keeps the reasons behind your team&rsquo;s decisions, and brings each one back on the day you choose to look again.</p>
+            <div className="flex flex-wrap items-center gap-x-7 gap-y-4">
+              <Link href="/register" className={creamButton}>Start a workspace</Link>
+              <a href="#decision" className={`${underlined} py-3 text-[17px]`}>See how it works</a>
+            </div>
+          </div>
         </div>
+        <HeroBridge />
       </section>
-    </Band>
+    </div>
 
-    <section aria-label="Commons Home" className={`${wrap} mk-straddle relative mt-14 sm:mt-18`}>
-      <ProductShot name="home" eager alt="The Commons Home: a briefing of what needs you, with a mention to reply to and a proposal waiting on review" />
-      <Chip dot="var(--mk-coral)" className="absolute -left-1.5 top-[24%] hidden md:inline-flex">Review requested · 1 of 2 approved</Chip>
-      <Chip dot="var(--mk-accent)" className="absolute -right-1.5 top-[56%] hidden md:inline-flex">Decided: Adopt Playwright for end-to-end tests</Chip>
-    </section>
-
-    <section className={`${wrap} mt-24 text-center sm:mt-28`}>
-      <span className={label}>One loop</span>
-      <h2 className={`${h2} mt-3.5`}>Every feature serves the same loop.</h2>
-      <ol aria-label="The Commons loop" className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
-        {LOOP.map((step, index) => <li key={step} className="flex items-center gap-2.5">
-          {index > 0 ? <span aria-hidden="true" className="text-[var(--mk-faint)]">→</span> : null}
-          <span className={`glass rounded-full px-3.5 py-2 text-sm font-medium ${step === "Decide" ? "!border-[color-mix(in_srgb,var(--mk-coral)_45%,transparent)]" : ""}`}>{step}</span>
+    <section id="decision" aria-labelledby="decision-title" className="py-[clamp(72px,8.5vw,128px)]">
+      <div className={`${wrap} pb-[52px]`}>
+        <Opening id="decision-title" title="How a decision finds its way back to you"><strong className="font-semibold">Example.</strong> One record, from the day it was agreed to the day it was replaced. The team is invented. What happened to Redis is not.</Opening>
+      </div>
+      <ol>
+        {STORY.map((step, index) => <li key={step.date} className={step.broke ? "on-coral bg-pier-broken text-on-mint" : ""}>
+          <div className={wrap}>
+            <div className={`grid gap-2 py-[30px] min-[900px]:grid-cols-[200px_minmax(0,1.15fr)_minmax(0,1fr)] min-[900px]:gap-12 ${index === 0 ? "border-t-2 border-text-primary" : index === STORY.length - 1 ? "border-b-2 border-text-primary" : step.broke ? "" : "border-t border-border"}`}>
+              <p className="font-semibold">{step.date}</p>
+              <h3 className="text-balance font-serif text-[25px] leading-[1.3]">{step.title}</h3>
+              <p>{step.body}</p>
+            </div>
+          </div>
         </li>)}
       </ol>
     </section>
 
-    <section className={`${wrap} mt-24 grid items-center gap-8 sm:mt-28 lg:grid-cols-[1fr_1.25fr] lg:gap-14`}>
-      <div>
-        <span className={eyebrow}>Decision records</span>
-        <h2 className={`${h2} mt-4`}>Decide in the open, and keep the why.</h2>
-        <Ticks items={["Promote a discussion into a proposal that links back to it", "Ask reviewers; approvals and objections are recorded", "Replace a decision with a reasoned link, so the chain stays readable"]} />
+    <section id="record" aria-labelledby="record-title" className={`${wrap} pb-[clamp(72px,9vw,136px)] pt-[clamp(8px,1vw,16px)]`}>
+      <div className="pb-12">
+        <Opening id="record-title" title="The argument, the answer and the objection, kept together">A record that was replaced, as it looks in Commons: what took its place, why, and the options that were turned down. <Link href="/features" className={underlined}>See everything Commons does</Link></Opening>
       </div>
-      <ProductShot name="decision" alt="A decision record: the proposed outcome, rationale, alternatives considered, and a review with one of two approvals" />
-    </section>
-
-    <section className={`${wrap} mt-24 grid items-center gap-8 sm:mt-28 lg:grid-cols-[1.25fr_1fr] lg:gap-14`}>
-      <div className="lg:order-2">
-        <span className={eyebrow}>Discussions</span>
-        <h2 className={`${h2} mt-4`}>Keep the answer attached to the question.</h2>
-        <Ticks items={["Threaded replies, mentions and reactions", "Pin the answer; follow what matters to you", "Every edit kept, with what changed"]} />
-      </div>
-      <div className="lg:order-1"><ProductShot name="discussion" alt="A discussion with its context, an attached diagram, and the two decisions it produced" /></div>
-    </section>
-
-    <section className={`${wrap} mt-24 sm:mt-28`}>
-      <span className={label}>Everything in the box</span>
-      <h2 className={`${h2} mt-3.5 max-w-[18ch]`}>Built for small teams that think in writing.</h2>
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {FEATURES.map((feature) => <Card key={feature.title} icon={feature.icon} title={feature.title}>{feature.body}</Card>)}
-      </div>
-    </section>
-
-    <section className={`${wrap} mt-24 grid items-center gap-8 sm:mt-28 lg:grid-cols-[1fr_1.25fr] lg:gap-14`}>
-      <div>
-        <span className={eyebrow}>Security</span>
-        <h2 className={`${h2} mt-4`}>Your record, protected.</h2>
-        <p className="mt-4 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)]">Private files behind signed links, rate limits on sensitive actions, and every signed-in page audited against WCAG 2.2 AA in light and dark.</p>
-        <Link href="/security" className={`${secondary} mt-6`}>How Commons is secured</Link>
-      </div>
-      <div className="grid gap-3.5">
-        {SECURITY.map((item) => <Card key={item.title} icon={item.icon} title={item.title}>{item.body}</Card>)}
-      </div>
-    </section>
-
-    <section aria-label="Commons in numbers" className={`${wrap} mt-24 sm:mt-28`}>
-      <dl className="glass grid gap-6 rounded-[28px] p-8 sm:grid-cols-3 sm:p-10">
-        {STATS.map((stat) => <div key={stat.label} className="flex flex-col-reverse">
-          <dt className="mt-1 text-sm text-[var(--mk-muted)]">{stat.label}</dt>
-          <dd className={`${display} text-[3.25rem] leading-none`}>{stat.value}</dd>
+      <ProductShot name="replaced" phoneCrop alt="A replaced decision in Commons, “Use BullMQ for notifications”. It names the decision that replaced it and why, then its outcome, its rationale, the alternatives considered and the replacement history." />
+      <dl data-stagger="" className="mt-[52px] grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-x-10 gap-y-[30px]">
+        {FEATURES.map((feature) => <div key={feature.title}>
+          <dt className="font-serif text-[21px] leading-[1.3]">{feature.title}</dt>
+          <dd className="mt-1.5 text-[16.5px]">{feature.body}</dd>
         </div>)}
       </dl>
     </section>
 
-    <Band>
-      <section className={`${wrap} mt-24 text-center sm:mt-28`}>
-        <div className="glass rounded-[32px] px-6 py-14 sm:px-7 sm:py-16">
-          <h2 className={`${display} text-[clamp(2.5rem,5.4vw,4.25rem)]`}>Give your next decision a <span className="text-[var(--mk-coral)]">home.</span></h2>
-          <p className="mx-auto mt-4 max-w-[60ch] text-[17px] leading-relaxed text-[var(--mk-muted)]">Free while Commons is in early access. Bring your team; it takes a minute.</p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/register" className={primary}>Create a workspace<ArrowRight size={17} aria-hidden="true" /></Link>
-            <Link href="/roadmap" className={secondary}>See what&rsquo;s next</Link>
-          </div>
-        </div>
+    <div className="bg-sidebar text-stone">
+      <section aria-labelledby="start-title" className={`${wrap} flex flex-wrap items-center justify-between gap-x-12 gap-y-6 py-[clamp(48px,5vw,72px)]`}>
+        <h2 id="start-title" className="font-serif text-[26px] leading-[1.3]">Free while Commons is in early access.</h2>
+        <Link href="/register" className={creamButton}>Start a workspace</Link>
       </section>
-    </Band>
-  </>;
+    </div>
+  </div>;
 }
