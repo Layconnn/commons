@@ -42,6 +42,8 @@ async function continueWithSso(page: Page, email: string) {
 }
 
 async function axe(page: Page) {
+  // Headings fade in; a scan halfway through would read their colour as too faint.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addScriptTag({ path: axeSource });
   return page.evaluate(async () => {
     type Result = { violations: Array<{ id: string; help: string; nodes: Array<{ target: string[] }> }> };
