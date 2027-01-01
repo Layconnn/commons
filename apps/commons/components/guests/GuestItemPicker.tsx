@@ -46,11 +46,13 @@ export function GuestItemPicker({ workspaceId, label = "What to share", taken, d
           <p className="m-0 bg-surface-subtle px-3 py-1.5 text-xs font-semibold text-text-secondary">{KIND_HEADING[kind]}</p>
           <ul>
             {items.map((target) => <li key={target.id}>
-              <button type="button" disabled={disabled} onClick={() => onPick(target)} aria-label={`Share ${target.title}${target.private ? ", private" : ""}`}
+              <button type="button" disabled={disabled} onClick={() => onPick(target)}
                 className="flex min-h-11 w-full items-center gap-2.5 px-3 py-1.5 text-left text-sm text-text-primary hover:bg-surface-hover focus-visible:outline-[3px] focus-visible:-outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-60">
                 <KindIcon kind={kind} isPrivate={target.private} />
+                {/* The name is the text that shows, after "Share" (WCAG 2.5.3). */}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate">{target.title}</span>
+                  <span className="sr-only">Share </span>
+                  <span className="block truncate">{target.title}</span>{" "}
                   {target.subtitle || target.private ? <span className="block truncate text-xs text-text-muted">{[target.private ? "Private" : null, target.subtitle].filter(Boolean).join(" · ")}</span> : null}
                 </span>
                 <Plus size={15} aria-hidden="true" className="shrink-0 text-text-muted" />

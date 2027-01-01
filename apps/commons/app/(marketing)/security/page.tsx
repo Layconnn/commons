@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Accessibility, Cookie, Download, EyeOff, FileLock2, Fingerprint, GitPullRequest, Gauge, KeyRound, Link2, LogIn, Mail, Power, Quote, ScrollText, ShieldCheck, ShieldAlert, Trash2, Upload, Code2, UserCheck, UserRoundCheck } from "lucide-react";
+import { Accessibility, Building2, CalendarClock, Cookie, Download, EyeOff, FileLock2, FileSearch, Fingerprint, GitPullRequest, Gauge, KeyRound, Link2, LogIn, Mail, Power, Quote, ScrollText, ShieldCheck, ShieldAlert, Trash2, Upload, Code2, UserCheck, UserMinus, UserRoundCheck, Webhook } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { Card, creamButton, label, sectionTitle, underlined, wrap } from "@/components/marketing/landing";
@@ -9,7 +9,7 @@ import { Closing, PageHero, room } from "@/components/marketing/PublicPage";
 
 export const metadata: Metadata = {
   title: "Security | Commons",
-  description: "How Commons protects your account, your files and your record: two-step sign-in, Google and GitHub sign-in, sessions and a security log, private files, rate limits, how AI reads only what you can, data export and accessibility.",
+  description: "How Commons protects your account, your files and your record: two-step sign-in, Google and GitHub sign-in, sessions and a security log, private files, rate limits, how AI reads only what you can, single sign-on with OpenID Connect, SCIM, the audit log, retention, signed webhooks, data export and accessibility.",
 };
 
 // Security (landing pages PRD, FR-7). Every claim matches the code: argon2id
@@ -19,7 +19,9 @@ export const metadata: Metadata = {
 // GitHub sign-in in server/auth/providers.ts and oauth.service.ts (identity
 // scopes, no stored tokens, no linking on an email match); AI in server/ai
 // (eligibility in SQL, prompt.ts source blocks, citations.ts, quota.ts, no
-// content in logs; intelligence FRD, FR-51).
+// content in logs; intelligence FRD, FR-51); enterprise in server/sso,
+// server/scim, server/webhooks, server/rest/auth.ts and server/retention
+// (enterprise FRD, FR-80).
 type Item = { icon: LucideIcon; title: string; body: string };
 type Group = { id: string; name: string; title: string; items: Item[] };
 
@@ -65,10 +67,21 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    id: "enterprise", name: "For organizations", title: "Your company’s rules, kept.",
+    items: [
+      { icon: Building2, title: "Single sign-on", body: "Your identity provider signs people in through OpenID Connect, for email domains you prove you own with a DNS record. Require it, and passwords, Google and GitHub stop working for members at those domains; the owner keeps a way in." },
+      { icon: UserMinus, title: "SCIM", body: "Your directory adds people and removes them. When someone is deactivated, their access to the workspace ends at once, in every open tab." },
+      { icon: FileSearch, title: "Audit log", body: "Changes to access, tokens, sign-in and data, with who, when, from where and through which token. Nobody can edit it; export it as CSV or JSON." },
+      { icon: CalendarClock, title: "Retention", body: "Keep messages forever, or delete them after 30 days to two years. The owner confirms, a week passes before the first deletion, and the messages a decision came from are kept." },
+      { icon: Webhook, title: "Signed webhooks", body: "Each delivery carries an HMAC-SHA256 signature and a time, so you can check it came from Commons and is not a replay. Payloads carry names and links, never message text or emails." },
+      { icon: KeyRound, title: "Scoped API tokens", body: "Shown once, stored hashed, with scopes and an expiry. A personal token can never do more than the person who made it." },
+    ],
+  },
+  {
     id: "data", name: "Your data", title: "Yours to take, or to delete.",
     items: [
-      { icon: Download, title: "Download everything", body: "Your profile, posts, messages, polls, decisions, pages, tasks, projects, AI ratings and usage counts, settings and connected accounts as one JSON file; any page exports as Markdown." },
-      { icon: Trash2, title: "Close your account", body: "30 days to change your mind; then your personal data is erased and your posts read \"Former member\"." },
+      { icon: Download, title: "Download everything", body: "Your profile, posts, messages, polls, decisions, pages, tasks, projects, AI ratings and usage counts, teams, guest access, API tokens (never the secret), settings and connected accounts as one JSON file; any page exports as Markdown, and an owner can export the whole workspace." },
+      { icon: Trash2, title: "Close your account", body: "30 days to change your mind; then your personal data, tokens and sign-in links are erased and your posts read \"Former member\"." },
       { icon: Accessibility, title: "Accessible", body: "Every signed-in page passes the automated WCAG 2.2 AA checks in light and dark, and movement stops when you ask for less of it." },
     ],
   },

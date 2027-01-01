@@ -70,5 +70,11 @@ describe("Privacy", () => {
     expect(screen.getByText(/leaving a workspace deletes your saved answers there/)).toBeTruthy();
     expect(screen.getByText(/Your saved AI answers and visit times are deleted/)).toBeTruthy();
     expect(screen.getByText(/your AI choices, ratings and monthly usage counts/)).toBeTruthy();
+    // Enterprise (H7 FR-79, FR-80): what admins see, what webhooks carry, retention, and what erasure does.
+    expect(screen.getByText(/An audit log that the workspace’s admins can read/)).toBeTruthy();
+    expect(screen.getByText(/never message text, emails or anything private/)).toBeTruthy();
+    expect(screen.getByText(/unless the workspace’s owner sets a period/)).toBeTruthy();
+    expect(screen.getByText(/Your API tokens, company sign-in links, team places, permissions and guest access are deleted/)).toBeTruthy();
+    expect(screen.getByText(/API tokens \(never the secret\), company sign-in links, imports and admin actions/)).toBeTruthy();
   });
 });
