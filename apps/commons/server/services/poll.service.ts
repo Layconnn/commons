@@ -12,6 +12,7 @@ import { decisionQuestion, pollConvertText, tallyPoll } from "../../lib/poll/res
 import { redis, redisCache } from "../cache/redis";
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
+import { guestDecisionAccess } from "../guests/guest-access";
 import { emitLive } from "../live/publish";
 import { emitConversation } from "../realtime/audience";
 import { arm } from "../realtime/qstash";
@@ -92,11 +93,13 @@ async function loadPoll(db: Db, workspaceId: string, pollId: string): Promise<Po
   return poll;
 }
 
-async function accessFor(db: Db, userId: string, poll: Pick<PollRow, "workspaceId" | "conversationId">): Promise<PollAccess> {
+// guests: a guest sees a poll in a channel shared with them; voting, closing
+// and converting stay with members (H7 FR-20).
+async function accessFor(db: Db, userId: string, poll: Pick<PollRow, "workspaceId" | "conversationId">, options: { guests?: boolean } = {}): Promise<PollAccess> {
   if (poll.conversationId) {
     try {
-      const conversation = await requireConversation(db, userId, poll.conversationId, "read", { workspaceId: poll.workspaceId });
-      return { role: conversation.role, canPost: conversation.participant && !conversation.archivedAt };
+      const conversation = await requireConversation(db, userId, poll.conversationId, "read", { workspaceId: poll.workspaceId, guests: options.guests });
+      return { role: conversation.role, canPost: conversation.role !== "GUEST" && conversation.participant && !conversation.archivedAt };
     } catch (error) {
       if (error instanceof AppError && error.code === "NOT_FOUND") notFound();
       throw error;
@@ -129,7 +132,9 @@ async function toView(db: Db, poll: PollRow, userId: string, access: PollAccess)
   const labels = new Map(users.map((user) => [user.id, activityActorLabel(user)]));
   const { voterCount, options } = tallyPoll({ options: poll.options, votes: poll.votes, viewerId: userId, anonymous: poll.anonymous, labels });
   const open = isOpen(poll);
-  const steward = poll.createdById === userId || isManager(access.role);
+  const guest = access.role === "GUEST";
+  const steward = !guest && (poll.createdById === userId || isManager(access.role));
+  const converted = poll.convertedTo && !poll.convertedTo.deletedAt && (!guest || await guestDecisionAccess(db, userId, poll.convertedTo.id)) ? poll.convertedTo : null;
   return {
     id: poll.id,
     workspaceId: poll.workspaceId,
@@ -148,7 +153,7 @@ async function toView(db: Db, poll: PollRow, userId: string, access: PollAccess)
     createdByLabel: poll.createdByLabel,
     voterCount,
     options,
-    convertedTo: poll.convertedTo && !poll.convertedTo.deletedAt ? { id: poll.convertedTo.id, question: poll.convertedTo.question } : null,
+    convertedTo: converted ? { id: converted.id, question: converted.question } : null,
     can: {
       vote: open && access.canPost,
       close: open && steward,
@@ -230,7 +235,7 @@ export const pollService = {
   // runner has not reached it yet, so it reads closed on time (FR-38).
   async get(userId: string, input: PollRefInput): Promise<PollView> {
     let poll = await loadPoll(prisma, input.workspaceId, input.pollId);
-    const access = await accessFor(prisma, userId, poll);
+    const access = await accessFor(prisma, userId, poll, { guests: true });
     if (!poll.closedAt && poll.closesAt && poll.closesAt.getTime() <= Date.now()) {
       await prisma.$transaction((tx) => pollService.closeDue(tx, input.pollId, new Date()));
       poll = await loadPoll(prisma, input.workspaceId, input.pollId);

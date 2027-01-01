@@ -32,7 +32,7 @@ function decode(update: string): Uint8Array {
 
 export const pageDocService = {
   async session(userId: string, input: DocSessionInput): Promise<DocSession> {
-    const page = await requirePage(prisma, userId, input.pageId, "read");
+    const page = await requirePage(prisma, userId, input.pageId, "read", { guests: true });
     const [{ state, seq }, key, user] = await Promise.all([
       readState(page.id),
       pageKey(page.id),
@@ -62,7 +62,7 @@ export const pageDocService = {
   },
 
   async pull(userId: string, input: DocPullInput): Promise<DocPullResult> {
-    const page = await requirePage(prisma, userId, input.pageId, "read");
+    const page = await requirePage(prisma, userId, input.pageId, "read", { guests: true });
     const result = await pullUpdates(page.id, input.after);
     if (result.kind === "reset") return { kind: "reset", seq: result.seq, state: toBase64(result.state) };
     return { kind: "updates", seq: result.seq, updates: result.updates.map((row) => ({ seq: row.seq, update: toBase64(row.update) })) };
@@ -75,7 +75,7 @@ export const pageDocService = {
   // Viewers publish too ("viewing" in who is here). Without a live driver it
   // is dropped: open pages poll and show no cursors (FR-58).
   async awareness(userId: string, input: DocAwarenessInput): Promise<{ ok: true }> {
-    const page = await requirePage(prisma, userId, input.pageId, "read");
+    const page = await requirePage(prisma, userId, input.pageId, "read", { guests: true });
     if (decode(input.data).length <= 12) throw new AppError("BAD_REQUEST", "This change could not be read.");
     await relayAwareness(page.id, input.data, userId);
     return { ok: true };

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
 import type { ActivityFilter } from "@repo/validators/activity";
+import { GuestLabel } from "@/components/common/GuestLabel";
 import { EmptyState, ErrorState } from "@/components/common/StateNotice";
 import { useWorkspaceActivity } from "@/hooks/useActivity";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -104,7 +105,7 @@ export function RecentActivity({ workspaceId }: { workspaceId: string }) {
             return (
               <li key={item.id} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border-subtle py-3.5 text-sm">
                 <p className="min-w-0 flex-1 wrap-anywhere text-text-secondary">
-                  <span className="font-semibold text-text-primary">{item.actor.label}</span> {sentence.lead}{sentence.subject ? <> {sentence.subject}</> : null}
+                  <span className="font-semibold text-text-primary">{item.actor.label}</span><GuestLabel workspaceId={workspaceId} member={item.actor} /> {sentence.lead}{sentence.subject ? <> {sentence.subject}</> : null}
                   {sentence.tail ? ` ${sentence.tail}` : null}
                   {authority ? <span className="text-text-muted"> ({authority})</span> : null}
                   {via ? <span className="text-text-muted"> {via}</span> : null}

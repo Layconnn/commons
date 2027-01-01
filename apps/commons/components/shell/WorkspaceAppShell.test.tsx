@@ -7,6 +7,10 @@ const mocks = vi.hoisted(() => ({
   sidebarOpen: true,
   mobileNavOpen: true,
   workspaceDenied: false,
+  pathname: "/workspace/workspace-1",
+  shared: undefined as undefined | { workspace: { id: string; name: string } },
+  sharedLoading: false,
+  replace: vi.fn(),
 }));
 
 vi.mock("@chakra-ui/react", async () => {
@@ -22,7 +26,11 @@ vi.mock("@chakra-ui/react", async () => {
     ),
   };
 });
-vi.mock("next/navigation", () => ({ usePathname: () => "/workspace/workspace-1" }));
+vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname, useRouter: () => ({ replace: mocks.replace }) }));
+vi.mock("@/hooks/useGuests", () => ({
+  useSharedWithMe: (_workspaceId: string, enabled: boolean) => ({ data: enabled ? mocks.shared : undefined, isLoading: enabled && mocks.sharedLoading }),
+  useGuestLabels: () => ({ data: { guests: [] } }),
+}));
 vi.mock("@/hooks/useAuth", () => ({
   useAuth: () => ({ user: { id: "user-1", name: "Maya Chen", username: "maya", email: "maya@example.com" } }),
 }));
@@ -57,11 +65,12 @@ vi.mock("@/components/notification/NotificationDropdown", () => ({ NotificationD
 vi.mock("@/components/live/LiveProvider", () => ({ LiveProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>, LiveStatusNote: () => null }));
 vi.mock("@/components/common/SmoothScroll", () => ({ SmoothScroll: () => null }));
 vi.mock("@/components/presence/PresenceProvider", () => ({ PresenceProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock("@/components/workspace/WorkspaceNavigation", () => ({ WorkspaceNavigation: ({ workspaceId }: { workspaceId?: string }) => <nav data-workspace-id={workspaceId ?? ""}>Workspace links</nav> }));
+vi.mock("@/components/workspace/WorkspaceNavigation", () => ({ WorkspaceNavigation: ({ workspaceId, guest }: { workspaceId?: string; guest?: boolean }) => <nav data-workspace-id={workspaceId ?? ""}>{guest ? "Guest links" : "Workspace links"}</nav> }));
 
 vi.mock("@/components/settings/PreferencesSync", () => ({ PreferencesSync: () => null }));
 vi.mock("@/components/pwa/ServiceWorkerRegistrar", () => ({ ServiceWorkerRegistrar: () => null }));
 
+import { useViewerIsGuest } from "@/components/guests/GuestContext";
 import { WorkspaceAppShell } from "@/components/shell/WorkspaceAppShell";
 
 describe("WorkspaceAppShell mobile navigation", () => {
@@ -73,6 +82,10 @@ describe("WorkspaceAppShell mobile navigation", () => {
     }));
     mocks.closeMobileNav.mockReset();
     mocks.workspaceDenied = false;
+    mocks.pathname = "/workspace/workspace-1";
+    mocks.shared = undefined;
+    mocks.sharedLoading = false;
+    mocks.replace.mockReset();
   });
   afterEach(() => {
     cleanup();
@@ -99,6 +112,26 @@ describe("WorkspaceAppShell mobile navigation", () => {
     drawer.append(menu);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(mocks.closeMobileNav).not.toHaveBeenCalled();
+  });
+
+  // H7 F4.2, F4.3: a guest is refused the workspace but has what is shared with them.
+  it("keeps a guest on what is shared with them, and tells the page they are a guest", () => {
+    function Viewer() { return <p>{useViewerIsGuest() ? "Guest view" : "Member view"}</p>; }
+    mocks.workspaceDenied = true;
+    mocks.shared = { workspace: { id: "workspace-1", name: "Open Atlas" } };
+    mocks.pathname = "/workspace/workspace-1/c/channel-1";
+    const { unmount } = render(<WorkspaceAppShell><Viewer /></WorkspaceAppShell>);
+    expect(screen.getByText("Guest view")).toBeTruthy();
+    expect(screen.getAllByText("Guest links").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Workspace unavailable")).toBeNull();
+    expect(screen.getByRole("link", { name: "Shared with you", hidden: true }).getAttribute("href")).toBe("/workspace/workspace-1/shared");
+    expect(mocks.replace).not.toHaveBeenCalled();
+    unmount();
+
+    mocks.pathname = "/workspace/workspace-1/members";
+    render(<WorkspaceAppShell><Viewer /></WorkspaceAppShell>);
+    expect(mocks.replace).toHaveBeenCalledWith("/workspace/workspace-1/shared");
+    expect(screen.queryByText("Guest view")).toBeNull();
   });
 
   it("removes revoked workspace identity and links from cached shell navigation", () => {

@@ -38,7 +38,7 @@ export const decisionRouter = createTRPCRouter({
     execute(() => decisionService.create(ctx.user.id, input)),
   ),
   getById: limited("decision.getById", 120).input(decisionByIdInputSchema).query(({ ctx, input }) =>
-    execute(() => decisionService.getById(ctx.user.id, input)),
+    execute(() => decisionService.getById(ctx.user.id, input, { guests: true })),
   ),
   listByWorkspace: limited("decision.listByWorkspace", 80).input(listDecisionsInputSchema).query(({ ctx, input }) =>
     execute(() => decisionService.listByWorkspace(ctx.user.id, input)),

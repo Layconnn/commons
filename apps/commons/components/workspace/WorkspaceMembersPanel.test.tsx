@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   transfer: vi.fn(),
 }));
+vi.mock("@/components/guests/GuestsTabLink", () => ({ GuestsTabLink: () => null }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mocks.user }) }));
 // Presence has its own tests (components/presence).
 vi.mock("@/components/presence/PresenceDot", () => ({ PresenceDot: () => null }));

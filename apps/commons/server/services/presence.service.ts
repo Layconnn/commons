@@ -230,7 +230,7 @@ export const presenceService = {
   // typing is switched off, the conversation is too large, or the member sent
   // one in the last 3 seconds.
   async typing(userId: string, input: TypingInput): Promise<{ sent: boolean }> {
-    const conversation = await requireConversation(prisma, userId, input.conversationId, "post", { workspaceId: input.workspaceId });
+    const conversation = await requireConversation(prisma, userId, input.conversationId, "post", { workspaceId: input.workspaceId, guests: true });
     if (!TYPING_ENABLED || conversation.memberCount > TYPING_MAX_PARTICIPANTS) return { sent: false };
     let fresh: string | null = null;
     try {
