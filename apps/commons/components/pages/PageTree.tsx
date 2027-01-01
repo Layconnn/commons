@@ -1,12 +1,13 @@
 "use client";
 
 import { Menu, Portal } from "@chakra-ui/react";
-import { ChevronRight, FileText, FolderInput, MoreHorizontal, Plus, Table2, Trash2 } from "lucide-react";
+import { ChevronRight, FolderInput, MoreHorizontal, Plus, Table2, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 
 import type { PageTreeNode } from "@repo/validators/page";
+import { railRow, railRowButton } from "@/components/shell/rail";
 import { solidPanelClasses, menuItemClasses } from "@/components/ui/overlay";
 import { usePageChildren } from "@/hooks/usePage";
 import { MAX_DEPTH } from "@/lib/pages/limits";
@@ -60,10 +61,6 @@ export function moveForDrop(dragged: string, target: Pick<PageTreeNode, "id" | "
 
 const DRAG_TYPE = "application/x-commons-page";
 
-const rowClasses = (active: boolean) =>
-  `group flex min-h-[32px] min-w-0 items-center gap-1 rounded-lg pr-1 text-[0.8125rem] transition-colors duration-150 ease-out ${active ? "bg-sidebar-active font-medium text-sidebar-text-strong" : "text-sidebar-text hover:bg-sidebar-hover hover:text-sidebar-text-strong"}`;
-const rowButton = "grid size-6 shrink-0 place-items-center rounded-md text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-text-strong focus-visible:outline-2 focus-visible:outline-sidebar-live";
-
 type TreeContext = PageTreeProps & {
   focusedId: string | null;
   setFocusedId: (id: string) => void;
@@ -83,7 +80,6 @@ function TreeItem({ node, level, setSize, position, context }: { node: PageTreeN
   const tabbable = context.focusedId ? context.focusedId === node.id : position === 1 && level === 1;
   const over = context.dragOver?.id === node.id ? context.dragOver.place : null;
   const href = pageHref(context.workspaceId, node.id);
-  const Icon = node.kind === "DATABASE" ? Table2 : FileText;
 
   const onDragOver = (event: DragEvent<HTMLDivElement>) => {
     if (!event.dataTransfer.types.includes(DRAG_TYPE)) return;
@@ -108,27 +104,27 @@ function TreeItem({ node, level, setSize, position, context }: { node: PageTreeN
     tabIndex={tabbable ? 0 : -1} data-page-id={node.id} data-parent-id={node.parentId ?? ""}
     onFocus={(event) => { if (event.target === event.currentTarget) context.setFocusedId(node.id); }}
     onKeyDown={(event) => { if (event.target === event.currentTarget && event.key === "Enter") { event.preventDefault(); context.onNavigate?.(); router.push(href); } }}
-    className="min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-sidebar-live">
+    className="rail-item min-w-0">
     <div draggable onDragStart={(event) => { event.dataTransfer.setData(DRAG_TYPE, node.id); event.dataTransfer.effectAllowed = "move"; }}
       onDragEnd={() => context.setDragOver(null)} onDragOver={onDragOver} onDragLeave={() => { if (over) context.setDragOver(null); }} onDrop={onDrop}
-      style={{ paddingLeft: `${(level - 1) * 12 + 2}px` }}
-      className={`${rowClasses(active)} relative ${over === "inside" ? "ring-2 ring-sidebar-live" : ""}`}>
+      style={{ paddingLeft: `${(level - 1) * 12 + 14}px` }}
+      className={`group ${railRow({ active })} relative !gap-1 !pr-2 ${over === "inside" ? "ring-2 ring-inset ring-sidebar-live" : ""}`}>
       {over === "before" ? <span aria-hidden="true" className="absolute inset-x-1 top-0 h-0.5 rounded-full bg-sidebar-live" /> : null}
       {over === "after" ? <span aria-hidden="true" className="absolute inset-x-1 bottom-0 h-0.5 rounded-full bg-sidebar-live" /> : null}
-      {node.hasChildren
-        ? <button type="button" tabIndex={-1} aria-label={open ? `Collapse ${title}` : `Expand ${title}`} onClick={() => context.onToggle(node.id, !open)} className={rowButton}>
-          <ChevronRight size={14} aria-hidden="true" className={`transition-transform duration-150 ${open ? "rotate-90" : ""}`} />
-        </button>
-        : <span aria-hidden="true" className="size-6 shrink-0" />}
-      <Link href={href} tabIndex={-1} onClick={context.onNavigate} className="flex min-h-[32px] min-w-0 flex-1 items-center gap-2 pl-0.5">
-        {node.icon ? <span aria-hidden="true" className="w-4 shrink-0 text-center text-[0.875rem] leading-none">{node.icon}</span> : <Icon aria-hidden="true" className="size-4 shrink-0 opacity-80" strokeWidth={1.8} />}
+      <Link href={href} tabIndex={-1} onClick={context.onNavigate} className="flex min-h-9 min-w-0 flex-1 items-center gap-2 pointer-coarse:min-h-11">
+        {node.icon ? <span aria-hidden="true" className="w-4 shrink-0 text-center text-[0.875rem] leading-none">{node.icon}</span> : node.kind === "DATABASE" ? <Table2 aria-hidden="true" className="size-4 shrink-0 opacity-80" strokeWidth={1.8} /> : null}
         <span id={titleId} className={`min-w-0 truncate ${node.title.trim() ? "" : "italic opacity-80"}`}>{title}</span>
         {node.needsReview ? <span className="sr-only">, needs review</span> : node.verified ? <span className="sr-only">, verified</span> : null}
       </Link>
+      {node.hasChildren
+        ? <button type="button" tabIndex={-1} aria-label={open ? `Collapse ${title}` : `Expand ${title}`} onClick={() => context.onToggle(node.id, !open)} className={railRowButton(active)}>
+          <ChevronRight size={14} aria-hidden="true" className={`transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-90" : ""}`} />
+        </button>
+        : null}
       <span className="flex shrink-0 items-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
         <Menu.Root positioning={{ placement: "bottom-start", strategy: "fixed" }}>
           <Menu.Trigger asChild>
-            <button type="button" tabIndex={-1} aria-label={`More actions for ${title}`} title="More actions" className={rowButton}><MoreHorizontal size={15} aria-hidden="true" /></button>
+            <button type="button" tabIndex={-1} aria-label={`More actions for ${title}`} title="More actions" className={railRowButton(active)}><MoreHorizontal size={15} aria-hidden="true" /></button>
           </Menu.Trigger>
           <Portal>
             <Menu.Positioner className="z-50">
@@ -141,12 +137,12 @@ function TreeItem({ node, level, setSize, position, context }: { node: PageTreeN
         </Menu.Root>
         {node.kind === "DOC" && level < MAX_DEPTH ? <NewPageMenu workspaceId={context.workspaceId} parentId={node.id}
           onCreated={(id) => { context.onToggle(node.id, true); context.onNavigate?.(); router.push(`${pageHref(context.workspaceId, id)}?focus=title`); }}
-          trigger={<button type="button" tabIndex={-1} aria-label={`Add a page inside ${title}`} title="Add a page inside" className={rowButton}><Plus size={15} aria-hidden="true" /></button>} /> : null}
+          trigger={<button type="button" tabIndex={-1} aria-label={`Add a page inside ${title}`} title="Add a page inside" className={railRowButton(active)}><Plus size={15} aria-hidden="true" /></button>} /> : null}
       </span>
     </div>
     {open && node.hasChildren ? <ul role="group" className="min-w-0">
       {children?.map((child, index) => <TreeItem key={child.id} node={child} level={level + 1} setSize={children.length} position={index + 1} context={context} />)}
-      {!children ? <li role="none" style={{ paddingLeft: `${level * 12 + 30}px` }} className="py-1 text-xs text-sidebar-muted">Loading…</li> : null}
+      {!children ? <li role="none" style={{ paddingLeft: `${level * 12 + 14}px` }} className="py-1 text-[0.875rem] text-sidebar-muted">Loading…</li> : null}
     </ul> : null}
   </li>;
 }
