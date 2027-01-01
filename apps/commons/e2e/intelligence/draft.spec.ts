@@ -75,8 +75,8 @@ test("a draft from a discussion prefills the proposal, and the other member sees
   await sam.page.getByRole("complementary", { name: "About this discussion" }).getByRole("button", { name: "Draft a decision", exact: true }).click();
   const phoneSheet = sam.page.getByRole("dialog", { name: "Draft from this discussion" });
   await expect(phoneSheet.getByRole("button", { name: "Use this draft", exact: true })).toBeEnabled({ timeout: 20_000 });
-  const box = await phoneSheet.boundingBox();
-  expect(box?.width).toBeGreaterThanOrEqual(PHONE.width - 1);
+  // Measured once the sheet's opening animation (a 0.98 scale) has finished.
+  await expect.poll(async () => (await phoneSheet.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(PHONE.width - 1);
   expect(await noHorizontalScroll(sam.page)).toBe(true);
   await phoneSheet.getByRole("button", { name: "Discard", exact: true }).click();
   await expect(phoneSheet).toHaveCount(0);

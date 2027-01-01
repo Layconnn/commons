@@ -50,6 +50,7 @@ import { FollowUpsAction } from "@/components/work/delivery/FollowUpsDialog";
 import { AskScopeItem } from "@/components/intelligence/ask/AskScopeItem";
 import { AiAssistedBadge } from "@/components/intelligence/draft/AiAssistedBadge";
 import { DecisionChecks } from "@/components/intelligence/checks/DecisionChecks";
+import { useDecisionCheck } from "@/components/intelligence/checks/useDecisionCheck";
 import { Button } from "@/components/ui/Button";
 import { SectionLabel, StatusPill } from "@/components/ui/Canopy";
 import { dialogPanelClasses, dialogTitleClasses, overlayLabelClasses, scrimClasses } from "@/components/ui/overlay";
@@ -86,6 +87,8 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
   const decision = useDecisionDetail(workspaceId, decisionId);
   const { user } = useAuth();
   const { edit, finalize } = useDecisionActions(workspaceId);
+  // Intelligence (H6 FR-37, FR-39): finalize runs through the decision check.
+  const finalizeCheck = useDecisionCheck({ workspaceId, mode: "finalize" });
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [superseding, setSuperseding] = useState(false);
@@ -180,9 +183,14 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
   const onFinalize = async () => {
     if (needsOverride && overrideReason.trim().length < 10) return;
     // H6 slots (finalize action): intelligence rows replace their own placeholder with one line.
-    // H6 row 6: run finalize through useDecisionCheck({ workspaceId, mode: "finalize" }) and pass its check to finalize.
+    // H6 row 6: finalize runs through finalizeCheck.run(...), which passes the check dialog's choice as check.
     // /H6 slots
-    try { await finalize.mutateAsync({ workspaceId, decisionId, expectedVersion: record.version, ...(needsOverride ? { overrideReason: overrideReason.trim() } : {}) }); setConfirming(false); requestAnimationFrame(() => headingRef.current?.focus()); }
+    try {
+      await finalizeCheck.run({ question: record.question, outcome: record.outcome ?? undefined, rationale: record.rationale ?? undefined, type: record.type, decisionId }, async (check) => {
+        await finalize.mutateAsync({ workspaceId, decisionId, expectedVersion: record.version, ...(needsOverride ? { overrideReason: overrideReason.trim() } : {}), ...(check ? { check } : {}) });
+        setConfirming(false); requestAnimationFrame(() => headingRef.current?.focus());
+      });
+    }
     catch { /* The error and refresh action stay in the confirmation. */ }
   };
 
@@ -315,9 +323,10 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
           <p id="override-help" className="text-xs text-text-muted">At least 10 characters.</p>
         </div> : null}
         {finalize.error ? <div role="alert" className="mt-4 text-sm text-danger">{decisionError(finalize.error, "Finalization failed. Please try again.")}{finalize.error.data?.code === "CONFLICT" ? <button type="button" onClick={() => { setConfirming(false); void decision.refetch(); requestAnimationFrame(() => headingRef.current?.focus()); }} className="ml-2 font-semibold underline">Review latest version</button> : null}</div> : null}
-        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><Button variant="ghost" disabled={finalize.isPending} onClick={() => { setConfirming(false); requestAnimationFrame(() => finalizeButton.current?.focus()); }}>Cancel</Button><Button variant="primary" disabled={finalize.isPending || (needsOverride && overrideReason.trim().length < 10)} onClick={() => void onFinalize()}>{finalize.isPending ? "Finalizing..." : needsOverride ? "Finalize anyway" : "Confirm finalization"}</Button></div>
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><Button variant="ghost" disabled={finalize.isPending} onClick={() => { setConfirming(false); requestAnimationFrame(() => finalizeButton.current?.focus()); }}>Cancel</Button><Button variant="primary" disabled={finalize.isPending || finalizeCheck.checking || (needsOverride && overrideReason.trim().length < 10)} onClick={() => void onFinalize()}>{finalizeCheck.status ?? (finalize.isPending ? "Finalizing..." : needsOverride ? "Finalize anyway" : "Confirm finalization")}</Button></div>
       </div>
     </div> : null}
+    {finalizeCheck.dialog}
     {record.status === "PROPOSED" || reviews.data?.reviews.length ? <DecisionReviews workspaceId={workspaceId} decisionId={decisionId} authorId={record.createdById} /> : null}
     {/* H2 sections (below the record): one line per row, same props as above. Keep the blank lines between rows. */}
     <DecisionDetailsPanel workspaceId={workspaceId} decisionId={decisionId} record={record} steward={steward} />

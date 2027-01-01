@@ -56,7 +56,7 @@ import { emitPage } from "../pages/page-live";
 import { captureError } from "../observability/sentry";
 import { assertCanDeleteDecision, assertCanSteward, canManageDecisions } from "./workspace.permissions";
 import { draftTokenMatches } from "../ai/draft-token";
-import { afterDecisionChecked } from "../intelligence/check-store";
+import { afterDecisionChecked, type AfterCheck } from "../intelligence/check-store";
 
 const decisionSelect = {
   id: true,
@@ -282,6 +282,8 @@ export const decisionService = {
 
     // A question answered by this proposal, so its asker hears after commit (FR-6).
     let answeredQuestion: { askerId: string | null; title: string; actorLabel: string } | null = null;
+    // Conflict notices from the check dialog's choice, sent after commit (H6 FR-41).
+    let afterCheck: AfterCheck | null = null;
     try {
       const result = await prisma.$transaction(async (tx) => {
         answeredQuestion = null;
@@ -415,7 +417,7 @@ export const decisionService = {
           }
         }
         // Intelligence (H6 FR-37, FR-39): the check dialog's choice (row 6).
-        await afterDecisionChecked(tx, created, input.check ?? null, { userId, label: actorLabel(user) });
+        afterCheck = await afterDecisionChecked(tx, created, input.check ?? null, { userId, label: actorLabel(user) });
         return withOwner(created);
       });
       // H4 slots (after commit): knowledge rows fill their own hook's body.
@@ -425,6 +427,7 @@ export const decisionService = {
           .catch((error: unknown) => captureError(error, { area: "decision-from-page", decisionId: result.id }));
       }
       // /H4 slots
+      await (afterCheck as AfterCheck | null)?.();
       const answered = answeredQuestion as { askerId: string | null; title: string; actorLabel: string } | null;
       if (answered && input.sourceCommentId && input.sourceDiscussionId) {
         await notifyQuestionAnswered({
@@ -707,7 +710,9 @@ export const decisionService = {
   },
 
   async finalize(userId: string, input: FinalizeDecisionInput) {
-    return prisma.$transaction(async (tx) => {
+    // Conflict notices from the check dialog's choice, sent after commit (H6 FR-41).
+    let afterCheck: AfterCheck | null = null;
+    const finalized = await prisma.$transaction(async (tx) => {
       const role = await requireMutationMember(tx, input.workspaceId, userId);
       await lockDecision(tx, input.workspaceId, input.decisionId);
       const current = await tx.decision.findFirst({
@@ -772,9 +777,11 @@ export const decisionService = {
       await recordWorkEvent(tx, { workspaceId: input.workspaceId, kind: "DECISION_FINALIZED", decisionId: updated.id, actor });
       await recomputeDelivery(tx, updated.id, actor);
       // Intelligence (H6 FR-37, FR-39, FR-41): the check dialog's choice (row 6).
-      await afterDecisionChecked(tx, updated, input.check ?? null, { userId, label: actorLabel(user) });
+      afterCheck = await afterDecisionChecked(tx, updated, input.check ?? null, { userId, label: actorLabel(user) });
       return updated;
     });
+    await (afterCheck as AfterCheck | null)?.();
+    return finalized;
   },
 
   async supersede(userId: string, input: SupersedeDecisionInput) {

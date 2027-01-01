@@ -34,6 +34,12 @@ vi.mock("@/hooks/useAttachments", async (importOriginal) => ({
   useAttachmentConfig: () => ({ data: { enabled: false } }),
   useUploader: () => ({ items: [], notice: null, add: () => {}, remove: () => {}, retry: () => {}, reset: () => {}, attachmentIds: [], uploading: false, failed: false }),
 }));
+// Decision checks (H6 row 6) have their own tests in components/intelligence/checks.
+vi.mock("@/components/intelligence/checks/SimilarDecisions", () => ({ SimilarDecisionsForForm: () => null }));
+vi.mock("@/components/intelligence/checks/DecisionChecks", () => ({ DecisionChecks: () => null }));
+vi.mock("@/components/intelligence/checks/useDecisionCheck", () => ({
+  useDecisionCheck: () => ({ run: async (_draft: unknown, submit: (check?: unknown) => unknown) => { await submit(undefined); }, checking: false, status: null, dialog: null }),
+}));
 vi.mock("@/hooks/useDecision", () => ({
   useDecisionActions: () => ({ create: { mutateAsync: mocks.create, isPending: false, error: null } }),
 }));

@@ -31,6 +31,12 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }), use
 vi.mock("@/lib/trpc/api-client", () => ({
   trpc: { comment: { getById: { useQuery: () => ({ data: { id: "c000000000000000000000009", body: "Should we move to queues?", author: { id: "user-2", name: "Sam", username: "sam" }, createdAt: new Date("2026-12-20T10:00:00Z") }, error: null }) } } },
 }));
+// Decision checks (H6 row 6) have their own tests in components/intelligence/checks.
+vi.mock("@/components/intelligence/checks/SimilarDecisions", () => ({ SimilarDecisionsForForm: () => null }));
+vi.mock("@/components/intelligence/checks/DecisionChecks", () => ({ DecisionChecks: () => null }));
+vi.mock("@/components/intelligence/checks/useDecisionCheck", () => ({
+  useDecisionCheck: () => ({ run: async (_draft: unknown, submit: (check?: unknown) => unknown) => { await submit(undefined); }, checking: false, status: null, dialog: null }),
+}));
 vi.mock("@/hooks/useDecision", () => ({
   useDecisionActions: () => ({ create: { mutateAsync: mocks.create, isPending: false, error: null } }),
 }));

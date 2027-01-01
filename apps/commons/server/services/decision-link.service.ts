@@ -6,7 +6,7 @@ import {
   type ListDecisionLinksInput,
   type RemoveDecisionLinkInput,
 } from "@repo/validators/decision-link";
-import { Prisma } from "../../app/generated/prisma/client";
+import { Prisma, type WorkspaceRole } from "../../app/generated/prisma/client";
 
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
@@ -63,6 +63,67 @@ async function dependsOn(tx: Tx, workspaceId: string, startId: string, targetId:
 // queue instead of deadlocking.
 async function lockPair(tx: Tx, workspaceId: string, a: string, b: string) {
   for (const id of [a, b].sort()) await lockDecision(tx, workspaceId, id);
+}
+
+// One link inside the caller's transaction (FR-29): the checks, the row and
+// its activity event. decisionLinkService.add wraps it; a check dialog's
+// "Link as conflicts with" uses it from decisionService.create and finalize
+// (H6 FR-39) so the proposal and its link commit together.
+export async function linkDecisionsTx(tx: Tx, input: {
+  workspaceId: string;
+  fromId: string;
+  toId: string;
+  type: DecisionLinkType;
+  userId: string;
+  role: WorkspaceRole;
+  label: string;
+}) {
+  if (input.fromId === input.toId) throw new AppError("BAD_REQUEST", "A decision can't link to itself.");
+  // Loops can close through decisions other than these two, so adding
+  // a dependency waits for any other in the workspace (NFR-2).
+  if (input.type === "DEPENDS_ON") {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`decision-links:${input.workspaceId}`}, 0))`;
+  }
+  await lockPair(tx, input.workspaceId, input.fromId, input.toId);
+  const pair = await tx.decision.findMany({
+    where: { id: { in: [input.fromId, input.toId] }, workspaceId: input.workspaceId, deletedAt: null },
+    select: linkedSelect,
+  });
+  const from = pair.find((item) => item.id === input.fromId);
+  const to = pair.find((item) => item.id === input.toId);
+  // A decision in another workspace is not found here, which refuses it.
+  if (!from || !to) throw new AppError("NOT_FOUND", "Decision not found.");
+  if (!canSteward(input.role, from, input.userId) && !canSteward(input.role, to, input.userId)) {
+    throw new AppError("FORBIDDEN", "Only a steward of one of these decisions can link them.");
+  }
+  const existing = await tx.decisionLink.findFirst({
+    where: {
+      workspaceId: input.workspaceId, type: input.type,
+      OR: [
+        { fromId: from.id, toId: to.id },
+        ...(SYMMETRIC.has(input.type) ? [{ fromId: to.id, toId: from.id }] : []),
+      ],
+    },
+    select: { id: true },
+  });
+  if (existing) throw new AppError("CONFLICT", "These decisions are already linked that way.");
+  if (input.type === "DEPENDS_ON" && await dependsOn(tx, input.workspaceId, to.id, from.id)) {
+    throw new AppError("CONFLICT", `That would make a loop: “${to.question}” already depends on this decision.`);
+  }
+  const link = await tx.decisionLink.create({
+    data: { workspaceId: input.workspaceId, fromId: from.id, toId: to.id, type: input.type, createdById: input.userId, createdByLabel: input.label },
+    select: { id: true, fromId: true, toId: true, type: true, createdAt: true },
+  });
+  await recordActivity(tx, {
+    workspaceId: input.workspaceId,
+    actorUserId: input.userId,
+    actorLabel: input.label,
+    kind: "DECISION_LINKED",
+    subjectType: "DECISION",
+    subjectId: from.id,
+    summary: { question: from.question, linkId: link.id, type: link.type, toId: to.id, toQuestion: to.question },
+  });
+  return link;
 }
 
 export const decisionLinkService = {
@@ -137,53 +198,8 @@ export const decisionLinkService = {
     try {
       return await prisma.$transaction(async (tx) => {
         const role = await requireMutationMember(tx, input.workspaceId, userId);
-        // Loops can close through decisions other than these two, so adding
-        // a dependency waits for any other in the workspace (NFR-2).
-        if (input.type === "DEPENDS_ON") {
-          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`decision-links:${input.workspaceId}`}, 0))`;
-        }
-        await lockPair(tx, input.workspaceId, input.fromId, input.toId);
-        const pair = await tx.decision.findMany({
-          where: { id: { in: [input.fromId, input.toId] }, workspaceId: input.workspaceId, deletedAt: null },
-          select: linkedSelect,
-        });
-        const from = pair.find((item) => item.id === input.fromId);
-        const to = pair.find((item) => item.id === input.toId);
-        // A decision in another workspace is not found here, which refuses it.
-        if (!from || !to) throw new AppError("NOT_FOUND", "Decision not found.");
-        if (!canSteward(role, from, userId) && !canSteward(role, to, userId)) {
-          throw new AppError("FORBIDDEN", "Only a steward of one of these decisions can link them.");
-        }
-        const existing = await tx.decisionLink.findFirst({
-          where: {
-            workspaceId: input.workspaceId, type: input.type,
-            OR: [
-              { fromId: from.id, toId: to.id },
-              ...(SYMMETRIC.has(input.type) ? [{ fromId: to.id, toId: from.id }] : []),
-            ],
-          },
-          select: { id: true },
-        });
-        if (existing) throw new AppError("CONFLICT", "These decisions are already linked that way.");
-        if (input.type === "DEPENDS_ON" && await dependsOn(tx, input.workspaceId, to.id, from.id)) {
-          throw new AppError("CONFLICT", `That would make a loop: “${to.question}” already depends on this decision.`);
-        }
         const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true, username: true } });
-        const label = actorLabel(user);
-        const link = await tx.decisionLink.create({
-          data: { workspaceId: input.workspaceId, fromId: from.id, toId: to.id, type: input.type, createdById: userId, createdByLabel: label },
-          select: { id: true, fromId: true, toId: true, type: true, createdAt: true },
-        });
-        await recordActivity(tx, {
-          workspaceId: input.workspaceId,
-          actorUserId: userId,
-          actorLabel: label,
-          kind: "DECISION_LINKED",
-          subjectType: "DECISION",
-          subjectId: from.id,
-          summary: { question: from.question, linkId: link.id, type: link.type, toId: to.id, toQuestion: to.question },
-        });
-        return link;
+        return linkDecisionsTx(tx, { ...input, userId, role, label: actorLabel(user) });
       });
     } catch (error) {
       // Two identical links raced past the check: the unique index decides.
