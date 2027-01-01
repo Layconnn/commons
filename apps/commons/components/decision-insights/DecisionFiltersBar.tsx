@@ -19,7 +19,7 @@ import { trpc } from "@/lib/trpc/api-client";
 
 export const STATUS_FILTER_LABELS = { PROPOSED: "Proposals", DECIDED: "Decided", SUPERSEDED: "Replaced" } as const;
 
-const selectClass = "min-h-9 w-full min-w-0 rounded-[9px] border border-control-border bg-surface px-2.5 text-[0.8125rem] text-text-primary";
+const selectClass = "min-h-9 w-full min-w-0 rounded-sm border border-control-border bg-surface px-2.5 text-sm text-text-primary pointer-coarse:min-h-11";
 
 type FilterState = ReturnType<typeof useDecisionFilters>;
 
@@ -52,8 +52,8 @@ export function DecisionFiltersBar({ workspaceId, page, state, compact = false, 
     ? <div className="flex min-w-0 flex-col gap-1"><label htmlFor={`${id}-${key}`} className="text-xs text-text-secondary">{label}</label>{control}</div>
     : null;
 
-  return <section aria-label="Decision filters" className={compact ? "mt-4" : "canopy-rise rounded-[14px] border border-border-subtle bg-surface p-3 shadow-card sm:p-4"}>
-    <div className={compact ? "grid grid-cols-2 gap-2" : "grid grid-cols-2 gap-3 md:grid-cols-4 xl:flex xl:flex-wrap xl:items-end"}>
+  return <section aria-label="Decision filters" className={compact ? "mt-4" : "canopy-rise rounded-sm border border-border-subtle bg-surface p-3 shadow-card sm:p-4"}>
+    <div className={compact ? "grid max-w-5xl grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2" : "grid grid-cols-2 gap-3 md:grid-cols-4 xl:flex xl:flex-wrap xl:items-end"}>
       {!compact ? <p className="col-span-full m-0 inline-flex items-center gap-2 text-xs font-medium text-text-muted xl:col-auto xl:mr-2 xl:min-h-9">
         <SlidersHorizontal size={14} aria-hidden="true" />Filters
       </p> : null}

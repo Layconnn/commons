@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ChakraProvider } from "@chakra-ui/react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { uiSystem } from "@/lib/ui-system";
 
 const mocks = vi.hoisted(() => ({
   workspaceId: "c000000000000000000000001",
@@ -116,8 +118,18 @@ import { TopBarSlotProvider } from "@/components/shell/TopBarActions";
 // The record's actions sit in the shell's top bar; give the page one.
 function detail() {
   const slot = document.getElementById("top-bar") ?? Object.assign(document.body.appendChild(document.createElement("div")), { id: "top-bar" });
-  return <TopBarSlotProvider slot={slot}><DecisionDetailPage /></TopBarSlotProvider>;
+  return <ChakraProvider value={uiSystem}><TopBarSlotProvider slot={slot}><DecisionDetailPage /></TopBarSlotProvider></ChakraProvider>;
 }
+
+// Delete sits under "More" in the top bar (arch redesign FR-24).
+// The menu waits for real frames; the other tests run them at once.
+const openMore = async () => {
+  vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => window.setTimeout(() => fn(0), 0));
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+  await screen.findAllByRole("menuitem");
+};
+const inMore = (name: string) => screen.queryByRole("menuitem", { name });
 
 describe("decision frontend flow", () => {
   beforeEach(() => {
@@ -345,44 +357,46 @@ describe("decision frontend flow", () => {
     expect(screen.getAllByRole("link", { name: "Use Rust?" }).length).toBeGreaterThan(0);
   });
 
-  it("offers deletion to the proposal author and to managers, never for linked records", () => {
+  it("offers deletion to the proposal author and to managers, never for linked records", async () => {
     const view = render(detail());
-    expect(screen.getByRole("button", { name: "Delete proposal" })).toBeTruthy();
+    await openMore();
+    expect(inMore("Delete proposal")).toBeTruthy();
     mocks.userId = "user-2";
     view.rerender(detail());
-    expect(screen.queryByRole("button", { name: "Delete proposal" })).toBeNull();
+    expect(inMore("Delete proposal")).toBeNull();
     mocks.userId = "user-1"; mocks.decision.status = "DECIDED";
     view.rerender(detail());
-    expect(screen.queryByRole("button", { name: "Delete decision" })).toBeNull();
+    expect(inMore("Delete decision")).toBeNull();
     mocks.role = "ADMIN";
     view.rerender(detail());
-    expect(screen.getByRole("button", { name: "Delete decision" })).toBeTruthy();
+    expect(inMore("Delete decision")).toBeTruthy();
     mocks.decision.previousDecision = { id: "c000000000000000000000005", question: "Earlier choice" };
     view.rerender(detail());
-    expect(screen.queryByRole("button", { name: "Delete decision" })).toBeNull();
+    expect(inMore("Delete decision")).toBeNull();
   });
 
   it("confirms deletion with the expected version and returns to the list", async () => {
     mocks.decision.version = 3;
     mocks.remove.mockResolvedValue({ id: mocks.decisionId, workspaceId: mocks.workspaceId });
     render(detail());
-    fireEvent.click(screen.getByRole("button", { name: "Delete proposal" }));
-    const dialog = screen.getByRole("alertdialog", { name: "Delete this proposal?" });
+    await openMore();
+    fireEvent.click(inMore("Delete proposal")!);
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete this proposal?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(`/workspace/${mocks.workspaceId}/decisions`));
     expect(mocks.remove).toHaveBeenCalledWith({ workspaceId: mocks.workspaceId, decisionId: mocks.decisionId, expectedVersion: 3 });
   });
 
-  it("explains a deletion conflict and closes on Escape", () => {
+  it("explains a deletion conflict and closes on Escape", async () => {
     mocks.removeError = { data: { code: "CONFLICT" } };
     render(detail());
-    const trigger = screen.getByRole("button", { name: "Delete proposal" });
-    fireEvent.click(trigger);
-    const dialog = screen.getByRole("alertdialog", { name: "Delete this proposal?" });
+    await openMore();
+    fireEvent.click(inMore("Delete proposal")!);
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete this proposal?" });
     expect(within(dialog).getByRole("alert").textContent).toContain("replacement history");
     fireEvent.keyDown(dialog, { key: "Escape" });
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Delete proposal" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "More actions" })));
   });
 
   it("asks a manager for a reason before finalizing a proposal whose review rule is not met", async () => {

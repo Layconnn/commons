@@ -15,9 +15,9 @@ const scale = [1, 2, 3, 4, 5] as const;
 const DEFAULT_WEIGHT = 3;
 const DEFAULT_SCORE = 3;
 
-const field = "min-h-10 w-full min-w-0 rounded-[9px] border border-control-border bg-surface px-3 text-sm text-text-primary placeholder:text-text-muted disabled:opacity-60";
-const select = "min-h-10 rounded-[9px] border border-control-border bg-surface pl-2.5 text-sm text-text-primary disabled:opacity-60";
-const quiet = "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-50";
+const field = "min-h-10 w-full min-w-0 rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary placeholder:text-text-muted disabled:opacity-60";
+const select = "min-h-10 rounded-sm border border-control-border bg-surface pl-2.5 text-sm text-text-primary disabled:opacity-60";
+const quiet = "inline-flex min-h-9 items-center gap-1.5 rounded-sm px-2.5 text-xs font-medium text-brand-link hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50";
 
 // The next free id with a prefix: "o1", "o2", ... Ids only need to be unique
 // within the matrix, and stay stable while the draft is edited.
@@ -86,7 +86,7 @@ export function OptionsMatrixEditor({ prefix, value, onChange, onRemove, disable
   });
   const name = (label: string, fallback: string) => label.trim() || fallback;
 
-  return <fieldset disabled={disabled} aria-describedby={`${prefix}-matrix-help${error ? ` ${prefix}-matrix-error` : ""}`} className="min-w-0 rounded-[12px] border border-border-subtle bg-surface-subtle p-4 sm:p-5">
+  return <fieldset disabled={disabled} aria-describedby={`${prefix}-matrix-help${error ? ` ${prefix}-matrix-error` : ""}`} className="min-w-0 rounded-sm border border-border-subtle bg-surface-subtle p-4 sm:p-5">
     <legend className="text-sm font-semibold text-text-primary">Options matrix</legend>
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="min-w-0 max-w-[60ch]">
@@ -122,7 +122,7 @@ export function OptionsMatrixEditor({ prefix, value, onChange, onRemove, disable
       </div>
     </div>
 
-    <div className="mt-5 overflow-hidden rounded-[10px] border border-border-subtle bg-surface">
+    <div className="mt-5 overflow-hidden rounded-sm border border-border-subtle bg-surface">
       <TableFrame label="Scores">
         <table className={tableClasses.table}>
           <caption className="sr-only">Scores from 1 to 5 for each option and criterion, with totals and the chosen option</caption>
@@ -142,7 +142,7 @@ export function OptionsMatrixEditor({ prefix, value, onChange, onRemove, disable
                     {scale.map((score) => <option key={score} value={score}>{score}</option>)}
                   </select>
                 </td>)}
-                <td className="px-4 py-2 text-right font-mono text-sm tabular-nums text-text-primary">{totals.get(option.id)?.total ?? 0}</td>
+                <td className="px-4 py-2 text-right text-sm tabular-nums text-text-primary">{totals.get(option.id)?.total ?? 0}</td>
                 <td className="px-4 py-2">
                   <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-xs text-text-secondary">
                     <input type="radio" name={`${prefix}-chosen`} checked={chosen === option.id} onChange={() => onChange({ ...value, chosenOptionId: option.id })} className="size-4 accent-[var(--color-brand-action)]" />
@@ -169,15 +169,15 @@ export function OptionsMatrixView({ value }: { value: unknown }) {
   if (!matrix) return null;
   const summary = summarizeMatrix(matrix);
   const byId = new Map(matrix.options.map((option) => [option.id, option]));
-  return <section aria-labelledby="options-matrix-heading" className="mt-7 min-w-0">
-    <SectionLabel as="h2" id="options-matrix-heading">Options matrix</SectionLabel>
-    <p className="mt-1.5 text-xs text-text-muted">Each total is weight × score (1 to 5), summed over the criteria. Highest first.</p>
-    <div className="mt-3 overflow-hidden rounded-[12px] border border-border-subtle bg-surface">
+  return <section aria-labelledby="options-matrix-heading" className="mt-5 min-w-0">
+    <h3 id="options-matrix-heading" className="type-canopy-label m-0">Options matrix</h3>
+    <p className="mt-1 text-xs text-text-secondary">Each total is weight × score (1 to 5), summed over the criteria. Highest first.</p>
+    <div className="mt-3 border-b border-t-2 border-b-border border-t-text-primary">
       <TableFrame label="Options matrix">
         <table className={tableClasses.table}>
           <caption className="sr-only">Options ranked by total score</caption>
           <thead><tr>
-            <th scope="col" className={tableClasses.th}>Rank</th>
+            <th scope="col" className={`${tableClasses.th} whitespace-nowrap`}>Rank</th>
             <th scope="col" className={tableClasses.th}>Option</th>
             {matrix.criteria.map((criterion) => <th key={criterion.id} scope="col" className={`${tableClasses.th} whitespace-nowrap`}>{criterion.label} <span className="font-normal">×{criterion.weight}</span></th>)}
             <th scope="col" className={`${tableClasses.th} text-right`}>Total</th>
@@ -186,14 +186,14 @@ export function OptionsMatrixView({ value }: { value: unknown }) {
             {summary.ranked.map((ranked) => {
               const option = byId.get(ranked.id);
               const isChosen = summary.chosenOptionId === ranked.id;
-              return <tr key={ranked.id} className={`border-t border-border-subtle ${isChosen ? "bg-callout" : ""}`}>
-                <td className={`${tableClasses.td} font-mono tabular-nums text-text-muted`}>{ranked.rank}</td>
+              return <tr key={ranked.id} className={`border-t border-border ${isChosen ? "bg-callout" : ""}`}>
+                <td className={`${tableClasses.td} tabular-nums text-text-muted`}>{ranked.rank}</td>
                 <th scope="row" className={`${tableClasses.td} min-w-[10rem] text-left font-medium text-text-primary`}>
                   <span className="wrap-anywhere">{ranked.label}</span>
                   {isChosen ? <StatusPill tone="decided" className="ml-2 !py-px align-middle"><Check size={12} aria-hidden="true" />Chosen</StatusPill> : null}
                 </th>
                 {matrix.criteria.map((criterion) => <td key={criterion.id} className={`${tableClasses.td} tabular-nums text-text-secondary`}>{option?.scores[criterion.id] ?? "–"}</td>)}
-                <td className={`${tableClasses.td} text-right font-mono font-semibold tabular-nums text-text-primary`}>{ranked.total}<span className="font-normal text-text-muted"> / {summary.possibleTotal}</span></td>
+                <td className={`${tableClasses.td} text-right font-semibold tabular-nums text-text-primary`}>{ranked.total}<span className="font-normal text-text-muted"> / {summary.possibleTotal}</span></td>
               </tr>;
             })}
           </tbody>
