@@ -225,7 +225,7 @@ describe("Use in a decision (FR-7)", () => {
     mocks.link.mockResolvedValue({ version: 8 });
     render(<UseInDecision fact={fact} />);
     expect(screen.getByText("Decided in Acme")).toBeTruthy();
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Add P-0031 to “Where do sessions live?”" })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Add as a reason: Where do sessions live?" })); });
     expect(mocks.link).toHaveBeenCalledWith({ workspaceId: "w1", decisionId: "d1", expectedVersion: 7, number: 31, text: "Redis is BSD licensed", reopen: false });
     expect(mocks.push).toHaveBeenCalledWith("/workspace/w1/decisions/d1");
     expectTrueToday(document.body.textContent!);
@@ -236,7 +236,7 @@ describe("Use in a decision (FR-7)", () => {
     mocks.fetch.mockResolvedValue({ version: 7 });
     mocks.link.mockRejectedValue(new Error("Each premise can be linked once."));
     render(<UseInDecision fact={fact} />);
-    const add = screen.getByRole<HTMLButtonElement>("button", { name: /Add P-0031/ });
+    const add = screen.getByRole<HTMLButtonElement>("button", { name: /^Add/ });
     await act(async () => { fireEvent.click(add); });
     expect(screen.getByRole("alert").textContent).toContain("Each premise can be linked once.");
     expect(add.disabled).toBe(false);

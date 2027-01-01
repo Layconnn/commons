@@ -42,7 +42,7 @@ test("landing pages meet WCAG 2.2 AA in light and dark", async ({ page }) => {
   const problems: string[] = [];
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-    for (const path of ["/", "/features", "/decisions", "/security", "/changelog", "/roadmap", "/about", "/terms", "/privacy", "/premises"]) {
+    for (const path of ["/", "/features", "/decisions", "/security", "/changelog", "/roadmap", "/about", "/terms", "/privacy", "/developers", "/premises"]) {
       for (const violation of await audit(page, path)) {
         problems.push(`${colorScheme} ${path}: ${violation.id} (${violation.impact}) ${violation.help} at ${violation.targets.join(", ")}`);
       }
@@ -100,7 +100,7 @@ test("signed-in pages meet WCAG 2.2 AA in light and dark", async ({ page }) => {
   const pages = [
     "/workspace", workspace, `${workspace}/discussions`, discussion, `${workspace}/decisions`,
     `${workspace}/members`, `${workspace}/settings`, `${workspace}/settings/permissions`, "/search?q=queue", "/saved", "/settings", "/settings/account",
-    "/settings/account/profile", "/settings/account/password", "/settings/account/data", "/settings/account/email", "/settings/notifications", "/settings/notifications/digest", "/settings/notifications/kinds", "/settings/notifications/workspaces", "/settings/workspaces", "/settings/security", "/settings/security/sessions", "/settings/security/two-step", "/settings/security/log", "/settings/appearance",
+    "/settings/account/profile", "/settings/account/password", "/settings/account/data", "/settings/account/email", "/settings/notifications", "/settings/notifications/digest", "/settings/notifications/kinds", "/settings/notifications/workspaces", "/settings/workspaces", "/settings/security", "/settings/security/sessions", "/settings/security/two-step", "/settings/security/log", "/settings/appearance", "/settings/api-tokens",
   ];
   const problems: string[] = [];
   for (const colorScheme of ["light", "dark"] as const) {

@@ -9,7 +9,7 @@ import { publishedPremises } from "@/server/premises/register";
 // answer comes from the cache.
 export const dynamic = "force-dynamic";
 
-const PAGES = ["", "/features", "/decisions", "/security", "/changelog", "/roadmap", "/about", "/terms", "/privacy"];
+const PAGES = ["", "/features", "/decisions", "/security", "/changelog", "/roadmap", "/about", "/terms", "/privacy", "/developers"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const site = siteUrl();

@@ -63,6 +63,8 @@ enum NotificationType {
   WEBHOOK_DISABLED
   EXPORT_READY
   IMPORT_FINISHED
+  // Added to a workspace by its identity provider (H7 FR-67); counts as "involves me".
+  WORKSPACE_ADDED
   // Public Premises (FR-34, FR-40, FR-44): both count as "involves me".
   DECISION_REOPENED
   DECISION_REOPENING_CORRECTED

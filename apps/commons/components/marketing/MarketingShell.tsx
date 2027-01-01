@@ -36,6 +36,7 @@ const SITE_LINKS: readonly SiteLink[] = MARKETING_LINKS;
 const WITH_PREMISES: readonly SiteLink[] = MARKETING_LINKS.flatMap((link): SiteLink[] => (link.href === "/decisions" ? [link, { label: "Public Premises", href: "/premises" }] : [link]));
 
 const FOOTER_LINKS = [
+  { label: "Developers", href: "/developers" },
   { label: "About", href: "/about" },
   { label: "Terms", href: "/terms" },
   { label: "Privacy", href: "/privacy" },

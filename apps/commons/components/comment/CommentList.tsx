@@ -20,6 +20,7 @@ import { ReactionBar } from "@/components/common/ReactionBar";
 import { usePinnedReplies, useSetPin } from "@/hooks/usePins";
 import { SaveButton } from "@/components/common/SaveButton";
 import { useDiscussionReactions } from "@/hooks/useReactions";
+import { CreatedVia } from "@/components/integrations/CreatedVia";
 import { GuestLabel } from "@/components/common/GuestLabel";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { useLiveAnnounce } from "@/components/live/LiveProvider";
@@ -172,6 +173,7 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, onAccessDen
               <GuestLabel workspaceId={workspaceId} member={comment.author} />
               {/* /H7 slots */}
               {comment.depth > 0 ? <span className="text-text-muted">replied</span> : null}
+              <CreatedVia via={comment.createdVia} />
               <time dateTime={createdAt.toISOString()} className="text-text-muted">{dateLabel(createdAt)}</time>
               {comment.editCount ? <><span aria-hidden="true" className="text-text-muted">·</span><EditedButton target={{ commentId: comment.id }} /></> : null}
               {pinned ? <StatusPill tone="attention" className="!py-px text-[11px]"><Pin size={11} aria-hidden="true" /> Pinned</StatusPill> : null}

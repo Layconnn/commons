@@ -35,6 +35,7 @@ async function expectEverywhere(page: Page, address: string, name: string) {
     expect(await noSideScroll(page), `${address} at ${width}`).toBe(true);
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
       // TEMPORARY, reverted before review: pictures for the pull request.
       if (width === 390 || width === 1440) await page.screenshot({ path: `review-pictures/${name}-${width}-${colorScheme}.png`, fullPage: true });
       if (width === 390 || width === 1440) expect(await axe(page), `${address} at ${width} ${colorScheme}`).toEqual([]);
@@ -217,7 +218,7 @@ test("Cite it copies the number and the address; Use in a decision keeps the fac
   await page.getByLabel("Password", { exact: true }).fill(`password-${maya.username}`);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(`${baseURL}/premises/use?premise=P-0031`, { timeout: 20_000 });
-  await expect(page.getByRole("button", { name: "Add P-0031 to “Where do sessions live?”" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add as a reason: Where do sessions live?" })).toBeVisible();
   await expectEverywhere(page, "/premises/use?premise=P-0031", "use");
   // A draft cannot be found here either.
   expect((await page.goto("/premises/use?premise=P-0018"))?.status()).toBe(404);

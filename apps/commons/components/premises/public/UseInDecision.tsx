@@ -29,6 +29,9 @@ export function UseInDecision({ fact }: { fact: Fact }) {
   const code = premiseNumber(fact.number);
   const items = targets.data?.pages.flatMap((page) => page.items) ?? [];
 
+  // The button's name starts with the words on it, so it can be asked for by voice.
+  const words = (item: PremiseUseTarget) => (chosen === item.decisionId ? "Adding..." : "Add as a reason");
+
   const add = async ({ workspaceId, decisionId, status }: PremiseUseTarget) => {
     setChosen(decisionId);
     setProblem(null);
@@ -61,7 +64,7 @@ export function UseInDecision({ fact }: { fact: Fact }) {
                 <p className="text-base font-semibold wrap-anywhere">{item.question}</p>
                 <p className="mt-0.5 text-sm text-text-muted">{item.status === "PROPOSED" ? "Proposal" : "Decided"} in {item.workspaceName}</p>
               </div>
-              <Button onClick={() => void add(item)} disabled={chosen !== null} aria-label={`Add ${code} to “${item.question}”`}>{chosen === item.decisionId ? "Adding..." : "Add as a reason"}</Button>
+              <Button onClick={() => void add(item)} disabled={chosen !== null} aria-label={`${words(item)}: ${item.question}`}>{words(item)}</Button>
             </li>)}
           </ul>
             : <EmptyState title={wanted ? "No decision of yours matches" : "You have no open decisions"} description={wanted ? "Try fewer words." : "Decisions that you propose or own appear here until they are replaced."} />}
