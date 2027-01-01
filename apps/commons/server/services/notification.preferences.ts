@@ -22,7 +22,7 @@ export const ABOUT_YOU = new Set([
   // Intelligence (H6 FRD, FR-47).
   "DECISION_CONFLICT",
   // Enterprise (H7 FRD, FR-77).
-  "TEAM_ADDED", "EXPORT_READY", "IMPORT_FINISHED",
+  "TEAM_ADDED", "EXPORT_READY", "IMPORT_FINISHED", "WORKSPACE_ADDED",
   // Public Premises (FR-44).
   "DECISION_REOPENED", "DECISION_REOPENING_CORRECTED",
 ]);
