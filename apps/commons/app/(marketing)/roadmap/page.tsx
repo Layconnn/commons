@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 };
 
 // Roadmap (landing pages PRD, FR-9). Mirrors documentation/ROADMAP-commons.md;
-// update both together. Horizons 1 to 5 have shipped (work FRD, FR-81);
-// Horizon 6 is next.
+// update both together. Horizons 1 to 6 have shipped (intelligence FRD,
+// FR-51); Horizon 7 is next.
 type Status = "Shipped" | "Now" | "Next" | "Later";
 type Horizon = { id: string; name: string; status: Status; goal: string; items: string[]; live?: string[]; gate: string };
 
@@ -47,12 +47,13 @@ const HORIZONS: Horizon[] = [
     gate: "Follow-up work is tracked in Commons and links back to its decision.",
   },
   {
-    id: "H6", name: "Intelligence", status: "Next", goal: "Read the record so people do not have to.",
-    items: ["Catch me up", "Ask the workspace", "Draft a decision", "Contradiction and duplicate checks", "Smart digest", "Cited sources throughout"],
+    id: "H6", name: "Intelligence", status: "Shipped", goal: "Read the record so people do not have to.",
+    items: [],
+    live: ["Catch me up", "Ask the workspace", "Draft a decision", "Contradiction and duplicate checks", "Smart digest", "Cited sources throughout"],
     gate: "People use the brief instead of scrolling back.",
   },
   {
-    id: "H7", name: "Enterprise", status: "Later", goal: "Meet a larger team's admin needs.",
+    id: "H7", name: "Enterprise", status: "Next", goal: "Meet a larger team's admin needs.",
     items: ["Organizations and teams", "Granular permissions", "Guests", "Audit log", "API and webhooks", "Imports", "SSO and SCIM", "Export and retention"],
     gate: "A team larger than 20 could adopt Commons.",
   },

@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
 import type { LucideIcon } from "lucide-react";
-import { AlarmClock, ArrowRight, AtSign, BadgeCheck, Bookmark, BookOpen, BotMessageSquare, CalendarClock, CircleQuestionMark, ClipboardCheck, Database, Download, FileCode, FileLock2, FileText, GitPullRequest, Handshake, Hash, History, Inbox, IterationCw, KeyRound, LayoutTemplate, ListChecks, ListTodo, LockKeyhole, Mail, MessageSquare, MessageSquareQuote, MessageSquareText, MessagesSquare, Milestone, Network, NotebookPen, PackageCheck, PenLine, Pin, Radio, Replace, Scale, ScanSearch, Search, ShieldCheck, Smartphone, Sparkles, SquareCheckBig, SquareKanban, SquareSlash, Table2, TrendingUp, Users, UsersRound, Vote, Workflow } from "lucide-react";
+import { AlarmClock, ArrowRight, AtSign, BadgeCheck, Bookmark, BookOpen, BotMessageSquare, Building2, CalendarClock, CircleQuestionMark, ClipboardCheck, Database, Download, FileCode, FileLock2, FileSearch, FileText, GitPullRequest, Handshake, Hash, History, Inbox, IterationCw, KeyRound, LayoutTemplate, ListChecks, ListTodo, LockKeyhole, Mail, MessageSquare, MessageSquareQuote, MessageSquareText, MessagesSquare, Milestone, Network, Newspaper, NotebookPen, PackageCheck, PenLine, Pin, Power, Quote, Radio, Replace, Scale, ScanSearch, Search, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, SquareCheckBig, SquareKanban, SquareSlash, Table2, TrendingUp, Unplug, Users, UsersRound, Vote, WandSparkles, Webhook, Workflow } from "lucide-react";
 
 import { Band, Card, display, eyebrow, h2, label, primary, secondary, wrap } from "@/components/marketing/landing";
 import { ProductShot } from "@/components/marketing/ProductShot";
+import { disclosureSections } from "@/lib/ai/disclosure";
+import { USER_PER_DAY, WORKSPACE_PER_DAY } from "@/lib/ai/limits";
 
 export const metadata: Metadata = {
   title: "Product | Commons",
-  description: "What each part of Commons does today: Home and search, decision records and reviews, decisions with depth (templates, options matrix, dissent, revisits, outcome reviews and the decision graph), threaded discussions, real time (channels, direct messages, presence, polls, reminders, slash commands and an installable app), knowledge (pages, a block editor, templates, decision embeds, comments, history, databases, editing together, verified pages and meeting notes to decisions), work (tasks from decisions, delivery, projects and boards, cycles, GitHub links, \"Why is this here?\", automations and ADR export), and security and your data.",
+  description: "What each part of Commons does today: Home and search, decision records and reviews, decisions with depth (templates, options matrix, dissent, revisits, outcome reviews and the decision graph), threaded discussions, real time (channels, direct messages, presence, polls, reminders, slash commands and an installable app), knowledge (pages, a block editor, templates, decision embeds, comments, history, databases, editing together, verified pages and meeting notes to decisions), work (tasks from decisions, delivery, projects and boards, cycles, GitHub links, \"Why is this here?\", automations and ADR export), intelligence (Catch me up, Ask the workspace, draft a decision, duplicate and contradiction checks and a smarter digest, all with cited sources, and what is sent to the model), and security and your data.",
 };
 
 // Features (landing pages PRD, FR-5): every live feature by pillar beside a
@@ -17,7 +19,8 @@ export const metadata: Metadata = {
 // "Decisions with depth" band is Horizon 2 (signature depth FRD, FR-45), the
 // "Real time" band is Horizon 3 (real time FRD, FR-69), the "Knowledge" band
 // is Horizon 4 (knowledge FRD, FR-75), the "Work" band is Horizon 5 (work
-// FRD, FR-81) and "Next" items are Horizon 6 in the roadmap.
+// FRD, FR-81), the "Intelligence" band is Horizon 6 (intelligence FRD,
+// FR-51) and "Next" items are Horizon 7 in the roadmap.
 type Item = { icon: LucideIcon; title: string; body: string };
 type Pillar = { id: string; name: string; title: string; shot: "search" | "decision" | "history" | "sessions"; alt: string; items: Item[]; more?: { href: string; text: string } };
 
@@ -59,7 +62,7 @@ const PILLARS: Pillar[] = [
     items: [
       { icon: KeyRound, title: "Two-step sign-in", body: "Authenticator codes and ten recovery codes; secrets stored encrypted." },
       { icon: ShieldCheck, title: "Sessions and log", body: "Every signed-in device, and 90 days of security events." },
-      { icon: Download, title: "Export and close", body: "Your data as JSON, pages as Markdown, databases as CSV; 30 days to change your mind after closing." },
+      { icon: Download, title: "Export and close", body: "Your data as JSON, pages as Markdown, databases as CSV, with your AI settings and ratings; 30 days to change your mind after closing." },
       { icon: FileLock2, title: "Private files", body: "Short-lived signed links; 1 GB per workspace." },
     ],
     more: { href: "/security", text: "How Commons is secured" },
@@ -122,14 +125,32 @@ const WORK: Item[] = [
   { icon: FileCode, title: "ADR export", body: "Download a decision as an ADR, export them all as a zip, or publish them to a folder in your repository." },
 ];
 
+// Intelligence (Horizon 6): Commons reads the record so people do not have
+// to, citing every claim, and only from what the person asking can read.
+const INTELLIGENCE: Item[] = [
+  { icon: Sparkles, title: "Catch me up", body: "What changed since your last visit, with what needs you first and a short brief that cites every claim." },
+  { icon: BotMessageSquare, title: "Ask the workspace", body: "Ask in plain words, or about one decision, page or channel; the answer comes from your record, with decision cards." },
+  { icon: WandSparkles, title: "Draft a decision", body: "Turn a discussion, a thread or a page into a proposal with cited fields; you edit it, and it is marked AI-assisted." },
+  { icon: ScanSearch, title: "Duplicate and contradiction checks", body: "Before you propose or finalize, see similar decisions and whether yours repeats or contradicts one; link the conflict in one step." },
+  { icon: Newspaper, title: "Smart digest", body: "An \"In brief\" summary at the top of the daily email, made only from what every member can read." },
+  { icon: Quote, title: "Cited sources", body: "Every sentence links to the items it came from; a sentence with no source is never shown, and sources you cannot open are dropped." },
+  { icon: Power, title: "Off until a manager turns it on", body: "Each workspace starts with AI off; a manager reads what is sent and to whom first. Turning it off deletes every saved answer." },
+  { icon: SlidersHorizontal, title: "Your controls", body: "Hide every AI feature for yourself, leave \"In brief\" out of your digest, and rate answers as helpful or not." },
+  { icon: Unplug, title: "Works without AI", body: "What changed and similar decisions work with AI off or not set up; only the summaries need the model." },
+];
+
+// What is sent and under which terms (FR-51): the disclosure a manager reads
+// before turning AI on, for the free tier this service runs on today.
+const AI_TERMS = disclosureSections("free").filter((section) => section.title !== "What AI does");
+
 const NEXT: Item[] = [
-  { icon: Sparkles, title: "Catch me up", body: "A short brief of what changed while you were away, with every claim linked to its source." },
-  { icon: BotMessageSquare, title: "Ask the workspace", body: "Ask a question in plain words and get an answer cited from your decisions, pages and discussions." },
-  { icon: ScanSearch, title: "Contradiction checks", body: "Before you finalize, see decisions that conflict with or duplicate the one you are writing." },
+  { icon: Building2, title: "Teams and guests", body: "Teams you can mention and give a channel, finer permissions, and guests who see only what they were invited to." },
+  { icon: FileSearch, title: "Audit log", body: "One admin view of who changed roles, created tokens or finalized decisions, filterable and exportable." },
+  { icon: Webhook, title: "API and webhooks", body: "Personal tokens, a documented REST API and signed webhooks, so finalizing a decision can reach your other tools." },
 ];
 
 const pillarLinks = (pillars: Pillar[]) => pillars.map((pillar) => ({ id: pillar.id, name: pillar.name }));
-const SECTIONS = [...pillarLinks(PILLARS.slice(0, 2)), { id: "depth", name: "Decisions with depth" }, ...pillarLinks(PILLARS.slice(2, 3)), { id: "realtime", name: "Real time" }, { id: "knowledge", name: "Knowledge" }, { id: "work", name: "Work" }, ...pillarLinks(PILLARS.slice(3))];
+const SECTIONS = [...pillarLinks(PILLARS.slice(0, 2)), { id: "depth", name: "Decisions with depth" }, ...pillarLinks(PILLARS.slice(2, 3)), { id: "realtime", name: "Real time" }, { id: "knowledge", name: "Knowledge" }, { id: "work", name: "Work" }, { id: "intelligence", name: "Intelligence" }, ...pillarLinks(PILLARS.slice(3))];
 
 function DepthBand() {
   return <section id="depth" aria-labelledby="depth-title" className={`${wrap} mt-24 scroll-mt-24 sm:mt-28`}>
@@ -175,6 +196,27 @@ function WorkBand() {
   </section>;
 }
 
+function IntelligenceBand() {
+  return <section id="intelligence" aria-labelledby="intelligence-title" className={`${wrap} mt-24 scroll-mt-24 sm:mt-28`}>
+    <span className={eyebrow}>Intelligence</span>
+    <h2 id="intelligence-title" className={`${h2} mt-4 max-w-[22ch]`}>Read the record so you do not have to.</h2>
+    <p className="mt-4 max-w-[62ch] text-[17px] leading-relaxed text-[var(--mk-muted)]">Commons summarizes what changed, answers questions and drafts decisions from your own record, and checks new decisions against the ones you already made. Every claim links to its source, and it only ever reads what the person asking can read.</p>
+    <div className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+      {INTELLIGENCE.map((item) => <Card key={item.title} compact icon={item.icon} title={item.title}>{item.body}</Card>)}
+    </div>
+    <div className="mt-8 rounded-[24px] border border-[var(--mk-line)] p-6 sm:p-8">
+      <h3 className="text-lg font-semibold text-[var(--mk-ink)]">What is sent, and under which terms</h3>
+      <dl className="mt-4 grid gap-5 md:grid-cols-3">
+        {AI_TERMS.map((section) => <div key={section.title}>
+          <dt className="text-sm font-semibold text-[var(--mk-ink)]">{section.title}</dt>
+          <dd className="mt-1.5 text-[15px] leading-relaxed text-[var(--mk-muted)]">{section.text}</dd>
+        </div>)}
+      </dl>
+      <p className="mt-5 border-t border-[var(--mk-line)] pt-4 text-[15px] leading-relaxed text-[var(--mk-muted)]">Commons runs on Google&apos;s free tier today, so every AI feature is free: up to {USER_PER_DAY} requests a day for each person and {WORKSPACE_PER_DAY} for each workspace. Answers are saved briefly so they can be reused, then deleted within two days; check results stay on the decisions they compare; the usage log keeps counts only. <Link href="/privacy" className="font-medium text-[var(--mk-ink)] underline underline-offset-4">How AI uses your data</Link></p>
+    </div>
+  </section>;
+}
+
 export default function Features() {
   return <>
     <Band top>
@@ -188,7 +230,7 @@ export default function Features() {
       </section>
     </Band>
 
-    {PILLARS.map((pillar, index) => <Fragment key={pillar.id}>{index === 2 ? <DepthBand /> : null}{index === 3 ? <><RealTimeBand /><KnowledgeBand /><WorkBand /></> : null}<section id={pillar.id} aria-labelledby={`${pillar.id}-title`} className={`${wrap} mt-24 grid scroll-mt-24 items-center gap-8 sm:mt-28 lg:gap-14 ${index % 2 ? "lg:grid-cols-[1.2fr_1fr]" : "lg:grid-cols-[1fr_1.2fr]"}`}>
+    {PILLARS.map((pillar, index) => <Fragment key={pillar.id}>{index === 2 ? <DepthBand /> : null}{index === 3 ? <><RealTimeBand /><KnowledgeBand /><WorkBand /><IntelligenceBand /></> : null}<section id={pillar.id} aria-labelledby={`${pillar.id}-title`} className={`${wrap} mt-24 grid scroll-mt-24 items-center gap-8 sm:mt-28 lg:gap-14 ${index % 2 ? "lg:grid-cols-[1.2fr_1fr]" : "lg:grid-cols-[1fr_1.2fr]"}`}>
       <div className={index % 2 ? "lg:order-2" : ""}>
         <span className={eyebrow}>{pillar.name}</span>
         <h2 id={`${pillar.id}-title`} className={`${h2} mt-4`}>{pillar.title}</h2>
@@ -202,9 +244,9 @@ export default function Features() {
 
     <section aria-labelledby="next-title" className={`${wrap} mt-24 sm:mt-28`}>
       <span className={label}>Coming next</span>
-      <h2 id="next-title" className={`${h2} mt-3.5`}>Intelligence, up next.</h2>
+      <h2 id="next-title" className={`${h2} mt-3.5`}>Enterprise, up next.</h2>
       <div className="mt-8 grid gap-4 md:grid-cols-3">
-        {NEXT.map((item) => <Card key={item.title} compact kicker="Next · Horizon 6" icon={item.icon} title={item.title}>{item.body}</Card>)}
+        {NEXT.map((item) => <Card key={item.title} compact kicker="Next · Horizon 7" icon={item.icon} title={item.title}>{item.body}</Card>)}
       </div>
       <div className="mt-10 flex flex-wrap gap-3">
         <Link href="/register" className={primary}>Get started free<ArrowRight size={17} aria-hidden="true" /></Link>
