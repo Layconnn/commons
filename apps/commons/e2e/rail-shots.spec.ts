@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { test, type BrowserContext, type Page } from "@playwright/test";
 import { db, sharedWorkspace, signUp } from "./helpers/live";
 test.describe.configure({ retries: 0 });
-test.setTimeout(900_000);
+test.setTimeout(420_000);
 const OUT = "test-results-shots";
 const SIZES = [[1440, 900], [1280, 800], [820, 1180], [390, 844]] as const;
 const measure = () => {
@@ -38,18 +38,18 @@ test("rail shots", async ({ browser }) => {
   const kit = await pageRow("Runbooks", "a0"); await pageRow("Restart Redis", "a0", kit.id); await pageRow("Onboarding", "a1");
   const discussion = await prisma.discussion.create({ data: { workspaceId: ws.id, authorId: maya.id, title: "Where should sessions live?", body: "Which one?" } });
   const decision = await prisma.decision.create({ data: { workspaceId: ws.id, sourceWorkspaceId: ws.id, sourceDiscussionId: discussion.id, sourceDiscussionTitle: discussion.title, createdById: maya.id, createdByLabel: "Maya Okafor", ownerId: maya.id, question: "Sessions live in Redis", outcome: "We keep web sessions in the Redis instance we already run.", rationale: "Session reads happen on every request.", status: "DECIDED", decidedAt: new Date(), idempotencyKey: randomUUID() } });
-  for (const data of [{ kind: "CHANNEL", conversationId: launch.id }, { kind: "DECISION", decisionId: decision.id }]) await prisma.guestGrant.create({ data: { workspaceId: ws.id, userId: gus.id, access: "COMMENT", grantedById: maya.id, ...data } as never }).catch((error: Error) => console.log("grant", error.message.slice(-300)));
+  for (const data of [{ kind: "CHANNEL", conversationId: launch.id }, { kind: "DECISION", decisionId: decision.id }]) await prisma.guestGrant.create({ data: { workspaceId: ws.id, userId: gus.id, access: "PARTICIPATE", grantedById: maya.id, ...data } as never }).catch((error: Error) => console.log("grant", error.message.slice(-300)));
   const base = `/workspace/${ws.id}`, out: Record<string, unknown> = {};
-  const open = async (who: BrowserContext, url: string, w: number, h: number) => { const p = await who.newPage(); await p.setViewportSize({ width: w, height: h }); await p.goto(url); await p.locator("h1").first().waitFor({ timeout: 30_000 }).catch(() => undefined); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(1200); return p; };
+  const open = async (who: BrowserContext, url: string, w: number, h: number) => { const p = await who.newPage(); await p.setViewportSize({ width: w, height: h }); await p.goto(url); await p.mouse.move(700, 500); await p.locator("h1").first().waitFor({ timeout: 30_000 }).catch(() => undefined); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(1200); return p; };
   const both = async (p: Page, name: string, w: number) => { for (const colorScheme of ["light", "dark"] as const) { await p.emulateMedia({ colorScheme, reducedMotion: "reduce" }); await p.waitForTimeout(350); await p.screenshot({ path: `${OUT}/${name}-${w}-${colorScheme}.png` }); } await p.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" }); };
   for (const [w, h] of SIZES) {
     const entry: Record<string, unknown> = {};
     for (const [name, who, url] of [["home", maya, "/workspace"], ["decision", maya, `${base}/decisions/${decision.id}`], ["discussion", maya, `${base}/discussions/${discussion.id}`], ["channel", maya, `${base}/c/${launch.id}`], ["guest", gus, `${base}/shared`]] as const) {
       const p = await open(who.context, url, w, h); await both(p, name, w); await p.waitForTimeout(300);
       entry[name] = await p.evaluate(measure); entry[`${name}-sideways`] = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-      if (w > 800 && name !== "home" && name !== "channel" && name !== "discussion") { await p.locator("aside summary").first().click(); await both(p, `${name}-switcher`, w); await p.keyboard.press("Escape"); await p.getByRole("button", { name: /account menu/ }).first().click().catch(() => undefined); await both(p, `${name}-account`, w); await p.keyboard.press("Escape"); }
-      if (w < 801) { await p.getByRole("button", { name: "Open navigation" }).click(); await p.waitForTimeout(300); await both(p, `${name}-menu`, w); }
-      if (w === 1440 && name === "decision") { await p.getByRole("button", { name: "Collapse sidebar" }).click(); await p.waitForTimeout(400); await both(p, "collapsed", w); await p.getByRole("button", { name: "Expand sidebar" }).click(); }
+      if (w > 800 && name !== "home" && name !== "channel" && name !== "discussion") { await p.locator("aside summary").first().click(); await both(p, `${name}-switcher`, w); await p.keyboard.press("Escape"); await p.locator("aside summary").last().click({ timeout: 3000 }).catch(() => undefined); await both(p, `${name}-account`, w); await p.keyboard.press("Escape"); }
+      if (w < 801) { await p.getByRole("button", { name: /open navigation/i }).click({ timeout: 5000 }); await p.waitForTimeout(300); await both(p, `${name}-menu`, w); }
+      if (w === 1440 && name === "decision") { await p.getByRole("button", { name: "Collapse sidebar" }).click({ timeout: 5000 }); await p.waitForTimeout(400); await both(p, "collapsed", w); await p.getByRole("button", { name: "Expand sidebar" }).click(); }
       await p.close();
     }
     const context = await browser.newContext({ viewport: { width: w, height: h } }); const m = await context.newPage();
