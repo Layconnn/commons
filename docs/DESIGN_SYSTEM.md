@@ -58,7 +58,7 @@ corners and small type set by hand: add yours when you have swept it.
 | Rail | `bg-sidebar`, `text-sidebar-text`, `text-sidebar-text-strong`, `text-sidebar-muted`, `bg-sidebar-hover`, `bg-sidebar-field`, `border-sidebar-line` |
 | The current page in the rail | `bg-sidebar-active` with `text-sidebar-active-text` |
 | The bridge (`components/arches`) | `bg-stone`, `bg-plaque`, `bg-pier-broken`, `bg-reveal` |
-| Mint bands and cards | `bg-mint` with `text-on-mint` |
+| Mint bands and cards | `bg-mint` with `text-on-mint`, and `text-gone-on-mint` for an answer that is no longer true |
 | Live, callouts | `bg-live`, `bg-callout`, `border-callout-line` |
 | Errors and results | `text-danger`, `bg-danger-action` with `text-on-danger-action`, `text-warning`, `text-success`, `text-info` |
 

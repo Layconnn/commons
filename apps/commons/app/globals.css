@@ -87,6 +87,7 @@
   --color-reveal: var(--reveal);
   --color-mint: var(--mint);
   --color-on-mint: var(--on-mint);
+  --color-gone-on-mint: var(--gone-on-mint);
   --color-live: var(--live);
   --color-callout: var(--callout);
   --color-callout-line: var(--callout-line);
