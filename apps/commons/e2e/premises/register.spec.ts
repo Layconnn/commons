@@ -63,17 +63,38 @@ test("with nothing published the page is honest, and nothing links to it or give
   expect(await (await request.get("/sitemap.xml")).text()).not.toContain("premises");
 });
 
+// All that the server sends for an address, to compare two of them. Only two things
+// may differ: the number that was asked for, where the address itself is repeated,
+// and the order of the rows that Next streams after the markup.
+function answerOf(html: string, address: string) {
+  const number = address.split("/")[2]!;
+  const streamed = /<script[^>]*>self\.__next_f\.push\((\[1,[\s\S]*?\])\)<\/script>/g;
+  const asked = (text: string) => text
+    .replaceAll(`/premises/${number}`, "/premises/<number>")
+    .replaceAll(`"premises","${number}"`, '"premises","<number>"')
+    .replaceAll(`"number","${number}"`, '"number","<number>"')
+    .replaceAll(`"n":"number","t":"d","k":"${number}"`, '"n":"number","t":"d","k":"<number>"');
+  const rows = [...html.matchAll(streamed)].map(([, chunk]) => (JSON.parse(chunk!) as [number, string])[1]).join("").split("\n");
+  return { markup: asked(html.replace(streamed, "")), rows: rows.map(asked).sort() };
+}
+
 test("a draft answers exactly as a number nobody has used, on every address", async ({ browser, page, request }) => {
   await publishSome(browser);
   const addresses = (number: string) => [`/premises/${number}`, `/premises/${number}/opengraph-image`, `/premises/${Number(number.slice(2))}`];
-  const bodyOf = async (address: string) => { await page.goto(address); return page.getByRole("main").or(page.locator("body")).first().innerText(); };
+  // Next sends a 404 as an empty body that the browser then draws: wait for the words.
+  const open = async (address: string) => { await page.goto(address); await expect(page.getByText("This page could not be found.")).toBeVisible(); };
+  const bodyOf = async (address: string) => { await open(address); return page.getByRole("main").or(page.locator("body")).first().innerText(); };
   for (const [index, address] of addresses("P-0018").entries()) {
     const unused = addresses("P-9998")[index]!;
-    expect((await request.get(address, { maxRedirects: 0 })).status(), address).toBe(404);
-    expect((await request.get(unused, { maxRedirects: 0 })).status(), unused).toBe(404);
+    const [draft, nobodys] = [await request.get(address, { maxRedirects: 0 }), await request.get(unused, { maxRedirects: 0 })];
+    expect(draft.status(), address).toBe(404);
+    expect(nobodys.status(), unused).toBe(404);
+    const sent = answerOf(await draft.text(), address);
+    expect(sent.rows.length, address).toBeGreaterThan(1);
+    expect(sent, address).toEqual(answerOf(await nobodys.text(), unused));
   }
   expect(await bodyOf("/premises/P-0018")).toBe(await bodyOf("/premises/P-9998"));
-  const titleOf = async (address: string) => { await page.goto(address); return page.title(); };
+  const titleOf = async (address: string) => { await open(address); return page.title(); };
   expect(await titleOf("/premises/P-0018")).toBe(await titleOf("/premises/P-9998"));
   // The curator's screen has its own address, never read as a number: a visitor signs in first.
   const curate = await request.get("/premises/curate", { maxRedirects: 0 });
