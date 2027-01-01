@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarClock, Copy, CornerDownRight, Hash, LoaderCircle, MessageSquare, Pencil, Send, TriangleAlert, X } from "lucide-react";
+import { Copy, LoaderCircle, Pencil, Send, X } from "lucide-react";
 import { useId, useState } from "react";
 
 import type { ScheduledItem } from "@repo/validators/scheduling";
@@ -25,17 +25,12 @@ import { formatFull, formatWhen, SEND_LATER_BOUNDS, sendLaterPresets, viewerTime
 
 type Item = Omit<ScheduledItem, "sendAt" | "createdAt"> & { sendAt: Date | string; createdAt: Date | string };
 
-const fieldClasses = "w-full min-w-0 resize-y rounded-[10px] border border-control-border bg-surface px-3 py-2 text-sm leading-6 text-text-primary !outline-none focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25 disabled:opacity-60";
+const fieldClasses = "w-full min-w-0 resize-y rounded-sm border border-control-border bg-surface px-3 py-2 text-sm leading-6 text-text-primary !outline-none disabled:opacity-60";
 
 export function destinationHref(item: Pick<Item, "workspaceId" | "destination">): string {
   return item.destination.kind === "conversation"
     ? `/workspace/${item.workspaceId}/c/${item.destination.conversationId}`
     : `/workspace/${item.workspaceId}/discussions/${item.destination.discussionId}`;
-}
-
-function DestinationIcon({ item }: { item: Item }) {
-  if (item.destination.kind === "discussion") return item.destination.parentCommentId ? <CornerDownRight size={15} /> : <MessageSquare size={15} />;
-  return item.destination.label.startsWith("#") ? <Hash size={15} /> : <MessageSquare size={15} />;
 }
 
 function EditDialog({ item, onClose }: { item: Item; onClose: () => void }) {
@@ -64,8 +59,8 @@ function EditDialog({ item, onClose }: { item: Item; onClose: () => void }) {
       <div className="mt-4">
         <TimePicker legend="When" presets={presets} choice={choice} onChange={setChoice} timeZone={timeZone} bounds={SEND_LATER_BOUNDS} now={now} disabled={busy} showProblem={attempted} />
       </div>
-      {error ? <p role="alert" className="mt-3 rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
-      <div className="mt-6 flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
+      {error ? <p role="alert" className="mt-3 rounded-sm border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
+      <div className="mt-6 flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
         <Button type="submit" variant="primary" disabled={busy} icon={busy ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : undefined}>{busy ? "Saving..." : "Save changes"}</Button>
       </div>
@@ -89,20 +84,19 @@ function ScheduledRow({ item, timeZone }: { item: Item; timeZone: string }) {
       setCopied(false);
     }
   };
-  return <li className="canopy-row flex min-w-0 flex-col gap-3 border-t border-border-subtle px-4 py-4 first:border-t-0 sm:flex-row sm:items-start sm:px-5">
-    <span aria-hidden="true" className={`mt-0.5 hidden size-8 shrink-0 place-items-center rounded-lg sm:grid ${failed ? "bg-danger/10 text-danger" : "bg-callout text-brand-link"}`}>{failed ? <TriangleAlert size={15} /> : <DestinationIcon item={item} />}</span>
+  return <li className="canopy-row flex min-w-0 flex-col gap-x-8 gap-y-3 py-5 min-[1080px]:flex-row min-[1080px]:items-start">
     <div className="min-w-0 flex-1">
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
-        {failed ? <StatusPill tone="attention">Not sent</StatusPill> : <time dateTime={new Date(item.sendAt).toISOString()} title={formatFull(item.sendAt, timeZone)} className="font-semibold text-text-secondary">{formatWhen(item.sendAt, timeZone)}</time>}
-        <span>to <Link href={destinationHref(item)} className="font-medium text-brand-link underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{item.destination.label}</Link></span>
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-secondary">
+        {failed ? <StatusPill tone="attention">Not sent</StatusPill> : <time dateTime={new Date(item.sendAt).toISOString()} title={formatFull(item.sendAt, timeZone)} className="font-semibold text-text-primary">{formatWhen(item.sendAt, timeZone)}</time>}
+        <span>to <Link href={destinationHref(item)} className="font-medium text-brand-link underline decoration-1 underline-offset-4 hover:decoration-2">{item.destination.label}</Link></span>
         <span aria-hidden="true">·</span><span>{item.workspaceName}</span>
       </p>
-      <p className="mt-1.5 line-clamp-4 whitespace-pre-line wrap-anywhere text-[0.9375rem] leading-relaxed text-text-primary">{item.body}</p>
+      <p className="mt-1.5 line-clamp-4 whitespace-pre-line wrap-anywhere max-w-[72ch] text-text-primary">{item.body}</p>
       {failed && item.failureReason ? <p className="mt-1.5 text-sm text-danger">{scheduledFailureText(item.failureReason, item.destination.label)}</p> : null}
       {error ? <p role="alert" className="mt-1.5 text-sm text-danger">{error}</p> : null}
       {copied ? <p role="status" className="mt-1.5 text-xs font-medium text-success">Copied.</p> : null}
     </div>
-    <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:justify-end">
+    <div className="flex shrink-0 flex-wrap items-center gap-1.5 min-[1080px]:justify-end">
       {failed ? <>
         <Button variant="secondary" size="sm" onClick={() => void copy()} icon={<Copy size={14} aria-hidden="true" />} aria-label={`Copy text of the message to ${item.destination.label}`}>Copy text</Button>
         <Button variant="ghost" size="sm" disabled={busy} onClick={() => cancel.mutate({ scheduledId: item.id })} icon={<X size={14} aria-hidden="true" />} aria-label={`Dismiss the message to ${item.destination.label}`}>Dismiss</Button>
@@ -124,21 +118,20 @@ export function ScheduledList() {
   const pending = items.filter((item) => item.status === "PENDING");
   return <div className="w-full min-w-0 pb-12">
     <ScheduledHeader current="messages" description="Messages you scheduled with Send later, in every workspace. Only you can see them. Each is posted as you at its time." />
-    <div className="mt-6 space-y-8">
+    <div className="mt-8 space-y-10">
       {list.isLoading ? <LoadingState label="Loading scheduled messages..." /> : null}
       {list.error && !list.data ? <ErrorState title="Could not load scheduled messages" onRetry={() => void list.refetch()} retrying={list.isFetching} /> : null}
-      {list.data && !items.length ? <div className="rounded-2xl border border-dashed border-border px-6 py-9">
-        <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-callout text-brand-link"><CalendarClock size={18} /></span>
-        <h2 className="mt-4 font-serif text-[1.5rem] leading-tight text-text-primary">Nothing scheduled</h2>
-        <p className="mt-1 text-sm leading-6 text-text-secondary">{EMPTY_COPY.scheduled}</p>
+      {list.data && !items.length ? <div>
+        <h2 className="type-section-title m-0">Nothing scheduled</h2>
+        <p className="m-0 mt-2 max-w-[60ch] text-text-secondary">{EMPTY_COPY.scheduled}</p>
       </div> : null}
       {failed.length ? <section aria-labelledby="scheduled-failed-heading">
-        <h2 id="scheduled-failed-heading" className="mb-2.5 font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted">Not sent · {failed.length}</h2>
-        <ul aria-label="Messages not sent" className="canopy-rise overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card">{failed.map((item) => <ScheduledRow key={item.id} item={item} timeZone={timeZone} />)}</ul>
+        <h2 id="scheduled-failed-heading" className="type-section-title m-0 mb-3">Not sent · {failed.length}</h2>
+        <ul aria-label="Messages not sent" className="canopy-rise m-0 list-none divide-y divide-border border-y border-border p-0">{failed.map((item) => <ScheduledRow key={item.id} item={item} timeZone={timeZone} />)}</ul>
       </section> : null}
       {pending.length ? <section aria-labelledby="scheduled-pending-heading">
-        <h2 id="scheduled-pending-heading" className="mb-2.5 font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted">Scheduled · {pending.length}</h2>
-        <ul aria-label="Scheduled messages" className="canopy-rise overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card">{pending.map((item) => <ScheduledRow key={item.id} item={item} timeZone={timeZone} />)}</ul>
+        <h2 id="scheduled-pending-heading" className="type-section-title m-0 mb-3">Scheduled · {pending.length}</h2>
+        <ul aria-label="Scheduled messages" className="canopy-rise m-0 list-none divide-y divide-border border-y border-border p-0">{pending.map((item) => <ScheduledRow key={item.id} item={item} timeZone={timeZone} />)}</ul>
       </section> : null}
     </div>
   </div>;

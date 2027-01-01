@@ -93,7 +93,7 @@ export function ConvertPollDialog({ workspaceId, pollId, privateSource, onClose,
       <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
       <Button type="submit" form={`${id}-form`} variant="primary" disabled={busy || !draft.data} icon={busy ? <LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}>{busy ? "Proposing..." : "Propose"}</Button>
     </>}>
-    {privateSource ? <p className="mt-4 rounded-[10px] border-l-2 border-attention bg-attention-soft px-3 py-2 text-sm text-attention-text">This decision and the poll&apos;s question will be visible to everyone in the workspace.</p> : null}
+    {privateSource ? <p className="mt-4 rounded-sm border-l-2 border-attention bg-attention-soft px-3 py-2 text-sm text-attention-text">This decision and the poll&apos;s question will be visible to everyone in the workspace.</p> : null}
     {draft.isLoading ? <p role="status" className="mt-5 text-sm text-text-muted">Counting the votes…</p> : null}
     {loadError ? <p role="alert" className="mt-5 text-sm text-danger">{loadError}</p> : null}
     {draft.data ? <form id={`${id}-form`} onSubmit={submit} noValidate className="mt-5 space-y-4">
@@ -112,9 +112,9 @@ export function ConvertPollDialog({ workspaceId, pollId, privateSource, onClose,
       </div>
       <div>
         <label htmlFor={`${id}-alternatives`} className="block text-sm font-medium text-text-primary">Alternatives considered</label>
-        <textarea id={`${id}-alternatives`} value={alternatives} rows={4} maxLength={5000} disabled={busy} onChange={(event) => setAlternatives(event.target.value)} className={`${pollFieldClasses} mt-2 resize-y font-mono text-[0.8125rem] leading-6`} />
+        <textarea id={`${id}-alternatives`} value={alternatives} rows={4} maxLength={5000} disabled={busy} onChange={(event) => setAlternatives(event.target.value)} className={`${pollFieldClasses} mt-2 resize-y text-sm leading-6`} />
       </div>
-      {create.error ? <p role="alert" className="rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{proposeError(create.error)}</p> : null}
+      {create.error ? <p role="alert" className="rounded-sm border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{proposeError(create.error)}</p> : null}
       <PremiseAnnouncer premises={premises} />
     </form> : null}
   </PollModal>;

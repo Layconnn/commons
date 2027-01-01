@@ -31,18 +31,18 @@ export function DecisionCard({ card }: { card: DecisionCardView }) {
     card.decidedAt ? `Decided ${dayOf(card.decidedAt)}` : null,
     card.dissentCount ? `${card.dissentCount} ${card.dissentCount === 1 ? "dissent" : "dissents"}` : null,
   ].filter(Boolean);
-  return <article className="min-w-0 rounded-[14px] border border-border-subtle bg-surface p-4 shadow-card">
+  return <article className="min-w-0 border-t border-border py-4">
     <div className="flex flex-wrap items-center gap-2">
-      <StatusPill tone={status.tone} className="!py-px text-[11px]">{status.label}</StatusPill>
-      <span className="text-xs text-text-muted">{DECISION_TYPE_LABELS[card.type]}{card.number ? ` · Decision ${card.number}` : ""}</span>
-      {card.aiAssisted ? <span className="text-xs text-text-muted">· {AI_COPY.aiAssisted}</span> : null}
+      <StatusPill tone={status.tone}>{status.label}</StatusPill>
+      <span className="text-sm text-text-secondary">{DECISION_TYPE_LABELS[card.type]}{card.number ? ` · Decision ${card.number}` : ""}</span>
+      {card.aiAssisted ? <span className="text-sm text-text-secondary">· {AI_COPY.aiAssisted}</span> : null}
     </div>
-    <h4 className="m-0 mt-2 text-[0.9375rem] font-medium leading-6 text-text-primary">
+    <h4 className="type-card-title m-0 mt-2 text-[1.1875rem]">
       <Link href={card.href} className="wrap-anywhere underline-offset-4 hover:text-brand-link hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{card.question}</Link>
     </h4>
-    {card.reason ? <p className="m-0 mt-1 line-clamp-2 text-[0.8125rem] leading-5 text-text-secondary">{card.reason}</p> : null}
-    {meta.length ? <p className="m-0 mt-2 text-xs text-text-muted">{meta.join(" · ")}</p> : null}
-    {card.replacedBy ? <p className="m-0 mt-2 text-xs text-text-secondary">
+    {card.reason ? <p className="m-0 mt-1 line-clamp-2 text-text-secondary">{card.reason}</p> : null}
+    {meta.length ? <p className="m-0 mt-2 text-sm text-text-secondary">{meta.join(" · ")}</p> : null}
+    {card.replacedBy ? <p className="m-0 mt-2 text-sm text-text-secondary">
       Replaced by <Link href={replacementHref(card.href, card.replacedBy.id)} className="wrap-anywhere text-brand-link underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{card.replacedBy.question}</Link>
     </p> : null}
   </article>;

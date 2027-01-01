@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 
 import type { ConversationKind } from "@repo/validators/conversation";
 import { MESSAGE_MAX } from "@repo/validators/message";
+import { Button } from "@/components/ui/Button";
 import { MarkdownField } from "@/components/common/MarkdownField";
 import { useViewerIsGuest } from "@/components/guests/GuestContext";
 import { MentionTextarea } from "@/components/common/MentionTextarea";
@@ -131,7 +132,7 @@ export function Composer({ workspaceId, conversationId, kind, label, disabled = 
       onSubmit={(event) => { event.preventDefault(); submit(); }}
       noValidate
       aria-label={`Message ${label}`}
-      className="min-w-0 rounded-xl border border-control-border bg-surface px-2.5 pb-2 pt-2 shadow-sm transition-colors focus-within:border-brand-link sm:px-3"
+      className="canopy-field-frame min-w-0 rounded-sm border border-control-border bg-surface px-3 pb-2.5 pt-2.5 sm:px-[18px]"
     >
       {replyTo && store ? <ReplyingTo message={replyTo} onCancel={() => { store.setReplyTo(null); focusField(); }} /> : null}
       <label htmlFor={fieldId} className="sr-only">Message {label}</label>
@@ -148,12 +149,12 @@ export function Composer({ workspaceId, conversationId, kind, label, disabled = 
             maxLength={MESSAGE_MAX}
             disabled={busy}
             aria-describedby={`${fieldId}-hint`}
-            className="max-h-[40vh] min-h-12 w-full resize-none rounded-lg border border-transparent bg-transparent px-1.5 py-1.5 text-[0.9375rem] leading-6 text-text-primary placeholder:text-text-muted !outline-none disabled:opacity-60"
+            className="canopy-inset block max-h-[40vh] min-h-12 w-full resize-none border-0 bg-transparent px-0 py-1.5 text-base leading-6 text-text-primary placeholder:text-text-muted disabled:opacity-60"
           />
         </MarkdownField>
       </AttachmentComposer>
       {problem ? <p role="alert" className="m-0 mt-1 text-sm text-danger">{problem}</p> : null}
-      <div className="mt-1.5 flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-2">
+      <div className="mt-1.5 flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
         <p id={`${fieldId}-hint`} className="m-0 text-xs text-text-muted">
           {left <= MESSAGE_MAX - COUNT_FROM ? <span className={left < 0 ? "text-danger" : ""}>{left.toLocaleString("en-US")} characters left · </span> : null}
           <span className="max-sm:hidden">Enter to send · Shift+Enter for a new line · @ to mention</span>
@@ -171,7 +172,7 @@ export function Composer({ workspaceId, conversationId, kind, label, disabled = 
             disabled={busy || (!body.trim() && !uploader.attachmentIds.length)}
             aria-label="Send message"
             title="Send (Enter)"
-            className="inline-flex size-9 items-center justify-center rounded-lg bg-brand-action text-on-brand-action transition-colors hover:bg-brand-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-45"
+            className="inline-flex size-10 pointer-coarse:size-11 items-center justify-center rounded-sm bg-brand-action text-on-brand-action transition-colors hover:bg-brand-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-45"
           ><ArrowUp size={17} aria-hidden="true" /></button>
         </div>
       </div>
@@ -190,15 +191,15 @@ function MentionNotice({ notices, channel, adding, failed, onAdd, onDismiss }: {
   onDismiss: () => void;
 }) {
   const names = (people: Array<{ label: string }>) => people.map((person) => person.label).join(", ").replace(/, ([^,]*)$/, " and $1");
-  return <div role="status" className="mb-2 flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-border-subtle bg-surface-subtle px-3 py-2 text-[0.8125rem] leading-5 text-text-primary">
+  return <div role="status" className="mb-2 flex min-w-0 flex-wrap items-center gap-2 rounded-sm border border-control-border bg-surface px-[18px] py-2.5 text-sm leading-5 text-text-primary">
     <p className="m-0 min-w-0 flex-1">
       {notices.notInConversation.length && channel ? ERROR_COPY.notInChannel(names(notices.notInConversation), channel).replace(" isn't", notices.notInConversation.length > 1 ? " aren't" : " isn't") : null}
       {notices.cannotSee.length ? <> {ERROR_COPY.cannotSee(names(notices.cannotSee))}</> : null}
       {failed ? <span className="text-danger"> Couldn&apos;t add them. Please try again.</span> : null}
     </p>
     {notices.notInConversation.length && channel ? <>
-      <button type="button" onClick={onAdd} disabled={adding} className="min-h-8 rounded-lg bg-brand-action px-3 text-xs font-semibold text-on-brand-action hover:bg-brand-action-hover focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60">{adding ? "Adding…" : "Add"}</button>
-      <button type="button" onClick={onDismiss} className="min-h-8 rounded-lg px-3 text-xs font-semibold text-text-secondary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">Don&apos;t add</button>
-    </> : <button type="button" onClick={onDismiss} aria-label="Dismiss" className="grid size-8 place-items-center rounded-lg text-text-muted hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring"><X size={14} aria-hidden="true" /></button>}
+      <Button size="sm" variant="primary" onClick={onAdd} disabled={adding}>{adding ? "Adding…" : "Add"}</Button>
+      <Button size="sm" variant="ghost" onClick={onDismiss}>Don&apos;t add</Button>
+    </> : <button type="button" onClick={onDismiss} aria-label="Dismiss" className="grid size-8 place-items-center pointer-coarse:size-11 rounded-sm text-text-muted hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring"><X size={14} aria-hidden="true" /></button>}
   </div>;
 }

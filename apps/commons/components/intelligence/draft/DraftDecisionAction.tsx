@@ -21,7 +21,7 @@ import { startDraft, useDraftSheet, useDraftSheetHost } from "./useDecisionDraft
 // (FR-1) instead, and it is absent when the member hides AI features.
 const LABEL = FEATURE_LABELS.DRAFT;
 
-const toolbarClasses = "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-[8px] px-2.5 text-[0.8125rem] font-medium text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-55";
+const toolbarClasses = "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-sm font-medium text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-55";
 
 export function DraftDecisionAction({ workspaceId, source, variant = "menu", onDone }: {
   workspaceId: string;

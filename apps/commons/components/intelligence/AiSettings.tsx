@@ -34,13 +34,13 @@ export function AiSettings() {
 
   return <section aria-labelledby={titleId} className="mt-7">
     <h2 id={titleId} className="type-canopy-label m-0 mb-2.5">AI features</h2>
-    <div className="overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card">
+    <div className="overflow-hidden rounded-sm border border-border bg-surface">
       {ROWS.map((row) => {
         const id = `${baseId}-${row.key}`;
-        return <label key={row.key} htmlFor={id} className="canopy-row flex cursor-pointer items-center gap-4 border-t border-border-subtle px-5 py-4 first:border-t-0 hover:bg-surface-subtle focus-within:bg-surface-subtle">
+        return <label key={row.key} htmlFor={id} className="canopy-row flex cursor-pointer items-center gap-4 border-t border-border px-5 py-4 first:border-t-0 hover:bg-surface-subtle focus-within:bg-surface-subtle">
           <span className="min-w-0 flex-1">
-            <span className="block text-[0.9375rem] font-medium text-text-primary">{row.label}</span>
-            <span id={`${id}-hint`} className="mt-0.5 block text-[0.8125rem] leading-5 text-text-muted">{row.description}</span>
+            <span className="block text-base font-medium text-text-primary">{row.label}</span>
+            <span id={`${id}-hint`} className="mt-0.5 block text-sm leading-5 text-text-muted">{row.description}</span>
           </span>
           <input id={id} type="checkbox" role="switch" aria-describedby={`${id}-hint`} checked={data ? data[row.key] !== false : true} disabled={!data}
             onChange={(event) => {
@@ -53,6 +53,6 @@ export function AiSettings() {
       })}
     </div>
     <p className="m-0 mt-2 text-xs leading-5 text-text-muted">Managers turn AI on for a workspace in its settings. These choices are yours alone.</p>
-    {save.error ? <p role="alert" className="mt-3 rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">Could not save. Try again.</p> : null}
+    {save.error ? <p role="alert" className="mt-3 rounded-sm border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">Could not save. Try again.</p> : null}
   </section>;
 }

@@ -17,10 +17,10 @@ export function askTheTeamHref(workspaceId: string, question: string): string {
 }
 
 export function AskNotFound({ workspaceId, question, skippedPrivate = 0 }: { workspaceId: string; question: string; skippedPrivate?: number }) {
-  return <div className="min-w-0 border-l-2 border-border pl-4 sm:pl-5">
-    <p className="m-0 text-[0.9375rem] font-medium leading-7 text-text-primary">{AI_COPY.notFound}</p>
-    <p className="m-0 mt-0.5 text-[0.8125rem] leading-6 text-text-secondary">Try other words, look through search, or ask your team so the answer becomes part of the record.</p>
-    {skippedPrivate > 0 ? <p className="m-0 mt-2 text-[0.8125rem] leading-6 text-text-muted">{AI_COPY.freeTermsPrivate}</p> : null}
+  return <div className="min-w-0">
+    <p className="m-0 text-[1.0625rem] font-semibold text-text-primary">{AI_COPY.notFound}</p>
+    <p className="m-0 mt-1 max-w-[66ch] text-text-secondary">Try other words, look through search, or ask your team so the answer becomes part of the record.</p>
+    {skippedPrivate > 0 ? <p className="m-0 mt-2 text-sm leading-6 text-text-muted">{AI_COPY.freeTermsPrivate}</p> : null}
     <div className="mt-3 flex flex-wrap gap-2">
       <ButtonLink href={`/search?q=${encodeURIComponent(question.trim())}`} variant="secondary" size="sm" icon={<Search size={14} aria-hidden="true" />}>Search instead</ButtonLink>
       <ButtonLink href={askTheTeamHref(workspaceId, question)} variant="secondary" size="sm" icon={<MessagesSquare size={14} aria-hidden="true" />}>Ask the team</ButtonLink>

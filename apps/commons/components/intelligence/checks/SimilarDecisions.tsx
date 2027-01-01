@@ -25,7 +25,7 @@ export function decisionName(decision: Pick<SimilarDecision, "number" | "questio
 // One similar decision: status, number or question, decided date. Shared by
 // the form and the record's Checks panel.
 export function SimilarDecisionRow({ decision }: { decision: SimilarDecision }) {
-  return <li className="canopy-row flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-border-subtle px-3.5 py-2.5 first:border-t-0">
+  return <li className="canopy-row flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-border py-3 first:border-t-0">
     <DecisionStatus status={decision.status} />
     <a href={decision.href} target="_blank" rel="noreferrer" className="group inline-flex min-h-6 min-w-0 flex-1 items-center gap-1.5 text-sm font-medium text-text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">
       <span className="min-w-0 wrap-anywhere">{decisionName(decision)}</span>
@@ -37,7 +37,7 @@ export function SimilarDecisionRow({ decision }: { decision: SimilarDecision }) 
 }
 
 export function SimilarDecisionList({ items, labelledBy }: { items: SimilarDecision[]; labelledBy: string }) {
-  return <ul aria-labelledby={labelledBy} className="mt-2 overflow-hidden rounded-xl border border-border-subtle bg-surface">
+  return <ul aria-labelledby={labelledBy} className="mt-2 border-y border-border">
     {items.map((item) => <SimilarDecisionRow key={item.id} decision={item} />)}
   </ul>;
 }
@@ -58,7 +58,7 @@ export function SimilarDecisions({ workspaceId, question, outcome, excludeId }: 
   );
   const items = enabled ? similar.data ?? [] : [];
   if (!items.length) return null;
-  return <section aria-labelledby="similar-decisions-heading" className="min-w-0 rounded-2xl border border-border-subtle bg-surface-subtle px-4 py-3.5">
+  return <section aria-labelledby="similar-decisions-heading" className="min-w-0">
     <h3 id="similar-decisions-heading" className="type-canopy-label m-0 text-xs">Similar decisions</h3>
     <p className="mt-1 text-xs leading-5 text-text-muted">Already in the record. Open one to compare before you propose.</p>
     <SimilarDecisionList items={items} labelledBy="similar-decisions-heading" />

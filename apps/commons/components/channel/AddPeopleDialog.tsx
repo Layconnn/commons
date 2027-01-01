@@ -50,24 +50,24 @@ export function AddPeopleDialog({ workspaceId, conversationId, channelName, onCl
       {chosen.length ? <ul aria-label="People to add" className="flex flex-wrap gap-1.5">
         {chosen.map((person) => <li key={person.id}>
           <button type="button" onClick={() => toggle(person)} aria-label={`Remove ${person.label}`}
-            className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-sm pointer-coarse:min-h-11 border border-control-border bg-surface px-2.5 text-xs font-medium text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
             {person.label}<X size={12} aria-hidden="true" />
           </button>
         </li>)}
       </ul> : null}
       <div>
         <label htmlFor={searchId} className="block text-sm font-medium text-text-primary">Find people</label>
-        <div className="mt-1.5 flex min-h-10 items-center gap-2 rounded-[10px] border border-control-border bg-surface px-3 focus-within:border-focus-ring focus-within:ring-2 focus-within:ring-focus-ring/25">
+        <div className="mt-1.5 flex min-h-10 items-center gap-2 rounded-sm border border-control-border bg-surface px-3 canopy-field-frame">
           <Search size={15} aria-hidden="true" className="shrink-0 text-text-muted" />
           <input id={searchId} value={text} maxLength={40} autoComplete="off" spellCheck={false} placeholder="Name or username" aria-controls={listId}
-            onChange={(event) => setText(event.target.value)} className="h-10 w-full min-w-0 bg-transparent text-sm text-text-primary placeholder:text-text-muted !outline-none" />
+            onChange={(event) => setText(event.target.value)} className="canopy-inset h-10 w-full min-w-0 bg-transparent text-sm text-text-primary placeholder:text-text-muted" />
         </div>
       </div>
-      <ul id={listId} aria-label="Members" className="max-h-64 overflow-y-auto rounded-xl border border-border-subtle">
+      <ul id={listId} aria-label="Members" className="max-h-64 overflow-y-auto rounded-sm border border-border">
         {results.map((person) => {
           const member = inChannel.has(person.id);
           const selected = chosen.some((item) => item.id === person.id);
-          return <li key={person.id} className="border-t border-border-subtle first:border-t-0">
+          return <li key={person.id} className="border-t border-border first:border-t-0">
             <button type="button" disabled={member} aria-pressed={member ? undefined : selected} onClick={() => toggle(person)}
               className={`flex min-h-12 w-full items-center gap-3 px-3 text-left text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-default ${selected ? "bg-callout" : "hover:bg-surface-hover"}`}>
               <UserAvatar name={person.label} photo={person.avatarKey} className="size-7" />
@@ -84,7 +84,7 @@ export function AddPeopleDialog({ workspaceId, conversationId, channelName, onCl
       </ul>
       {chosen.length >= CHANNEL_ADD_MAX ? <p className="text-xs text-text-muted">You can add up to {CHANNEL_ADD_MAX} people at once.</p> : null}
       {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
-      <div className="flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <Button variant="ghost" onClick={onClose} disabled={addMembers.isPending}>{chosen.length ? "Cancel" : "Skip for now"}</Button>
         <Button variant="primary" onClick={submit} disabled={!chosen.length || addMembers.isPending}>
           {addMembers.isPending ? "Adding..." : chosen.length ? `Add ${chosen.length === 1 ? "1 person" : `${chosen.length} people`}` : "Add"}

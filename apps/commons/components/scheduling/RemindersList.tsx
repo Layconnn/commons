@@ -28,7 +28,7 @@ import { formatFull, formatWhen, REMINDER_BOUNDS, reminderPresets, snoozePresets
 type Item = Omit<ReminderItem, "remindAt" | "firedAt" | "createdAt"> & { remindAt: Date | string; firedAt: Date | string | null; createdAt: Date | string };
 
 const NO_ACCESS = "You no longer have access to this item.";
-const fieldClasses = "w-full min-w-0 resize-y rounded-[10px] border border-control-border bg-surface px-3 py-2 text-sm leading-6 text-text-primary placeholder:text-text-muted !outline-none focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25 disabled:opacity-60";
+const fieldClasses = "w-full min-w-0 resize-y rounded-sm border border-control-border bg-surface px-3 py-2 text-sm leading-6 text-text-primary placeholder:text-text-muted !outline-none disabled:opacity-60";
 const KIND_LABEL = { message: "Message", comment: "Reply", discussion: "Discussion", decision: "Decision" } as const;
 
 export function reminderHref(item: Pick<Item, "workspaceId" | "target" | "accessible">): string | null {
@@ -77,8 +77,8 @@ function EditReminderDialog({ item, onClose }: { item: Item; onClose: () => void
     <form onSubmit={(event) => { event.preventDefault(); submit(); }} noValidate>
       <TimePicker legend="When" presets={presets} choice={choice} onChange={setChoice} timeZone={timeZone} bounds={REMINDER_BOUNDS} now={now} disabled={busy} showProblem={attempted} />
       <NoteField id={noteId} value={note} onChange={setNote} disabled={busy} required={noteRequired} showError={attempted} />
-      {error ? <p role="alert" className="mt-3 rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
-      <div className="mt-5 flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
+      {error ? <p role="alert" className="mt-3 rounded-sm border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
+      <div className="mt-5 flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
         <Button type="submit" variant="primary" disabled={busy} icon={busy ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : undefined}>{busy ? "Saving..." : "Save reminder"}</Button>
       </div>
@@ -118,8 +118,8 @@ function NewReminderDialog({ onClose }: { onClose: () => void }) {
       </div> : null}
       <TimePicker legend="When" presets={presets} choice={choice} onChange={setChoice} timeZone={timeZone} bounds={REMINDER_BOUNDS} now={now} disabled={busy} showProblem={attempted} />
       {attempted && !chosenWorkspace ? <p role="alert" className="mt-3 text-sm text-danger">Join a workspace to set reminders.</p> : null}
-      {error ? <p role="alert" className="mt-3 rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
-      <div className="mt-5 flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
+      {error ? <p role="alert" className="mt-3 rounded-sm border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
+      <div className="mt-5 flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
         <Button type="submit" variant="primary" disabled={busy} icon={busy ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : <BellRing size={16} aria-hidden="true" />}>{busy ? "Setting..." : "Set reminder"}</Button>
       </div>
@@ -136,24 +136,23 @@ function ReminderRow({ item, workspaceName, timeZone }: { item: Item; workspaceN
   const heading = reminderHeading(item);
   const href = reminderHref(item);
   const error = schedulingError(done.error ?? snooze.error ?? remove.error, "That didn't work. Please try again.");
-  return <li className="canopy-row flex min-w-0 flex-col gap-3 border-t border-border-subtle px-4 py-4 first:border-t-0 sm:flex-row sm:items-start sm:px-5">
-    <span aria-hidden="true" className={`mt-0.5 hidden size-8 shrink-0 place-items-center rounded-lg sm:grid ${fired ? "bg-attention text-on-attention" : "bg-callout text-brand-link"}`}><BellRing size={15} /></span>
+  return <li className="canopy-row flex min-w-0 flex-col gap-x-8 gap-y-3 py-5 min-[1080px]:flex-row min-[1080px]:items-start">
     <div className="min-w-0 flex-1">
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-secondary">
         {fired ? <StatusPill tone="attention">Due</StatusPill> : null}
-        <time dateTime={new Date(item.remindAt).toISOString()} title={formatFull(item.remindAt, timeZone)} className="font-semibold text-text-secondary">{formatWhen(item.remindAt, timeZone)}</time>
+        <time dateTime={new Date(item.remindAt).toISOString()} title={formatFull(item.remindAt, timeZone)} className="font-semibold text-text-primary">{formatWhen(item.remindAt, timeZone)}</time>
         {item.target ? <><span aria-hidden="true">·</span><span>{KIND_LABEL[item.target.kind]}</span></> : null}
         {workspaceName ? <><span aria-hidden="true">·</span><span>{workspaceName}</span></> : null}
         {item.snoozeCount ? <><span aria-hidden="true">·</span><span>Snoozed {item.snoozeCount === 1 ? "once" : `${item.snoozeCount} times`}</span></> : null}
       </p>
-      <p className="mt-1.5 wrap-anywhere text-[0.9375rem] font-medium leading-relaxed text-text-primary">
+      <p className="type-card-title m-0 mt-1.5 max-w-[60ch] wrap-anywhere text-[1.1875rem]">
         {href ? <Link href={href} className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{heading}</Link> : heading}
       </p>
       {item.note && item.preview ? <p className="mt-1 line-clamp-2 wrap-anywhere text-sm text-text-secondary">{item.preview}</p> : null}
       {item.target && !item.accessible && item.note ? <p className="mt-1 text-sm text-text-muted">{NO_ACCESS}</p> : null}
       {error ? <p role="alert" className="mt-1.5 text-sm text-danger">{error}</p> : null}
     </div>
-    <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:justify-end">
+    <div className="flex shrink-0 flex-wrap items-center gap-1.5 min-[1080px]:justify-end">
       <Button variant="secondary" size="sm" disabled={busy} onClick={() => done.mutate({ reminderId: item.id })} icon={<Check size={14} aria-hidden="true" />} aria-label={`Mark reminder done: ${heading}`}>Done</Button>
       {fired ? <Menu.Root positioning={{ placement: "bottom-end", strategy: "fixed" }} onOpenChange={(details) => { if (details.open) setSnoozeOptions(snoozePresets(new Date(), timeZone)); }}>
         <Menu.Trigger asChild>
@@ -187,8 +186,8 @@ export function RemindersList() {
   const due = items.filter((item) => item.status === "FIRED").sort((a, b) => new Date(b.firedAt ?? b.remindAt).getTime() - new Date(a.firedAt ?? a.remindAt).getTime());
   const upcoming = items.filter((item) => item.status === "PENDING");
   const section = (id: string, title: string, rows: Item[]) => <section aria-labelledby={id}>
-    <h2 id={id} className="mb-2.5 font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted">{title} · {rows.length}</h2>
-    <ul aria-label={title === "Due" ? "Due reminders" : "Upcoming reminders"} className="canopy-rise overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card">
+    <h2 id={id} className="type-section-title m-0 mb-3">{title} · {rows.length}</h2>
+    <ul aria-label={title === "Due" ? "Due reminders" : "Upcoming reminders"} className="canopy-rise m-0 list-none divide-y divide-border border-y border-border p-0">
       {rows.map((item) => <ReminderRow key={item.id} item={item} workspaceName={names.get(item.workspaceId) ?? null} timeZone={timeZone} />)}
     </ul>
   </section>;
@@ -198,13 +197,12 @@ export function RemindersList() {
       description="Reminders you set with Remind me or /remind, in every workspace. Only you can see them. When one is due it waits in Needs you until you mark it done."
       action={<Button variant="primary" onClick={() => setCreating(true)} icon={<Plus size={16} aria-hidden="true" />}>New reminder</Button>}
     />
-    <div className="mt-6 space-y-8">
+    <div className="mt-8 space-y-10">
       {list.isLoading ? <LoadingState label="Loading reminders..." /> : null}
       {list.error && !list.data ? <ErrorState title="Could not load reminders" onRetry={() => void list.refetch()} retrying={list.isFetching} /> : null}
-      {list.data && !items.length ? <div className="rounded-2xl border border-dashed border-border px-6 py-9">
-        <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-callout text-brand-link"><BellRing size={18} /></span>
-        <h2 className="mt-4 font-serif text-[1.5rem] leading-tight text-text-primary">No reminders</h2>
-        <p className="mt-1 text-sm leading-6 text-text-secondary">{EMPTY_COPY.reminders}</p>
+      {list.data && !items.length ? <div>
+        <h2 className="type-section-title m-0">No reminders</h2>
+        <p className="m-0 mt-2 max-w-[60ch] text-text-secondary">{EMPTY_COPY.reminders}</p>
       </div> : null}
       {due.length ? section("reminders-due-heading", "Due", due) : null}
       {upcoming.length ? section("reminders-upcoming-heading", "Upcoming", upcoming) : null}

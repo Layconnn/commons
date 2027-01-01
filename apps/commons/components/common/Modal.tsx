@@ -58,7 +58,7 @@ export function Modal({ title, description, onClose, busy = false, initialFocus,
           <h2 id={titleId} className={dialogTitleClasses}>{title}</h2>
           {description ? <div className="mt-2 text-sm leading-6 text-text-secondary">{description}</div> : null}
         </div>
-        <button type="button" onClick={onClose} disabled={busy} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-lg text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50"><X size={18} aria-hidden="true" /></button>
+        <button type="button" onClick={onClose} disabled={busy} aria-label="Close" className="grid size-9 shrink-0 place-items-center pointer-coarse:size-11 rounded-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50"><X size={18} aria-hidden="true" /></button>
       </div>
       <div className="mt-5">{children}</div>
     </div>
