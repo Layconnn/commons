@@ -82,7 +82,7 @@ test("codes follow RFC 6238 and the secret is stored sealed", () => {
 
 test("turning it on needs a confirming code and gives ten recovery codes once", async () => {
   const { user, security } = await signUp();
-  assert.deepEqual(await security.twoStep(), { enabled: false, enabledAt: null, recoveryCodesLeft: 0 });
+  assert.deepEqual(await security.twoStep(), { enabled: false, enabledAt: null, recoveryCodesLeft: 0, requiredBy: [] });
   const { secret, otpauthUrl } = await security.beginTwoStep();
   assert.match(otpauthUrl, /^otpauth:\/\/totp\/Commons%3A.+\?secret=[A-Z2-7]{32}&issuer=Commons/);
   await assert.rejects(security.enableTwoStep({ code: "000000" === codeFor(secret) ? "111111" : "000000" }), (error) => error.code === "BAD_REQUEST");
@@ -151,7 +151,7 @@ test("turning it off needs the password and a code", async () => {
   await assert.rejects(security.disableTwoStep({ password: "wrong-password-1", code: codeFor(secret) }), (error) => error.code === "FORBIDDEN");
   await assert.rejects(security.disableTwoStep({ password: credentials.password, code: "000000" === codeFor(secret) ? "111111" : "000000" }), (error) => error.code === "FORBIDDEN");
   await security.disableTwoStep({ password: credentials.password, code: codeFor(secret) });
-  assert.deepEqual(await security.twoStep(), { enabled: false, enabledAt: null, recoveryCodesLeft: 0 });
+  assert.deepEqual(await security.twoStep(), { enabled: false, enabledAt: null, recoveryCodesLeft: 0, requiredBy: [] });
   assert.equal(await prisma.recoveryCode.count({ where: { userId: user.id } }), 0);
   assert.equal((await kinds(user.id)).at(-1), "TWO_STEP_DISABLED");
   const plain = await authRouter.createCaller(context()).login(credentials);

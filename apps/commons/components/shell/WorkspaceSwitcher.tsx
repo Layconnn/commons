@@ -13,6 +13,11 @@ import { menuItemClasses, overlayLabelClasses, solidPanelClasses } from "@/compo
 
 type WorkspaceSummary = inferRouterOutputs<AppRouter>["workspace"]["listForUser"]["items"][number];
 
+// Opening it asks for two-step sign-in first (H7 FR-82).
+function TwoStepNeeded() {
+  return <span className="shrink-0 text-xs text-text-muted">Needs two-step</span>;
+}
+
 function targetForWorkspace(pathname: string, workspaceId: string) {
   if (pathname.includes("/members")) return `/workspace/${workspaceId}/members`;
   if (pathname.includes("/discussions")) return `/workspace/${workspaceId}/discussions`;
@@ -98,6 +103,7 @@ export function WorkspaceSwitcher({
                 >
                   <span className="min-w-0 flex-1 truncate">{workspace.name}</span>
                   {workspace.guest ? <GuestChip /> : null}
+                  {workspace.twoStepNeeded ? <TwoStepNeeded /> : null}
                   {workspace.workspaceId === currentId ? <span aria-hidden="true" className="size-1.5 rounded-full bg-live" /> : null}
                 </Link>
               ))}

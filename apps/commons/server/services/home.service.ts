@@ -1,6 +1,7 @@
 import type { DismissNeedsInput, NeedsYouInput } from "@repo/validators/home";
 import type { PremiseFindingRow } from "@repo/validators/premise";
 
+import { Prisma } from "../../app/generated/prisma/client";
 import { prisma } from "../db/prisma";
 import { emitLive } from "../live/publish";
 import { zoneDay } from "./decision-reminders.service";
@@ -12,6 +13,7 @@ import { reminderNeeds } from "./home.reminder-needs";
 import { taskNeeds } from "./home.task-needs";
 import { hasFullMember } from "../enterprise/membership";
 import { findingsForHome } from "../premises/open-findings";
+import { notHeldSql, notHeldWhere } from "../two-step/context";
 
 // "Needs you": what is waiting on a member across all their workspaces.
 // Each provider returns items of one kind; the Home combines and orders them.
@@ -206,7 +208,7 @@ const proposalsWaiting: Provider = async ({ userId }) =>
       deletedAt: null,
       NOT: [{ createdById: userId }, { reviews: { some: { reviewerId: userId, state: "PENDING" } } }],
       // membership: full (managers only)
-      workspace: { members: { some: { userId, role: { in: ["OWNER", "ADMIN"] } } } },
+      workspace: { members: { some: { userId, role: { in: ["OWNER", "ADMIN"] }, ...notHeldWhere(userId) } } },
     },
     orderBy: { createdAt: "asc" },
     take: PROVIDER_LIMIT,
@@ -362,7 +364,7 @@ export const homeService = {
   async dismiss(userId: string, input: DismissNeedsInput): Promise<{ dismissed: number }> {
     const result = await prisma.notification.updateMany({
       // Knowledge (H4 FR-38): mentions and comments in pages are items too.
-      where: { id: { in: input.notificationIds }, recipientUserId: userId, readAt: null, type: { in: ["MENTION", "COMMENT_CREATED", "PAGE_MENTION", "PAGE_COMMENT"] } },
+      where: { id: { in: input.notificationIds }, recipientUserId: userId, readAt: null, type: { in: ["MENTION", "COMMENT_CREATED", "PAGE_MENTION", "PAGE_COMMENT"] }, ...notHeldWhere(userId) },
       data: { readAt: new Date() },
     });
     emitLive({ k: "home.dismissed", u: userId, by: userId });
@@ -375,11 +377,11 @@ export const homeService = {
     const now = new Date();
     const [mentioned, replied] = await prisma.$transaction([
       prisma.notification.updateMany({
-        where: { recipientUserId: userId, readAt: null, type: { in: ["MENTION", "PAGE_MENTION", "PAGE_COMMENT"] } },
+        where: { recipientUserId: userId, readAt: null, type: { in: ["MENTION", "PAGE_MENTION", "PAGE_COMMENT"] }, ...notHeldWhere(userId) },
         data: { readAt: now },
       }),
       prisma.notification.updateMany({
-        where: { recipientUserId: userId, readAt: null, type: "COMMENT_CREATED", discussion: { authorId: userId } },
+        where: { recipientUserId: userId, readAt: null, type: "COMMENT_CREATED", discussion: { authorId: userId }, ...notHeldWhere(userId) },
         data: { readAt: now },
       }),
     ]);
@@ -466,14 +468,14 @@ export async function workspacePulse(userId: string, now = new Date()): Promise<
       FROM "WorkspaceMember" m -- membership: full
       JOIN "Workspace" w ON w."id" = m."workspaceId"
       LEFT JOIN "ActivityEvent" r ON r."workspaceId" = w."id" AND r."createdAt" > ${since}::timestamp AND r."createdAt" <= ${now}::timestamp
-      WHERE m."userId" = ${userId} AND m."role" <> 'GUEST'
+      WHERE m."userId" = ${userId} AND m."role" <> 'GUEST' AND ${notHeldSql(userId, Prisma.sql`m."workspaceId"`)}
       GROUP BY w."id", w."name", m."role"`,
     prisma.$queryRaw<DailyRow[]>`
       SELECT e."workspaceId" AS workspace_id,
         floor(extract(epoch FROM (${now}::timestamp - e."createdAt")) / 86400)::int AS days_ago,
         count(*)::int AS events
       FROM "ActivityEvent" e
-      JOIN "WorkspaceMember" m ON m."workspaceId" = e."workspaceId" AND m."userId" = ${userId} AND m."role" <> 'GUEST' -- membership: full
+      JOIN "WorkspaceMember" m ON m."workspaceId" = e."workspaceId" AND m."userId" = ${userId} AND m."role" <> 'GUEST' AND ${notHeldSql(userId, Prisma.sql`m."workspaceId"`)} -- membership: full
       WHERE e."createdAt" > ${since}::timestamp AND e."createdAt" <= ${now}::timestamp
       GROUP BY 1, 2`,
     prisma.decision.groupBy({

@@ -107,7 +107,7 @@ export function sortAuthorities(authorities: readonly Authority[]): Authority[] 
 // rule) shows each entry. Teams is open to every full member (FR-13).
 // built: whether the page exists yet. Row 1 ships the shells; each row sets
 // its own line to true, and until then production shows no entry for it.
-export type OrganizationPage = "teams" | "permissions" | "guests" | "audit" | "api" | "webhooks" | "imports" | "sso" | "scim" | "data";
+export type OrganizationPage = "teams" | "permissions" | "guests" | "audit" | "api" | "webhooks" | "imports" | "sso" | "two-step" | "scim" | "data";
 
 export const ORGANIZATION_PAGES: ReadonlyArray<{ key: OrganizationPage; label: string; rule: CapabilityKey | "member" | "owner" | "owner-or-export"; built: boolean }> = [
   { key: "teams", label: "Teams", rule: "member", built: true },
@@ -118,6 +118,7 @@ export const ORGANIZATION_PAGES: ReadonlyArray<{ key: OrganizationPage; label: s
   { key: "webhooks", label: "Webhooks", rule: "MANAGE_INTEGRATIONS", built: true },
   { key: "imports", label: "Imports", rule: "IMPORT_DATA", built: true },
   { key: "sso", label: "Domains and SSO", rule: "owner", built: true },
+  { key: "two-step", label: "Two-step", rule: "owner", built: true },
   { key: "scim", label: "SCIM", rule: "owner", built: true },
   { key: "data", label: "Data", rule: "owner-or-export", built: true },
 ];

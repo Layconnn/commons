@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 
 import { redis } from "../cache/redis";
-import { prisma } from "../db/prisma";
+import { prisma, prismaTx } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { confirmIdentity } from "./confirm.service";
 import { recordSecurityEvent, type Client } from "./session.service";
@@ -16,6 +16,8 @@ import {
   otpauthUrl,
   sealSecret,
 } from "./totp";
+import { lockTwoStep, refuseOwnersOfRequiring, requiringWorkspaces } from "../two-step/locks";
+import { emitTwoStepChanged } from "../two-step/live";
 
 // Two-step sign-in (settings PRD, FR-11 to FR-13). Setting up keeps the new
 // secret in Redis until a code confirms it; signing in with two-step on
@@ -73,7 +75,8 @@ export const twoStepService = {
   async status(userId: string) {
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { totpEnabledAt: true } });
     const recoveryCodesLeft = user.totpEnabledAt ? await prisma.recoveryCode.count({ where: { userId, usedAt: null } }) : 0;
-    return { enabled: Boolean(user.totpEnabledAt), enabledAt: user.totpEnabledAt, recoveryCodesLeft };
+    // The workspaces that need it (H7 FR-85), for the warning before turning it off.
+    return { enabled: Boolean(user.totpEnabledAt), enabledAt: user.totpEnabledAt, recoveryCodesLeft, requiredBy: await requiringWorkspaces(prismaTx, userId) };
   },
 
   // A new secret to scan; nothing changes until `enable` confirms a code.
@@ -98,6 +101,7 @@ export const twoStepService = {
     await redis.del(setupKey(userId));
     const recoveryCodes = await replaceRecoveryCodes(userId);
     await recordSecurityEvent(userId, "TWO_STEP_ENABLED", options);
+    await emitTwoStepChanged(userId);
     return { recoveryCodes };
   },
 
@@ -106,15 +110,22 @@ export const twoStepService = {
   async disable(userId: string, input: { password?: string; code: string }, options: Options = {}) {
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { passwordHash: true, totpEnabledAt: true } });
     if (!user.totpEnabledAt) throw new AppError("BAD_REQUEST", "Two-step sign-in is already off.");
+    // Before a code is used up.
+    await refuseOwnersOfRequiring(prismaTx, userId);
     await confirmIdentity(user, input.password, options.sessionId);
     if (!(await acceptCode(userId, input.code, { allowRecovery: true, ...options }))) {
       throw new AppError("FORBIDDEN", "That code didn't work.");
     }
-    await prisma.$transaction([
-      prisma.user.update({ where: { id: userId }, data: { totpSecret: null, totpEnabledAt: null, totpLastStep: null } }),
-      prisma.recoveryCode.deleteMany({ where: { userId } }),
-    ]);
+    await prisma.$transaction(async (tx) => {
+      // Asked again under the lock: the rule may have been turned on, or the
+      // workspace handed to them, since the first check.
+      await lockTwoStep(tx, userId);
+      await refuseOwnersOfRequiring(tx, userId);
+      await tx.user.update({ where: { id: userId }, data: { totpSecret: null, totpEnabledAt: null, totpLastStep: null } });
+      await tx.recoveryCode.deleteMany({ where: { userId } });
+    });
     await recordSecurityEvent(userId, "TWO_STEP_DISABLED", options);
+    await emitTwoStepChanged(userId);
     return { enabled: false };
   },
 

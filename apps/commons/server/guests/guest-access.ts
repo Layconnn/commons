@@ -1,4 +1,5 @@
 import type { Prisma } from "../../app/generated/prisma/client";
+import { notHeldWhere } from "../two-step/context";
 
 // What a guest may open (H7 TDD, Foundation; FRD FR-20). A guest is refused
 // everywhere exactly like a non-member, except where a caller says
@@ -22,7 +23,7 @@ export const activeGuestWhere = (now = new Date()): Prisma.WorkspaceMemberWhereI
 // grant (read, post, react, thread); the public-channel read path stays closed.
 export async function guestConversationAccess(db: Db, userId: string, conversationId: string): Promise<GuestConversationAccess | null> {
   const grant = await db.guestGrant.findFirst({
-    where: { userId, conversationId, kind: "CHANNEL", membership: activeGuestWhere(), conversation: { kind: { in: ["PUBLIC_CHANNEL", "PRIVATE_CHANNEL"] } } },
+    where: { userId, conversationId, kind: "CHANNEL", membership: activeGuestWhere(), ...notHeldWhere(userId), conversation: { kind: { in: ["PUBLIC_CHANNEL", "PRIVATE_CHANNEL"] } } },
     select: { id: true },
   });
   return grant ? { grantId: grant.id, access: "PARTICIPATE" } : null;
@@ -34,7 +35,7 @@ export async function guestConversationAccess(db: Db, userId: string, conversati
 export async function guestPageGrants(db: Db, userId: string, where: { workspaceId?: string; pageId?: string } = {}): Promise<Map<string, GuestPageAccess>> {
   const grants = await db.guestGrant.findMany({
     where: {
-      userId, kind: "PAGE", ...where, membership: activeGuestWhere(),
+      userId, kind: "PAGE", ...where, membership: activeGuestWhere(), ...notHeldWhere(userId),
       page: { kind: "DOC", databaseId: null, isTemplate: false, archivedAt: null },
     },
     select: { id: true, pageId: true, access: true, grantedById: true, page: { select: { access: true, createdById: true } } },
@@ -53,7 +54,7 @@ export async function guestPageAccess(db: Db, userId: string, pageId: string): P
 // record, edit and withdraw their own dissent.
 export async function guestDecisionAccess(db: Db, userId: string, decisionId: string): Promise<GuestDecisionAccess | null> {
   const grant = await db.guestGrant.findFirst({
-    where: { userId, decisionId, kind: "DECISION", membership: activeGuestWhere(), decision: { deletedAt: null } },
+    where: { userId, decisionId, kind: "DECISION", membership: activeGuestWhere(), ...notHeldWhere(userId), decision: { deletedAt: null } },
     select: { id: true },
   });
   return grant ? { grantId: grant.id, access: "PARTICIPATE" } : null;

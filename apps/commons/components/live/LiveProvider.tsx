@@ -119,7 +119,7 @@ const BATCH_MS = 150;
 const BATCH_MAX_MS = 1_000;
 
 // Changes to the member's own access mean a new set of channels.
-const RECONNECT_KINDS = new Set(["membership.added", "membership.removed", "workspace.created"]);
+const RECONNECT_KINDS = new Set(["membership.added", "membership.removed", "workspace.created", "twostep.changed"]);
 
 type Transport = { close: () => void };
 

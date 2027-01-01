@@ -7,11 +7,12 @@ import { env } from "../env";
 import { withLiveChanges } from "../live/publish";
 import { resolveRequestId } from "../middleware/auth";
 import { captureError } from "../observability/sentry";
-import { authenticateRest, requireReach, requireScope, RestBudget } from "./auth";
+import { authenticateRest, requireReach, requireScope, RestBudget, type RestActor } from "./auth";
 import { findEndpoint, REST_ERROR_STATUS, type Within } from "./endpoints";
 import { invalidRequest, notFound, RestError, toRestError } from "./errors";
 import { handlerOf } from "./handlers";
 import { readIdempotencyKey, withIdempotency } from "./idempotency";
+import { runAsViewer } from "../two-step/requirement";
 
 // The REST API v1 (H7 TDD, API; FRD FR-34 to FR-39). One request: the token,
 // its budget, the endpoint, its scope, the workspace's access and budget, the
@@ -66,6 +67,19 @@ export async function handleRest(request: Request): Promise<Response> {
   const path = url.pathname.replace(/\/+$/, "").slice(BASE.length);
   try {
     const actor = await authenticateRest(request.headers);
+    // A person's token goes only where the person may (H7 FR-84). It has no
+    // sign-in session, so single sign-on never exempts it.
+    return actor.kind === "person" ? await runAsViewer({ id: actor.userId }, () => answer(actor)) : await answer(actor);
+  } catch (error) {
+    const known = toRestError(error);
+    if (!known) captureError(error, { route: "rest", method: request.method, path, requestId });
+    const code = known?.code ?? "internal";
+    return respond(REST_ERROR_STATUS[code], {
+      error: { code, message: known?.message ?? "Something went wrong. Try again.", requestId, ...(known?.fields && Object.keys(known.fields).length ? { fields: known.fields } : {}) },
+    }, code === "unauthorized" ? { "www-authenticate": "Bearer" } : {});
+  }
+
+  async function answer(actor: RestActor): Promise<Response> {
     const { token } = actor;
     const [, found] = await Promise.all([budget.token(token.id, request.method !== "GET"), findEndpoint(request.method, path), touchToken(token.id)]);
     if (!found) throw new RestError("not_found", `There is no endpoint ${request.method} ${BASE}${path}.`);
@@ -97,12 +111,5 @@ export async function handleRest(request: Request): Promise<Response> {
     }
     const result = await withIdempotency({ tokenId: token.id, key: idempotencyKey, method: endpoint.method, path, body: text }, run);
     return respond(result.status, result.body, result.replayed ? { "idempotent-replayed": "true" } : {});
-  } catch (error) {
-    const known = toRestError(error);
-    if (!known) captureError(error, { route: "rest", method: request.method, path, requestId });
-    const code = known?.code ?? "internal";
-    return respond(REST_ERROR_STATUS[code], {
-      error: { code, message: known?.message ?? "Something went wrong. Try again.", requestId, ...(known?.fields && Object.keys(known.fields).length ? { fields: known.fields } : {}) },
-    }, code === "unauthorized" ? { "www-authenticate": "Bearer" } : {});
   }
 }

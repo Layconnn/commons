@@ -6,6 +6,7 @@ import { prisma } from "../db/prisma";
 import { env } from "../env";
 import { canReadPage } from "../pages/page.access";
 import { signAblyTokenRequest, type AblyTokenRequest } from "./drivers";
+import { accessMemberWhere } from "../enterprise/membership";
 
 // The page channels a member may join: the pages open in their tab that they
 // can read right now (knowledge TDD, Document sync protocol; NFR-11).
@@ -24,7 +25,7 @@ export async function liveChannelsFor(userId: string, docs: readonly string[] = 
   // Guests listen to the workspace channel too: notices carry only ids, and
   // every refetch is a checked query (H7 TDD, Security and privacy).
   // membership: guest-aware
-  const memberships = await prisma.workspaceMember.findMany({ where: { userId }, select: { workspaceId: true }, orderBy: { workspaceId: "asc" } });
+  const memberships = await prisma.workspaceMember.findMany({ where: accessMemberWhere(userId), select: { workspaceId: true }, orderBy: { workspaceId: "asc" } });
   return [userChannel(userId), ...memberships.map((membership) => workspaceChannel(membership.workspaceId)), ...(await docChannelsFor(userId, docs))];
 }
 

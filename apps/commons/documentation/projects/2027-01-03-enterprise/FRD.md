@@ -87,6 +87,11 @@ Words used here:
 4. The sign-in page has **Continue with SSO**: email → the provider → back signed in. When a password, Google or GitHub sign-in is refused because SSO is required: "<Workspace> requires single sign-on for acme.com addresses. Continue with SSO."
 5. A first SSO sign-in to an existing account: "You already have a Commons account with ada@acme.com. Sign in the usual way once to connect single sign-on." then the normal sign-in, then connected.
 
+**F9b. Required two-step**
+1. Organization → **Two-step** → **Require two-step sign-in**. A dialog says "3 people don't have two-step sign-in yet. They stay signed in, but can't open Acme until they turn it on."
+2. One of them opens Acme: "Acme requires two-step sign-in", why, and **Set up two-step**. They scan the code, enter it, save their recovery codes and choose **Open Acme**.
+3. Later they choose **Turn off two-step** in their own settings: "You won't be able to open Acme until you turn it on again."
+
 **F10. SCIM**
 1. Organization → **SCIM** (after a verified domain and a connection exist): the base URL (`https://<app>/api/scim/v2`), **New token** (shown once), the token list (created, last used, **Revoke**), and recent SCIM operations (link to the audit log filtered by "SCIM").
 
@@ -225,6 +230,18 @@ Always the owner's alone (not capabilities): edit the policy and grants, domains
 | FR-62 | Require SSO. | 7 | Given the owner and SSO on with a passed test by the person enabling, when they turn on **Require SSO**, then every full member except the owner whose email is at a verified domain can sign in only with SSO (password, Google, GitHub and "add a password" are refused with F9.4's message), their sessions not signed in with SSO end at once, SSO_ENFORCED admin event; turning it off (owner) or removing the connection ends enforcement (SSO_DISABLED). |
 | FR-63 | Two-step with SSO. | 7 | Given an SSO sign-in, then Commons two-step is not asked; the SSO settings say "Your identity provider handles two-step sign-in for SSO." and the owner's own password sign-in keeps two-step. |
 
+### Required two-step
+
+| ID | Requirement | PRD goal | Acceptance criteria |
+| --- | --- | --- | --- |
+| FR-81 | Turn the rule on and off. | 7 | Given the owner, when they open Organization → **Two-step**, then they can turn **Require two-step sign-in** on or off. Anyone else is refused by the server. Turning it on needs two-step on the owner's own account (otherwise the page says so and links to their settings). A dialog first says how many people do not have two-step and what happens to them. |
+| FR-82 | What a person without two-step sees. | 7 | Given the rule is on and a person (Admin, Member or Guest) without two-step, then they stay signed in, and opening the workspace shows a page that names it, says why, and holds the two-step set-up. After saving their recovery codes they go straight to the page they asked for. Their other workspaces, Home and account settings keep working, and they can still leave the workspace. |
+| FR-83 | Who is exempt. | 7 | Given a session started through this workspace's own SSO, then the rule does not apply to that session. An SSO session of another workspace, a password session and a Google or GitHub session are not exempt: the account needs Commons two-step. |
+| FR-84 | No way around it. | 7 | Given a person the rule holds back, then the server treats them as someone without access to that workspace everywhere: tRPC, REST with their personal token, search, Home and other lists across workspaces, attachments, exports, live updates, presence and page editing. Connections already open are closed when the rule is turned on or they turn two-step off. Push, badges, digests and emails leave the workspace out. Workspace tokens, SCIM and webhooks keep working. A personal token has no sign-in session, so it is never exempt through SSO. |
+| FR-85 | Turning off your own two-step. | 7 | Given a person in workspaces with the rule, when they turn off two-step, then a warning names the workspaces they will lose until it is on again. The owner of a workspace with the rule is refused: "Turn off the two-step rule in <Workspace> first." |
+| FR-86 | Transferring ownership. | 7 | Given the rule is on, when the owner transfers the workspace to someone without two-step, then it is refused: "<Name> must turn on two-step sign-in before they can own this workspace." |
+| FR-87 | Seen by managers, recorded and live. | 7 | Given the rule is on, then the members list shows the Owner and Admins **No two-step** next to those who lack it (Members and guests are never told), a change writes `TWO_STEP_REQUIRED` or `TWO_STEP_NOT_REQUIRED` to the audit log, and a change of the rule or of a person's two-step updates open tabs without a refresh. |
+
 ### SCIM
 
 | ID | Requirement | PRD goal | Acceptance criteria |
@@ -263,7 +280,7 @@ Always the owner's alone (not capabilities): edit the policy and grants, domains
 | --- | --- |
 | Members and access | `POLICY_CHANGED`, `CAPABILITY_GRANTED`, `CAPABILITY_REVOKED`, `INVITE_CREATED`, `INVITE_REVOKED`, `GUEST_INVITED`, `GUEST_GRANT_ADDED`, `GUEST_GRANT_REMOVED`, `GUEST_EXTENDED`, `GUEST_PROMOTED`, `GUEST_REMOVED` |
 | Integrations | `API_TOKEN_CREATED`, `API_TOKEN_REVOKED`, `WEBHOOK_CREATED`, `WEBHOOK_UPDATED`, `WEBHOOK_DELETED`, `WEBHOOK_SECRET_ROTATED`, `WEBHOOK_DISABLED`, `IMPORT_STARTED`, `IMPORT_UNDONE` |
-| Sign-in and security | `DOMAIN_ADDED`, `DOMAIN_VERIFIED`, `DOMAIN_REMOVED`, `SSO_CONFIGURED`, `SSO_TESTED`, `SSO_ENABLED`, `SSO_DISABLED`, `SSO_ENFORCED`, `SSO_SIGN_IN`, `SSO_SIGN_IN_FAILED`, `SCIM_TOKEN_CREATED`, `SCIM_TOKEN_REVOKED`, `SCIM_USER_CREATED`, `SCIM_USER_UPDATED`, `SCIM_USER_DEACTIVATED`, `SCIM_USER_REACTIVATED` |
+| Sign-in and security | `DOMAIN_ADDED`, `DOMAIN_VERIFIED`, `DOMAIN_REMOVED`, `SSO_CONFIGURED`, `SSO_TESTED`, `SSO_ENABLED`, `SSO_DISABLED`, `SSO_ENFORCED`, `TWO_STEP_REQUIRED`, `TWO_STEP_NOT_REQUIRED`, `SSO_SIGN_IN`, `SSO_SIGN_IN_FAILED`, `SCIM_TOKEN_CREATED`, `SCIM_TOKEN_REVOKED`, `SCIM_USER_CREATED`, `SCIM_USER_UPDATED`, `SCIM_USER_DEACTIVATED`, `SCIM_USER_REACTIVATED` |
 | Data | `RETENTION_CHANGED`, `RETENTION_RUN`, `WORKSPACE_EXPORTED`, `AUDIT_EXPORTED` |
 
 The audit log's other areas (Decisions, Conversations, Knowledge, Work, and the member part of Members and access) come from activity events.
@@ -306,6 +323,8 @@ The audit log's other areas (Decisions, Conversations, Knowledge, Work, and the 
 | Workspace tokens, webhooks | No | No | `MANAGE_INTEGRATIONS` (default) | Yes | |
 | Revoke members' tokens for the workspace | No | No | `MANAGE_INTEGRATIONS` | Yes | |
 | Imports and undo | No | `IMPORT_DATA` | Yes (default) | Yes | |
+| Require two-step sign-in | No | No | No | Yes | FR-81 |
+| See who lacks two-step while it is required | No | No | Yes | Yes | FR-87 |
 | Domains, SSO, SCIM, retention | No | No | No | Yes | |
 | Workspace export | No | No | `EXPORT_WORKSPACE` if lowered | Yes | |
 
@@ -338,6 +357,6 @@ Empty states:
 | 4. Audit log | FR-3, FR-4, FR-27 to FR-31, FR-73, NFR-14 |
 | 5. API and webhooks | FR-32 to FR-48, NFR-3, NFR-10, NFR-13 |
 | 6. Imports | FR-49 to FR-55 |
-| 7. SSO and SCIM | FR-56 to FR-69, NFR-11 |
+| 7. SSO, SCIM and required two-step | FR-56 to FR-69, FR-81 to FR-87, NFR-11 |
 | 8. Retention and export | FR-6, FR-70 to FR-75 |
 | 9. Live, accessible, exportable | FR-1, FR-5, FR-76 to FR-80, NFR-1, NFR-4 to NFR-6, NFR-8, NFR-9, NFR-12 |

@@ -5,6 +5,7 @@ import { resolveAuthenticatedUser, resolveRequestId } from "../../../../server/m
 import { createRateLimitGuardByKey, UNKNOWN_CLIENT } from "../../../../server/middleware/rateLimit";
 import { withLiveChanges } from "../../../../server/live/publish";
 import { githubService, type SetupOutcome } from "../../../../server/services/github.service";
+import { runAsViewer } from "../../../../server/two-step/requirement";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -78,13 +79,13 @@ export async function GET(request: Request): Promise<Response> {
     return page(`/login?next=${encodeURIComponent(`${back.pathname}${back.search}`)}`, "Sign in", "Sign in to finish connecting GitHub.");
   }
 
-  const outcome = await withLiveChanges(() => githubService.completeSetup({
+  const outcome = await runAsViewer(user, () => withLiveChanges(() => githubService.completeSetup({
     userId: user.id,
     state: url.searchParams.get("state"),
     code: url.searchParams.get("code"),
     installationId: url.searchParams.get("installation_id"),
     ticket: url.searchParams.get("ticket"),
     pick: url.searchParams.get("pick"),
-  }));
+  })));
   return outcomeResponse(outcome);
 }

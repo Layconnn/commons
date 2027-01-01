@@ -1,4 +1,5 @@
 import { Prisma, type WorkspaceRole } from "../../app/generated/prisma/client";
+import { heldWorkspaces, isHeld, notHeldSql, notHeldWhere } from "../two-step/context";
 
 // Workspace membership, full or guest-aware (H7 TDD, Foundation; FRD FR-2,
 // NFR-2). A guest holds a WorkspaceMember row with role GUEST so their
@@ -11,6 +12,10 @@ import { Prisma, type WorkspaceRole } from "../../app/generated/prisma/client";
 //
 // getMembershipRole (workspace.access.ts) answers null for a guest, so every
 // existing caller fails closed through one function.
+//
+// Required two-step (FR-82, FR-84) uses the same door: while the person
+// asking is held back from a workspace, these helpers answer for them as for
+// a non-member. Nobody else's membership changes (server/two-step/context.ts).
 
 type Db = Prisma.TransactionClient;
 
@@ -32,7 +37,14 @@ export function fullMemberWhere(workspaceId?: string, userId?: string): Prisma.W
     ...(workspaceId !== undefined ? { workspaceId } : {}),
     ...(userId !== undefined ? { userId } : {}),
     role: { not: "GUEST" },
+    ...(userId !== undefined ? notHeldWhere(userId) : {}),
   };
+}
+
+// Every membership of the person asking, a guest's included, in the
+// workspaces they may open now. For guest-aware code only.
+export function accessMemberWhere(userId: string): Prisma.WorkspaceMemberWhereInput {
+  return { userId, ...notHeldWhere(userId) };
 }
 
 // A workspace relation filter: the workspace has this person as a full member
@@ -52,11 +64,12 @@ export function isFullMemberOf(workspaceId: string): Prisma.WorkspaceMemberListR
 // given as SQL, or a workspace id given as a string parameter with
 // Prisma.sql`${workspaceId}`).
 export function fullMemberSql(userId: string, workspaceColumn: Prisma.Sql): Prisma.Sql {
-  return Prisma.sql`EXISTS (SELECT 1 FROM "WorkspaceMember" wm WHERE wm."workspaceId" = ${workspaceColumn} AND wm."userId" = ${userId} AND wm."role" <> 'GUEST')`;
+  return Prisma.sql`EXISTS (SELECT 1 FROM "WorkspaceMember" wm WHERE wm."workspaceId" = ${workspaceColumn} AND wm."userId" = ${userId} AND wm."role" <> 'GUEST'${heldWorkspaces(userId).size ? Prisma.sql` AND ${notHeldSql(userId, Prisma.sql`wm."workspaceId"`)}` : Prisma.empty})`;
 }
 
 // The caller's role including guests, for guest-aware code only.
 export async function getAccessRole(db: Db, workspaceId: string, userId: string): Promise<AccessRole | null> {
+  if (isHeld(workspaceId, userId)) return null;
   const row = await db.workspaceMember.findUnique({
     where: { workspaceId_userId: { workspaceId, userId } },
     select: { role: true },

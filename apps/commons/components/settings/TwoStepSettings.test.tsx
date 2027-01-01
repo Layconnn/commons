@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({
-  status: { enabled: false, enabledAt: null as Date | null, recoveryCodesLeft: 0 },
+  status: { enabled: false, enabledAt: null as Date | null, recoveryCodesLeft: 0, requiredBy: [] as Array<{ id: string; name: string; owner: boolean }> },
   begin: vi.fn(),
   enable: vi.fn(),
   disable: vi.fn(),
@@ -36,7 +36,7 @@ const CODES = ["abcde-fghjk", "mnpqr-stuvw", "xyz23-45678", "a2b3c-d4e5f", "ghjk
 describe("Two-step sign-in settings", () => {
   beforeEach(() => {
     for (const fn of [mocks.begin, mocks.enable, mocks.disable, mocks.regenerate]) fn.mockReset();
-    mocks.status = { enabled: false, enabledAt: null, recoveryCodesLeft: 0 };
+    mocks.status = { enabled: false, enabledAt: null, recoveryCodesLeft: 0, requiredBy: [] };
     mocks.beginData = { secret: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", otpauthUrl: "otpauth://totp/Commons%3Ame%40example.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Commons" };
   });
   afterEach(cleanup);
@@ -80,7 +80,7 @@ describe("Two-step sign-in settings", () => {
   });
 
   it("when on, offers new codes with a code and turning off with the password and a code", () => {
-    mocks.status = { enabled: true, enabledAt: new Date("2026-11-20T10:00:00Z"), recoveryCodesLeft: 2 };
+    mocks.status = { enabled: true, enabledAt: new Date("2026-11-20T10:00:00Z"), recoveryCodesLeft: 2, requiredBy: [] };
     render(<TwoStepSettings />);
     expect(screen.getByText("On")).toBeTruthy();
     expect(screen.getByText("2 of 10 left. Get new codes soon.")).toBeTruthy();
@@ -97,5 +97,21 @@ describe("Two-step sign-in settings", () => {
     fireEvent.change(within(off).getByLabelText("Code from your app or a recovery code"), { target: { value: "abcde-fghjk" } });
     fireEvent.click(within(off).getByRole("button", { name: "Turn off two-step sign-in" }));
     expect(mocks.disable).toHaveBeenCalledWith({ password: "my-password-1", code: "abcde-fghjk" }, expect.any(Object));
+  });
+
+  // H7 FR-85.
+  it("names the workspaces someone loses before turning it off", () => {
+    mocks.status = { enabled: true, enabledAt: new Date(), recoveryCodesLeft: 10, requiredBy: [{ id: "w1", name: "Acme", owner: false }, { id: "w2", name: "Beacon", owner: false }] };
+    render(<TwoStepSettings />);
+    fireEvent.click(screen.getByRole("button", { name: "Turn off" }));
+    expect(screen.getByRole("alert").textContent).toBe("You won’t be able to open Acme and Beacon until you turn it on again.");
+    expect(screen.getByRole("button", { name: "Turn off two-step sign-in" })).toBeTruthy();
+  });
+
+  it("sends the owner of a workspace with the rule to turn that off first", () => {
+    mocks.status = { enabled: true, enabledAt: new Date(), recoveryCodesLeft: 10, requiredBy: [{ id: "w1", name: "Acme", owner: true }] };
+    render(<TwoStepSettings />);
+    expect(screen.queryByRole("button", { name: "Turn off" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Acme two-step rule" }).getAttribute("href")).toBe("/workspace/w1/settings/two-step");
   });
 });
