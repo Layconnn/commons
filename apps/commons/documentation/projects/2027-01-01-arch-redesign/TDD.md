@@ -138,7 +138,7 @@ I drew both at 16, 32 and 48 px. At 16 px in a tile, the double arch is 13 px wi
 
 Delete `public/{file,globe,next,vercel,window}.svg` after a search shows they are unused.
 
-**Metadata.** `app/layout.tsx`: `metadataBase` from the site address; title template `%s | Commons`; default title "Commons: decisions that know when they stop being right"; description "Commons keeps the reasons behind your team's decisions. When a reason stops being true, the decision comes back to you." Until Public Premises is live, a reason stops being true when a person records it at a revisit, so the sentence holds either way.
+**Metadata.** `app/layout.tsx`: `metadataBase` from the site address; title template `%s | Commons`; default title "Commons: decisions that know when they stop being right"; description "Commons keeps the reasons behind your team's decisions. When a reason stops being true, the decision comes back to you." Until Public Premises' second release the second sentence is "It brings each one back on the day you choose to look again." (see "Landing").
 
 ## The bridge
 
@@ -164,9 +164,74 @@ The record builds `piers` from `decision.assumptions` and works before Public Pr
 
 ### Landing
 
-`app/(marketing)/page.tsx` becomes a server component with one client island, `HeroBridge`. Lenis, tilt, glow, drifting lights and the hiding navbar go; the `lenis` package and `SmoothScroll` go from the public layout and from `WorkspaceAppShell` if nothing else uses them. Gutters are 72 px, 22 px under 800. The two premise sections read `premisesLive()` (is any premise published), and are left out when it is false or the code is absent.
+`app/(marketing)/page.tsx` becomes a server component with one client island, `HeroBridge`. Gutters are 72 px, 22 px under 800. Copy comes from the mock-up with the changes in the PRD. Pictures: `scripts/take-screenshots.mjs` signs in to a seeded workspace and takes each in both themes; the finish row runs it, since the pages must be done first.
 
-Copy comes from the mock-up with the changes in the PRD. Pictures: `scripts/take-screenshots.mjs` signs in to a seeded workspace and takes each in both themes; the finish row runs it, since the pages must be done first.
+The hero says "When a reason stops being true, the decision comes back to you." Today that happens on the revisit date the team chose, when a person marks a reason as failed. Until Public Premises' second release, the sentence under it is: "Commons keeps the reasons behind your team's decisions, and brings each one back on the day you choose to look again." B4 ships that one. B10 puts the mock-up's line in with the second release. The same holds for the description in the page's metadata (B2).
+
+**The premise sections** are row B10, and read `premisesLive()` (is any premise published). B4 leaves them out. Final copy:
+
+*Section 1, after the story. Live with the first release.*
+
+> **Some reasons are out of date before you finish writing**
+>
+> Write down why you chose something. If it rests on a public fact that is no longer true, Commons tells you there and then, with the date and the source. You can change it, or rely on it anyway and say why.
+>
+> Example: "Node 20 gets security fixes." Node 20 no longer gets security fixes. It stopped on 30 April 2026. Source: Node.js release schedule. P-0060. Change it / Rely on it anyway / Not about this
+>
+> Commons checks by fixed rules. Your draft is not sent anywhere to do it.
+
+*Section 2. Live with the first release.*
+
+> **Your reasons are not only yours**
+>
+> Other teams rest decisions on the same facts. Public Premises gives each fact a number, a source and a current answer. A person confirms every change. Anyone can read it and cite it.
+>
+> (The table, from the real register. Columns: Number, Premise, Is it true today?, Source. Filters: All, Still true, No longer true.)
+>
+> See all {count} premises
+>
+> **Put the number where the code is**
+>
+> Write it in a comment, a pull request or an architecture record. Anyone who reads it can look up whether it still holds.
+
+With the second release this line joins the first paragraph: "Commons checks the sources every day, and reopens your decision when an answer changes."
+
+*Section 3, before the closing call. Shown when `premises/examples.json` exists, so after the author has reviewed the results.*
+
+> **What did you decide that is no longer true?**
+>
+> On 1 January 2027 we checked 20 public projects that write down their decisions. In 6 we found something worth acting on. In 3 of those, a decision relied on software that had already been dropped when it was written.
+>
+> That is our own reading. We haven't asked the projects' maintainers.
+>
+> Start a workspace / Read the register
+
+The last sentence of the second paragraph changes when the messages have gone out. The mock-up's repository box and its sample results are not built.
+
+### Scroll animation
+
+It stays, in the public layout and in `WorkspaceAppShell`. What B1 and B4 do to each part:
+
+| Part | Keep | Change |
+| --- | --- | --- |
+| `SmoothScroll` (Lenis) and the `lenis` package | All of it: easing .12, the 88 px offset for links, native keyboard, touch and nested panels | Nothing |
+| `MotionRoot`: sections (`data-reveal`) | Tagging, the observer at 15%, first screen shown at once, focus and hash reveal, reduced motion | Nothing |
+| `MotionRoot`: lists (`data-reveal-stagger`) | Timing, at most six steps | **How lists are found.** Today: a `ul`, `ol` or `div` whose children all have the class `glass` or are `li`. New: an element with `data-stagger`, or one whose children are all `li`. Every grid of cards gets `data-stagger` by hand. `glass` is no longer read |
+| `MotionRoot`: pointer and lights | | Remove the pointer listener, `data-tilt`, `data-glow`, and the `.mk-light` observer |
+| `globals.css` | `html.lenis`, `.mk-motion` rules, `.mk-parallax`, `.mk-navbar`, `.text-reveal`, `.mk-pill`, `.mk-press`, `.mk-page-enter`, `scroll-padding-top`, and their reduced-motion rules | Remove `.mk-tilt`, `.mk-glow`, `.mk-light`, `.mk-pill-liquid` and the glass rules |
+| `ProductShot` | The `mk-parallax` layer | The frame becomes a 1 px line with 2 px corners; no `glass`, no `mk-tilt` |
+| Navbar | `useHideOnScroll`, 240 ms | Solid paper with a line under it. The active link keeps its sliding marker, now an underline |
+| `TextReveal` | Phrases and delays | Besley, and ink, mint or coral by the surface. The landing title uses it, in two phrases |
+
+`data-stagger` marks: the story's steps (an `ol`, found by itself), the five features, the cards on `/features`, `/decisions`, `/security` and `/about`. Until B4 has moved a page's cards, `MotionRoot` accepts both the attribute and `glass`, so nothing stops in between. B1 keeps the class name `glass` in the markup, as a flat style; B4 takes the name away and the old test with it.
+
+**The hero bridge and scrolling.**
+
+- It sits in the first screen, so its section is never hidden and never waits.
+- Its 1.5 s starts when half of it is in view and the tab is visible, by its own `IntersectionObserver`. It does not read the scroll position, so easing neither starts nor delays it. Leaving before then resets the wait.
+- The drop moves the pier and arch inside the drawing. The section's entrance moves the section. They are different elements, so the two transforms never meet. The bridge is not inside `.mk-parallax`.
+- It has no scrolling area of its own, so Lenis treats the wheel over it as the page's. Selecting a pier changes only its own state; focus goes with `preventScroll` where the code moves it.
+- On the record page, in the app, the same component follows the same rules inside the app's `SmoothScroll`.
 
 ### Rail and top bar
 
@@ -200,7 +265,7 @@ The discussion page keeps `DiscussionContext` as the side column. The proposal c
 
 ### The sweep
 
-Four agents each take a folder: settings and auth; channels, direct messages, search; pages and databases; tasks, projects, cycles, automations. For each page, in both themes, at 360 and 1280: no cut text, no glass, no coral text, no type under 13 px, edges on controls. They change class names only, never behaviour.
+Four agents each take a folder: settings and auth; channels, direct messages, search; pages and databases; tasks, projects, cycles, automations. For each page, in both themes, at 360 and 1280: no cut text, no glass, entrances still run, no coral text, no type under 13 px, edges on controls. They change class names only, never behaviour.
 
 ## Tests this breaks
 
@@ -213,7 +278,8 @@ Four agents each take a folder: settings and auth; channels, direct messages, se
 | `WorkspaceNavigation.test.tsx`, `WorkspaceAppShell.test.tsx`, `WorkspaceSwitcher.test.tsx` | Names, and the first five workspace links in order | The order only |
 | `HomePage.test.tsx`, `Canopy.test.tsx`, `DecisionFlow.test.tsx`, `DiscussionDetailPage.test.tsx` | Some class names and headings | Update what moves |
 | `e2e/landing-bands.spec.ts` | `data-band`, `rgb(25, 45, 32)`, the straddling picture | Deleted |
-| `e2e/landing-motion.spec.ts` | Lenis, hiding navbar, reveal, tilt, glow | Deleted. New `e2e/landing-bridge.spec.ts` |
+| `e2e/landing-motion.spec.ts` | Lenis, hiding navbar, entrances, drift, tilt, glow, lights | **Stays.** "Screenshots drift with scroll and tilt…" keeps its drift part and loses tilt and glow. "On a touch screen nothing tilts" goes. "The hero light pauses…" becomes "nothing repeats for ever". Every other test stays as it is, with selectors following the new headings. Added: each section of the new landing page enters on scroll, and its lists follow one by one |
+| New `e2e/landing-bridge.spec.ts` | | The bridge, and the wheel over it |
 | `e2e/smoke.spec.ts` lines 13, 19, 362 to 399 | Landing title, the navbar pill, "Your workspaces" | The first two change |
 | `e2e/performance.spec.ts` | A cap on glass; only transform and opacity move | Cap becomes none; the rest stays |
 | `e2e/a11y.spec.ts` | Path lists | Add new paths |
@@ -226,6 +292,7 @@ Four agents each take a folder: settings and auth; channels, direct messages, se
 | FR-1 to FR-8 | Vitest `BrandTokens`; `styles/rules.test.ts` | Contrast table; no mock-up hex, `backdrop-filter`, small type or `rounded-[` in components |
 | FR-9 to FR-13 | Vitest `LogoMark`; Playwright `e2e/brand.spec.ts` | One name; each icon's size; title and social image on every public page |
 | FR-15 to FR-21 | Vitest `PublicLanding`; Playwright `landing-bridge.spec.ts` | Without JavaScript, reduced motion, 1.5 s drop, no drop after touch, PostgreSQL stays; premises on and off |
+| FR-38 to FR-41 | `e2e/landing-motion.spec.ts`; Vitest `MotionRoot.test.tsx` | The kept tests unchanged in timing; lists found by `data-stagger` with no `glass` in the page; every new section enters; wheel over the bridge; smooth scrolling in the app |
 | FR-22 to FR-29 | Existing suites; Playwright `e2e/rail.spec.ts` | Every entry in the table by keyboard, at 360 and 1280 |
 | FR-30 to FR-37 | Vitest `lib/arches/layout.test.ts`, `Arches.test.tsx` | 0 to 10 reasons at 280, 320, 742 and 1,200 px; names; 500-character text; live drop announced once |
 | NFR-1 | `e2e/a11y.spec.ts` | Both themes |
@@ -245,20 +312,22 @@ Four agents each take a folder: settings and auth; channels, direct messages, se
 
 | # | Row | Owns | Covers | Starts |
 | --- | --- | --- | --- | --- |
-| B1 | Tokens, fonts, corners, no glass; contrast and rule tests; first rewrite of the guide | `styles/globals.css`, `app/globals.css`, `lib/ui-system.ts`, fonts in `app/layout.tsx`, `components/ui/*`, `BrandTokens.test.tsx`, `docs/DESIGN_SYSTEM.md` | FR-1 to FR-8 | **Now**. The `rounded-[` script runs at merge time, and again in B9 for H7's files |
+| B1 | Tokens, fonts, corners, no glass; contrast and rule tests; first rewrite of the guide | `styles/globals.css`, `app/globals.css`, `lib/ui-system.ts`, fonts in `app/layout.tsx`, `components/ui/*`, `BrandTokens.test.tsx`, `docs/DESIGN_SYSTEM.md` | FR-1 to FR-8, FR-38 (its CSS) | **Now**. Keeps every scroll rule listed under "Scroll animation". The `rounded-[` script runs at merge time, and again in B9 for H7's files |
 | B2 | Logo, icons, metadata, social image, emails | `components/brand/*`, `app/icon.svg`, `favicon.ico`, `opengraph-image.tsx`, `manifest.ts`, metadata in `layout.tsx`, `public/icons/*`, `scripts/make-icons.mjs`, email templates | FR-9 to FR-14 | **Now** |
 | B3 | The bridge | `components/arches/*`, `lib/arches/*` | FR-30 to FR-37 | **Now** |
-| B4 | Landing page, public navbar and footer | `app/(marketing)/page.tsx`, `layout.tsx`, `components/marketing/*`, `e2e/landing-*` | FR-15 to FR-18, FR-21 | **Now**, on B1 and B3 |
+| B4 | Landing page, public navbar and footer | `app/(marketing)/page.tsx`, `layout.tsx`, `components/marketing/*`, `e2e/landing-*` | FR-15 to FR-18, FR-21, FR-38 to FR-41 | **Now**, on B1 and B3. Without the premise sections |
 | B5 | Rail, drawer, top bar | `components/shell/*`, `components/workspace/WorkspaceNavigation.tsx`, `WorkspaceSwitcher.tsx` | FR-22 to FR-24 | After H7's Teams and Guests rows |
 | B6 | Decision record | `decisions/[decisionId]/page.tsx`, `decisions/layout.tsx`, record components | FR-27 | After H7's Permissions row, and Public Premises A8 or with its slot empty |
 | B7 | Home | `components/home/*` | FR-25, FR-26 | After H7's foundation |
 | B8 | Discussion page | The discussion page and `components/discussion/*` | FR-28 | After H7's Teams row |
+| B10 | The landing page's premise sections | `components/marketing/premises/*`, their place in `page.tsx` | FR-15 (the three sections), FR-39 | After Public Premises A7; merges with its first release |
 | B9 | Sweep, pictures, tests, the guide's final text | Class names elsewhere; `public/landing/*`; `e2e/a11y.spec.ts` | FR-19, FR-20, FR-29, NFR-1, NFR-2 | Last, after H7's finish row |
 
 **Launchable subset:** B1, B2, B3, B4, B5 and B9. **Cut in this order:** B8, B7, then B6 down to only the bridge in today's record.
 
 ## Alternatives considered
 
+- **Dropping smooth scrolling and the entrances with the glass.** An earlier draft of this document did. The author keeps them.
 - **A new token set beside the old.** Two looks for weeks, and every page edited.
 - **A canvas or an image for the bridge.** Not readable, not selectable, blurred when zoomed.
 - **Ten piers in one scrolling row.** Hides the failed one off screen.
