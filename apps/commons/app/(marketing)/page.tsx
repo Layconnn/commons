@@ -85,7 +85,7 @@ export default function Home() {
         <Opening id="record-title" title="The argument, the answer and the objection, kept together">A record that was replaced, as it looks in Commons: what took its place, why, and the options that were turned down. <Link href="/features" className={underlined}>See everything Commons does</Link></Opening>
       </div>
       <ProductShot name="replaced" phoneCrop alt="A replaced decision in Commons, “Use BullMQ for notifications”. It names the decision that replaced it and why, then its outcome, its rationale, the alternatives considered and the replacement history." />
-      <dl data-stagger="" className="mt-[52px] grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-x-10 gap-y-[30px]">
+      <dl data-stagger="" className="mt-[52px] grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-x-10 min-[1200px]:grid-cols-5 gap-y-[30px]">
         {FEATURES.map((feature) => <div key={feature.title}>
           <dt className="font-serif text-[21px] leading-[1.3]">{feature.title}</dt>
           <dd className="mt-1.5 text-[16.5px]">{feature.body}</dd>

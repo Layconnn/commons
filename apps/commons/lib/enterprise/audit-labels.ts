@@ -137,7 +137,7 @@ export function auditSentence(action: AuditActionKey, target: { label?: string |
     case "SCIM_USER_UPDATED": return `updated ${item}`;
     case "SCIM_USER_DEACTIVATED": return `deactivated ${item}`;
     case "SCIM_USER_REACTIVATED": return `reactivated ${item}`;
-    case "RETENTION_CHANGED": return `changed message retention to ${text(details, "label", "a new period")}`;
+    case "RETENTION_CHANGED": return `changed ${details?.kind === "audit" ? "audit event" : "message"} retention to ${text(details, "label", "a new period")}`;
     case "RETENTION_RUN": return "ran message retention";
     case "WORKSPACE_EXPORTED": return "exported the workspace";
     case "AUDIT_EXPORTED": return "exported the audit log";
