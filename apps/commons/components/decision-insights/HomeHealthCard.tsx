@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Activity } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import { HEALTH_MEASURES, measureHref, measureSentence } from "@/components/decision-insights/healthMeta";
-import { SectionLabel } from "@/components/ui/Canopy";
+import { sideTitle, textAction } from "@/components/home/styles";
 import { useHealthForHome } from "@/hooks/useDecisionInsights";
 
-// Home's decision health (FRD F12, FR-36): a compact card for each workspace
+// Home's decision health (FRD F12, FR-36): a short list for each workspace
 // with anything to look at, its non-zero counts linking to their lists. With
 // every count at zero (or while loading, or on an error) Home shows nothing:
 // the health page itself carries the details and the retry.
@@ -16,25 +16,24 @@ export function HomeHealthCard() {
   const workspaces = health.data?.workspaces ?? [];
   if (!workspaces.length) return null;
 
-  return <section aria-labelledby="home-health-heading" className="min-w-0 pt-8">
-    <SectionLabel id="home-health-heading" className="mb-3.5">Decision health</SectionLabel>
-    <ul className="canopy-stagger grid gap-3.5 lg:grid-cols-2">
-      {workspaces.map((workspace) => <li key={workspace.id} className="min-w-0">
-        <article aria-labelledby={`health-${workspace.id}`} className="canopy-rise h-full min-w-0 rounded-2xl border border-border-subtle bg-surface p-5 shadow-card sm:px-[22px]">
-          <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-attention-soft text-attention-text"><Activity size={16} /></span>
-            <h3 id={`health-${workspace.id}`} className="min-w-0 flex-1 wrap-anywhere text-[0.9375rem] font-medium text-text-primary">{workspace.name}</h3>
-            <span className="text-xs font-medium text-attention-text">{workspace.total} to look at</span>
+  return <section aria-labelledby="home-health-heading" className="min-w-0">
+    <h2 id="home-health-heading" className={sideTitle}>Decision health</h2>
+    <ul className="m-0 mt-3 list-none p-0">
+      {workspaces.map((workspace) => <li key={workspace.id} className="min-w-0 border-t border-border py-3">
+        <article aria-labelledby={`health-${workspace.id}`} className="min-w-0">
+          <div className="flex min-w-0 items-baseline justify-between gap-3">
+            <h3 id={`health-${workspace.id}`} className="m-0 min-w-0 wrap-anywhere text-base font-medium text-text-primary">{workspace.name}</h3>
+            <span className="shrink-0 text-sm text-text-secondary">{workspace.total} to look at</span>
           </div>
-          <ul className="mt-3.5 flex flex-col gap-1">
+          <ul className="m-0 mt-1 list-none p-0">
             {HEALTH_MEASURES.filter((measure) => workspace.counts[measure.key] > 0).map((measure) => <li key={measure.key}>
-              <Link href={measureHref(workspace.id, measure)} className="canopy-row flex min-h-9 items-center justify-between gap-3 rounded-[9px] px-2.5 text-[0.8125rem] text-text-secondary hover:bg-surface-subtle hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">
+              <Link href={measureHref(workspace.id, measure)} className="canopy-row group flex min-h-9 items-center justify-between gap-3 text-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary pointer-coarse:min-h-11">
                 <span className="min-w-0">{measureSentence(measure, workspace.counts[measure.key])}</span>
-                <span aria-hidden="true" className="text-text-muted">→</span>
+                <ArrowRight aria-hidden="true" size={15} className="shrink-0" />
               </Link>
             </li>)}
           </ul>
-          <Link href={`/workspace/${workspace.id}/decisions/health`} className="mt-3 inline-flex min-h-9 items-center px-2.5 text-[0.8125rem] font-medium text-brand-link hover:underline">Open decision health<span className="sr-only"> for {workspace.name}</span></Link>
+          <Link href={`/workspace/${workspace.id}/decisions/health`} className={`${textAction} text-sm`}>Open decision health<span className="sr-only"> for {workspace.name}</span></Link>
         </article>
       </li>)}
     </ul>

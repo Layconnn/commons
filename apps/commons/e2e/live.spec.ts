@@ -247,6 +247,40 @@ test.describe("a live decision page", () => {
     await expectLive(maya.page, async () => {
       await expect(maya.page.getByText("1 of 1 approved").first()).toBeVisible({ timeout: LIVE_WITHIN });
     });
+
+    // The answer stays on Home and can change (arch redesign FR-26).
+    await expect(sam.page.getByText("You approved this")).toBeVisible();
+    await sam.page.getByRole("button", { name: "Change my answer: Use Vercel Queues" }).click();
+    await sam.page.getByRole("button", { name: "Object to Use Vercel Queues" }).click();
+    await sam.page.getByLabel("Why do you object?").fill("No way to replay a failed job");
+    await sam.page.getByRole("button", { name: "Send objection" }).click();
+    await expect(sam.page.getByText("You objected")).toBeVisible();
+    await expectLive(maya.page, async () => {
+      await expect(maya.page.getByText("0 of 1 approved").first()).toBeVisible({ timeout: LIVE_WITHIN });
+    });
+  });
+
+  test("marking a reason as failed changes what a teammate's Home says they rely on", async ({ browser }) => {
+    const { maya, sam, path } = await proposal(browser, false);
+    const prisma = await db();
+    const id = path.split("/").at(-1)!;
+    const decision = await prisma.decision.update({ where: { id }, data: { status: "DECIDED", decidedAt: new Date(), ownerId: maya.id, revisitAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) } });
+    await prisma.decisionAssumption.create({ data: { workspaceId: decision.workspaceId, decisionId: id, position: 0, text: "The free tier covers us" } });
+    await sam.page.goto("/workspace");
+    const reasons = sam.page.getByRole("region", { name: "What we rely on" });
+    await expect(reasons.getByText("The one reason written down is marked as holding.")).toBeVisible();
+    await waitUntilLive(sam.page);
+
+    await maya.page.goto(path);
+    await maya.page.getByRole("region", { name: "Follow-through" }).getByRole("button", { name: "Revisit", exact: true }).click();
+    const revisit = maya.page.getByRole("dialog", { name: "Revisit this decision" });
+    await revisit.getByRole("group", { name: /The free tier covers us/ }).getByRole("radio", { name: "Failed" }).check();
+    await revisit.getByRole("button", { name: "6 months" }).click();
+    await revisit.getByRole("button", { name: "Record revisit" }).click();
+
+    await expectLive(sam.page, async () => {
+      await expect(reasons.getByText("The one reason written down is marked as no longer true.")).toBeVisible({ timeout: LIVE_WITHIN });
+    });
   });
 
   test("deleting a proposal tells a teammate who has it open", async ({ browser }) => {
