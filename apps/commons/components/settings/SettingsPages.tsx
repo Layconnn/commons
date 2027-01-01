@@ -5,6 +5,7 @@ import { useId, useState, type FormEvent } from "react";
 
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { AiSettings } from "@/components/intelligence/AiSettings";
+import { DigestBriefToggle } from "@/components/intelligence/digest/DigestBriefToggle";
 import { EmailSettings } from "@/components/settings/EmailSettings";
 import { DigestTimeSettings, hourLabel, KINDS } from "@/components/settings/NotificationPreferences";
 import { cacheAppearance } from "@/components/settings/PreferencesSync";
@@ -198,7 +199,7 @@ export function DigestSettings() {
     <SettingsHeader title="Daily digest" intro="Once a day at the time you choose: what needs you, what was decided in the last day and what changed in your workspaces. Nothing is sent on days with nothing to say." back={{ href: "/settings/notifications", label: "Notifications" }} />
     <DigestTimeSettings />
     {/* H6 slots (digest settings): intelligence rows replace their own placeholder with one line. */}
-    {/* H6 row 7: the "AI summary in my daily digest" toggle (aiDigest) */}
+    <DigestBriefToggle />
     {/* /H6 slots */}
     <EmailSettings embedded />
   </div>;

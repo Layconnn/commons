@@ -6,7 +6,9 @@ import createJiti from "jiti";
 
 // The daily digest's content against a real database: what is included, the
 // 24-hour window, the member's own actions, excluded and left workspaces,
-// empty days and escaping in the email.
+// empty days and escaping in the email; and the H6 smart digest (row 7):
+// one shared brief per workspace and day, "In brief" in the email, and the
+// digest unchanged when AI is busy, slow or not set up.
 const databaseUrl = process.env.DECISION_TEST_DATABASE_URL;
 if (!databaseUrl || !new URL(databaseUrl).pathname.endsWith("_decision_test")) {
   throw new Error("Set DECISION_TEST_DATABASE_URL to an isolated database ending in _decision_test.");
@@ -15,6 +17,8 @@ process.env.NODE_ENV = "test";
 process.env.DATABASE_URL = databaseUrl;
 process.env.REDIS_URL ??= "redis://localhost:6379";
 process.env.JWT_SECRET ??= "test-jwt-secret-123456789";
+// CI has no Gemini key (H6 NFR-3): the fake model is installed below.
+for (const name of ["GOOGLE_GENERATIVE_AI_API_KEY", "AI_FAKE_MODEL", "AI_MODEL_ID", "AI_DATA_TERMS", "AI_DAILY_CAP"]) delete process.env[name];
 
 const jiti = createJiti(import.meta.url, { nativeModules: ["@prisma/client"] });
 const { buildDigest } = jiti("../services/digest/digest.service.ts");
@@ -340,4 +344,213 @@ test("one-click unsubscribe works by POST only; opening the link changes nothing
   assert.equal((await POST(new Request(url, { method: "POST", body: "List-Unsubscribe=One-Click" }))).status, 200);
   assert.equal((await digestSettingsFor(maya.id)).enabled, false);
   assert.equal((await POST(new Request("https://commons.test/api/digest/unsubscribe?token=bad", { method: "POST" }))).status, 400);
+});
+
+// ---------------------------------------------------------------------------
+// Smart digest: workspace briefs and "In brief" (H6 row 7; FRD FR-43 to FR-45)
+// ---------------------------------------------------------------------------
+
+const { setModelForTests } = jiti("../ai/model.ts");
+const { fakeModel, lastFakePrompt, resetFakePrompt } = jiti("../ai/fake-model.ts");
+const { markBusy, clearBusy } = jiti("../ai/quota.ts");
+const { prepareDigestBriefs, digestBriefsFor, digestBriefDay } = jiti("../intelligence/digest-brief.service.ts");
+const { positionsBetween } = jiti("../../lib/pages/order.ts");
+
+// The deterministic fake model, never Google (H6 NFR-11).
+const fake = fakeModel();
+setModelForTests(fake);
+// The AI quotas and the busy pause use Redis: close it so the suite exits.
+const { redis } = jiti("../cache/redis.ts");
+after(async () => {
+  setModelForTests(null);
+  await clearBusy();
+  redis.disconnect();
+});
+
+// A manager turned AI on and accepted the server's current (free) terms.
+const aiOn = (ws, owner) => prisma.workspace.update({ where: { id: ws.id }, data: { aiEnabled: true, aiTermsVersion: "free-2026-12", aiChangedById: owner.id, aiChangedAt: new Date() } });
+const prepare = (ws, deadline = Date.now() + 60_000) => prepareDigestBriefs(new Date(), deadline, { onlyWorkspaceIds: [ws.id] });
+const briefRows = (ws) => prisma.aiCache.findMany({ where: { workspaceId: ws.id, feature: "DIGEST" } });
+const digestUsage = (ws) => prisma.aiUsage.findMany({ where: { workspaceId: ws.id, feature: "DIGEST" }, orderBy: { id: "asc" } });
+
+// Discussions started in the last hours, with the activity events the
+// discussion service writes (so the digest has news too).
+async function discussions(ws, author, bodies) {
+  const created = [];
+  for (const [index, body] of bodies.entries()) {
+    const at = new Date(Date.now() - (index + 1) * 10 * 60_000);
+    const row = await prisma.discussion.create({ data: { workspaceId: ws.id, authorId: author.id, title: `Topic ${index + 1} ${suffix().slice(0, 6)}`, body, createdAt: at } });
+    await prisma.activityEvent.create({ data: { workspaceId: ws.id, actorUserId: author.id, actorLabel: author.name, kind: "DISCUSSION_CREATED", subjectType: "DISCUSSION", subjectId: row.id, createdAt: at, summary: {} } });
+    created.push(row);
+  }
+  return created;
+}
+
+async function channel(ws, kind, members, bodies) {
+  const created = await prisma.conversation.create({ data: { workspaceId: ws.id, kind, name: `c-${suffix().slice(0, 12)}`, createdById: members[0].id, createdByLabel: members[0].name, memberCount: members.length, lastMessageAt: new Date() } });
+  await prisma.conversationMember.createMany({ data: members.map((member) => ({ conversationId: created.id, workspaceId: ws.id, userId: member.id })) });
+  for (const body of bodies) await prisma.message.create({ data: { workspaceId: ws.id, conversationId: created.id, authorId: members[0].id, authorLabel: members[0].name, body } });
+  return created;
+}
+
+// Pages as the page service writes them (positions from lib/pages/order.ts).
+async function page(ws, owner, { title, text, access }) {
+  const [position] = positionsBetween(null, null, 1);
+  return prisma.page.create({ data: {
+    workspaceId: ws.id, position, title, access, plainText: text, createdById: owner.id, createdByLabel: owner.name, ownerId: owner.id,
+    lastEditedAt: new Date(), lastEditedById: owner.id, lastEditedLabel: owner.name,
+  } });
+}
+
+async function aiTeam(members = 2) {
+  const owner = await user("Olu Owner");
+  const others = await Promise.all(Array.from({ length: members }, (_, index) => user(`Member ${index + 1}`)));
+  const ws = await workspace(owner, others.map((member) => [member, "MEMBER"]), `Brief ${suffix().slice(0, 6)}`);
+  await aiOn(ws, owner);
+  return { owner, others, ws };
+}
+
+test("one brief per workspace and day, from what every member can read, whatever the members and retries (FR-43)", async () => {
+  resetFakePrompt();
+  const { owner, others, ws } = await aiTeam(6);
+  const [topic] = await discussions(ws, owner, ["Should search use Postgres?", "Pricing for the free plan", "Hiring a designer"]);
+  await channel(ws, "PUBLIC_CHANNEL", [owner, others[0]], ["Release is on Friday"]);
+  // Private content members cannot all read: never in the prompt.
+  await channel(ws, "PRIVATE_CHANNEL", [owner, others[1]], ["secret-private-channel-text"]);
+  await page(ws, owner, { title: "Private plan", text: "secret-private-page-text", access: "PRIVATE" });
+
+  // Overlapping runs and retries make it once.
+  const results = await Promise.all([1, 2, 3].map(() => prepare(ws)));
+  assert.equal(results.reduce((sum, result) => sum + result.prepared, 0), 1);
+  const again = await prepare(ws);
+  assert.equal(again.prepared, 0, "a later run the same day makes none");
+  const rows = await briefRows(ws);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].userId, null, "shared, not per member");
+  assert.deepEqual((await digestUsage(ws)).map((row) => [row.outcome, row.userId]), [["OK", null]], "one model call, as Commons");
+
+  const prompt = lastFakePrompt();
+  assert.ok(prompt.user.includes(topic.title), "the workspace's shared changes are sent");
+  assert.ok(prompt.user.includes("Release is on Friday"), "public channel messages are sent");
+  assert.ok(!prompt.user.includes("secret-private-channel-text") && !prompt.user.includes("secret-private-page-text"), "private content never reaches the prompt (NFR-13)");
+  assert.ok(prompt.user.includes("<source"), "sources go in as delimited data");
+
+  // Every member's digest reads the same brief, without another call.
+  for (const member of [owner, ...others]) {
+    const digest = await buildDigest(member.id);
+    assert.equal(digest.briefs.length, 1);
+    assert.equal(digest.briefs[0].workspace.id, ws.id);
+    assert.ok(digest.briefs[0].sentences.length >= 1 && digest.briefs[0].sentences.length <= 4);
+  }
+  assert.equal((await digestUsage(ws)).length, 1);
+});
+
+test("fewer than three changes makes no brief and no model call (FR-43)", async () => {
+  const { owner, ws } = await aiTeam();
+  await discussions(ws, owner, ["Only one thing", "And another"]);
+  const result = await prepare(ws);
+  assert.deepEqual(result, { prepared: 0, existing: 0, skipped: 1, failed: 0 });
+  assert.equal((await briefRows(ws)).length, 0);
+  assert.equal((await digestUsage(ws)).length, 0);
+  assert.deepEqual((await buildDigest(owner.id)).briefs, []);
+});
+
+test("\"In brief\" opens the email with links; unreadable citations drop, and preferences and AI off leave it out (FR-44)", async () => {
+  const { owner, others, ws } = await aiTeam(2);
+  const [maya, lee] = others;
+  await discussions(ws, owner, ["Search: use Postgres", "Pricing: <b>free</b> plan", "Hiring: a designer"]);
+  assert.equal((await prepare(ws)).prepared, 1);
+  const [row] = await briefRows(ws);
+  const cited = row.output.sentences.map((sentence) => sentence.sources[0]);
+  assert.equal(cited.length, 2, "the fake model writes two sentences");
+  const refOf = (id) => row.sources.find((source) => source.id === id);
+  const href = (id) => `/workspace/${ws.id}/discussions/${refOf(id).refId}`;
+
+  let digest = await buildDigest(maya.id);
+  assert.equal(digest.briefs[0].sentences.length, 2);
+  assert.deepEqual(digest.briefs[0].sentences[0].links, [{ label: "Discussion", href: href(cited[0]) }]);
+  const { html, text, subject } = renderDigest(digest, { baseUrl: "https://commons.example" });
+  assert.ok(html.indexOf("In brief") > -1 && html.indexOf("In brief") < html.indexOf("In your workspaces"), "In brief comes first");
+  assert.ok(html.includes(`https://commons.example${href(cited[0])}`));
+  assert.ok(!html.includes("<b>free</b>"), "what members wrote stays escaped");
+  assert.ok(text.includes("IN BRIEF") && text.indexOf("IN BRIEF") < text.indexOf("IN YOUR WORKSPACES"));
+  assert.ok(text.includes(`  Discussion: https://commons.example${href(cited[1])}`));
+  assert.equal(subject, digest.subject, "the subject is unchanged");
+
+  // A cited item nobody can read any more: its sentence goes; the other stays.
+  await prisma.discussion.delete({ where: { id: refOf(cited[0]).refId } });
+  digest = await buildDigest(maya.id);
+  assert.deepEqual(digest.briefs[0].sentences.map((sentence) => sentence.links[0].href), [href(cited[1])]);
+
+  // Off by preference: the email is as before.
+  await prisma.userPreference.upsert({ where: { userId: maya.id }, create: { userId: maya.id, aiDigest: false }, update: { aiDigest: false } });
+  digest = await buildDigest(maya.id);
+  assert.deepEqual(digest.briefs, []);
+  assert.ok(!renderDigest(digest, { baseUrl: "https://commons.example" }).html.includes("In brief"));
+  assert.equal((await buildDigest(lee.id)).briefs.length, 1, "other members still get it");
+
+  // Someone outside the workspace never gets it.
+  const outsider = await user("Out Sider");
+  assert.deepEqual(await digestBriefsFor(outsider.id, [ws.id], digestBriefDay(new Date())), []);
+
+  // AI turned off: nobody gets it.
+  await prisma.workspace.update({ where: { id: ws.id }, data: { aiEnabled: false } });
+  assert.deepEqual((await buildDigest(lee.id)).briefs, []);
+});
+
+test("the digest goes out as before when AI is busy, unavailable, slow or not set up (FR-45)", async () => {
+  // Busy: refused before any call; the run and the email carry on.
+  const busy = await aiTeam(1);
+  await discussions(busy.ws, busy.owner, ["One", "Two", "Three"]);
+  try {
+    await markBusy(30_000);
+    assert.deepEqual(await prepare(busy.ws), { prepared: 0, existing: 0, skipped: 0, failed: 1 });
+  } finally {
+    await clearBusy();
+  }
+  assert.deepEqual((await digestUsage(busy.ws)).map((row) => row.outcome), ["BUSY"]);
+  const { sender, sent } = fakeSender();
+  const result = await run({ sender, onlyUserIds: [busy.others[0].id] });
+  assert.equal(result.sent, 1);
+  assert.ok(!sent[0].html.includes("In brief") && sent[0].html.includes("In your workspaces"));
+
+  // A 429 from the model: no brief.
+  const limited = await aiTeam(1);
+  await discussions(limited.ws, limited.owner, ["__ai_busy__ one", "two", "three"]);
+  try {
+    assert.equal((await prepare(limited.ws)).failed, 1);
+  } finally {
+    await clearBusy();
+  }
+  assert.equal((await briefRows(limited.ws)).length, 0);
+
+  // A slow model: the call stops at the deadline, never later.
+  const slow = await aiTeam(1);
+  await discussions(slow.ws, slow.owner, ["__ai_slow__ one", "two", "three"]);
+  const started = Date.now();
+  assert.equal((await prepare(slow.ws, Date.now() + 6_000)).failed, 1);
+  assert.ok(Date.now() - started < 12_000, `waited ${Date.now() - started} ms`);
+  assert.deepEqual((await digestUsage(slow.ws)).map((row) => row.outcome), ["ERROR"]);
+
+  // Too close to the deadline: nothing is started.
+  assert.deepEqual(await prepare(slow.ws, Date.now() + 1_000), { prepared: 0, existing: 0, skipped: 0, failed: 0 });
+
+  // "Not found" is final for the day: no second call.
+  const empty = await aiTeam(1);
+  await discussions(empty.ws, empty.owner, ["__ai_not_found__ one", "two", "three"]);
+  assert.equal((await prepare(empty.ws)).skipped, 1);
+  assert.equal((await prepare(empty.ws)).skipped, 1);
+  assert.deepEqual((await digestUsage(empty.ws)).map((row) => row.outcome), ["NOT_FOUND"]);
+
+  // Not set up on this server: nothing is tried and the digest has no brief.
+  setModelForTests(null);
+  try {
+    const none = await aiTeam(1);
+    await discussions(none.ws, none.owner, ["One", "Two", "Three"]);
+    assert.deepEqual(await prepare(none.ws), { prepared: 0, existing: 0, skipped: 0, failed: 0 });
+    assert.deepEqual((await buildDigest(none.others[0].id)).briefs, []);
+    assert.equal((await digestUsage(none.ws)).length, 0);
+  } finally {
+    setModelForTests(fake);
+  }
 });

@@ -81,11 +81,41 @@ function row(title: string, href: string, detail: string) {
 </td></tr>`;
 }
 
+// "In brief" (H6 FRD F9, FR-44): each workspace's AI sentences, each
+// followed by links to what it cites. Links are Commons routes, made
+// absolute here; the text is escaped like everything members wrote.
+export const IN_BRIEF_TITLE = "In brief";
+export const IN_BRIEF_NOTE = "Written by AI from what every member can read. Check the links.";
+
+const absolute = (href: string, baseUrl: string) => (href.startsWith("/") ? `${baseUrl}${href}` : href);
+
+function briefHtml(briefs: Digest["briefs"], baseUrl: string) {
+  const blocks = briefs.map((brief) => {
+    const sentences = brief.sentences.map((sentence) => `<tr><td style="padding:4px 0 8px 0;font:15px/1.55 Arial,Helvetica,sans-serif;color:${INK};">${escapeHtml(sentence.text)} ${sentence.links.map((link) => `<a href="${escapeHtml(absolute(link.href, baseUrl))}" style="color:${INK};text-decoration:underline;white-space:nowrap;">${escapeHtml(link.label)}</a>`).join(" &middot; ")}</td></tr>`).join("");
+    return `<tr><td style="padding:10px 0 2px 0;font:600 15px/1.45 Arial,Helvetica,sans-serif;color:${INK};">${escapeHtml(brief.workspace.name)}</td></tr>${sentences}`;
+  }).join("");
+  return `${blocks}<tr><td style="padding:2px 0 10px 0;border-bottom:1px solid ${LINE};font:13px/1.5 Arial,Helvetica,sans-serif;color:${MUTED};">${escapeHtml(IN_BRIEF_NOTE)}</td></tr>`;
+}
+
+function briefText(briefs: Digest["briefs"], baseUrl: string) {
+  const lines = [IN_BRIEF_TITLE.toUpperCase()];
+  for (const brief of briefs) {
+    lines.push(brief.workspace.name);
+    for (const sentence of brief.sentences) {
+      lines.push(`- ${sentence.text}`);
+      for (const link of sentence.links) lines.push(`  ${link.label}: ${absolute(link.href, baseUrl)}`);
+    }
+  }
+  lines.push(IN_BRIEF_NOTE, "");
+  return lines;
+}
+
 export function renderDigest(digest: Digest, links: DigestLinks): { subject: string; html: string; text: string } {
   const now = digest.generatedAt;
   const home = `${links.baseUrl}/workspace`;
   const settings = `${links.baseUrl}/settings/notifications/digest`;
   const more = digest.needs.total - digest.needs.items.length;
+  const briefs = digest.briefs;
 
   const needsHtml = digest.needs.items.map((item) => row(item.title, needUrl(item, links.baseUrl), `${needLine(item, now)} · ${item.workspace.name}`)).join("")
     + (more > 0 ? `<tr><td style="padding:10px 0;font:14px/1.5 Arial,Helvetica,sans-serif;color:${MUTED};">And ${more} more on <a href="${escapeHtml(home)}" style="color:${INK};">Home</a>.</td></tr>` : "");
@@ -114,6 +144,7 @@ export function renderDigest(digest: Digest, links: DigestLinks): { subject: str
 <tr><td style="font:700 13px/1.4 Arial,Helvetica,sans-serif;color:${INK};">Commons</td></tr>
 <tr><td style="padding-top:12px;font:700 22px/1.3 Arial,Helvetica,sans-serif;color:${INK};">Good morning, ${escapeHtml(digest.user.name)}</td></tr>
 <tr><td style="padding-top:6px;font:15px/1.5 Arial,Helvetica,sans-serif;color:${MUTED};">Here is what happened in your workspaces in the last day.</td></tr>
+${briefs.length ? section(IN_BRIEF_TITLE, briefHtml(briefs, links.baseUrl)) : ""}
 ${digest.needs.items.length ? section(`Needs you · ${digest.needs.total}`, needsHtml) : ""}
 ${digest.revisitsDue.items.length ? section(`Revisits due · ${digest.revisitsDue.total}`, revisitsHtml) : ""}
 ${digest.openQuestions.items.length ? section(`Open questions · ${digest.openQuestions.total}`, questionsHtml) : ""}
@@ -125,6 +156,7 @@ ${digest.activity.length ? section("In your workspaces", activityHtml) : ""}
 </td></tr></table></body></html>`;
 
   const lines = [`Good morning, ${digest.user.name}`, "Here is what happened in your workspaces in the last day.", ""];
+  if (briefs.length) lines.push(...briefText(briefs, links.baseUrl));
   if (digest.needs.items.length) {
     lines.push(`NEEDS YOU (${digest.needs.total})`);
     for (const item of digest.needs.items) lines.push(`- ${item.title}`, `  ${needLine(item, now)} · ${item.workspace.name}`, `  ${needUrl(item, links.baseUrl)}`);
