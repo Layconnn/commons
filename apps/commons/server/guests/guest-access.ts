@@ -60,7 +60,7 @@ export async function guestDecisionAccess(db: Db, userId: string, decisionId: st
 }
 
 // Of these people, the ones who are guests of the workspace now, for the
-// "Guest" label beside their names (FR-24).
+// "Guest" label beside their names (FR-23).
 export async function guestIdsAmong(db: Db, workspaceId: string, userIds: Iterable<string | null | undefined>): Promise<Set<string>> {
   const wanted = [...new Set([...userIds].filter((id): id is string => Boolean(id)))];
   if (!wanted.length) return new Set();

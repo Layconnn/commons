@@ -245,12 +245,12 @@ test("a page grant: reading, and commenting only when given; never editing, its 
   const child = await prisma.page.create({ data: { workspaceId: s.id, parentId: s.plans.id, position: positionsBetween(null, null, 1)[0], title: "Child", access: "WORKSPACE", createdById: s.owner.id, createdByLabel: "Olu Owner", ownerId: s.owner.id } });
   await join(s, [PAGE(child.id)]);
   const guest = api(s.guest.id);
-  const comment = (body = "A thought on this") => guest.pageComment.create({ pageId: child.id, blockId: null, quote: "", anchorStart: null, anchorEnd: null, body });
+  const comment = (body = "A thought on this") => guest.pageComment.create({ pageId: child.id, blockId: "b1", quote: "", anchorStart: null, anchorEnd: null, body });
   const meta = await guest.page.get({ pageId: child.id });
   assert.deepEqual([meta.title, meta.viewer.canEdit, meta.viewer.canComment, meta.viewer.canManage], ["Child", false, false, false]);
   assert.ok(!JSON.stringify(meta).includes("Plans"), "the page above it is not named");
   assert.deepEqual(await docChannelsFor(s.guest.id, [child.id, s.plans.id]), [docChannel(child.id)]);
-  assert.notEqual(await code(comment()), "OK");
+  assert.equal(await code(comment()), "FORBIDDEN");
 
   const [{ userId }] = (await api(s.owner.id).guest.list({ workspaceId: s.id })).guests;
   const changed = await api(s.owner.id).guest.addGrant({ workspaceId: s.id, userId, grant: PAGE(child.id, "COMMENT") });
@@ -361,7 +361,7 @@ test("an admin who can't open a private item is told it exists, not what it is",
   assert.ok(!(await api(s.ada.id).guest.grantTargets({ workspaceId: s.id, query: "Merger" })).length);
 });
 
-test("labels: members hear every guest, a guest only those they meet (FR-24)", async () => {
+test("labels: members hear every guest, a guest only those they meet (FR-23)", async () => {
   const s = await setup();
   const second = await user("Gia Guest");
   await join(s, [CHANNEL(s.launch)]);

@@ -404,7 +404,7 @@ export const guestService = {
     };
   },
 
-  // FR-24: whose name carries the "Guest" label here: today's guests, and
+  // FR-23: whose name carries the "Guest" label here: today's guests, and
   // people who were guests when they left. A guest hears only about people
   // they already meet in what is shared with them.
   async labels(userId: string, input: { workspaceId: string }): Promise<GuestLabelsView> {

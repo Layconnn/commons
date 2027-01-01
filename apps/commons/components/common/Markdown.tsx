@@ -101,7 +101,7 @@ const components: Components = {
     const language = props?.className?.match(/language-([\w-]+)/)?.[1] ?? null;
     return <CodeBlock language={language} code={text(props?.children).replace(/\n$/, "")} />;
   },
-  // A mentioned guest carries the "Guest" label (H7 FR-24).
+  // A mentioned guest carries the "Guest" label (H7 FR-23).
   span({ className, children }) {
     return <><span className={className}>{children}</span>{className === "mention" ? <MentionGuestLabel username={text(children).replace(/^@/, "")} /> : null}</>;
   },

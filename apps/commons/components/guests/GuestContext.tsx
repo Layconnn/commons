@@ -3,7 +3,7 @@
 import { createContext, useContext } from "react";
 
 // Who is a guest in the workspace on screen, and whether the viewer is one
-// (H7 FR-20, FR-24). The app shell provides it; outside it, nobody is. It only
+// (H7 FR-20, FR-23). The app shell provides it; outside it, nobody is. It only
 // shapes what shows: the server checks every read and action again.
 
 export type GuestDirectory = {

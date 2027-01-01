@@ -254,7 +254,7 @@ export type SharedWithMeView = {
   expiresAt: Date | null;
 };
 
-// Who shows a "Guest" label beside their name (FR-24): the workspace's guests,
+// Who shows a "Guest" label beside their name (FR-23): the workspace's guests,
 // and people who were guests and have left. A guest is told only about those
 // they can already see in what is shared with them.
 export type GuestLabelsView = { guests: Array<{ userId: string; username: string }> };

@@ -2,7 +2,7 @@
 
 import { useGuestDirectory } from "@/components/guests/GuestContext";
 
-// The "Guest" label beside a guest's name (H7 FR-24): a small outlined chip
+// The "Guest" label beside a guest's name (H7 FR-23): a small outlined chip
 // with the word, never colour alone. A person is a guest when the query says
 // so, or when the workspace on screen lists them as one.
 

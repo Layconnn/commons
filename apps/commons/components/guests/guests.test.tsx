@@ -54,7 +54,7 @@ afterEach(() => cleanup());
 
 const action = (name: string) => mocks.actions[name] as ReturnType<typeof mutation>;
 
-describe("guest labels (FR-24)", () => {
+describe("guest labels (FR-23)", () => {
   it("names a guest by id, by the query's own word, or by mention, and nobody else", () => {
     render(<GuestContext.Provider value={directory()}>
       <p data-testid="a">Gus<GuestLabel workspaceId="w1" member={{ id: "u1" }} /></p>

@@ -88,7 +88,7 @@ const messageSelect = {
 
 type MessageRow = Prisma.MessageGetPayload<{ select: typeof messageSelect }>;
 
-// guests: who is a guest of the workspace, named "(Guest)" in the list (H7 FR-24).
+// guests: who is a guest of the workspace, named "(Guest)" in the list (H7 FR-23).
 export function summarizeReactions(rows: Array<{ emoji: string; userId: string; user: { name: string | null; username: string } }>, viewerId: string, guests: ReadonlySet<string> = new Set()): MessageReaction[] {
   return REACTION_EMOJI.flatMap((emoji) => {
     const matching = rows.filter((row) => row.emoji === emoji);

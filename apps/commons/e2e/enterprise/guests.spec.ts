@@ -29,7 +29,7 @@ async function seed(browser: Browser) {
   const discussion = await prisma.discussion.create({ data: { workspaceId: workspace.id, authorId: olu.id, title: "Vendor talks", body: "Which one?" } });
   const decision = await prisma.decision.create({
     data: {
-      workspaceId: workspace.id, sourceDiscussionId: discussion.id, sourceDiscussionTitle: discussion.title, createdById: olu.id, createdByLabel: "Olu",
+      workspaceId: workspace.id, sourceWorkspaceId: workspace.id, sourceDiscussionId: discussion.id, sourceDiscussionTitle: discussion.title, createdById: olu.id, createdByLabel: "Olu",
       question: `Which vendor for ${unique}?`, outcome: "The small one.", rationale: "They answer the phone.", status: "DECIDED", decidedAt: new Date(), idempotencyKey: randomUUID(),
     },
   });
@@ -104,7 +104,7 @@ test("a guest joins by link, sees only what is shared, and follows sharing and u
   await expect(gus.page.getByRole("heading", { level: 1, name: decision.question })).toBeVisible();
   await expect(gus.page.getByText("Vendor talks")).toHaveCount(0);
 
-  // The channel at phone width: he posts, and the owner sees his label (FR-24).
+  // The channel at phone width: he posts, and the owner sees his label (FR-23).
   await gus.page.setViewportSize({ width: 390, height: 844 });
   await gus.page.goto(`${base}/c/${channel.id}`);
   await composer(gus.page, label).fill("Hello from outside");
