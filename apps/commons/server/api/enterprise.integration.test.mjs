@@ -347,7 +347,6 @@ test("the stub procedures answer that they are not available yet, and only to si
     ["guest.list", () => caller.guest.list(ws)], // row 4
     ["audit.list", () => caller.audit.list(ws)], // row 5
     ["apiToken.listWorkspace", () => caller.apiToken.listWorkspace(ws)], // row 6
-    ["webhook.list", () => caller.webhook.list(ws)], // row 7
     ["importer.list", () => caller.importer.list(ws)], // row 8
     ["sso.get", () => caller.sso.get(ws)], // row 9
     ["scim.get", () => caller.scim.get(ws)], // row 10
