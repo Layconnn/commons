@@ -477,7 +477,9 @@ export const importItemInputSchema = z.discriminatedUnion("type", [
       name: z.string().trim().min(1).max(100),
       type: z.enum(DATABASE_PROPERTY_IMPORT_TYPES),
       options: z.array(z.string().trim().min(1).max(100)).max(30).optional(),
-    })).min(1).max(50),
+      // A date column whose values carry a time.
+      time: z.boolean().optional(),
+    })).max(50),
   }),
   z.object({
     type: z.literal("row"),
@@ -485,7 +487,8 @@ export const importItemInputSchema = z.discriminatedUnion("type", [
     databaseKey: sourceKey,
     title: importTitle,
     cells: z.record(z.string().max(100), cellValue),
-    pageKey: sourceKey.optional(),
+    // The text of the page Notion exported for the row: the row's own page.
+    markdown: z.string().max(1024 * 1024).optional(),
   }),
   z.object({
     type: z.literal("task"),
@@ -523,6 +526,9 @@ export const addImportBatchInputSchema = z.object({
 });
 export const finishImportInputSchema = z.object({ jobId: id, warnings: z.array(z.string().max(300)).max(200).default([]) });
 export const importJobInputSchema = z.object({ jobId: id });
+// Where a page or a task came from, for anyone who can read it (FR-54).
+export const importSourceInputSchema = z.union([z.object({ workspaceId: id, pageId: id }).strict(), z.object({ workspaceId: id, taskId: id }).strict()]);
+export type ImportSource = { kind: ImportKind; by: string; at: Date };
 
 export type ImportJobView = {
   id: string;
