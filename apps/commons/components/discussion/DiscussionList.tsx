@@ -173,7 +173,7 @@ export function DiscussionList({ workspaceId, query, onCreate, accessDenied = fa
           {onCreate ? <Button variant="primary" className="mt-5" onClick={onCreate}>Start the first discussion</Button> : null}
         </div>
       ) : null}
-      {items.length ? <ol aria-label="Discussions" className="canopy-rise divide-y divide-border border-y border-border">{items.map((discussion) => (
+      {items.length ? <ol aria-label="Discussions" className="canopy-rise @container divide-y divide-border border-y border-border">{items.map((discussion) => (
         <DiscussionEntry
           key={discussion.id}
           discussion={discussion}

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "./helpers/live";
 
@@ -9,6 +9,17 @@ import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, wait
 // someone is writing, and the page and its proposal form fit every width.
 test.setTimeout(120_000);
 test.afterEach(clearNotificationBacklog);
+
+// The words of these elements that are broken over two lines.
+const splitWords = (items: Locator) => items.evaluateAll((elements) => elements.flatMap((element) => {
+  const text = element.firstChild!;
+  return [...text.textContent!.matchAll(/\S+/g)].flatMap((word) => {
+    const range = document.createRange();
+    range.setStart(text, word.index);
+    range.setEnd(text, word.index + word[0].length);
+    return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size > 1 ? [word[0]] : [];
+  });
+}));
 
 test("a proposal joins the open thread live and keeps the reader's words; the page and its form fit every width", async ({ browser }) => {
   const maya = await signUp(browser, "Maya");
@@ -50,15 +61,7 @@ test("a proposal joins the open thread live and keeps the reader's words; the pa
     await expect(types).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `no sideways scroll at ${width} px`).toBe(true);
     // No word of a type card is split over two lines.
-    const split = await types.evaluate((group) => [...group.querySelectorAll("label span")].flatMap((span) => {
-      const text = span.firstChild!;
-      return [...text.textContent!.matchAll(/\S+/g)].flatMap((word) => {
-        const range = document.createRange();
-        range.setStart(text, word.index);
-        range.setEnd(text, word.index + word[0].length);
-        return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size > 1 ? [word[0]] : [];
-      });
-    }));
+    const split = await splitWords(types.locator("label span"));
     expect(split, `whole words at ${width} px`).toEqual([]);
   }
 
@@ -70,6 +73,18 @@ test("a proposal joins the open thread live and keeps the reader's words; the pa
     await waitUntilLive(page);
     await page.evaluate(() => document.fonts.ready);
     expect(await page.evaluate(() => window.scrollY), opened).toBe(0);
+  }
+
+  // The list beside the menu leaves its titles room at every width.
+  await prisma.discussion.update({ where: { id: discussion.id }, data: { title: "What should happen when a background job fails more than three times?" } });
+  await page.reload();
+  const title = page.getByRole("list", { name: "Discussions" }).getByRole("link", { name: "What should happen" });
+  for (const width of [1440, 1024, 820, 700, 390, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(title).toBeVisible();
+    expect(await splitWords(title), `whole words in the list at ${width} px`).toEqual([]);
+    expect((await title.boundingBox())!.width, `room for the title at ${width} px`).toBeGreaterThan(150);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `no sideways scroll at ${width} px`).toBe(true);
   }
 });
 

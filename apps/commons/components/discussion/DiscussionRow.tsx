@@ -25,8 +25,8 @@ const DECISION_PILL: Record<string, { tone: StatusTone; label: string }> = {
 const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
 // One discussion in the list: who opened it and when, then what happened
-// since (replies, who joined in, the decision it led to). On phones the
-// activity wraps under the title.
+// since (replies, who joined in, the decision it led to). Where the list
+// (the @container) is narrow, the activity goes under the title.
 export function DiscussionRow({
   discussion,
   workspaceId,
@@ -45,9 +45,9 @@ export function DiscussionRow({
 
   return (
     <li data-live-id={discussion.id} className="canopy-row group/row relative min-w-0 hover:bg-surface-hover focus-within:bg-surface-hover">
-      <div className="flex min-w-0 items-start gap-3.5 py-4 sm:items-center">
-        <UserAvatar name={author.avatarName} photo={author.photo} className="mt-0.5 size-9 sm:mt-0" />
-        <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-6">
+      <div className="flex min-w-0 items-start gap-3.5 py-4 @3xl:items-center">
+        <UserAvatar name={author.avatarName} photo={author.photo} className="mt-0.5 size-9 @3xl:mt-0" />
+        <div className="flex min-w-0 flex-1 flex-col gap-2 @3xl:flex-row @3xl:items-center @3xl:gap-6">
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
               {/* The link covers the row; the actions menu sits above it. */}
@@ -73,7 +73,7 @@ export function DiscussionRow({
               <span className="sr-only">{plural(discussion.replies, "reply", "replies")}</span>
               <span aria-hidden="true">{discussion.replies}</span>
             </span>
-            <span className="w-40 whitespace-nowrap text-right max-sm:w-auto max-sm:text-left">
+            <span className="whitespace-nowrap @3xl:w-40 @3xl:text-right">
               {lastReplyAt
                 ? <>Last reply <time dateTime={lastReplyAt.toISOString()}>{timeAgo(lastReplyAt)}</time></>
                 : "No replies yet"}

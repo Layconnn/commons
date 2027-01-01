@@ -300,7 +300,7 @@ export function WorkspaceHome({ workspaceId }: { workspaceId: string }) {
               </div>
             ) : null}
             {recent.length > 0 ? (
-              <ol className="canopy-rise overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card">
+              <ol className="canopy-rise @container overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card">
                 {recent.map((item) => <DiscussionRow key={item.id} discussion={item} workspaceId={workspaceId} />)}
               </ol>
             ) : null}
