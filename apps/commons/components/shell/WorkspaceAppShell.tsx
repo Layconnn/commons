@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { LiveProvider, LiveStatusNote } from "@/components/live/LiveProvider";
 import { PresenceProvider } from "@/components/presence/PresenceProvider";
