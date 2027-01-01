@@ -55,8 +55,8 @@ corners and small type set by hand: add yours when you have swept it.
 | Links | `text-brand-link`, `text-brand-link-hover` |
 | Needs you | `bg-attention` with `text-on-attention`; `bg-attention-soft` with `text-attention-text` |
 | Decision status | `bg-status-proposal`, `bg-status-decided`, `bg-status-replaced`, each with its `text-on-status-…` |
-| Rail | `bg-sidebar`, `text-sidebar-text`, `text-sidebar-text-strong`, `text-sidebar-muted`, `bg-sidebar-hover`, `bg-sidebar-field`, `border-sidebar-line` |
-| The current page in the rail | `bg-sidebar-active` with `text-sidebar-active-text` |
+| Rail | `bg-sidebar`, `text-sidebar-text`, `text-sidebar-text-strong`, `text-sidebar-muted`, `bg-sidebar-hover`, `border-sidebar-line`; its search field: `bg-sidebar-field`, `text-sidebar-field-text`, `border-sidebar-field-line` |
+| The current page in the rail | `railRow({ active: true })` in `components/shell/rail.ts` |
 | The bridge (`components/arches`) | `bg-stone`, `bg-plaque`, `bg-pier-broken`, `bg-reveal` |
 | Mint bands and cards | `bg-mint` with `text-on-mint` |
 | Live, callouts | `bg-live`, `bg-callout`, `border-callout-line` |
@@ -68,8 +68,9 @@ corners and small type set by hand: add yours when you have swept it.
 - **The bridge, mint and coral are the same in light and dark.** Text on them is
   forest in both themes. Never put `text-text-…` or `text-brand-link` on them: in
   dark those are cream or mint and disappear.
-- **The rail is forest in both themes.** `bg-sidebar-active` turns the row into
-  paper and changes the `text-sidebar-…` colours inside it by itself.
+- **The rail is forest in both themes.** Never put `text-brand-primary` or a
+  `text-text-…` colour on it: they follow the theme and disappear. The current
+  page's row is paper with ink; take a row's classes from `components/shell/rail.ts`.
 - **`text-attention`** gives the readable companion colour, because coral is
   2.8:1 on paper. Write `text-attention-text` in new code.
 
@@ -121,7 +122,7 @@ Prime and the other alphabets load when a page uses them.
 
 | Class | Use |
 | --- | --- |
-| `glass-bar` | The top bar: paper with a line under it |
+| `glass-bar` | Bars on paper outside the app shell: paper with a line under it |
 | `glass-float` | Menus, popovers, composers, action bars: a field with an edge |
 | `glass-sheet` | Dialogs and the command palette |
 | `canopy-scrim` | The layer behind a dialog, `--scrim`, with no blur |
@@ -245,11 +246,18 @@ Decided by the author on 2026-11-25, for every signed-in page (`/workspace/**`,
    and the same quality on a phone and in dark mode.
 3. **One header everywhere.** The top bar (breadcrumb left, actions right), then
    the page title in Besley and one plain line of facts. A label above the title
-   is optional. Use `PageIntro`.
+   is optional. Use `PageIntro`. `ShellBreadcrumb` names the place: the workspace,
+   then the section. A new section is added to its list.
 4. **Settings follow X's web settings.** A category list, with search and one line
    about each, beside the chosen category's grouped rows; deeper pages open inside
    that column, and a phone has one column. See the
    [dashboard redesign PRD](../apps/commons/documentation/projects/2026-11-25-dashboard-redesign/PRD.md).
+
+5. **The side menu and top bar.** The menu is 248 px wide and the bar 81 px tall.
+   Rows are text, 36 px tall (44 on touch), with a plain count, and the current
+   one runs into the page. Icons show only when the menu is collapsed. Less used
+   entries go in a `RailMore` group. Under 801 px a 60 px forest bar with Search
+   and Menu stays in view, and the page's bar scrolls away.
 
 Pages that still have a width cap are known debt. Don't copy their layout.
 
@@ -262,6 +270,6 @@ shadows are dropped there.
 
 ## Still to come in the redesign
 
-The rail (B5), the decision record (B6) and the discussion page (B8) each land in their own pull request. Until the sweep (B9), pages outside `components/ui` still
+The decision record (B6) and the discussion page (B8) each land in their own pull request. Until the sweep (B9), pages outside `components/ui` still
 set some corners, small sizes and capitals by hand. Fix them where you are
 working; don't copy them.

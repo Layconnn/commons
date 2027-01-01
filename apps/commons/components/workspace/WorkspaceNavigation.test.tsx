@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({ pathname: "/workspace/w1/decisions", setCreate: vi.fn(), aiState: "ready" }));
 vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
@@ -12,17 +12,19 @@ vi.mock("@/components/pages/PagesNav", () => ({ PagesNav: ({ workspaceId, collap
 vi.mock("@/components/intelligence/useAiState", () => ({ useAiState: () => ({ data: { state: mocks.aiState } }) }));
 vi.mock("@/components/notification/NotificationDropdown", () => ({ NotificationDropdown: ({ variant }: { variant?: string }) => <button type="button">Inbox ({variant})</button> }));
 
+import { RailMore } from "@/components/shell/RailMore";
+
 import { WorkspaceNavigation } from "./WorkspaceNavigation";
 
 const workspaces = [{ workspaceId: "w1", name: "Platform" }, { workspaceId: "w2", name: "Marketing" }];
 
 describe("WorkspaceNavigation", () => {
-  afterEach(() => { cleanup(); mocks.setCreate.mockReset(); mocks.pathname = "/workspace/w1/decisions"; mocks.aiState = "ready"; });
+  afterEach(() => { cleanup(); mocks.setCreate.mockReset(); mocks.pathname = "/workspace/w1/decisions"; mocks.aiState = "ready"; window.localStorage.clear(); });
 
-  it("shows Home, Inbox, Saved and Scheduled, the workspace's pages under its name, and the member's workspaces", () => {
+  it("shows what is yours, the workspace's pages under its name, and the member's workspaces", () => {
     render(<WorkspaceNavigation workspaceId="w1" workspaceName="Platform" workspaces={workspaces} />);
     const primary = screen.getByRole("navigation", { name: "Primary navigation" });
-    expect(within(primary).getAllByRole("link").map((link) => link.textContent).slice(0, 4)).toEqual(["Home", "Saved", "Scheduled", "My action items"]);
+    expect(within(primary).getAllByRole("link").map((link) => link.textContent)).toEqual(["Home", "My tasks", "My action items", "Saved", "Scheduled", "Why is this here?"]);
     expect(within(primary).getByRole("link", { name: "My tasks" }).getAttribute("href")).toBe("/my-tasks");
     // Scheduled messages and reminders (real time FRD, F11, F12).
     expect(within(primary).getByRole("link", { name: "Scheduled" }).getAttribute("href")).toBe("/scheduled");
@@ -32,8 +34,11 @@ describe("WorkspaceNavigation", () => {
     expect(within(primary).getByRole("link", { name: "Why is this here?" }).getAttribute("href")).toBe("/why");
     expect(within(primary).getByRole("button", { name: "Inbox (sidebar)" })).toBeTruthy();
     const workspace = screen.getByRole("navigation", { name: "Workspace navigation" });
-    // H5 work rows add their sections after these.
-    expect(within(workspace).getAllByRole("link").map((link) => link.textContent).slice(0, 5)).toEqual(["Overview", "Discussions", "Decisions", "Members", "Settings"]);
+    // Every entry of the earlier menu is still here (arch redesign FR-23).
+    expect(within(workspace).getAllByRole("link").map((link) => link.textContent)).toEqual(["Platform overview", "Discussions", "Decisions", "Projects", "Tasks", "Cycles", "Automations", "Ask", "Catch me up"]);
+    expect(within(workspace).getByRole("link", { name: "Platform overview" }).getAttribute("href")).toBe("/workspace/w1");
+    const manage = screen.getByRole("navigation", { name: "Manage workspace" });
+    expect(within(manage).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/workspace/w1/members", "/workspace/w1/teams", "/workspace/w1/settings"]);
     expect(within(workspace).getByRole("link", { name: "Projects" }).getAttribute("href")).toMatch(/\/projects$/);
     expect(within(workspace).getByRole("link", { name: "Cycles" }).getAttribute("href")).toMatch(/\/cycles$/);
     expect(within(workspace).getByRole("link", { name: "Tasks" }).getAttribute("href")).toMatch(/\/tasks$/);
@@ -60,6 +65,40 @@ describe("WorkspaceNavigation", () => {
     mocks.aiState = "hidden";
     render(<WorkspaceNavigation workspaceId="w1" workspaceName="Platform" workspaces={workspaces} />);
     expect(within(screen.getByRole("navigation", { name: "Workspace navigation" })).queryByRole("link", { name: "Ask" })).toBeNull();
+  });
+
+  // Arch redesign FRD, "Every entry in today's rail".
+  it("keeps More open until it is closed, remembers that, and opens it for a page inside", () => {
+    const more = () => screen.getByRole("button", { name: "More in Platform" });
+    const menu = () => render(<WorkspaceNavigation workspaceId="w1" workspaceName="Platform" workspaces={workspaces} />);
+    menu();
+    expect(more().getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(more());
+    expect(more().getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("link", { name: "Cycles" })).toBeNull();
+    // The other group has its own choice.
+    expect(screen.getByRole("button", { name: "More of your pages" }).getAttribute("aria-expanded")).toBe("true");
+    cleanup();
+    menu();
+    expect(more().getAttribute("aria-expanded")).toBe("false");
+    cleanup();
+
+    mocks.pathname = "/workspace/w1/cycles";
+    menu();
+    expect(screen.getByRole("link", { name: "Cycles" }).getAttribute("aria-current")).toBe("page");
+    fireEvent.click(more());
+    expect(more().getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(more());
+    expect(more().getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("keeps what More holds mounted when it closes", () => {
+    render(<RailMore group="test" of="here" active={false}><input aria-label="Kept" /></RailMore>);
+    const field = screen.getByLabelText<HTMLInputElement>("Kept");
+    act(() => { field.value = "typed"; });
+    fireEvent.click(screen.getByRole("button", { name: "More here" }));
+    fireEvent.click(screen.getByRole("button", { name: "More here" }));
+    expect(screen.getByLabelText("Kept")).toBe(field);
   });
 
   it("collapsed: icons with names for screen readers, no workspace list", () => {

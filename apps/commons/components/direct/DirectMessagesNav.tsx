@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { PresenceDot } from "@/components/presence/PresenceDot";
+import { railCount, railHeading, railHeadingButton, railLabel, railNote, railRow, railRowButton, railWaiting } from "@/components/shell/rail";
 import { unreadBadge, unreadCountLabel } from "@/lib/realtime/labels";
 import { trpc } from "@/lib/trpc/api-client";
 import type { ConversationSummary } from "@repo/validators/conversation";
@@ -28,20 +29,15 @@ export type DirectMessagesNavProps = {
   onNavigate?: () => void;
 };
 
-const rowClasses = (active: boolean, unread: boolean) =>
-  `flex min-h-[34px] min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 text-[0.8125rem] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-sidebar-live ${active ? "bg-sidebar-active font-medium text-sidebar-text-strong" : unread ? "font-semibold text-sidebar-text-strong hover:bg-sidebar-hover" : "text-sidebar-text hover:bg-sidebar-hover hover:text-sidebar-text-strong"}`;
-
-const iconButtonClasses = "grid size-[30px] shrink-0 place-items-center rounded-lg text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-text-strong focus-visible:outline-2 focus-visible:outline-sidebar-live";
-
 function ConversationIcon({ workspaceId, item }: { workspaceId: string; item: ConversationSummary }) {
   if (item.kind === "GROUP") {
-    return <span aria-hidden="true" className="grid size-[18px] shrink-0 place-items-center rounded-[5px] bg-sidebar-hover text-sidebar-text-strong">
-      <UsersRound className="size-3" strokeWidth={2} />
+    return <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-sidebar-hover">
+      <UsersRound className="size-4" strokeWidth={1.8} />
     </span>;
   }
   const other = item.participants[0];
   return <span className="relative shrink-0">
-    <UserAvatar name={other?.label ?? item.label} photo={other?.avatarKey} className="size-[18px] text-[8px]" />
+    <UserAvatar name={other?.label ?? item.label} photo={other?.avatarKey} className="size-7 !text-xs" />
     {other ? <PresenceDot workspaceId={workspaceId} userId={other.id} label={other.label} className="absolute -bottom-0.5 -right-0.5" /> : null}
   </span>;
 }
@@ -64,41 +60,41 @@ export function DirectMessagesNav({ workspaceId, collapsed = false, onNavigate }
 
   const items = directConversations(list.data);
   return <div>
-    <div className="mb-1 flex items-center justify-between gap-2">
-      <p id="direct-messages-heading" className="truncate px-2.5 font-mono text-[11px] uppercase tracking-[0.08em] text-sidebar-muted">Direct messages</p>
-      <button type="button" onClick={() => setComposing(true)} aria-label="New message" title="New message" className={iconButtonClasses}>
+    <div className={railHeading}>
+      <p id="direct-messages-heading" className={railLabel}>Direct messages</p>
+      <button type="button" onClick={() => setComposing(true)} aria-label="New message" title="New message" className={railHeadingButton}>
         <Plus size={15} aria-hidden="true" />
       </button>
     </div>
-    {list.isLoading ? <div role="status" aria-label="Loading direct messages" className="space-y-1 px-1">
-      {[1, 2].map((row) => <span key={row} aria-hidden="true" className="block h-[30px] animate-pulse rounded-lg bg-sidebar-hover" />)}
+    {list.isLoading ? <div role="status" aria-label="Loading direct messages">
+      {[1, 2].map((row) => <span key={row} aria-hidden="true" className={railWaiting} />)}
     </div> : null}
-    {list.data && !items.length ? <p className="px-2.5 text-xs leading-5 text-sidebar-muted">Message a teammate, a small group, or yourself.</p> : null}
+    {list.data && !items.length ? <p className={railNote}>Message a teammate, a small group, or yourself.</p> : null}
     {items.length ? <nav aria-labelledby="direct-messages-heading">
-      <ul className="flex flex-col gap-0.5">
+      <ul className="flex flex-col">
         {items.map((item) => {
           const href = conversationPath(workspaceId, item.id);
           const active = pathname === href;
           const unread = item.unreadCount > 0 && !active;
-          return <li key={item.id} className="group flex min-w-0 items-center gap-0.5">
-            <Link href={href} aria-current={active ? "page" : undefined} onClick={onNavigate} className={rowClasses(active, unread)}>
+          return <li key={item.id} className="group relative flex min-w-0 items-center">
+            <Link href={href} aria-current={active ? "page" : undefined} onClick={onNavigate} className={`${railRow({ active, strong: unread })} !pr-12 sm:!pr-3.5 sm:group-hover:!pr-12 sm:group-focus-within:!pr-12`}>
               <ConversationIcon workspaceId={workspaceId} item={item} />
               <span className="min-w-0 truncate">{item.label}</span>
               {unread ? <>
-                <span aria-hidden="true" className="ml-auto shrink-0 rounded-full bg-attention px-[7px] py-px text-[11px] font-semibold text-on-attention">{unreadBadge(item.unreadCount)}</span>
+                <span aria-hidden="true" className={railCount}>{unreadBadge(item.unreadCount)}</span>
                 <span className="sr-only">, {unreadCountLabel(item.unreadCount)}</span>
               </> : null}
             </Link>
             <button type="button" onClick={() => hide.mutate({ workspaceId, conversationId: item.id })} disabled={hide.isPending}
               aria-label={`Close conversation with ${item.label}`} title="Close"
-              className={`${iconButtonClasses} sm:opacity-0 sm:focus-visible:opacity-100 sm:group-hover:opacity-100 disabled:opacity-50`}>
+              className={`${railRowButton(active)} absolute right-2 top-1/2 -translate-y-1/2 sm:opacity-0 sm:focus-visible:opacity-100 sm:group-hover:opacity-100 disabled:opacity-50`}>
               <X size={14} aria-hidden="true" />
             </button>
           </li>;
         })}
       </ul>
     </nav> : null}
-    {hide.error ? <p role="alert" className="mt-1 px-2.5 text-xs text-sidebar-text-strong">Could not close the conversation. Please try again.</p> : null}
+    {hide.error ? <p role="alert" className={railNote}>Could not close the conversation. Please try again.</p> : null}
     {/* On phones this section lives in the navigation drawer: the dialog
         renders at the document's end so it sits above the drawer. */}
     {composing ? createPortal(<NewMessageDialog workspaceId={workspaceId} onClose={() => setComposing(false)} />, document.body) : null}

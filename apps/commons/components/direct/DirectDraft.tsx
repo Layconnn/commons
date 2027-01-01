@@ -88,7 +88,7 @@ export function DirectDraft({ workspaceId, draftKey, viewer }: {
   const sendError = sendFirst.error ? directError(sendFirst.error, ERROR_COPY.sendFailed) : null;
   const retryable = sendError === ERROR_COPY.sendFailed;
 
-  return <div className="flex min-h-[calc(100dvh-4rem)] w-full min-w-0 flex-col">
+  return <div className="flex min-h-[calc(100dvh-141px)] min-[801px]:min-h-[calc(100dvh-81px)] w-full min-w-0 flex-col">
     <header className="min-w-0 border-b border-border-subtle pb-3">
       <div className="flex min-w-0 items-center gap-3 pt-1">
         {kind === "GROUP" ? <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-active text-brand-link"><UsersRound size={17} /></span>

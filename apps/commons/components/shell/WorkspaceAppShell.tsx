@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { IconButton } from "@chakra-ui/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -11,12 +10,16 @@ import { PreferencesSync } from "@/components/settings/PreferencesSync";
 import { ServiceWorkerRegistrar } from "@/components/pwa/ServiceWorkerRegistrar";
 import { AccountMenu } from "@/components/shell/AccountMenu";
 import { AppIcon } from "@/components/common/AppIcon";
+import { LogoLink } from "@/components/brand/Logo";
+import { LogoMark } from "@/components/brand/LogoMark";
 import { LoadingState } from "@/components/common/StateNotice";
 import { GuestDirectoryProvider } from "@/components/guests/GuestDirectoryProvider";
 import { guestMayOpen } from "@/components/guests/guestRoutes";
 import { WorkspaceSwitcher } from "@/components/shell/WorkspaceSwitcher";
 import { CommandPalette, ShortcutsSheet, useCommandShortcuts } from "@/components/command/CommandPalette";
 import { CreateWorkspaceDialog } from "@/components/workspace/CreateWorkspaceDialog";
+import { railRowButton, railWaiting } from "@/components/shell/rail";
+import { pageName, ShellBreadcrumb } from "@/components/shell/ShellBreadcrumb";
 import { TopBarSlotProvider, useTopBarSlot } from "@/components/shell/TopBarActions";
 import { isMacPlatform } from "@/components/command/commandItems";
 import { NotificationDropdown } from "@/components/notification/NotificationDropdown";
@@ -31,24 +34,6 @@ type WorkspaceItems = NonNullable<ReturnType<typeof useWorkspaceSwitcherList>["d
 
 function currentWorkspaceId(pathname: string) {
   return pathname.match(/^\/workspace\/([^/]+)/)?.[1];
-}
-
-// How far below a workspace section the page is: 0 on /workspace/<id>/decisions,
-// 1 on a decision.
-function sectionDepth(pathname: string) {
-  return Math.max(0, pathname.split("/").filter(Boolean).length - 3);
-}
-
-function pageContext(pathname: string) {
-  if (pathname === "/workspace") return "Home";
-  if (pathname.startsWith("/search")) return "Search";
-  if (pathname.startsWith("/saved")) return "Saved";
-  if (pathname.startsWith("/settings")) return "Settings";
-  if (pathname.startsWith("/premises")) return "Public Premises";
-  if (pathname.includes("/members")) return "Members";
-  if (pathname.includes("/discussions")) return "Discussions";
-  if (pathname.includes("/decisions")) return "Decisions";
-  return "Overview";
 }
 
 function SidebarContent({
@@ -88,9 +73,9 @@ function SidebarContent({
 }) {
   const setCommandPaletteOpen = useUiStore((state) => state.setCommandPaletteOpen);
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 px-3 pb-4 pt-3.5">
+    <div className="flex h-full min-h-0 flex-col px-3.5 pb-[17px] pt-5">
       {showBrandHeader ? <span className="sr-only">Commons</span> : null}
-      <div className="shrink-0">
+      <div className="mb-3 shrink-0">
         <WorkspaceSwitcher
           pathname={pathname}
           currentId={workspaceId}
@@ -111,28 +96,30 @@ function SidebarContent({
         type="button"
         onClick={() => { onNavigate?.(); setCommandPaletteOpen(true); }}
         aria-keyshortcuts="Control+K Meta+K"
-        aria-label={collapsed ? "Search or jump to" : undefined}
-        title={collapsed ? "Search or jump to" : undefined}
-        className={`flex min-h-[34px] shrink-0 items-center gap-2 rounded-[9px] border border-sidebar-line bg-sidebar-field px-2.5 text-[0.8125rem] text-sidebar-muted transition-colors duration-150 ease-out hover:text-sidebar-text-strong focus-visible:outline-2 focus-visible:outline-sidebar-live ${collapsed ? "justify-center" : ""}`}
+        aria-label={collapsed ? "Search or ask why" : undefined}
+        title={collapsed ? "Search or ask why" : undefined}
+        className={`mb-3.5 flex min-h-[42px] shrink-0 items-center justify-between gap-2 rounded-sm border border-sidebar-field-line bg-sidebar-field text-left text-[0.96875rem] leading-normal text-sidebar-field-text transition-colors duration-150 ease-out hover:text-sidebar-text-strong pointer-coarse:min-h-11 ${collapsed ? "justify-center" : "px-3.5"}`}
       >
-        <AppIcon name="search" />
-        {!collapsed ? <>
-          <span className="flex-1 text-left">Search or jump to</span>
-          <kbd suppressHydrationWarning className="rounded-[5px] bg-sidebar-hover px-1.5 py-px font-mono text-[11px] text-sidebar-text">{isMacPlatform() ? "⌘K" : "Ctrl K"}</kbd>
-        </> : null}
+        {collapsed ? <AppIcon name="search" /> : <>
+          <span className="truncate">Search or ask why</span>
+          <kbd suppressHydrationWarning className="shrink-0 [font-family:inherit] text-[0.84375rem]">{isMacPlatform() ? "⌘K" : "Ctrl K"}</kbd>
+        </>}
       </button>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      {/* As wide as the menu, so the current page's row can run into the page. A
+          scrollbar would come between the two; the wheel, touch and the
+          keyboard scroll it, and the line below shows where it ends. */}
+      <div className="-mx-3.5 min-h-0 flex-1 overflow-y-auto pl-3.5 [scrollbar-width:none]">
         <WorkspaceNavigation workspaceId={workspaceId} workspaceName={workspaceName} workspaces={workspaces} guest={guest} collapsed={collapsed} onNavigate={onNavigate} />
       </div>
 
-      <div className="flex shrink-0 flex-col gap-2">
+      <div className={`mt-3.5 flex shrink-0 gap-1 border-sidebar-field-line pt-[11px] ${collapsed ? "flex-col border-t" : "relative items-center before:absolute before:inset-x-3.5 before:top-0 before:h-px before:bg-sidebar-field-line"}`}>
+        <div className="min-w-0 flex-1"><AccountMenu user={user} collapsed={collapsed} /></div>
         {onToggle ? (
-          <IconButton type="button" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"} size="sm" variant="ghost" className={`!text-sidebar-muted hover:!bg-sidebar-hover hover:!text-sidebar-text-strong ${collapsed ? "w-full" : "self-end"}`} onClick={onToggle}>
+          <button type="button" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"} className={`${railRowButton()} !size-9 ${collapsed ? "self-center" : ""}`} onClick={onToggle}>
             <AppIcon name={collapsed ? "panel-open" : "panel"} />
-          </IconButton>
+          </button>
         ) : null}
-        <AccountMenu user={user} collapsed={collapsed} />
       </div>
     </div>
   );
@@ -233,7 +220,7 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
   }, [pathname, setMobileNavOpen]);
 
   useEffect(() => {
-    const media = window.matchMedia("(min-width: 768px)");
+    const media = window.matchMedia("(min-width: 801px)");
     const closeOnDesktop = (event: MediaQueryListEvent) => {
       if (event.matches) setMobileNavOpen(false);
     };
@@ -260,10 +247,9 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
     />
   );
 
-  const context = pageContext(pathname);
   const contextName = workspaceUnavailable
     ? "Workspace unavailable"
-    : workspaceName ?? (workspaceId ? "Loading workspace" : context);
+    : workspaceName ?? (workspaceId ? "Loading workspace" : pageName(pathname));
 
   return (
     <LiveProvider userId={user!.id}>
@@ -271,8 +257,8 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
     <PresenceProvider userId={user!.id}>
     <ServiceWorkerRegistrar />
     {/* /H3 slots */}
-    <div className={`min-h-screen bg-canvas text-text-primary md:grid md:transition-[grid-template-columns] md:duration-150 motion-reduce:transition-none ${sidebarExpanded ? "md:grid-cols-[16.5rem_minmax(0,1fr)]" : "md:grid-cols-[4.5rem_minmax(0,1fr)]"}`}>
-      <a href="#main-content" className="sr-only z-[60] rounded bg-surface px-3 py-2 text-sm font-medium text-text-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
+    <div className={`min-h-screen bg-canvas text-text-primary min-[801px]:grid min-[801px]:transition-[grid-template-columns] min-[801px]:duration-150 motion-reduce:transition-none ${sidebarExpanded ? "min-[801px]:grid-cols-[248px_minmax(0,1fr)]" : "min-[801px]:grid-cols-[4.5rem_minmax(0,1fr)]"}`}>
+      <a href="#main-content" className="sr-only z-[60] rounded-sm bg-surface px-3 py-2 text-sm font-medium text-text-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
         Skip to content
       </a>
       <PreferencesSync workspaceId={isGuest || checkingGuest ? undefined : visibleWorkspaceId} />
@@ -281,60 +267,46 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
       <aside
         aria-label="Application sidebar"
         inert={mobileNavOpen}
-        className="sticky top-0 z-30 hidden h-dvh min-w-0 self-start border-r border-sidebar-line bg-sidebar text-sidebar-text md:block"
+        // The line on its edge (dark only) is under the rows, so the current
+        // page's row crosses it.
+        className="sticky top-0 z-30 hidden h-dvh min-w-0 self-start bg-sidebar text-sidebar-text before:absolute before:inset-y-0 before:right-0 before:w-px before:bg-sidebar-edge min-[801px]:block [&>*]:relative"
       >
         {sidebarContent}
       </aside>
 
       <div inert={mobileNavOpen} className="min-h-screen min-w-0">
-        <header className="glass-bar sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-3 border-b px-4 py-2.5 sm:px-7">
-          <div className="flex min-w-0 items-center gap-2 md:hidden">
-            <IconButton
-              ref={mobileTriggerRef}
-              type="button"
-              aria-label="Open navigation"
-              aria-expanded={mobileNavOpen}
-              aria-controls="mobile-workspace-navigation"
-              size="sm"
-              variant="ghost"
-              onClick={() => setMobileNavOpen(true)}
-            >
-              <AppIcon name="menu" />
-            </IconButton>
-            <span className="min-w-0 truncate text-sm font-medium text-text-primary">{contextName}</span>
+        {/* Under 801 px the menu is a bar of its own, which stays in view; the
+            page's bar scrolls with the page. */}
+        <header className="contents">
+          <div className="sticky top-0 z-20 flex min-h-[60px] items-center justify-between gap-3 bg-sidebar px-5 py-2 text-sidebar-text-strong min-[801px]:hidden">
+            <span className="flex min-w-0 items-center gap-[11px] font-serif text-[1.1875rem] font-semibold leading-normal">
+              <LogoMark width={34} /><span className="min-w-0 truncate">{contextName}</span>
+            </span>
+            <span className="flex shrink-0 items-center gap-3 min-[380px]:gap-5">
+              <button type="button" onClick={() => setCommandPaletteOpen(true)} className="min-h-11 rounded-sm">Search<span className="sr-only"> or ask why</span></button>
+              <NotificationDropdown compact />
+              <button
+                ref={mobileTriggerRef}
+                type="button"
+                aria-expanded={mobileNavOpen}
+                aria-controls="mobile-workspace-navigation"
+                onClick={() => setMobileNavOpen(true)}
+                className="min-h-11 rounded-sm"
+              >
+                Menu<span className="sr-only">, open navigation</span>
+              </button>
+            </span>
           </div>
-          <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-2 text-[0.8125rem] text-text-muted md:flex">
-            <Link href="/workspace" className="shrink-0 hover:text-text-primary">Home</Link>
-            {visibleWorkspaceId ? <><span aria-hidden="true">/</span><Link href={`/workspace/${visibleWorkspaceId}`} className="max-w-64 truncate hover:text-text-primary">{contextName}</Link></> : null}
-            {isGuest ? <><span aria-hidden="true">/</span>{pathname.endsWith("/shared")
-              ? <span aria-current="page" className="font-medium text-text-primary">Shared with you</span>
-              : <Link href={`/workspace/${workspaceId}/shared`} className="shrink-0 hover:text-text-primary">Shared with you</Link>}</>
-              : visibleWorkspaceId && context !== "Overview" ? <><span aria-hidden="true">/</span>{sectionDepth(pathname) > 0
-              // On a discussion or a decision, the section leads back to its list.
-              ? <Link href={`/workspace/${visibleWorkspaceId}/${context.toLowerCase()}`} className="shrink-0 hover:text-text-primary">{context}</Link>
-              : <span aria-current="page" className="font-medium text-text-primary">{context}</span>}</> : null}
-            {!visibleWorkspaceId && context !== "Home" ? <><span aria-hidden="true">/</span><span aria-current="page" className="font-medium text-text-primary">{context}</span></> : null}
-          </nav>
-          <LiveStatusNote />
-          {/* Search and the inbox stay on the first line on phones; a page's
-              own actions take a line of their own below them. */}
-          <div className="ml-auto flex shrink-0 items-center gap-2 md:hidden">
-            <button
-              type="button"
-              onClick={() => setCommandPaletteOpen(true)}
-              aria-label="Search or jump to"
-              className="grid size-9 place-items-center rounded-[9px] text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
-            >
-              <AppIcon name="search" />
-            </button>
-            <NotificationDropdown compact />
+          <div className="flex min-h-[81px] flex-wrap items-center justify-between gap-x-6 gap-y-2.5 border-b border-border bg-canvas px-5 py-[18px] min-[801px]:sticky min-[801px]:top-0 min-[801px]:z-20 min-[801px]:px-12">
+            <ShellBreadcrumb pathname={pathname} workspaceId={visibleWorkspaceId} workspaceName={contextName} guest={isGuest} />
+            <LiveStatusNote />
+            <div ref={slotRef} className="flex min-w-0 flex-wrap items-center gap-2 empty:hidden min-[801px]:ml-auto min-[801px]:justify-end" />
           </div>
-          <div ref={slotRef} className="flex min-w-0 flex-wrap items-center gap-2 empty:hidden max-sm:order-last max-sm:w-full sm:ml-auto md:justify-end" />
         </header>
 
-        <main id="main-content" className="w-full min-w-0 max-w-none wrap-anywhere px-5 pb-12 pt-8 sm:px-7 lg:px-10">
+        <main id="main-content" className="w-full min-w-0 max-w-none wrap-anywhere px-5 pb-12 pt-8 min-[801px]:px-12">
           {lostAccess ? (
-            <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface px-5 py-4">
+            <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-border-subtle bg-surface px-5 py-4">
               <p className="font-serif text-[1.25rem] text-text-primary">You no longer have access to {known!.name}.</p>
               <Link href="/workspace" className="inline-flex min-h-10 items-center text-sm font-semibold text-brand-link hover:text-brand-link-hover">Go to Home</Link>
             </div>
@@ -349,7 +321,7 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {mobileNavOpen ? (
-        <div className="fixed inset-0 z-50 md:hidden">
+        <div className="fixed inset-0 z-50 min-[801px]:hidden">
           <button type="button" aria-label="Close navigation" className="absolute inset-0 bg-black/35" onClick={() => setMobileNavOpen(false)} />
           <aside
             ref={mobilePanelRef}
@@ -358,16 +330,13 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
             aria-modal="true"
             aria-label="Workspace navigation"
             tabIndex={-1}
-            className="relative z-10 flex h-full w-[min(20rem,calc(100%-2.5rem))] flex-col bg-sidebar text-sidebar-text shadow-xl"
+            className="relative z-10 flex h-full w-[min(20rem,calc(100%-2.5rem))] flex-col bg-sidebar text-sidebar-text"
           >
-            <div className="flex h-14 shrink-0 items-center justify-between border-b border-sidebar-line px-3">
-              <Link href="/workspace" onClick={() => setMobileNavOpen(false)} className="flex items-center gap-2.5 rounded text-sidebar-text-strong focus-visible:ring-2 focus-visible:ring-sidebar-live">
-                <span aria-hidden="true" className="grid size-8 place-items-center rounded-lg bg-editorial-cream text-sm font-bold text-brand-primary">C</span>
-                <span className="text-sm font-semibold">Commons</span>
-              </Link>
-              <IconButton ref={mobileCloseRef} type="button" aria-label="Close navigation" size="sm" variant="ghost" className="!text-sidebar-text hover:!bg-sidebar-hover" onClick={() => setMobileNavOpen(false)}>
+            <div className="flex min-h-[60px] shrink-0 items-center justify-between gap-3 px-7 pt-2">
+              <LogoLink href="/workspace" width={34} onClick={() => setMobileNavOpen(false)} className="text-sidebar-text-strong" />
+              <button ref={mobileCloseRef} type="button" aria-label="Close navigation" className={`${railRowButton()} -mr-2 !size-11`} onClick={() => setMobileNavOpen(false)}>
                 <AppIcon name="close" />
-              </IconButton>
+              </button>
             </div>
             <div className="min-h-0 flex-1">
               <SidebarContent
@@ -385,6 +354,7 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
                 loadingMoreWorkspaces={workspacesQuery.isFetchingNextPage}
                 onLoadMoreWorkspaces={() => void workspacesQuery.fetchNextPage()}
                 user={user!}
+                guest={isGuest}
               />
             </div>
           </aside>
@@ -398,17 +368,16 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
 
 export function WorkspaceShellLoading() {
   return (
-    <div className="min-h-screen bg-canvas md:grid md:grid-cols-[16.5rem_minmax(0,1fr)]" role="status" aria-label="Checking your session">
-      <aside aria-hidden="true" className="sticky top-0 hidden h-dvh min-w-0 self-start bg-sidebar p-4 md:block">
-        <div className="h-12 animate-pulse rounded-[10px] bg-sidebar-hover" />
-        <div className="mt-4 h-[34px] animate-pulse rounded-[9px] bg-sidebar-field" />
-        <div className="mt-6 space-y-2"><div className="h-[34px] animate-pulse rounded-lg bg-sidebar-hover" /><div className="h-[34px] animate-pulse rounded-lg bg-sidebar-hover" /><div className="h-[34px] animate-pulse rounded-lg bg-sidebar-hover" /></div>
+    <div className="min-h-screen bg-canvas min-[801px]:grid min-[801px]:grid-cols-[248px_minmax(0,1fr)]" role="status" aria-label="Checking your session">
+      <aside aria-hidden="true" className="sticky top-0 hidden h-dvh min-w-0 self-start bg-sidebar px-3.5 py-5 min-[801px]:block">
+        <div className="h-12 animate-pulse rounded-sm bg-sidebar-hover motion-reduce:animate-none" />
+        <div className="mt-3 h-[42px] rounded-sm border border-sidebar-field-line bg-sidebar-field" />
+        <div className="mt-3.5">{[1, 2, 3].map((row) => <div key={row} className={railWaiting} />)}</div>
       </aside>
       <div className="min-w-0">
-        <header aria-hidden="true" className="h-14 border-b border-border-subtle bg-canvas px-4">
-          <div className="ml-auto h-8 w-24 animate-pulse rounded bg-surface-subtle" />
-        </header>
-        <main className="px-4 py-6" aria-live="polite">
+        <div aria-hidden="true" className="h-[60px] bg-sidebar min-[801px]:hidden" />
+        <header aria-hidden="true" className="h-[81px] border-b border-border bg-canvas" />
+        <main className="px-5 py-8 min-[801px]:px-12" aria-live="polite">
           <p className="text-sm text-text-muted">Checking your session...</p>
         </main>
       </div>
