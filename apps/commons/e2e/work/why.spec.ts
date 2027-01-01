@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { moreLink } from "../helpers/rail";
 
 // "Why is this here?", row 8 (H5 TDD, test plan; FRD F3.2, F14, FR-56 to
 // FR-58, FR-78, NFR-6): Sam on a phone pastes a pull request link and sees
@@ -84,7 +85,7 @@ test("why is this here: a pull request leads to its task and decision, the decis
 
   // Ada: the sidebar opens the lookup; an unknown pull request has no record.
   await ada.page.goto(`/workspace/${workspace.id}`);
-  await ada.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Why is this here?", exact: true }).click();
+  await (await moreLink(ada.page, "Primary navigation", "Why is this here?")).click();
   await expect(ada.page).toHaveURL(/\/why$/);
   await lookUp(ada.page, `https://github.com/${repo}/pull/999`);
   await expect(ada.page.getByText("Commons has no record of this yet. Put a task key like COM-42 in the pull request title or branch, or add the link to a task.")).toBeVisible({ timeout: 15_000 });

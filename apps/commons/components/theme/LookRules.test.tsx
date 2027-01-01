@@ -34,6 +34,8 @@ const styles = [...files("app", /\.css$/), ...files("styles", /\.css$/), ...file
 // hand. Each row of the delivery plan adds its folders; the last one (B9) turns
 // this into every component.
 const SWEPT = ["components/ui/", "components/permissions/", "components/audit/", "components/premises/curate/", "components/premises/public/", "components/home/", "components/teams/",
+  "components/shell/", "components/workspace/WorkspaceNavigation.tsx", "components/guests/GuestNavigation.tsx", "components/channel/ChannelsNav.tsx", "components/direct/DirectMessagesNav.tsx",
+  "components/saved-views/", "components/pages/PagesNav.tsx", "components/pages/PageTree.tsx", "components/notification/", "components/intelligence/catch-up/CatchUpButton.tsx", "components/theme/", "components/presence/StatusMenu.tsx", "components/auth/SignOutButton.tsx",
   "components/arches/", "components/decision/", "components/premises/record/", "components/work/adr/", "components/work/delivery/", "app/(workspace)/workspace/[workspaceId]/decisions/",
   "components/comment/", "components/discussion/", "app/(workspace)/workspace/[workspaceId]/discussions/"];
 const swept = [...components, ...pages].filter((path) => SWEPT.some((folder) => path.startsWith(folder)));

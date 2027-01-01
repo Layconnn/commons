@@ -1,12 +1,13 @@
 "use client";
 
 import { Menu, Portal } from "@chakra-ui/react";
-import { ArrowDown, ArrowUp, Ellipsis, ListFilter, Pencil, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowDown, ArrowUp, Ellipsis, Pencil, Trash2, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useId, useRef, useState, type FormEvent } from "react";
 
 import { Modal } from "@/components/common/Modal";
+import { railLabel, railNote, railRow, railRowButton, railWaiting } from "@/components/shell/rail";
 import { Button } from "@/components/ui/Button";
 import { floatPanelClasses, menuItemClasses } from "@/components/ui/overlay";
 import { useSavedViewActions, useSavedViews } from "@/hooks/useSavedViews";
@@ -22,9 +23,6 @@ type View = { id: string; name: string; page: SavedViewPage; query: string; href
 // and filters; its menu renames, moves up or down, or deletes it. Personal, so
 // it shows only the viewer's views; it updates in their other tabs through the
 // views.changed notice. Hidden while the sidebar is collapsed to icons.
-const rowClasses = (active: boolean) =>
-  `flex min-h-[34px] min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 text-[0.8125rem] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-sidebar-live ${active ? "bg-sidebar-active font-medium text-sidebar-text-strong" : "text-sidebar-text hover:bg-sidebar-hover hover:text-sidebar-text-strong"}`;
-
 function RenameDialog({ workspaceId, view, onClose }: { workspaceId: string; view: View; onClose: () => void }) {
   const { rename } = useSavedViewActions(workspaceId);
   const [name, setName] = useState(view.name);
@@ -85,27 +83,26 @@ function SavedViewsNavInner({ workspaceId, collapsed = false, onNavigate }: { wo
     && serializeFilters(parseFilters(search, view.page).filters, view.page) === view.query;
 
   return <div>
-    <p id="saved-views-heading" className="mb-1.5 truncate px-2.5 font-mono text-[11px] uppercase tracking-[0.08em] text-sidebar-muted">Views</p>
-    {views.isLoading ? <div role="status" aria-label="Loading views" className="space-y-1 px-1">
-      {[1, 2].map((row) => <span key={row} aria-hidden="true" className="block h-[30px] animate-pulse rounded-lg bg-sidebar-hover" />)}
+    <p id="saved-views-heading" className={railLabel}>Views</p>
+    {views.isLoading ? <div role="status" aria-label="Loading views">
+      {[1, 2].map((row) => <span key={row} aria-hidden="true" className={railWaiting} />)}
     </div> : null}
-    {views.data && !items.length ? <p className="px-2.5 text-xs leading-5 text-sidebar-muted">Save the filters you use often. They&rsquo;ll show here.</p> : null}
+    {views.data && !items.length ? <p className={railNote}>Save the filters you use often. They&rsquo;ll show here.</p> : null}
     {items.length ? <nav aria-labelledby="saved-views-heading">
-      <ul className="flex flex-col gap-0.5">
+      <ul className="flex flex-col">
         {items.map((view, index) => {
           const active = isActive(view);
-          return <li key={view.id} className="group flex min-w-0 items-center gap-0.5">
-            <Link href={view.href} aria-current={active ? "page" : undefined} onClick={onNavigate} className={rowClasses(active)}
+          return <li key={view.id} className="group relative flex min-w-0 items-center">
+            <Link href={view.href} aria-current={active ? "page" : undefined} onClick={onNavigate} className={`${railRow({ active })} !pr-12`}
               title={view.dropped.length ? `Opens without ${droppedPhrase(view.dropped)}` : undefined}>
-              <ListFilter aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.7} />
               <span className="min-w-0 truncate">{view.name}</span>
               <span className="sr-only">, {PAGE_LABELS[view.page]}{view.dropped.length ? `, opens without ${droppedPhrase(view.dropped)}` : ""}</span>
-              {view.dropped.length ? <TriangleAlert aria-hidden="true" className="ml-auto size-3.5 shrink-0 text-sidebar-muted" strokeWidth={1.8} /> : null}
+              {view.dropped.length ? <TriangleAlert aria-hidden="true" className="ml-auto size-3.5 shrink-0" strokeWidth={1.8} /> : null}
             </Link>
             <Menu.Root positioning={{ placement: "bottom-end", strategy: "fixed" }}>
               <Menu.Trigger asChild>
                 <button type="button" aria-label={`Options for view ${view.name}`} title="View options"
-                  className="grid size-[34px] shrink-0 place-items-center rounded-lg text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-text-strong focus-visible:outline-2 focus-visible:outline-sidebar-live">
+                  className={`${railRowButton(active)} absolute right-2 top-1/2 -translate-y-1/2`}>
                   <Ellipsis size={16} aria-hidden="true" />
                 </button>
               </Menu.Trigger>
@@ -132,7 +129,7 @@ function SavedViewsNavInner({ workspaceId, collapsed = false, onNavigate }: { wo
         })}
       </ul>
     </nav> : null}
-    {moveError ? <p role="alert" className="mt-1 px-2.5 text-xs text-sidebar-text-strong">{moveError}</p> : null}
+    {moveError ? <p role="alert" className={railNote}>{moveError}</p> : null}
     {renaming ? <RenameDialog workspaceId={workspaceId} view={renaming} onClose={() => setRenaming(null)} /> : null}
     {deleting ? <DeleteDialog workspaceId={workspaceId} view={deleting} onClose={() => setDeleting(null)} /> : null}
   </div>;
