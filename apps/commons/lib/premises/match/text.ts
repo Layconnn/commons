@@ -76,7 +76,15 @@ export function findPremises(text: string, entries: Matchable[], max = MATCH_TEX
   const sentences = splitSentences(clean);
   if (!sentences.length) return [];
   const words = new Map<string, number>(); // each word, and where it is first
-  for (const found of clean.text.matchAll(WORD_RUN)) if (!words.has(found[0])) words.set(found[0], found.index);
+  for (const found of clean.text.matchAll(WORD_RUN)) {
+    const word = found[0];
+    if (!words.has(word)) words.set(word, found.index);
+    // "node20" can be the name with its version joined to it.
+    let end = word.length;
+    while (end > 0 && isDigit(word[end - 1])) end--;
+    const name = word.slice(0, end);
+    if (name && !words.has(name)) words.set(name, found.index);
+  }
   const hits: { number: number; start: number; end: number }[] = [];
   const seen = new Set<number>();
   for (const entry of entries.slice(0, ENTRIES_MAX)) {
@@ -411,6 +419,9 @@ function nameEnd(text: string, at: number, name: string, entry: Compiled) {
     if (entry.license && numbered !== -1) return -1;
     return after;
   }
+  // "Node20". Not for an ordinary word, where a number may be joined to anything.
+  const joined = numbered === after;
+  if (joined && entry.context) return -1;
   if (numbered === -1 || !text.startsWith(entry.version, numbered)) return -1;
   let end = numbered + entry.version.length;
   while (text[end] === "." && (isDigit(text[end + 1] ?? "") || text[end + 1] === "x" || text[end + 1] === "*")) {
@@ -419,20 +430,42 @@ function nameEnd(text: string, at: number, name: string, entry: Compiled) {
   }
   const c = text[end] ?? "";
   const next = text[end + 1] ?? "";
+  // "node20-pool-3", "node20.example.com" and "images/node20" are names of something else.
+  if (joined && (c === "-" || c === "/" || text[at - 1] === "/" || (c === "." && isWord(next)))) return -1;
   if (isWord(c) || c === "_" || c === "%") return -1;
   if ((c === "," || c === "-" || c === "/" || c === "\u2013" || c === ".") && isDigit(next)) return -1;
   if (UNIT.test(text.slice(end, end + 12))) return -1;
   return end;
 }
 
-/** Where a version that follows the name begins: after spaces, or one of : @ - */
+/**
+ * Where a version that follows the name begins: joined to it, after one of
+ * : @ -, or after spaces and perhaps "version", "versions" or "v".
+ */
 function versionStart(text: string, after: number) {
+  if (isDigit(text[after] ?? "")) return after;
   let at = after;
-  if (":@-".includes(text[at] ?? " ") && text[at]) at++;
-  else while (at - after < 6 && isSpace(text[at] ?? "")) at++;
-  if (at === after) return -1;
-  if (text[at] === "v") at++;
+  if (":@-".includes(text[at] ?? " ") && text[at]) {
+    at++;
+    if (text[at] === "v") at++;
+  } else {
+    at = pastSpaces(text, at);
+    if (at === after) return -1;
+    const word = text.startsWith("versions", at) ? 8 : text.startsWith("version", at) ? 7 : 0;
+    if (word) {
+      const next = pastSpaces(text, at + word);
+      if (next === at + word) return -1;
+      at = next;
+    }
+    if (text[at] === "v") at = pastSpaces(text, at + 1);
+  }
   return isDigit(text[at] ?? "") ? at : -1;
+}
+
+function pastSpaces(text: string, from: number) {
+  let at = from;
+  while (at - from < 6 && isSpace(text[at] ?? "")) at++;
+  return at;
 }
 
 /** The phrase in the sentence, as whole words. Hyphens count as spaces; a plural counts. */
@@ -562,7 +595,7 @@ const LEAVING = new Set(["from", "over", "than", "off", "since", "before", "afte
 const ON_THE_WAY = new Set(["the", "a", "an", "our", "using", "on", "to", "of", "is", "running", "official", "version", "old", "with"]);
 const BUILT_FROM = new Set(["built", "build", "builds", "building", "based", "derived", "inherit", "inherits", "start", "starts", "pull", "pulls", "image", "images"]);
 // A plus touches the version: "20+" is a range, "ESLint 9 + Prettier" is two tools.
-const LATER = /^(?:\+|\slts\+|[\s,(]{0,4}(?:lts\s)?(?:(?:or|and|&)\s(?:later|newer|above|up|upwards?|higher|greater|beyond|over|more\srecent|older|earlier|below)|onwards?|upwards?|minimum|at\s(?:a\s)?minimum|as\s(?:a|the)\sminimum|at\sleast)(?![a-z]))/;
+const LATER = /^(?:\+|\slts\+|[\s,(]{0,4}(?:lts\s)?(?:(?:or|and|&)\s(?:later|newer|above|up|upwards?|higher|greater|beyond|over|more\srecent|older|earlier|below)|onwards?|upwards?|minimum|is\s(?:the|our|a)\sminimum|at\s(?:a\s)?minimum|as\s(?:a|the)\sminimum|at\sleast)(?![a-z]))/;
 const NEXT = /^[\s,]{0,3}(?:\u2192|->|=>|(?:lts\s)?to\s(?:[a-z.]{1,20}\s)?v?\d|through\s|\u2013\s?\d|-\s\d)/;
 
 /** An open range, a step from one version to the next, or a comparison beside the hit. */

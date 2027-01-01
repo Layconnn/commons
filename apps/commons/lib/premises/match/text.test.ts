@@ -62,11 +62,19 @@ describe("fields and answers", () => {
   });
 });
 
+it("does not read a number joined to an ordinary word as its version", () => {
+  const entry = (context?: string[]): Entry[] => [{ ...FIXTURE_ENTRIES[0], match: { names: ["atom"], version: "1", context } }];
+  expect(numbers("Install the Atom1 editor.", "reason", entry())).toEqual([60]);
+  expect(numbers("Install the Atom1 editor.", "reason", entry(["editor"]))).toEqual([]);
+  expect(numbers("Install the Atom version 1 editor.", "reason", entry(["editor"]))).toEqual([60]);
+});
+
 describe("positions", () => {
   const at = (text: string) => matchText("reason", text, FIXTURE_ENTRIES).map((hit) => text.slice(hit.start, hit.end));
 
   it("point into the original text", () => {
     expect(at("Use **Node v20.11** here")).toEqual(["Node v20.11"]);
+    expect(at("Use Node version 20 here, or Node20")).toEqual(["Node version 20"]);
     expect(at("See [the plan](https://example.com/a_b).\n\n```\ncode\n```\nWe run `node:20-alpine`.")).toEqual(["node:20"]);
     expect(at("\u0130\u0130 stanbul runs Node 20")).toEqual(["Node 20"]);
     expect(at("\ud83d\ude80 Ship on Node 20 \ud83d\ude80")).toEqual(["Node 20"]);
