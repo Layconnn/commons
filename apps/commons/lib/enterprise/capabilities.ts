@@ -97,17 +97,19 @@ export function sortAuthorities(authorities: readonly Authority[]): Authority[] 
 
 // Organization settings pages (FR-1, F1): which capability (or the owner
 // rule) shows each entry. Teams is open to every full member (FR-13).
+// built: whether the page exists yet. Row 1 ships the shells; each row sets
+// its own line to true, and until then production shows no entry for it.
 export type OrganizationPage = "teams" | "permissions" | "guests" | "audit" | "api" | "webhooks" | "imports" | "sso" | "scim" | "data";
 
-export const ORGANIZATION_PAGES: ReadonlyArray<{ key: OrganizationPage; label: string; rule: CapabilityKey | "member" | "owner" | "owner-or-export" }> = [
-  { key: "teams", label: "Teams", rule: "member" },
-  { key: "permissions", label: "Permissions", rule: "member" },
-  { key: "guests", label: "Guests", rule: "INVITE_GUESTS" },
-  { key: "audit", label: "Audit log", rule: "VIEW_AUDIT_LOG" },
-  { key: "api", label: "API", rule: "MANAGE_INTEGRATIONS" },
-  { key: "webhooks", label: "Webhooks", rule: "MANAGE_INTEGRATIONS" },
-  { key: "imports", label: "Imports", rule: "IMPORT_DATA" },
-  { key: "sso", label: "Domains and SSO", rule: "owner" },
-  { key: "scim", label: "SCIM", rule: "owner" },
-  { key: "data", label: "Data", rule: "owner-or-export" },
+export const ORGANIZATION_PAGES: ReadonlyArray<{ key: OrganizationPage; label: string; rule: CapabilityKey | "member" | "owner" | "owner-or-export"; built: boolean }> = [
+  { key: "teams", label: "Teams", rule: "member", built: false },
+  { key: "permissions", label: "Permissions", rule: "member", built: false },
+  { key: "guests", label: "Guests", rule: "INVITE_GUESTS", built: false },
+  { key: "audit", label: "Audit log", rule: "VIEW_AUDIT_LOG", built: false },
+  { key: "api", label: "API", rule: "MANAGE_INTEGRATIONS", built: false },
+  { key: "webhooks", label: "Webhooks", rule: "MANAGE_INTEGRATIONS", built: false },
+  { key: "imports", label: "Imports", rule: "IMPORT_DATA", built: false },
+  { key: "sso", label: "Domains and SSO", rule: "owner", built: false },
+  { key: "scim", label: "SCIM", rule: "owner", built: false },
+  { key: "data", label: "Data", rule: "owner-or-export", built: false },
 ];

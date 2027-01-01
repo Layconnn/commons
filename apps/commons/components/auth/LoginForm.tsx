@@ -9,6 +9,7 @@ import { ArrowLeft, ArrowRight, LoaderCircle } from "lucide-react";
 import { loginInputSchema, type LoginInput } from "@repo/validators/auth";
 
 import { useAuth } from "@/hooks/useAuth";
+import { SsoButton } from "@/components/auth/SsoButton";
 import { AuthField } from "@/components/auth/AuthField";
 import { authErrorMessage } from "@/components/auth/authError";
 import { safeNextPath } from "@/lib/safe-next";
@@ -167,6 +168,9 @@ export function LoginForm() {
         {redirecting ? "Opening workspace..." : busy ? "Signing in..." : "Sign in"}
         {!busy ? <ArrowRight size={17} aria-hidden="true" /> : null}
       </button>
+      {/* H7 slots (sign in): enterprise rows fill their own component's body. */}
+      <SsoButton intent="login" disabled={busy} />
+      {/* /H7 slots */}
     </form>
   );
 }

@@ -175,6 +175,10 @@ export type TeamView = TeamSummary & {
   updatedAt: Date;
 };
 
+// The decisions or tasks a team owns (the team page's tabs, FR-12).
+export type TeamOwnedItem = { kind: "decision" | "task"; id: string; ref: string | null; title: string; status: string; href: string; updatedAt: Date };
+export type TeamOwnedPage = { items: TeamOwnedItem[]; nextCursor: string | null };
+
 export type TeamMentionItem = { id: string; handle: string; name: string; memberCount: number; tooLarge: boolean };
 
 // ---------------------------------------------------------------------------
@@ -226,6 +230,10 @@ export type GuestView = {
 };
 
 export type PendingGuestInviteView = { inviteId: string; email: string | null; grantCount: number; expiresAt: Date; createdAt: Date };
+
+// A single-use link, emailed when email is on; the guest joins by opening
+// it. A full member is refused (FR-21).
+export type GuestInviteResult = { inviteId: string; url: string; emailed: boolean };
 
 export type SharedWithMeView = {
   workspace: { id: string; name: string };
@@ -330,6 +338,9 @@ export type ApiTokenView = {
   // A personal token an admin revoked for this workspace only.
   blockedHere?: boolean;
 };
+
+// The workspace API page: its own tokens, and members' personal tokens that reach it.
+export type WorkspaceTokensView = { workspaceTokens: ApiTokenView[]; personalTokens: ApiTokenView[] };
 
 // Shown once, at creation.
 export type CreatedToken = { token: ApiTokenView; secret: string };

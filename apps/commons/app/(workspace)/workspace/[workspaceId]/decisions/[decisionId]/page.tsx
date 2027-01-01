@@ -51,6 +51,8 @@ import { AskScopeItem } from "@/components/intelligence/ask/AskScopeItem";
 import { AiAssistedBadge } from "@/components/intelligence/draft/AiAssistedBadge";
 import { DecisionChecks } from "@/components/intelligence/checks/DecisionChecks";
 import { useDecisionCheck } from "@/components/intelligence/checks/useDecisionCheck";
+import { AuthorityNote } from "@/components/permissions/AuthorityNote";
+import { TeamChip } from "@/components/teams/TeamChip";
 import { Button } from "@/components/ui/Button";
 import { SectionLabel, StatusPill } from "@/components/ui/Canopy";
 import { dialogPanelClasses, dialogTitleClasses, overlayLabelClasses, scrimClasses } from "@/components/ui/overlay";
@@ -231,6 +233,9 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
         {/* H6 slots (record header): intelligence rows fill their own component's body. */}
         <AiAssistedBadge aiAssisted={record.aiAssisted} />
         {/* /H6 slots */}
+        {/* H7 slots (record header): enterprise rows fill their own component's body. */}
+        <TeamChip workspaceId={workspaceId} teamId={record.teamId} />
+        {/* /H7 slots */}
         <span className="type-canopy-label min-w-0 text-xs tracking-[0.06em]">
           Version {record.version} · from {record.pageSource
             // Proposed from a page (H4 FR-30): linked for its readers only.
@@ -250,7 +255,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
         <span>proposed <time dateTime={new Date(record.createdAt).toISOString()} title={new Date(record.createdAt).toLocaleString()}>{timeAgo(record.createdAt)}</time></span>
         {files ? <><span aria-hidden="true">·</span><span>{files} {files === 1 ? "file" : "files"}</span></> : null}
       </div>
-      {record.decidedAt ? <p className="mt-2 text-[0.8125rem] text-text-secondary">Finalized {finalization ? <>by <strong className="font-medium text-text-primary">{finalization.actorLabel}</strong> · </> : null}<DecisionDate value={record.decidedAt} />{!finalization && revisions.hasNextPage ? " · Load more history to see who finalized it" : !finalization && !revisions.isLoading && !revisions.error ? " · Finalizer unavailable" : null}</p> : null}
+      {record.decidedAt ? <p className="mt-2 text-[0.8125rem] text-text-secondary">Finalized {finalization ? <>by <strong className="font-medium text-text-primary">{finalization.actorLabel}</strong>{/* H7 slot (finalize stamp): row 3 fills AuthorityNote's body. */}<AuthorityNote workspaceId={workspaceId} authority={record.finalizedAuthority} /> · </> : null}<DecisionDate value={record.decidedAt} />{!finalization && revisions.hasNextPage ? " · Load more history to see who finalized it" : !finalization && !revisions.isLoading && !revisions.error ? " · Finalizer unavailable" : null}</p> : null}
       {finalization?.overrideReason ? <p className="mt-3 whitespace-pre-wrap wrap-anywhere rounded-xl border-l-2 border-warning bg-surface-subtle px-3.5 py-2.5 text-sm text-text-secondary"><strong className="font-medium text-text-primary">Finalized before the review rule was met.</strong> {finalization.overrideReason}</p> : null}
       {record.previousDecision ? <p className="mt-3 text-sm text-text-secondary"><span className="text-text-muted">Replaces </span><Link href={`/workspace/${workspaceId}/decisions/${record.previousDecision.id}`} className="wrap-anywhere font-medium text-brand-link hover:underline">{record.previousDecision.question}</Link></p> : null}
       {record.supersession ? <div className="mt-5 rounded-2xl border border-border-subtle bg-status-replaced/50 px-5 py-4 text-sm leading-6 text-text-secondary">

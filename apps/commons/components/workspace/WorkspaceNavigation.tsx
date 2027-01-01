@@ -8,6 +8,7 @@ import { AppIcon, type AppIconName } from "@/components/common/AppIcon";
 import { DirectMessagesNav } from "@/components/direct/DirectMessagesNav";
 import { CatchUpButton } from "@/components/intelligence/catch-up/CatchUpButton";
 import { useAiState } from "@/components/intelligence/useAiState";
+import { GuestNavigation } from "@/components/guests/GuestNavigation";
 import { NotificationDropdown } from "@/components/notification/NotificationDropdown";
 import { PagesNav } from "@/components/pages/PagesNav";
 import { SavedViewsNav } from "@/components/saved-views/SavedViewsNav";
@@ -15,7 +16,7 @@ import { workspaceInitials } from "@/lib/workspace-identity";
 import { useUiStore } from "@/stores/ui.store";
 
 type NavItem = { label: string; href: string; icon: AppIconName; active: boolean };
-type WorkspaceLink = { workspaceId: string; name: string };
+type WorkspaceLink = { workspaceId: string; name: string; guest?: boolean };
 
 // The forest sidebar's navigation (dashboard redesign PRD, FR-3): Home, Inbox
 // and Saved; the current workspace's pages; the member's workspaces.
@@ -58,6 +59,8 @@ export function WorkspaceNavigation({
   const setCreateWorkspaceOpen = useUiStore((state) => state.setCreateWorkspaceOpen);
   const pathname = usePathname();
   // Intelligence (H6 FR-4): AI entry points are absent when the member hides them.
+  // A guest sees only what is shared with them (H7 F4.3).
+  const guest = Boolean(workspaceId && workspaces.some((workspace) => workspace.workspaceId === workspaceId && workspace.guest));
   const aiHidden = useAiState(workspaceId).data?.state === "hidden";
   const primary: NavItem[] = [
     { label: "Home", href: "/workspace", icon: "home", active: pathname === "/workspace" },
@@ -88,7 +91,10 @@ export function WorkspaceNavigation({
         <NavLink item={{ label: "Why is this here?", href: "/why", icon: "why", active: pathname.startsWith("/why") }} collapsed={collapsed} onNavigate={onNavigate} />
         {/* /H5 slots */}
       </nav>
-      {workspaceItems.length ? (
+      {/* H7 slots (guest navigation): row 4 fills GuestNavigation's body. */}
+      {guest && workspaceId ? <GuestNavigation workspaceId={workspaceId} workspaceName={workspaceName} collapsed={collapsed} onNavigate={onNavigate} /> : null}
+      {/* /H7 slots */}
+      {workspaceItems.length && !guest ? (
         <div>
           {!collapsed ? <SidebarSectionLabel>{workspaceName ?? "Workspace"}</SidebarSectionLabel> : null}
           <nav aria-label="Workspace navigation" className="flex flex-col gap-0.5">
@@ -103,9 +109,13 @@ export function WorkspaceNavigation({
             {workspaceId && !aiHidden ? <NavLink item={{ label: "Ask", href: `/workspace/${workspaceId}/ask`, icon: "ask", active: pathname.startsWith(`/workspace/${workspaceId}/ask`) }} collapsed={collapsed} onNavigate={onNavigate} /> : null}
             {workspaceId ? <CatchUpButton workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} /> : null}
             {/* /H6 slots */}
+            {/* H7 slots (workspace sections): enterprise rows replace their own placeholder with one line. */}
+            {/* H7 row 2: the "Teams" link (/workspace/<id>/teams, icon "members") */}
+            {/* /H7 slots */}
           </nav>
         </div>
       ) : null}
+      {!guest ? <>
       {/* H4 slots (workspace sections): knowledge rows replace their own placeholder with one line. */}
       <PagesNav key={workspaceId ?? "none"} workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} />
       {/* /H4 slots */}
@@ -116,6 +126,7 @@ export function WorkspaceNavigation({
       {/* H2 sections (sidebar): signature depth rows replace their own placeholder with one line. */}
       <SavedViewsNav workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} />
       {/* /H2 sections */}
+      </> : null}
       {!collapsed ? (
         <div>
           <SidebarSectionLabel>Your workspaces</SidebarSectionLabel>

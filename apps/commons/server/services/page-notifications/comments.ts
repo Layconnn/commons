@@ -1,6 +1,7 @@
-import { prisma } from "../../db/prisma";
+import { prisma, prismaTx } from "../../db/prisma";
 import { readersAmong } from "../../pages/page.access";
 import type { NotificationJobData } from "../../queue/notification.queue";
+import { teamMentionRecipients } from "../../teams/team-mentions";
 import { extractMentions } from "../../utils/mentions";
 import { activityActorLabel } from "../activity.service";
 import type { PageCommentEvent } from "./events";
@@ -59,6 +60,12 @@ export async function planPageComment(event: PageCommentEvent): Promise<Notifica
     ? (await prisma.workspaceMember.findMany({ where: { workspaceId: event.workspaceId, user: { username: { in: usernames, mode: "insensitive" } } }, select: { userId: true } }))
       .map((member) => member.userId).filter((userId) => userId !== author)
     : [];
+  // H7 slot (team mentions, FR-10): row 2 fills teamMentionRecipients's body.
+  const teamMentions = new Map((await teamMentionRecipients(prismaTx, {
+    workspaceId: event.workspaceId, text: comment.body, writerId: author ?? event.actorUserId, alreadyMentioned: mentioned,
+    canRead: (userIds) => readersAmong(prisma, page.id, userIds),
+  })).map(({ userId, teamHandle }) => [userId, teamHandle] as const));
+  for (const userId of teamMentions.keys()) if (!mentioned.includes(userId)) mentioned.push(userId);
   const participants = [page.ownerId, thread.createdById, ...upTo.filter((item) => item.id !== comment.id).map((item) => item.authorId)]
     .filter((userId): userId is string => typeof userId === "string" && userId !== author && !mentioned.includes(userId));
 
@@ -71,7 +78,7 @@ export async function planPageComment(event: PageCommentEvent): Promise<Notifica
     dedupeKey: `page-comment-mention:${comment.id}:${userId}`,
     recipientUserId: userId,
     type: "PAGE_MENTION",
-    message: `${actor} mentioned you in a comment on ${title}.`,
+    message: `${actor} mentioned ${teamMentions.has(userId) ? `@${teamMentions.get(userId)}` : "you"} in a comment on ${title}.`,
   }));
 
   for (const userId of participantReaders) {

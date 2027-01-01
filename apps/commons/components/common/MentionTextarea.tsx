@@ -200,6 +200,7 @@ export function MentionTextarea({ as = "textarea", workspaceId, registration, va
           {!ready || members.isFetching ? <p role="status" className="px-2 py-2 text-sm text-text-secondary">Searching members...</p> : null}
           {ready && members.isError ? <p role="alert" className="px-2 py-2 text-sm text-danger">Members unavailable. Try typing again.</p> : null}
           {ready && !members.isFetching && !members.isError && !options.length ? <p className="px-2 py-2 text-sm text-text-secondary">No matching members.</p> : null}
+          {/* H7 row 2 (mention suggestions): useTeamMentionItems (components/teams/teamMentionItems.ts) adds teams after people here. */}
           {options.map((member, index) => {
             const identity = resolveUserIdentity(member);
             return (

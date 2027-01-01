@@ -22,6 +22,7 @@ export const FILTER_LABELS: Record<FilterKey, string> = {
   status: "Status",
   confidence: "Confidence",
   health: "Health",
+  team: "Team",
 };
 
 const STATUS_LABELS: Record<string, string> = { PROPOSED: "Proposal", DECIDED: "Decided", SUPERSEDED: "Replaced" };
@@ -42,6 +43,7 @@ function valueLabel(key: FilterKey, value: string): string {
     case "status": return STATUS_LABELS[value] ?? value;
     case "confidence": return CONFIDENCE_LABELS[value] ?? value;
     case "health": return HEALTH_LABELS[value] ?? value;
+    case "team": return value === "none" ? "No team" : "A chosen team";
   }
 }
 

@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { CommentThreadView, PageCommentView } from "@repo/validators/page-comment";
 import { timeAgo } from "@/components/activity/RecentActivity";
 import { Markdown } from "@/components/common/Markdown";
+import { GuestLabel } from "@/components/common/GuestLabel";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/Button";
 import { CommentComposer } from "./CommentComposer";
@@ -45,6 +46,9 @@ function Comment({ comment, workspaceId, pageId }: { comment: PageCommentView; w
     <div className="min-w-0 flex-1">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-xs">
         <span className="font-semibold text-text-primary">{comment.author.label}</span>
+        {/* H7 slots (author): enterprise rows fill their own component's body. */}
+        <GuestLabel member={comment.author} />
+        {/* /H7 slots */}
         <time dateTime={created.toISOString()} title={created.toLocaleString("en")} className="text-text-muted">{timeAgo(created)}</time>
         {comment.editedAt && !deleted ? <span className="text-text-muted">(edited)</span> : null}
       </div>

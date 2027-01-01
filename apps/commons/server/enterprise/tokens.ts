@@ -20,8 +20,8 @@ const KIND_BY_PREFIX: Readonly<Record<string, ApiTokenKind>> = { pat: "PERSONAL"
 
 // Fixed lengths, since base64url may itself contain "_".
 const TOKEN_PATTERN = /^cmns_(pat|ws|scim)_([A-Za-z0-9_-]{12})_([A-Za-z0-9_-]{43})$/;
-// Anything that looks like a token, for redacting logs and error reports.
-export const TOKEN_REDACT_PATTERN = /cmns_(?:pat|ws|scim)_[A-Za-z0-9_-]{12}_[A-Za-z0-9_-]{43}/g;
+// Anything that looks like a token is removed from logs and error reports (redact.ts).
+export { TOKEN_REDACT_PATTERN, redactTokens } from "./redact";
 
 export type MintedToken = { id: string; secret: string; display: string; secretHash: string; lastFour: string };
 
@@ -46,10 +46,6 @@ export function parseToken(raw: string): { kind: ApiTokenKind; id: string; secre
   const [, prefix, id, secret] = match;
   const kind = KIND_BY_PREFIX[prefix!];
   return kind && id && secret ? { kind, id, secret } : null;
-}
-
-export function redactTokens(text: string): string {
-  return text.replace(TOKEN_REDACT_PATTERN, "cmns_[redacted]");
 }
 
 export type TokenRefusal = "malformed" | "unknown" | "wrong_kind" | "revoked" | "expired";

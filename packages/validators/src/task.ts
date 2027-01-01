@@ -298,6 +298,8 @@ export type TaskDetail = TaskListItem & {
   createdBy: { id: string | null; label: string; ruleId: string | null };
   source: TaskSource | null;
   decision: DecisionSummary | null;
+  // The owning team (H7 FR-12).
+  teamId: string | null;
   startedAt: Date | null;
   completedAt: Date | null;
   canceledAt: Date | null;

@@ -5,7 +5,7 @@ import { prisma } from "../db/prisma";
 import { currentVia } from "../enterprise/actor-context";
 import { fullMemberWhere } from "../enterprise/membership";
 import { AppError } from "../errors/app-error";
-import { noticeFromActivity } from "../live/fromActivity";
+import { noticesFromActivity } from "../live/fromActivity";
 import { emitLive } from "../live/publish";
 import { enqueueWebhookEvents } from "../webhooks/outbox";
 
@@ -76,7 +76,7 @@ export async function recordActivity(db: ActivityWriter, input: RecordActivityIn
     subjectType: input.subjectType, subjectId: input.subjectId, summary: created.summary, via: via.via, viaLabel: via.viaLabel, createdAt: created.createdAt,
   });
   // Published only after the request succeeds (server/live/publish.ts).
-  emitLive(noticeFromActivity(input));
+  for (const notice of noticesFromActivity(input)) emitLive(notice);
 }
 
 // The display name of a member an event is about, read inside the transaction.

@@ -66,6 +66,17 @@ import { catchUpRouter } from "./routers/catch-up.router";
 import { askRouter } from "./routers/ask.router";
 import { draftRouter } from "./routers/draft.router";
 import { decisionCheckRouter } from "./routers/decision-check.router";
+// Enterprise (H7 TDD, APIs). permissions.mine and webhook.catalog are complete; rows 2 to 11 fill the other stub routers.
+import { permissionsRouter } from "./routers/permissions.router";
+import { teamRouter } from "./routers/team.router";
+import { guestRouter } from "./routers/guest.router";
+import { auditRouter } from "./routers/audit.router";
+import { apiTokenRouter } from "./routers/api-token.router";
+import { webhookRouter } from "./routers/webhook.router";
+import { importerRouter } from "./routers/importer.router";
+import { ssoRouter } from "./routers/sso.router";
+import { scimRouter } from "./routers/scim.router";
+import { dataControlsRouter } from "./routers/data-controls.router";
 
 export const appRouter = createTRPCRouter({
   auth: authRouter,
@@ -130,6 +141,16 @@ export const appRouter = createTRPCRouter({
   ask: askRouter,
   draft: draftRouter,
   decisionCheck: decisionCheckRouter,
+  permissions: permissionsRouter,
+  team: teamRouter,
+  guest: guestRouter,
+  audit: auditRouter,
+  apiToken: apiTokenRouter,
+  webhook: webhookRouter,
+  importer: importerRouter,
+  sso: ssoRouter,
+  scim: scimRouter,
+  dataControls: dataControlsRouter,
 });
 
 export type AppRouter = typeof appRouter;

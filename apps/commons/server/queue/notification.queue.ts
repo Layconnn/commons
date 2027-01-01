@@ -108,7 +108,7 @@ function fanoutJobId(event: NotificationEvent): string {
             ? [event.kind, event.workspaceId, event.messageId, event.editedAt ?? ""]
           // Page events (H4): one job per planned change.
           : event.kind === "page_mentions"
-            ? [event.kind, event.pageId, ...event.mentions.map((mention) => `${mention.blockId}/${mention.userId}`)]
+            ? [event.kind, event.pageId, ...event.mentions.map((mention) => `${mention.blockId}/${mention.userId}`), ...(event.teamMentions ?? []).map((mention) => `${mention.blockId}/@${mention.handle}`)]
           : event.kind === "page_comment"
             ? [event.kind, event.pageId, event.commentId]
           : event.kind === "page_tasks_assigned"
@@ -131,6 +131,9 @@ function fanoutJobId(event: NotificationEvent): string {
           // Intelligence events (H6): once per pair of decisions.
           : event.kind === "decision_conflict"
             ? [event.kind, event.decisionId, event.candidateId]
+          // Enterprise notices (H7): the sender's key makes it one notice.
+          : event.kind === "enterprise_notice"
+            ? [event.kind, event.workspaceId, event.type, event.dedupeKey]
           : [event.kind, event.workspaceId, event.discussionId];
   return createHash("sha256").update(parts.join(":")).digest("hex");
 }

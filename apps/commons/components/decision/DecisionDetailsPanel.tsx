@@ -15,6 +15,7 @@ import {
   type DecisionReversibility,
 } from "@repo/validators/decision";
 import type { AppRouter } from "@/server/api/root";
+import { DecisionTeamField } from "@/components/teams/DecisionTeamField";
 import { Button } from "@/components/ui/Button";
 import { SectionLabel } from "@/components/ui/Canopy";
 import { useDecisionDetailsActions } from "@/hooks/useDecisionDetails";
@@ -147,6 +148,10 @@ export function DecisionDetailsPanel({ workspaceId, decisionId, record, steward 
         {editable && members.members.hasNextPage ? <button type="button" onClick={() => void members.members.fetchNextPage()} disabled={members.members.isFetchingNextPage} className={`${quiet} mt-1`}>{members.members.isFetchingNextPage ? "Loading..." : "Show more members"}</button> : null}
         <MutationError error={actions.setOwner.error} />
       </Detail>
+
+      {/* H7 slots (decision details): enterprise rows fill their own component's body. */}
+      <DecisionTeamField workspaceId={workspaceId} decisionId={decisionId} version={record.version} teamId={record.teamId} editable={editable} />
+      {/* /H7 slots */}
 
       <Detail id="detail-confidence" label="Confidence">
         {editable ? <>

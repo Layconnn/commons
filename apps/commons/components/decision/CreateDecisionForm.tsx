@@ -21,6 +21,7 @@ import { monthsFromNowInput, REVISIT_QUICK_PICKS, tomorrowInput } from "./decisi
 import { decisionError } from "./decisionUI";
 import { AttachmentComposer } from "@/components/files/AttachmentComposer";
 import { uploadBlocker, useUploader } from "@/hooks/useAttachments";
+import { TeamSelect } from "@/components/teams/TeamSelect";
 import { Button } from "@/components/ui/Button";
 import { PromotionSourceQuote } from "@/components/comment/PromoteToDecision";
 import { MessageSourceQuote, useMessagePrefill } from "@/components/conversation/MessagePromotion";
@@ -67,6 +68,8 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
   const [confidence, setConfidence] = useState<DecisionConfidence | "">("");
   const [reversibility, setReversibility] = useState<DecisionReversibility | "">("");
   const [revisitAt, setRevisitAt] = useState("");
+  // The owning team (H7 FR-12).
+  const [teamId, setTeamId] = useState<string | null>(null);
   const [source, setSource] = useState<Source | null>(null);
   const busy = create.isPending || form.formState.isSubmitting || Boolean(createdId);
   // A whole reply promoted without a selection suggests its first line, unless the member typed one.
@@ -113,6 +116,7 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
         ...(confidence ? { confidence } : {}),
         ...(reversibility ? { reversibility } : {}),
         ...(revisitAt ? { revisitAt } : {}),
+        ...(teamId ? { teamId } : {}),
         ...(source && !pollSource ? { sourceCommentId: source.commentId, ...(source.quote ? { sourceQuote: source.quote } : {}) } : {}),
         attachmentIds: uploader.attachmentIds,
       };
@@ -191,6 +195,9 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
         </div>
       </div>
     </fieldset>
+    {/* H7 slots (decision form): enterprise rows fill their own component's body. */}
+    <TeamSelect workspaceId={workspaceId} value={teamId} onChange={setTeamId} disabled={busy} />
+    {/* /H7 slots */}
     {blocked && uploadBlocker(uploader) ? <p role="alert" className="text-sm text-danger">{uploadBlocker(uploader)}</p> : null}
     {create.error ? <div role="alert" className="rounded-[10px] border-l-2 border-danger bg-surface-subtle px-4 py-3 text-sm text-danger">{decisionError(create.error, create.error.data?.code === "BAD_REQUEST" && create.error.message ? `${create.error.message} Your draft is still here.` : "Could not save the proposal. Your draft is still here; please try again.")}{["FORBIDDEN", "UNAUTHORIZED", "NOT_FOUND"].includes(create.error.data?.code ?? "") ? <Link href={`/workspace/${workspaceId}/decisions`} className="mt-2 block font-semibold underline">Open decisions</Link> : null}</div> : null}
     {createdId ? <p role="status" className="text-sm text-text-secondary">Proposal saved. <Link href={`/workspace/${workspaceId}/decisions/${createdId}`} className="font-semibold text-brand-link underline">Open decision</Link></p> : null}

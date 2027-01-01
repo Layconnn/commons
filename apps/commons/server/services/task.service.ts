@@ -223,7 +223,7 @@ async function describeSource(userId: string, task: {
 }
 
 const DETAIL_SELECT = {
-  ...TASK_LIST_SELECT, description: true, createdById: true, createdByLabel: true, createdByRuleId: true, startedAt: true, completedAt: true, canceledAt: true,
+  ...TASK_LIST_SELECT, teamId: true, description: true, createdById: true, createdByLabel: true, createdByRuleId: true, startedAt: true, completedAt: true, canceledAt: true,
   sourceKind: true, sourceQuote: true, sourcePageId: true, sourcePageBlockId: true, sourceMessageId: true, sourceConversationId: true, sourceCommentId: true,
   workspace: { select: { taskPrefix: true, taskPrefixAliases: true } },
 } as const satisfies Prisma.TaskSelect;
@@ -231,7 +231,7 @@ const DETAIL_SELECT = {
 async function detailOf(userId: string, role: WorkspaceRole, taskId: string): Promise<TaskDetail> {
   const row = await prisma.task.findUnique({ where: { id: taskId }, select: DETAIL_SELECT });
   if (!row) throw new AppError("NOT_FOUND", ERROR_COPY.taskDeleted);
-  const { workspace, description, createdById, createdByLabel, createdByRuleId, startedAt, completedAt, canceledAt, ...rest } = row;
+  const { workspace, description, teamId, createdById, createdByLabel, createdByRuleId, startedAt, completedAt, canceledAt, ...rest } = row;
   const [[item], decisions, source] = await Promise.all([
     toTaskListItems(prisma, [rest]),
     decisionSummaries(prisma, row.workspaceId, row.decisionId ? [row.decisionId] : []),
@@ -244,6 +244,7 @@ async function detailOf(userId: string, role: WorkspaceRole, taskId: string): Pr
     createdBy: { id: createdById, label: createdByLabel, ruleId: createdByRuleId },
     source,
     decision: decision ? { id: decision.id, number: decision.number, question: decision.question, status: decision.status, deliveredAt: decision.deliveredAt, replacement: decision.replacement } : null,
+    teamId,
     startedAt,
     completedAt,
     canceledAt,

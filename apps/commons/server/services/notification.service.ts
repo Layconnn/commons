@@ -33,7 +33,11 @@ import { planDecisionDelivered } from "./work-notifications/delivered";
 import { planAutomationNotify } from "./work-notifications/automation";
 import type { IntelligenceNotificationEvent } from "./intelligence-notifications/events";
 import { planDecisionConflict } from "./intelligence-notifications/conflict";
-import { fullMemberWhere } from "../enterprise/membership";
+import { prismaTx } from "../db/prisma";
+import { fullMemberIds, fullMemberWhere } from "../enterprise/membership";
+import { teamMentionRecipients } from "../teams/team-mentions";
+import type { EnterpriseNotificationEvent } from "./enterprise-notifications/events";
+import { planEnterpriseNotice } from "./enterprise-notifications/notice";
 
 type RequestContext = {
   requestId: string;
@@ -62,14 +66,17 @@ function notificationDedupeKey(params: {
   ].join(":");
 }
 
+// Who a text mentions: by name (null), or as a member of @<team handle>.
+type Mentions = Map<string, string | null>;
+
 async function resolveMentionUserIds(
   workspaceId: string,
   actorUserId: string,
   text: string,
-): Promise<Set<string>> {
+): Promise<Mentions> {
   const mentions = extractMentions(text);
   if (mentions.length === 0) {
-    return new Set<string>();
+    return new Map();
   }
 
   const mentionSet = new Set(mentions);
@@ -93,15 +100,22 @@ async function resolveMentionUserIds(
     },
   });
 
-  const resolved = new Set<string>();
+  const resolved: Mentions = new Map();
   for (const member of members) {
     if (member.userId === actorUserId) {
       continue;
     }
     const normalized = normalizeUsername(member.user.username ?? "");
     if (normalized && mentionSet.has(normalized)) {
-      resolved.add(member.userId);
+      resolved.set(member.userId, null);
     }
+  }
+  // H7 slot (team mentions, FR-10): row 2 fills teamMentionRecipients's body. Every full member reads a discussion.
+  for (const { userId, teamHandle } of await teamMentionRecipients(prismaTx, {
+    workspaceId, text, writerId: actorUserId, alreadyMentioned: [...resolved.keys()],
+    canRead: (userIds) => fullMemberIds(prismaTx, workspaceId, userIds),
+  })) {
+    if (!resolved.has(userId)) resolved.set(userId, teamHandle);
   }
   return resolved;
 }
@@ -222,6 +236,8 @@ export type NotificationEvent =
   | WorkNotificationEvent
   // Intelligence (H6 FR-41): planned by its row's planner.
   | IntelligenceNotificationEvent
+  // Enterprise (H7 FR-77): notices to named people.
+  | EnterpriseNotificationEvent
   | {
       kind: "mentions_added";
       requestId: string;
@@ -235,7 +251,7 @@ export type NotificationEvent =
 function buildDeliveries(params: {
   actorUserId: string;
   recipients: string[];
-  mentions: Set<string>;
+  mentions: Mentions;
   resource: NotificationResource;
   genericType: NotificationType;
   genericMessage: string;
@@ -245,6 +261,7 @@ function buildDeliveries(params: {
 }): NotificationJobData[] {
   return params.recipients.map((recipientUserId) => {
     const isMention = params.mentions.has(recipientUserId);
+    const team = params.mentions.get(recipientUserId);
     const type: NotificationType = isMention ? "MENTION" : params.genericType;
     const baseDedupeKey = notificationDedupeKey({
       type,
@@ -261,7 +278,8 @@ function buildDeliveries(params: {
       discussionId: params.resource.discussionId,
       commentId: params.resource.commentId,
       type,
-      message: isMention ? params.mentionMessage : params.genericMessage,
+      // "You were mentioned in a comment." or "You were mentioned in a comment (@design)." (H7 FR-10).
+      message: isMention ? (team ? params.mentionMessage.replace(/\.$/, ` (@${team}).`) : params.mentionMessage) : params.genericMessage,
       metadata: params.metadata,
     };
   });
@@ -372,12 +390,14 @@ async function planEventDeliveries(event: NotificationEvent): Promise<Notificati
   // H6 slots (intelligence planners): intelligence rows fill their own planner in server/services/intelligence-notifications/.
   if (event.kind === "decision_conflict") return planDecisionConflict(event);
   // /H6 slots
+  // Enterprise notices (H7 FR-77): rows 2, 4, 7, 8 and 11 send them with enqueueEnterpriseNotice.
+  if (event.kind === "enterprise_notice") return planEnterpriseNotice(event);
   if (event.kind === "mentions_added") {
     const [previous, updated] = await Promise.all([
       resolveMentionUserIds(event.resource.workspaceId, event.actorUserId, event.previousText),
       resolveMentionUserIds(event.resource.workspaceId, event.actorUserId, event.updatedText),
     ]);
-    const added = [...updated].filter((userId) => !previous.has(userId));
+    const added = [...updated.keys()].filter((userId) => !previous.has(userId));
     if (added.length === 0) return [];
 
     const message = event.resource.commentId
@@ -386,7 +406,7 @@ async function planEventDeliveries(event: NotificationEvent): Promise<Notificati
     return buildDeliveries({
       actorUserId: event.actorUserId,
       recipients: added,
-      mentions: new Set(added),
+      mentions: updated,
       resource: event.resource,
       genericType: "MENTION",
       genericMessage: message,
@@ -552,6 +572,16 @@ export const notificationService = {
   async enqueueIntelligenceEvent(event: DistributiveOmit<IntelligenceNotificationEvent, "requestId" | "occurredAt"> & { requestId?: string }): Promise<void> {
     await publishEvent(
       { ...event, requestId: event.requestId ?? randomUUID(), occurredAt: new Date().toISOString() } as IntelligenceNotificationEvent,
+      { workspaceId: event.workspaceId, discussionId: null, commentId: null },
+    );
+  },
+
+  // Enterprise (H7 FR-77): TEAM_ADDED, GUEST_EXPIRING, WEBHOOK_DISABLED,
+  // EXPORT_READY and IMPORT_FINISHED, to named full members.
+  async enqueueEnterpriseNotice(event: Omit<EnterpriseNotificationEvent, "kind" | "requestId" | "occurredAt"> & { requestId?: string }): Promise<void> {
+    if (!event.recipientUserIds.length) return;
+    await publishEvent(
+      { ...event, kind: "enterprise_notice", requestId: event.requestId ?? randomUUID(), occurredAt: new Date().toISOString() },
       { workspaceId: event.workspaceId, discussionId: null, commentId: null },
     );
   },

@@ -4,6 +4,7 @@ import { CalendarDays, FolderKanban, Scale, ListFilter, Repeat, Search, UserRoun
 import { useEffect, useMemo, useState } from "react";
 
 import { TASK_STATUSES, type TaskFilters, type TaskPriorityValue, type TaskStatusValue } from "@repo/validators/task";
+import { TeamFilter } from "@/components/teams/TeamFilter";
 import { useDebounced } from "@/hooks/useDebounced";
 import { useDecisionOptions, useMemberOptions, useViewerId } from "@/hooks/useTask";
 import { trpc } from "@/lib/trpc/api-client";
@@ -151,6 +152,9 @@ export function FilterBar({ workspaceId, filters, onChange }: { workspaceId: str
       highlighted={Boolean(filters.due)}
       trigger={<><CalendarDays size={14} aria-hidden="true" className="text-text-muted" /><span>{filters.due ? DUE_FILTER_LABELS[filters.due] : "Due"}</span></>}
     />
+    {/* H7 slots (task filters): enterprise rows fill their own component's body. */}
+    <TeamFilter workspaceId={workspaceId} value={filters.team} onChange={(team) => set({ team })} variant="tasks" />
+    {/* /H7 slots */}
     {count ? <button type="button" onClick={() => { setText(""); onChange({}); }} className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-[0.8125rem] font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
       <X size={13} aria-hidden="true" />Clear {count === 1 ? "filter" : `${count} filters`}
     </button> : null}
