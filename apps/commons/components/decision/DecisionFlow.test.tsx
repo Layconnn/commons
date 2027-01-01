@@ -44,6 +44,8 @@ vi.mock("@/hooks/useAttachments", async (importOriginal) => ({
   useUploader: () => ({ items: [], notice: null, add: () => {}, remove: () => {}, retry: () => {}, reset: () => {}, attachmentIds: [], uploading: false, failed: false }),
 }));
 vi.mock("@/components/common/SaveButton", () => ({ SaveButton: () => null }));
+// AI availability has its own tests (components/intelligence).
+vi.mock("@/components/intelligence/useAiState", () => ({ useAiState: () => ({ data: undefined }) }));
 vi.mock("next/navigation", () => ({
   useParams: () => ({ workspaceId: mocks.workspaceId, decisionId: mocks.decisionId }),
   useRouter: () => ({ push: mocks.push, replace: vi.fn() }),

@@ -40,6 +40,8 @@ vi.mock("@/lib/trpc/api-client", () => ({
     useUtils: () => ({ conversation: { get: { invalidate: vi.fn() }, list: { invalidate: vi.fn() } } }),
   },
 }));
+// AI availability has its own tests (components/intelligence).
+vi.mock("@/components/intelligence/useAiState", () => ({ useAiState: () => ({ data: undefined }) }));
 vi.mock("./CreateChannelDialog", () => ({ CreateChannelDialog: () => <div role="dialog" aria-label="Create a channel" /> }));
 
 import { BrowseChannels } from "./BrowseChannels";
