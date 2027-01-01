@@ -355,6 +355,10 @@ export const homeService = {
     return { decisions: await recentDecisions(userId) };
   },
 
+  async reasons(userId: string): Promise<HomeReasons> {
+    return relyOn(userId);
+  },
+
   async dismiss(userId: string, input: DismissNeedsInput): Promise<{ dismissed: number }> {
     const result = await prisma.notification.updateMany({
       // Knowledge (H4 FR-38): mentions and comments in pages are items too.
@@ -383,6 +387,36 @@ export const homeService = {
     return { dismissed: mentioned.count + replied.count };
   },
 };
+
+// ---------------------------------------------------------------------------
+// "What we rely on" (arch redesign FRD, FR-25): the reasons written on the
+// decisions in force, in every workspace of the member, by the state a person
+// gave them. Proposals and replaced decisions do not count.
+// ---------------------------------------------------------------------------
+
+const GAVE_WAY_SHOWN = 3;
+
+export type HomeReasons = {
+  holding: number;
+  failed: number;
+  // The latest to be marked as failed.
+  gaveWay: Array<{ id: string; text: string; decision: { id: string; workspaceId: string; question: string } }>;
+};
+
+async function relyOn(userId: string): Promise<HomeReasons> {
+  const inForce = { decision: { status: "DECIDED" as const, deletedAt: null, workspace: { members: hasFullMember(userId) } } };
+  const [groups, gaveWay] = await Promise.all([
+    prisma.decisionAssumption.groupBy({ by: ["state"], where: inForce, _count: { _all: true } }),
+    prisma.decisionAssumption.findMany({
+      where: { ...inForce, state: "FAILED" },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      take: GAVE_WAY_SHOWN,
+      select: { id: true, text: true, decision: { select: { id: true, workspaceId: true, question: true } } },
+    }),
+  ]);
+  const count = (state: "HOLDING" | "FAILED") => groups.find((group) => group.state === state)?._count._all ?? 0;
+  return { holding: count("HOLDING"), failed: count("FAILED"), gaveWay };
+}
 
 // ---------------------------------------------------------------------------
 // Workspace pulse (FR-7): the last seven days of each workspace, from the

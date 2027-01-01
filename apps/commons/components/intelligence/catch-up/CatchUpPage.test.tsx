@@ -23,7 +23,7 @@ vi.mock("@/lib/trpc/api-client", () => ({
   },
 }));
 vi.mock("@/hooks/useHome", () => ({ useDismissNeeds: () => ({ dismiss: { mutate: vi.fn(), isPending: false } }) }));
-vi.mock("@/components/home/HomePage", () => ({ NeedCard: ({ item }: { item: { title: string } }) => <article>{item.title}</article> }));
+vi.mock("@/components/home/NeedItems", () => ({ NeedList: ({ items }: { items: { id: string; title: string }[] }) => <ul aria-label="Needs you">{items.map((item) => <li key={item.id}>{item.title}</li>)}</ul> }));
 vi.mock("./BriefPanel", () => ({ BriefPanel: () => <section aria-label="Brief" />, BriefSources: () => null }));
 
 import { CatchUpPage } from "./CatchUpPage";
@@ -66,7 +66,7 @@ describe("CatchUpPage", () => {
     ];
     render(<CatchUpPage workspaceId="w1" />);
     const list = screen.getByRole("list", { name: "Needs you" });
-    expect(within(list).getAllByRole("article").map((node) => node.textContent)).toEqual(["Here"]);
+    expect(within(list).getAllByRole("listitem").map((node) => node.textContent)).toEqual(["Here"]);
     expect(screen.getByRole("heading", { name: "Needs you · 1" })).toBeTruthy();
   });
 

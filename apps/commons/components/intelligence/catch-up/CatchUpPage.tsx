@@ -6,7 +6,7 @@ import { useState } from "react";
 import { CATCH_UP_WINDOWS, type CatchUpWindow } from "@repo/validators/intelligence";
 
 import { ErrorState } from "@/components/common/StateNotice";
-import { NeedCard, type NeedItem } from "@/components/home/HomePage";
+import { NeedList, type NeedItem } from "@/components/home/NeedItems";
 import { IntelligenceShell } from "@/components/intelligence/IntelligenceShell";
 import { Button } from "@/components/ui/Button";
 import { SectionLabel } from "@/components/ui/Canopy";
@@ -53,13 +53,11 @@ function NeedsYouHere({ workspaceId, now }: { workspaceId: string; now: number }
   const needs = trpc.home.needsYou.useQuery({ all: true });
   const { dismiss } = useDismissNeeds();
   const items = ((needs.data?.items ?? []) as NeedItem[]).filter((item) => item.workspace.id === workspaceId);
-  if (!items.length) return null;
   const done = (item: NeedItem) => { if (item.notificationId) dismiss.mutate({ notificationIds: [item.notificationId] }); };
-  return <section aria-labelledby="catch-up-needs-heading" className="min-w-0 pt-2">
-    <SectionLabel id="catch-up-needs-heading" className="mb-3.5">Needs you · {items.length}</SectionLabel>
-    <ul aria-label="Needs you" className="flex flex-col gap-3.5">
-      {items.map((item) => <li key={item.id} className="min-w-0"><NeedCard item={item} now={now} onDone={() => done(item)} doneDisabled={dismiss.isPending} /></li>)}
-    </ul>
+  // The list keeps a review just answered here, so it stays mounted when nothing else is waiting.
+  return <section aria-labelledby={items.length ? "catch-up-needs-heading" : undefined} className="min-w-0 pt-2 empty:hidden">
+    {items.length ? <SectionLabel id="catch-up-needs-heading">Needs you · {items.length}</SectionLabel> : null}
+    <NeedList items={items} now={now} onDone={done} doneDisabled={dismiss.isPending} />
   </section>;
 }
 

@@ -29,6 +29,7 @@ describe("live rules", () => {
     expect(test(key("decision.getById", { workspaceId: "w1", decisionId: "x2" }))).toBe(false);
     expect(test(key("decisionReview.list", { workspaceId: "w1", decisionId: "x1" }))).toBe(true);
     expect(test(key("home.needsYou"))).toBe(true);
+    expect(test(key("home.reasons"))).toBe(true);
   });
 
   it("signature depth: details, links, questions and views refresh what shows them", () => {
