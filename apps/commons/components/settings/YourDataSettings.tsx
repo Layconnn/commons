@@ -9,6 +9,7 @@ import { SettingsHeader } from "@/components/settings/SettingsFrame";
 import { Button } from "@/components/ui/Button";
 import { useWorkspaceSwitcherList } from "@/hooks/useWorkspace";
 import { trpc } from "@/lib/trpc/api-client";
+import { clearCsrfToken } from "@/lib/trpc/csrf";
 
 // Your data (settings PRD, FR-17 and FR-18): download everything as JSON, and
 // close the account with a 30-day grace period.
@@ -65,7 +66,7 @@ function CloseAccount() {
     if (needsCode && code.trim().length < 6) return setProblem("Enter a code from your authenticator app or a recovery code.");
     setProblem(null);
     close.mutate({ password: confirmation.password, ...(needsCode ? { code: code.trim() } : {}) }, {
-      onSuccess: () => { sessionStorage.removeItem("csrf_token"); window.location.assign("/login?closed=1"); },
+      onSuccess: () => { clearCsrfToken(); window.location.assign("/login?closed=1"); },
       onError: () => setCode(""),
     });
   };

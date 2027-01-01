@@ -21,8 +21,9 @@ test("a tab opened by address can save, and signing out there clears its token",
   test.setTimeout(60_000);
   const ada = await signUp(browser, "Ada");
   const tab = await ada.context.newPage();
+  await tab.addInitScript(() => { (window as unknown as { tokenAtStart: string | null }).tokenAtStart = sessionStorage.getItem("csrf_token"); });
   await tab.goto(PROFILE);
-  expect(await storedToken(tab)).toBeNull();
+  expect(await tab.evaluate(() => (window as unknown as { tokenAtStart: string | null }).tokenAtStart)).toBeNull();
 
   await saveName(tab, "Ada New Tab");
   expect(await nameOf(ada.id)).toBe("Ada New Tab");
@@ -53,12 +54,16 @@ test("a tab left open while another tab signs in again can still save, once", as
   });
   expect(again.ok()).toBe(true);
 
-  const saves: number[] = [];
-  ben.page.on("response", (response) => { if (response.url().includes("profile.update")) saves.push(response.status()); });
+  const changes: Array<{ save: boolean; status: number }> = [];
+  ben.page.on("response", (response) => {
+    if (response.url().includes("/api/trpc/") && response.request().method() === "POST") changes.push({ save: response.url().includes("profile.update"), status: response.status() });
+  });
   await saveName(ben.page, "Ben Again");
   expect(await nameOf(ben.id)).toBe("Ben Again");
-  // Refused for the old token, then sent once more with the new one.
-  expect(saves).toEqual([403, 200]);
+  // The old token was refused (for the save, or a presence update before it),
+  // and the save went through once.
+  expect(changes.some(({ status }) => status === 403)).toBe(true);
+  expect(changes.filter(({ save, status }) => save && status === 200)).toHaveLength(1);
   expect(await storedToken(ben.page)).not.toBe(before);
   await ben.context.close();
 });
