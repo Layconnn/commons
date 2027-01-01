@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import blindOne from "./fixtures/sentences-blind-1.json";
 import blindTwo from "./fixtures/sentences-blind-2.json";

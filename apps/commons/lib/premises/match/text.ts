@@ -466,7 +466,7 @@ function saidOf(text: string, sentence: Sentence, at: number, end: number, phras
 }
 
 // Letters and digits, with the apostrophe kept apart: "it's" is "it", "s".
-function wordsIn(text: string, from: number, to: number) {
+function wordsIn(text: string, from: number, to: number): string[] {
   return text.slice(from, to).match(/[\p{L}\p{N}]+/gu) ?? [];
 }
 
