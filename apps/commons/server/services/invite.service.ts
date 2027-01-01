@@ -71,7 +71,7 @@ export const inviteService = {
     const invite = await prisma.$transaction(async (tx) => {
       // One at a time per workspace, so the active-link limit holds.
       await tx.$queryRaw`SELECT "id" FROM "Workspace" WHERE "id" = ${input.workspaceId} FOR NO KEY UPDATE`;
-      const open = await tx.workspaceInvite.findMany({ where: { workspaceId: input.workspaceId, ...workingWhere(now) }, select: { uses: true, maxUses: true } });
+      const open = await tx.workspaceInvite.findMany({ where: { workspaceId: input.workspaceId, role: { not: "GUEST" }, ...workingWhere(now) }, select: { uses: true, maxUses: true } });
       if (open.filter((row) => !usedUp(row)).length >= MAX_ACTIVE_INVITES) {
         throw new AppError("BAD_REQUEST", `A workspace can have up to ${MAX_ACTIVE_INVITES} active invite links. Revoke one first.`);
       }
@@ -97,7 +97,8 @@ export const inviteService = {
   async list(userId: string, input: { workspaceId: string }, context: RequestContext, now = new Date()) {
     await requireWorkspaceAction(input.workspaceId, userId, WORKSPACE_ACTIONS.ADD_MEMBER, context.requestId);
     const rows = await prisma.workspaceInvite.findMany({
-      where: { workspaceId: input.workspaceId, revokedAt: null, expiresAt: { gt: new Date(now.getTime() - LIST_ENDED_FOR_MS) } },
+      // Guest invites are listed on the Guests page (H7 FR-26).
+      where: { workspaceId: input.workspaceId, role: { not: "GUEST" }, revokedAt: null, expiresAt: { gt: new Date(now.getTime() - LIST_ENDED_FOR_MS) } },
       orderBy: { createdAt: "desc" },
       take: 100,
       select: inviteSelect,
@@ -108,7 +109,7 @@ export const inviteService = {
   // FR-4: immediate; revoking twice is fine.
   async revoke(userId: string, input: { workspaceId: string; inviteId: string }, context: RequestContext, now = new Date()) {
     await requireWorkspaceAction(input.workspaceId, userId, WORKSPACE_ACTIONS.ADD_MEMBER, context.requestId);
-    const invite = await prisma.workspaceInvite.findFirst({ where: { id: input.inviteId, workspaceId: input.workspaceId }, select: { id: true, name: true, role: true } });
+    const invite = await prisma.workspaceInvite.findFirst({ where: { id: input.inviteId, workspaceId: input.workspaceId, role: { not: "GUEST" } }, select: { id: true, name: true, role: true } });
     if (!invite) throw new AppError("NOT_FOUND", "Invite link not found.");
     await prisma.$transaction(async (tx) => {
       const { count } = await tx.workspaceInvite.updateMany({ where: { id: invite.id, revokedAt: null }, data: { revokedAt: now } });
@@ -137,7 +138,7 @@ export const inviteService = {
     return {
       workspace: invite.workspace,
       invitedBy: invite.createdBy ? activityActorLabel(invite.createdBy) : null,
-      role: invite.role as "MEMBER" | "ADMIN",
+      role: invite.role as "MEMBER" | "ADMIN" | "GUEST",
       alreadyMember,
     };
   },
@@ -157,10 +158,10 @@ export const inviteService = {
       // membership: guest-aware (anyone already in the workspace, a guest included, keeps their role)
       const existing = await tx.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId: invite.workspaceId, userId } }, select: { id: true } });
       if (existing) return { workspaceId: invite.workspaceId, joined: false as const, invite };
-      // H7 slot (guest invites, row 4): a GUEST invite applies its grants and end date.
+      // A GUEST invite applies its grants and end date (H7 FR-21).
       if (invite.role === "GUEST") {
         const guestInvite = await tx.workspaceInvite.findUniqueOrThrow({ where: { id: invite.id }, select: { id: true, workspaceId: true, createdById: true, guestGrants: true, guestExpiresAt: true } });
-        const applied = await applyGuestInvite(tx, guestInvite, userId);
+        const applied = await applyGuestInvite(tx, guestInvite, userId, now);
         if (!applied.joined) return { workspaceId: invite.workspaceId, joined: false as const, invite };
         await tx.workspaceInvite.update({ where: { id: invite.id }, data: { uses: { increment: 1 } } });
         await tx.workspaceInviteUse.create({ data: { inviteId: invite.id, userId } });

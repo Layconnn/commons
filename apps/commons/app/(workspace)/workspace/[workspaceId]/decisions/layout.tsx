@@ -5,6 +5,7 @@ import { useParams, useSelectedLayoutSegment } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
 import { ErrorState } from "@/components/common/StateNotice";
+import { useViewerIsGuest } from "@/components/guests/GuestContext";
 import { DecisionRail } from "@/components/decision/DecisionRail";
 import { DecisionsNav, viewOf } from "@/components/decision-insights/DecisionsNav";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
@@ -18,6 +19,9 @@ export default function DecisionsLayout({ children }: { children: ReactNode }) {
   const view = viewOf(useSelectedLayoutSegment());
   const workspace = useWorkspaceDetail(workspaceId);
   const denied = ["FORBIDDEN", "UNAUTHORIZED", "NOT_FOUND"].includes(workspace.error?.data?.code ?? "");
+  // A guest opens one decision, without the workspace's list (H7 FR-20).
+  const guest = useViewerIsGuest();
+  if (guest) return <>{children}</>;
   if (denied) {
     return <div className="max-w-[52rem] space-y-4"><ErrorState title="Decision access restricted" description="You may no longer have access to this workspace's decisions." /><Link href="/workspace" className="font-semibold text-brand-link">All workspaces</Link></div>;
   }

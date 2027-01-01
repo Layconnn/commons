@@ -38,7 +38,9 @@ export async function requireConversation(
   userId: string,
   conversationId: string,
   mode: ConversationAccessMode,
-  options: { workspaceId?: string } = {},
+  // guests: this caller answers guests too (H7 FR-20). Left out, a guest is
+  // refused like a non-member, so a new caller is closed until it says so.
+  options: { workspaceId?: string; guests?: boolean } = {},
 ): Promise<AccessibleConversation> {
   const row = await db.conversation.findUnique({
     where: { id: conversationId },
@@ -52,9 +54,9 @@ export async function requireConversation(
   if (!row || (options.workspaceId && row.workspaceId !== options.workspaceId)) throw new AppError("NOT_FOUND", CONVERSATION_NOT_FOUND);
   const role = row.workspace.members[0]?.role; // membership: guest-aware
   if (!role) throw new AppError("NOT_FOUND", CONVERSATION_NOT_FOUND);
-  // H7 slot (guest hook, row 4): a guest takes part only through a channel
-  // grant; the public-channel read path is closed to them (FR-20).
-  if (role === "GUEST" && !(row.members[0] && await guestConversationAccess(db, userId, row.id))) throw new AppError("NOT_FOUND", CONVERSATION_NOT_FOUND);
+  // A guest takes part only through a channel grant; the public-channel read
+  // path is closed to them (H7 FR-20).
+  if (role === "GUEST" && !(options.guests && row.members[0] && await guestConversationAccess(db, userId, row.id))) throw new AppError("NOT_FOUND", CONVERSATION_NOT_FOUND);
   const membership = row.members[0] ?? null;
   // Managers have no read bypass (PRD decision).
   if (!membership && row.kind !== "PUBLIC_CHANNEL") throw new AppError("NOT_FOUND", CONVERSATION_NOT_FOUND);
@@ -78,9 +80,9 @@ export async function requireConversation(
 }
 
 // Whether the caller may read it, without throwing (record pages, search).
-export async function canReadConversation(db: Db, userId: string, conversationId: string): Promise<boolean> {
+export async function canReadConversation(db: Db, userId: string, conversationId: string, options: { guests?: boolean } = {}): Promise<boolean> {
   try {
-    await requireConversation(db, userId, conversationId, "read");
+    await requireConversation(db, userId, conversationId, "read", options);
     return true;
   } catch (error) {
     if (error instanceof AppError && error.code === "NOT_FOUND") return false;

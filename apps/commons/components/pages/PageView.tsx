@@ -15,6 +15,7 @@ import { HistoryButton } from "@/components/pages/history/HistoryButton";
 import { HistoryPanel } from "@/components/pages/history/HistoryPanel";
 import { FromTheseNotesButton } from "@/components/pages/meeting/FromTheseNotesButton";
 import { MeetingPanel } from "@/components/pages/meeting/MeetingPanel";
+import { useViewerIsGuest } from "@/components/guests/GuestContext";
 import { PageHeader } from "@/components/pages/PageHeader";
 import { CommentsButton } from "@/components/pages/comments/CommentsButton";
 import { CommentsPanel } from "@/components/pages/comments/CommentsPanel";
@@ -42,6 +43,9 @@ import { ERROR_COPY, pageTitleOrUntitled } from "@/lib/pages/labels";
 
 function PageLayout({ workspaceId, page }: { workspaceId: string; page: PageMeta }) {
   const workspace = useWorkspaceDetail(workspaceId);
+  // A guest reads the page and, when they may, comments; what leads into the
+  // rest of the workspace is the members' (H7 FR-20).
+  const guest = useViewerIsGuest();
   const [panel, setPanel] = useState<PagePanel | null>(null);
   const panels = useMemo(() => ({ panel, open: setPanel, close: () => setPanel(null) }), [panel]);
   const isDatabase = page.kind === "DATABASE";
@@ -67,9 +71,11 @@ function PageLayout({ workspaceId, page }: { workspaceId: string; page: PageMeta
             actions={<>
               {/* H4 slots (header actions): knowledge rows replace their own placeholder with one line. */}
               <Collaborators pageId={page.id} />{/* H4 row 9 */}
-              <HistoryButton page={page} onOpen={() => setPanel("history")} />
-              <VerifyMenu page={page} />
-              <FromTheseNotesButton page={page} onOpen={() => setPanel("meeting")} />
+              {guest ? null : <>
+                <HistoryButton page={page} onOpen={() => setPanel("history")} />
+                <VerifyMenu page={page} />
+                <FromTheseNotesButton page={page} onOpen={() => setPanel("meeting")} />
+              </>}
               <CommentsButton page={page} />
               {/* /H4 slots */}
             </>}
@@ -78,23 +84,25 @@ function PageLayout({ workspaceId, page }: { workspaceId: string; page: PageMeta
             {/* H4 slots (body): knowledge rows replace their own placeholder with one line. */}
             <CollabNotices page={page} />{/* H4 row 9: limited live editing and read-only now */}
             {isRow ? <RowProperties page={page} /> : null}
-            <TemplateChips page={page} />
+            {guest ? null : <TemplateChips page={page} />}
             {isDatabase ? null : <PageEditor page={page} />}
             {isDatabase ? <DatabaseView page={page} /> : null}
             {/* /H4 slots */}
           </div>
-          <div className="mt-12 flex min-w-0 flex-col gap-10">
+          {guest ? null : <div className="mt-12 flex min-w-0 flex-col gap-10">
             {/* H4 slots (after body): knowledge rows replace their own placeholder with one line. */}
             <PageDecisions page={page} />
             <Backlinks page={page} />
             {/* /H4 slots */}
-          </div>
+          </div>}
         </div>
       </article>
       {/* H4 slots (side panel): knowledge rows replace their own placeholder with one line. */}
       <CommentsPanel page={page} open={panel === "comments"} onClose={close} />
-      <HistoryPanel page={page} open={panel === "history"} onClose={close} />
-      <MeetingPanel page={page} open={panel === "meeting"} onClose={close} />
+      {guest ? null : <>
+        <HistoryPanel page={page} open={panel === "history"} onClose={close} />
+        <MeetingPanel page={page} open={panel === "meeting"} onClose={close} />
+      </>}
       {/* /H4 slots */}
     </div>
   </PagePanelContext.Provider>;
@@ -116,6 +124,7 @@ function useRememberOpened(workspaceId: string, page: PageMeta | undefined) {
 
 export function PageView({ workspaceId, pageId }: { workspaceId: string; pageId: string }) {
   const page = usePage(pageId);
+  const guest = useViewerIsGuest();
   const markSeen = useMarkPageSeen();
   const seen = page.data?.id;
   const { mutate: markSeenMutate } = markSeen;
@@ -127,7 +136,8 @@ export function PageView({ workspaceId, pageId }: { workspaceId: string; pageId:
   useRememberOpened(workspaceId, lostAccess ? undefined : page.data);
   if (page.data && !lostAccess) return <PageLayout key={page.data.id} workspaceId={workspaceId} page={page.data} />;
   return <div className="w-full min-w-0 max-w-none py-6">
-    {lostAccess ? <EmptyState title="Page closed" description={ERROR_COPY.lostAccess} />
+    {lostAccess && guest ? <EmptyState title="This was unshared with you." description="Ask the person who invited you if you still need it." />
+      : lostAccess ? <EmptyState title="Page closed" description={ERROR_COPY.lostAccess} />
       : !page.error ? <LoadingState label="Loading page…" />
       : code === "NOT_FOUND" || code === "FORBIDDEN" ? <EmptyState title="Page not found" description={ERROR_COPY.notFound} />
         : code === "SERVICE_UNAVAILABLE" ? <EmptyState title="Pages are on their way" description="Pages, templates and databases arrive in this workspace soon." />

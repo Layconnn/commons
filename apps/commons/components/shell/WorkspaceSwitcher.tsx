@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { inferRouterOutputs } from "@trpc/server";
 
 import type { AppRouter } from "@/server/api/root";
+import { GuestChip } from "@/components/common/GuestLabel";
 import { AppIcon } from "@/components/common/AppIcon";
 import { useUiStore } from "@/stores/ui.store";
 import { workspaceInitials } from "@/lib/workspace-identity";
@@ -103,6 +104,7 @@ export function WorkspaceSwitcher({
                 >
                   <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-md bg-surface-active text-[10px] font-semibold text-text-primary">{workspaceInitials(workspace.name)}</span>
                   <span className="min-w-0 flex-1 truncate">{workspace.name}</span>
+                  {workspace.guest ? <GuestChip /> : null}
                   {workspace.workspaceId === currentId ? <span aria-hidden="true" className="size-1.5 rounded-full bg-live" /> : null}
                 </Link>
               ))}

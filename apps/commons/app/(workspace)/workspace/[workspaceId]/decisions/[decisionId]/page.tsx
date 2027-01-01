@@ -9,6 +9,8 @@ import { useForm } from "react-hook-form";
 
 import { editDecisionInputSchema } from "@repo/validators/decision";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { useViewerIsGuest } from "@/components/guests/GuestContext";
+import { GuestDecisionView } from "@/components/guests/GuestDecisionView";
 import { DecisionDissent } from "@/components/decision/DecisionDissent";
 import { DecisionReviews } from "@/components/decision/DecisionReviews";
 import { FailedAssumptionWarning, FollowThroughHistory } from "@/components/decision/FollowThroughHistory";
@@ -363,5 +365,7 @@ function DecisionContent({ workspaceId, decisionId }: { workspaceId: string; dec
 
 export default function DecisionDetailPage() {
   const { workspaceId, decisionId } = useParams<{ workspaceId: string; decisionId: string }>();
+  const guest = useViewerIsGuest();
+  if (guest) return <GuestDecisionView key={decisionId} workspaceId={workspaceId} decisionId={decisionId} />;
   return <DecisionContent key={`${workspaceId}:${decisionId}`} workspaceId={workspaceId} decisionId={decisionId} />;
 }

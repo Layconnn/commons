@@ -212,7 +212,9 @@ export const addGuestGrantInputSchema = z.object({ workspaceId: id, userId: id, 
 export const removeGuestGrantInputSchema = z.object({ workspaceId: id, grantId: id });
 export const setGuestExpiryInputSchema = z.object({ workspaceId: id, userId: id, expiresAt: z.coerce.date().nullable() });
 export const guestMemberInputSchema = z.object({ workspaceId: id, userId: id });
+export const revokeGuestInviteInputSchema = z.object({ workspaceId: id, inviteId: id });
 export const sharedWithMeInputSchema = workspaceInput;
+export const guestLabelsInputSchema = workspaceInput;
 export const guestGrantTargetsInputSchema = z.object({ workspaceId: id, query: z.string().trim().max(100).default("") });
 
 export type GuestGrantView = {
@@ -236,7 +238,9 @@ export type GuestView = {
   joinedAt: Date;
 };
 
-export type PendingGuestInviteView = { inviteId: string; email: string | null; grantCount: number; expiresAt: Date; createdAt: Date };
+// label: the address, or @username when they were invited by username (their
+// address is theirs to share). expiresAt is the link's end.
+export type PendingGuestInviteView = { inviteId: string; label: string; email: string | null; grantCount: number; expiresAt: Date; createdAt: Date };
 
 // A single-use link, emailed when email is on; the guest joins by opening
 // it. A full member is refused (FR-21).
@@ -249,6 +253,11 @@ export type SharedWithMeView = {
   decisions: Array<{ id: string; number: number | null; question: string; status: "PROPOSED" | "DECIDED" | "SUPERSEDED" }>;
   expiresAt: Date | null;
 };
+
+// Who shows a "Guest" label beside their name (FR-23): the workspace's guests,
+// and people who were guests and have left. A guest is told only about those
+// they can already see in what is shared with them.
+export type GuestLabelsView = { guests: Array<{ userId: string; username: string }> };
 
 export type GuestGrantTarget = { kind: GuestGrantKind; id: string; title: string; subtitle: string | null; private: boolean };
 

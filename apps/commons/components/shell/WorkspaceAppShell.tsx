@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { IconButton } from "@chakra-ui/react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { LiveProvider, LiveStatusNote } from "@/components/live/LiveProvider";
@@ -11,6 +11,9 @@ import { PreferencesSync } from "@/components/settings/PreferencesSync";
 import { ServiceWorkerRegistrar } from "@/components/pwa/ServiceWorkerRegistrar";
 import { AccountMenu } from "@/components/shell/AccountMenu";
 import { AppIcon } from "@/components/common/AppIcon";
+import { LoadingState } from "@/components/common/StateNotice";
+import { GuestDirectoryProvider } from "@/components/guests/GuestDirectoryProvider";
+import { guestMayOpen } from "@/components/guests/guestRoutes";
 import { WorkspaceSwitcher } from "@/components/shell/WorkspaceSwitcher";
 import { CommandPalette, ShortcutsSheet, useCommandShortcuts } from "@/components/command/CommandPalette";
 import { CreateWorkspaceDialog } from "@/components/workspace/CreateWorkspaceDialog";
@@ -20,6 +23,7 @@ import { NotificationDropdown } from "@/components/notification/NotificationDrop
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { useAuth } from "@/hooks/useAuth";
 import { SmoothScroll } from "@/components/common/SmoothScroll";
+import { useSharedWithMe } from "@/hooks/useGuests";
 import { useWorkspaceDetail, useWorkspaceSwitcherList } from "@/hooks/useWorkspace";
 import { useUiStore } from "@/stores/ui.store";
 
@@ -63,6 +67,7 @@ function SidebarContent({
   user,
   onToggle,
   showBrandHeader = true,
+  guest = false,
 }: {
   collapsed: boolean;
   onNavigate?: () => void;
@@ -79,6 +84,7 @@ function SidebarContent({
   user: NonNullable<ReturnType<typeof useAuth>["user"]>;
   onToggle?: () => void;
   showBrandHeader?: boolean;
+  guest?: boolean;
 }) {
   const setCommandPaletteOpen = useUiStore((state) => state.setCommandPaletteOpen);
   return (
@@ -117,7 +123,7 @@ function SidebarContent({
       </button>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <WorkspaceNavigation workspaceId={workspaceId} workspaceName={workspaceName} workspaces={workspaces} collapsed={collapsed} onNavigate={onNavigate} />
+        <WorkspaceNavigation workspaceId={workspaceId} workspaceName={workspaceName} workspaces={workspaces} guest={guest} collapsed={collapsed} onNavigate={onNavigate} />
       </div>
 
       <div className="flex shrink-0 flex-col gap-2">
@@ -138,12 +144,23 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const workspacesQuery = useWorkspaceSwitcherList(Boolean(user));
   const workspaceDetail = useWorkspaceDetail(workspaceId ?? "", Boolean(user && workspaceId));
-  const workspaceUnavailable = ["FORBIDDEN", "UNAUTHORIZED", "NOT_FOUND"].includes(workspaceDetail.error?.data?.code ?? "");
+  const denied = ["FORBIDDEN", "UNAUTHORIZED", "NOT_FOUND"].includes(workspaceDetail.error?.data?.code ?? "");
+  // The workspace is closed to a guest except for what is shared with them
+  // (H7 FR-20), so a refusal is asked about once more before it is one.
+  const shared = useSharedWithMe(workspaceId, Boolean(user && denied));
+  const isGuest = denied && Boolean(shared.data);
+  const checkingGuest = denied && shared.isLoading;
+  const workspaceUnavailable = denied && !isGuest && !checkingGuest;
+  const offLimits = isGuest && !guestMayOpen(pathname);
+  const router = useRouter();
+  useEffect(() => {
+    if (offLimits && workspaceId) router.replace(`/workspace/${workspaceId}/shared`);
+  }, [offLimits, workspaceId, router]);
   const visibleWorkspaceId = workspaceUnavailable ? undefined : workspaceId;
   const workspaces = (workspacesQuery.data?.pages.flatMap((page) => page.items) ?? [])
     .filter((item) => !workspaceUnavailable || item.workspaceId !== workspaceId);
   const selectedWorkspace = workspaces.find((item) => item.workspaceId === visibleWorkspaceId);
-  const workspaceName = selectedWorkspace?.name ?? (workspaceUnavailable ? undefined : workspaceDetail.data?.name);
+  const workspaceName = selectedWorkspace?.name ?? (workspaceUnavailable ? undefined : isGuest ? shared.data?.workspace.name : workspaceDetail.data?.name);
   // The workspace this page last showed, so losing access while here (a live
   // update, FR-16) is said plainly above the page.
   const [known, setKnown] = useState<{ id: string; name: string } | null>(null);
@@ -236,6 +253,7 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
       loadingMoreWorkspaces={workspacesQuery.isFetchingNextPage}
       onLoadMoreWorkspaces={() => void workspacesQuery.fetchNextPage()}
       user={user!}
+      guest={isGuest}
       onToggle={toggleSidebar}
     />
   );
@@ -255,7 +273,7 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
       <a href="#main-content" className="sr-only z-[60] rounded bg-surface px-3 py-2 text-sm font-medium text-text-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
         Skip to content
       </a>
-      <PreferencesSync workspaceId={visibleWorkspaceId} />
+      <PreferencesSync workspaceId={isGuest || checkingGuest ? undefined : visibleWorkspaceId} />
       <SmoothScroll />
 
       <aside
@@ -286,7 +304,10 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
           <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-2 text-[0.8125rem] text-text-muted md:flex">
             <Link href="/workspace" className="shrink-0 hover:text-text-primary">Home</Link>
             {visibleWorkspaceId ? <><span aria-hidden="true">/</span><Link href={`/workspace/${visibleWorkspaceId}`} className="max-w-64 truncate hover:text-text-primary">{contextName}</Link></> : null}
-            {visibleWorkspaceId && context !== "Overview" ? <><span aria-hidden="true">/</span>{sectionDepth(pathname) > 0
+            {isGuest ? <><span aria-hidden="true">/</span>{pathname.endsWith("/shared")
+              ? <span aria-current="page" className="font-medium text-text-primary">Shared with you</span>
+              : <Link href={`/workspace/${workspaceId}/shared`} className="shrink-0 hover:text-text-primary">Shared with you</Link>}</>
+              : visibleWorkspaceId && context !== "Overview" ? <><span aria-hidden="true">/</span>{sectionDepth(pathname) > 0
               // On a discussion or a decision, the section leads back to its list.
               ? <Link href={`/workspace/${visibleWorkspaceId}/${context.toLowerCase()}`} className="shrink-0 hover:text-text-primary">{context}</Link>
               : <span aria-current="page" className="font-medium text-text-primary">{context}</span>}</> : null}
@@ -316,7 +337,9 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
               <Link href="/workspace" className="inline-flex min-h-10 items-center text-sm font-semibold text-brand-link hover:text-brand-link-hover">Go to Home</Link>
             </div>
           ) : null}
-          <TopBarSlotProvider slot={slot}>{children}</TopBarSlotProvider>
+          <GuestDirectoryProvider workspaceId={visibleWorkspaceId} viewerIsGuest={isGuest}>
+            <TopBarSlotProvider slot={slot}>{checkingGuest || offLimits ? <LoadingState label="Loading…" /> : children}</TopBarSlotProvider>
+          </GuestDirectoryProvider>
         </main>
         <CommandPalette />
         <ShortcutsSheet />

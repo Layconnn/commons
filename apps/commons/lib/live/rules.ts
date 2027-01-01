@@ -15,6 +15,9 @@ export type LiveTarget = {
 export const EVERYTHING = "*";
 
 const ws = { workspaceId: "w" } as const;
+// Enterprise (H7 FR-23): what a guest's home and navigation list, which
+// follows their channels' unread counts, page titles and decision statuses.
+const sharedWithGuest: LiveTarget = { path: "guest.sharedWithMe", match: ws };
 const disc = { discussionId: "d" } as const;
 const dec = { decisionId: "x" } as const;
 // Real time (H3): a conversation, a poll, and a message (named by c).
@@ -120,6 +123,7 @@ const decision: LiveTarget[] = [
   { path: "decision.recheck", match: dec },
   { path: "reasons.list", match: ws },
   { path: "premise.useTargets" },
+  sharedWithGuest,
   ...pulse,
 ];
 
@@ -147,6 +151,7 @@ const conversation: LiveTarget[] = [
   { path: "team.get", match: ws },
   // Channels created, changed and archived are audit entries.
   auditCount,
+  sharedWithGuest,
 ];
 
 const presence: LiveTarget[] = [
@@ -173,6 +178,8 @@ const membership: LiveTarget[] = [
   // members Require SSO would change.
   { path: "guest.list", match: ws },
   { path: "audit.filterOptions", match: ws },
+  { path: "guest.labels", match: ws },
+  sharedWithGuest,
   { path: "team.list", match: ws },
   { path: "team.get", match: ws },
   { path: "permissions.mine", match: ws },
@@ -199,6 +206,7 @@ const pageChanged: LiveTarget[] = [
   // A row renamed, trashed or restored from its own page (FR-46).
   { path: "database.rows" },
   { path: "database.row", match: { rowId: "g" } },
+  sharedWithGuest,
   // Page events show in the activity feed (FR-70).
   ...pulse,
 ];
@@ -314,12 +322,19 @@ const teamChanged: LiveTarget[] = [
 
 const guestChanged: LiveTarget[] = [
   { path: "guest.list", match: ws },
-  { path: "guest.sharedWithMe", match: ws },
+  sharedWithGuest,
+  { path: "guest.labels", match: ws },
   { path: "workspace.listMembers", match: ws },
   // The guest's own pages, when what is shared with them changes.
   { path: "conversation.list", match: ws },
   { path: "page.tree", match: ws },
   { path: "decision.getById", match: ws },
+  // What they have open closes, or opens, as it is unshared or shared.
+  { path: "conversation.get", match: ws },
+  { path: "channel.members", match: ws },
+  { path: "page.get" },
+  { path: "pageComment.list" },
+  { path: "dissent.list", match: ws },
 ];
 
 export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
@@ -357,8 +372,8 @@ export const LIVE_RULES: Record<LiveKind, LiveTarget[] | typeof EVERYTHING> = {
   "views.changed": [{ path: "savedView.list" }],
   // Real time (H3 TDD, Live updates).
   "conversation.changed": conversation,
-  "conversation.read": [{ path: "conversation.list" }, { path: "notification.listForUser" }, { path: "home.needsYou" }],
-  "message.created": [{ path: "conversation.list", match: ws }, { path: "home.needsYou" }, ...catchUp],
+  "conversation.read": [{ path: "conversation.list" }, sharedWithGuest, { path: "notification.listForUser" }, { path: "home.needsYou" }],
+  "message.created": [{ path: "conversation.list", match: ws }, sharedWithGuest, { path: "home.needsYou" }, ...catchUp],
   "message.updated": [{ path: "conversation.list", match: ws }, { path: "search.query" }, { path: "message.history", match: msg }],
   // Listeners only (the typing line); nothing refetches.
   typing: [],

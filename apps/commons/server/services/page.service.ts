@@ -24,6 +24,7 @@ import { positionBetween } from "../../lib/pages/order";
 import { toWallTime } from "../../lib/realtime/zoned";
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
+import { guestPageGrants } from "../guests/guest-access";
 import { emitLive } from "../live/publish";
 import { readablePageFilter, readablePageWhere, requirePage, type AccessiblePage } from "../pages/page.access";
 import { emitPage, type PageAudience } from "../pages/page-live";
@@ -319,7 +320,7 @@ export const pageService = {
 
   // A page's meta, location, the viewer's permissions and counts (F1).
   async get(userId: string, input: PageInput): Promise<PageMeta> {
-    const access = await requirePage(prisma, userId, input.pageId, "read");
+    const access = await requirePage(prisma, userId, input.pageId, "read", { guests: true });
     const governingId = access.databaseId ?? access.id;
     const [row, governing, crumbs] = await Promise.all([
       prisma.page.findUniqueOrThrow({
@@ -340,7 +341,11 @@ export const pageService = {
     ]);
     // Ancestors from the top down; a row's trail ends with its database.
     const ancestors = crumbs.filter((crumb) => crumb.id !== access.id).reverse();
-    const breadcrumbs: PageBreadcrumb[] = ancestors.map((crumb) => ({ id: crumb.id, title: crumb.title, icon: crumb.icon }));
+    // A guest sees the pages above only when those are shared with them too,
+    // and no counts of what they can't open (H7 FR-20).
+    const guest = access.role === "GUEST";
+    const shared = guest ? await guestPageGrants(prisma, userId, { workspaceId: access.workspaceId }) : null;
+    const breadcrumbs: PageBreadcrumb[] = ancestors.filter((crumb) => !shared || shared.has(crumb.id)).map((crumb) => ({ id: crumb.id, title: crumb.title, icon: crumb.icon }));
     const [children, comments, backlinks, sourced, embedded] = await Promise.all([
       prisma.page.count({ where: { parentId: access.id, ...readablePageWhere(userId) } }),
       prisma.pageCommentThread.count({ where: { pageId: access.id, resolvedAt: null } }),
@@ -358,13 +363,13 @@ export const pageService = {
       title: access.title,
       icon: access.icon,
       access: access.access,
-      parentId: access.parentId,
+      parentId: shared && access.parentId && !shared.has(access.parentId) ? null : access.parentId,
       databaseId: access.databaseId,
       isTemplate: access.isTemplate,
-      fromTemplate: row.fromTemplate,
+      fromTemplate: guest ? null : row.fromTemplate,
       createdBy: { id: row.createdById, label: row.createdByLabel },
       owner: owner ? { id: owner.id, label: activityActorLabel(owner) } : access.access === "PRIVATE" && row.createdById ? { id: row.createdById, label: row.createdByLabel } : null,
-      editors: access.access === "LOCKED" ? governing.editors.map((editor) => ({ id: editor.userId, label: activityActorLabel(editor.membership.user) })) : [],
+      editors: access.access === "LOCKED" && !guest ? governing.editors.map((editor) => ({ id: editor.userId, label: activityActorLabel(editor.membership.user) })) : [],
       createdAt: row.createdAt,
       lastEditedAt: row.lastEditedAt,
       lastEditedLabel: row.lastEditedLabel,
@@ -373,7 +378,7 @@ export const pageService = {
       breadcrumbs,
       viewer: access.viewer,
       verification: pageVerification(row, governing.owner?.preference?.timeZone),
-      counts: { children, comments, backlinks: backlinks.length, decisions: sourced.length + liveEmbedded },
+      counts: { children, comments, backlinks: backlinks.length, decisions: guest ? 0 : sourced.length + liveEmbedded },
     };
   },
 
@@ -621,7 +626,7 @@ export const pageService = {
   // Opening a page: its notifications for the viewer are read and action
   // items assigned to them are seen (FR-69).
   async markSeen(userId: string, input: PageInput): Promise<{ ok: true }> {
-    const page = await requirePage(prisma, userId, input.pageId, "read");
+    const page = await requirePage(prisma, userId, input.pageId, "read", { guests: true });
     const now = new Date();
     const [tasks, notifications] = await Promise.all([
       prisma.pageTask.updateMany({ where: { pageId: page.id, assigneeId: userId, seenAt: null }, data: { seenAt: now } }),
