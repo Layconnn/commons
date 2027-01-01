@@ -224,6 +224,17 @@ function toRow(row: QueryRow & { icon: string | null }): DatabaseRow {
   return { id: row.id, title: row.title, icon: row.icon, position: row.position, cells: row.cells, createdAt: row.createdAt, lastEditedAt: row.lastEditedAt };
 }
 
+// Every row of a database in order. Access is the caller's to check.
+export async function readDatabaseTable(database: { id: string; workspaceId: string }): Promise<{ schema: DatabaseSchema; rows: DatabaseRow[] }> {
+  const [record, records] = await Promise.all([
+    prisma.page.findUniqueOrThrow({ where: { id: database.id }, select: { dbSchema: true } }),
+    prisma.page.findMany({ where: { databaseId: database.id, archivedAt: null }, select: rowSelect, take: MAX_ROWS * 2 }),
+  ]);
+  const schema = readSchema(record.dbSchema);
+  const lookups = await loadLookups(prisma, database.workspaceId, schema, records);
+  return { schema, rows: records.sort(byPosition).map((row) => toRow(toQueryRow(schema, row, lookups))) };
+}
+
 async function rowView(db: Db, workspaceId: string, schema: DatabaseSchema, rowId: string): Promise<DatabaseRow> {
   const row = await db.page.findUnique({ where: { id: rowId }, select: rowSelect });
   if (!row) throw new AppError("NOT_FOUND", ROW_NOT_FOUND);
@@ -529,13 +540,7 @@ export const databaseService = {
   // "Export as CSV" and the account export (FR-74).
   async table(userId: string, input: { databaseId: string }): Promise<{ database: AccessiblePage; schema: DatabaseSchema; rows: DatabaseRow[] }> {
     const database = await requireDatabase(prisma, userId, input.databaseId, "read");
-    const [record, records] = await Promise.all([
-      prisma.page.findUniqueOrThrow({ where: { id: database.id }, select: { dbSchema: true } }),
-      prisma.page.findMany({ where: { databaseId: database.id, archivedAt: null }, select: rowSelect, take: MAX_ROWS * 2 }),
-    ]);
-    const schema = readSchema(record.dbSchema);
-    const lookups = await loadLookups(prisma, database.workspaceId, schema, records);
-    return { database, schema, rows: records.sort(byPosition).map((row) => toRow(toQueryRow(schema, row, lookups))) };
+    return { database, ...await readDatabaseTable(database) };
   },
 
   // FR-46: a new row (up to 1,000), after a given row or at the end, with

@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 // Covered by its own tests.
+vi.mock("@/components/data/RetentionBanner", () => ({ RetentionBanner: () => null }));
 vi.mock("@/components/organization/OrganizationNav", () => ({ OrganizationNav: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("@/components/channel/ChannelCreationSetting", () => ({ ChannelCreationSetting: ({ canManage }: { canManage: boolean }) => <p>Channel creation setting ({canManage ? "manager" : "member"})</p> }));

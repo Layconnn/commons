@@ -337,15 +337,10 @@ test("decisions and tasks carry an owning team of the same workspace (FR-12)", a
   await assert.rejects(api(s.ada.id).task.create({ workspaceId: s.ws.id, title: "Draw it", teamId: foreign.id }), { code: "BAD_REQUEST" });
 });
 
-// Later rows delete their line as they fill their router.
-test("the stub procedures answer that they are not available yet, and only to signed-in people", async () => {
+test("the enterprise routers answer only signed-in people", async () => {
   const s = await setup();
   const ws = { workspaceId: s.ws.id };
   const caller = api(s.owner.id);
-  const stubs = [
-    ["dataControls.get", () => caller.dataControls.get(ws)], // row 11
-  ];
-  for (const [name, call] of stubs) await assert.rejects(call(), { code: "SERVICE_UNAVAILABLE", message: "This isn't available yet." }, name);
   const nobody = appRouter.createCaller({ user: null, requestId: "ent-anon", headers: new Headers(), requestMethod: "POST", ip: null, responseHeaders: new Headers() });
   await assert.rejects(nobody.team.list(ws), { code: "UNAUTHORIZED" });
   assert.ok((await caller.webhook.catalog()).some((entry) => entry.type === "decision.finalized"));

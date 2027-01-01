@@ -45,6 +45,7 @@ import { toPaginatedResult, type PaginatedResult } from "../../src/common/utils/
 import { emitLive } from "../live/publish";
 import { fullMemberWhere, getAccessRole, type FullRole } from "../enterprise/membership";
 import { bumpCapabilityVersion } from "../enterprise/capabilities";
+import { queueWorkspaceExportFiles } from "../data/export-cleanup";
 
 const WORKSPACE_TTL_SECONDS = 120;
 const WORKSPACE_LIST_TTL_SECONDS = 60;
@@ -387,8 +388,9 @@ export const workspaceService = {
     const members = await prisma.workspaceMember.findMany({ where: { workspaceId: input.workspaceId }, select: { userId: true } });
 
     try {
-      await prisma.workspace.delete({
-        where: { id: input.workspaceId },
+      await prisma.$transaction(async (tx) => {
+        await queueWorkspaceExportFiles(tx, input.workspaceId);
+        await tx.workspace.delete({ where: { id: input.workspaceId } });
       });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {

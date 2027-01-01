@@ -1,6 +1,6 @@
 import { EXPORT_ROWS_KEEP_DAYS, IMPORT_ITEMS_KEEP_DAYS, WEBHOOK_PRUNE_DAYS } from "../../lib/enterprise/limits";
-import { exportSweep } from "../data/export-sweep";
-import { retentionSweep } from "../data/retention-sweep";
+import { exportSweep } from "../data/workspace-export";
+import { retentionSweep } from "../data/retention.service";
 import { prisma } from "../db/prisma";
 import { guestExpirySweep } from "../guests/guest-expiry";
 import { importSweep } from "../imports/import-sweep";
