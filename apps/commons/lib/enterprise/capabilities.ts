@@ -112,11 +112,11 @@ export type OrganizationPage = "teams" | "permissions" | "guests" | "audit" | "a
 export const ORGANIZATION_PAGES: ReadonlyArray<{ key: OrganizationPage; label: string; rule: CapabilityKey | "member" | "owner" | "owner-or-export"; built: boolean }> = [
   { key: "teams", label: "Teams", rule: "member", built: false },
   { key: "permissions", label: "Permissions", rule: "member", built: true },
-  { key: "guests", label: "Guests", rule: "INVITE_GUESTS", built: false },
+  { key: "guests", label: "Guests", rule: "INVITE_GUESTS", built: true },
   { key: "audit", label: "Audit log", rule: "VIEW_AUDIT_LOG", built: true },
   { key: "api", label: "API", rule: "MANAGE_INTEGRATIONS", built: false },
   { key: "webhooks", label: "Webhooks", rule: "MANAGE_INTEGRATIONS", built: true },
-  { key: "imports", label: "Imports", rule: "IMPORT_DATA", built: false },
+  { key: "imports", label: "Imports", rule: "IMPORT_DATA", built: true },
   { key: "sso", label: "Domains and SSO", rule: "owner", built: false },
   { key: "scim", label: "SCIM", rule: "owner", built: false },
   { key: "data", label: "Data", rule: "owner-or-export", built: false },

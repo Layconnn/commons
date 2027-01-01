@@ -3,8 +3,9 @@ import { randomBytes } from "node:crypto";
 import { allowedFileType, FILE_LIMITS, isImageType, STORAGE_KINDS, storageKind, type AttachToPageInput, type CreateUploadInput, type PageAttachmentsInput } from "@repo/validators/files";
 import type { Prisma, WorkspaceRole } from "../../../app/generated/prisma/client";
 
-import { prisma } from "../../db/prisma";
+import { prisma, prismaTx } from "../../db/prisma";
 import { AppError } from "../../errors/app-error";
+import { guestDecisionAccess } from "../../guests/guest-access";
 import { canReadPage, requirePage } from "../../pages/page.access";
 import { canReadConversation } from "../conversation.access";
 import { getMembershipRole } from "../workspace.access";
@@ -202,7 +203,7 @@ export const attachmentService = {
 
   // The page's files, for its file cards and image blocks (readers included).
   async forPage(userId: string, input: PageAttachmentsInput): Promise<PublicAttachment[]> {
-    const page = await requirePage(prisma, userId, input.pageId, "read");
+    const page = await requirePage(prisma, userId, input.pageId, "read", { guests: true });
     return prisma.attachment.findMany({ where: { pageId: page.id, status: "ATTACHED" }, ...attachmentsSelect });
   },
 
@@ -250,13 +251,16 @@ export const attachmentService = {
     // A message's file: only people who can read its conversation (H3 FR-21, NFR-2).
     if (attachment.message) {
       if (attachment.message.workspaceId !== attachment.workspaceId || attachment.message.deletedAt) throw notFound;
-      if (!(await canReadConversation(prisma, userId, attachment.message.conversationId))) throw notFound;
+      if (!(await canReadConversation(prisma, userId, attachment.message.conversationId, { guests: true }))) throw notFound;
     }
     // A page's file: only people who can read the page (H4 FR-19, NFR-2).
-    if (attachment.pageId && !(await canReadPage(prisma, userId, attachment.pageId))) throw notFound;
+    if (attachment.pageId && !(await canReadPage(prisma, userId, attachment.pageId, { guests: true }))) throw notFound;
+    // A guest opens the files of what is shared with them (H7 FR-20): the two
+    // checks above, or a decision's grant. Never a discussion's or a reply's.
     const role = await getMembershipRole(attachment.workspaceId, userId);
+    const shared = !role && (attachment.message || attachment.pageId || (attachment.decisionId && await guestDecisionAccess(prismaTx, userId, attachment.decisionId)));
     const action = attachment.decisionId ? WORKSPACE_ACTIONS.READ : WORKSPACE_ACTIONS.READ_DISCUSSION;
-    if (!role || !canPerformWorkspaceAction(role, action)) throw notFound;
+    if (!shared && (!role || !canPerformWorkspaceAction(role, action))) throw notFound;
     // Only images are shown in the browser, unless asked to download; everything
     // else always downloads (NFR-2).
     const disposition = contentDisposition(isImageType(attachment.contentType) && !options.download ? "inline" : "attachment", attachment.fileName);

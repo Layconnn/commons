@@ -9,6 +9,7 @@ import type { PageMeta } from "@repo/validators/page";
 import { timeAgo } from "@/components/activity/RecentActivity";
 import { Modal } from "@/components/common/Modal";
 import { ImportedFrom } from "@/components/imports/ImportedFrom";
+import { useViewerIsGuest } from "@/components/guests/GuestContext";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
 import { floatPanelClasses, menuItemClasses } from "@/components/ui/overlay";
@@ -125,6 +126,7 @@ function TitleField({ page }: { page: PageMeta }) {
 
 export function PageHeader({ page, badges, actions, workspaceName = "the workspace" }: PageHeaderProps) {
   const router = useRouter();
+  const guest = useViewerIsGuest();
   const pageActions = usePageActions();
   const [sharing, setSharing] = useState(false);
   const [moving, setMoving] = useState(false);
@@ -170,12 +172,12 @@ export function PageHeader({ page, badges, actions, workspaceName = "the workspa
         {canEdit ? <TitleField page={page} />
           : <h1 className={`type-canopy-title text-[2.35rem] wrap-anywhere sm:text-[2.875rem] ${page.title.trim() ? "" : "text-text-muted"}`}>{title}</h1>}
         <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[0.8125rem] text-text-muted">
-          <StatusPill tone="neutral">{ACCESS_LABELS[page.access]}</StatusPill>
+          <StatusPill tone="neutral">{guest ? page.viewer.canComment ? "Read and comment" : "Read only" : ACCESS_LABELS[page.access]}</StatusPill>
           {page.isTemplate ? <StatusPill tone="neutral">{BADGE_COPY.template}</StatusPill> : null}
           {trashed ? <StatusPill tone="attention">{BADGE_COPY.inTrash}</StatusPill> : null}
           {badges}
           {/* H7 slots (page header): enterprise rows fill their own component's body. */}
-          <ImportedFrom workspaceId={page.workspaceId} target={{ pageId: page.id }} />
+          {guest ? null : <ImportedFrom workspaceId={page.workspaceId} target={{ pageId: page.id }} />}
           {/* /H7 slots */}
           {page.owner ? <span>Owner <span className="font-medium text-text-secondary">{page.owner.label}</span></span> : page.access !== "PRIVATE" ? <StatusPill tone="attention">{BADGE_COPY.needsOwner}</StatusPill> : null}
           {page.lastEditedAt ? <><span aria-hidden="true">·</span><span>Edited {page.lastEditedLabel ? `by ${page.lastEditedLabel} ` : ""}<time dateTime={new Date(page.lastEditedAt).toISOString()}>{timeAgo(page.lastEditedAt)}</time></span></> : null}
@@ -183,6 +185,7 @@ export function PageHeader({ page, badges, actions, workspaceName = "the workspa
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {actions}
+        {guest ? <Button variant="secondary" size="sm" onClick={() => void copyLink()}><Link2 size={14} aria-hidden="true" />Copy link</Button> : <>
         <Button variant="secondary" size="sm" onClick={() => setSharing(true)}><Share2 size={14} aria-hidden="true" />Share</Button>
         <SavePageButton workspaceId={page.workspaceId} pageId={page.id} />
         <Menu.Root positioning={{ placement: "bottom-end", strategy: "fixed" }}>
@@ -208,6 +211,7 @@ export function PageHeader({ page, badges, actions, workspaceName = "the workspa
             </Menu.Positioner>
           </Portal>
         </Menu.Root>
+        </>}
       </div>
     </div>
 

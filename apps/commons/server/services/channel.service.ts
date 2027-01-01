@@ -273,6 +273,9 @@ export const channelService = {
       if (input.userId === userId) throw new AppError("BAD_REQUEST", "Choose Leave channel to leave it yourself.");
       const removed = await tx.conversationMember.deleteMany({ where: { conversationId: channel.id, userId: input.userId } });
       if (!removed.count) throw new AppError("NOT_FOUND", "They're not in this channel.");
+      // A guest was here through a grant, which goes with them (H7 FR-22).
+      const grants = await tx.guestGrant.deleteMany({ where: { workspaceId: channel.workspaceId, userId: input.userId, conversationId: channel.id } });
+      if (grants.count) emitLive({ k: "guest.changed", w: channel.workspaceId, u: input.userId, by: userId });
       const after = await tx.conversation.update({ where: { id: channel.id }, data: { memberCount: { decrement: 1 } }, select: { memberCount: true } });
       const line = after.memberCount > 0 ? await systemLine(tx, channel, actor, { action: "removed", userIds: [input.userId] }) : null;
       await archiveIfEmpty(tx, channel);
@@ -284,7 +287,7 @@ export const channelService = {
   // F3 People: participants by name, with their workspace role and whether
   // they can steward the channel.
   async members(userId: string, input: ChannelMembersInput): Promise<ChannelMemberItem[]> {
-    const channel = await requireConversation(prisma, userId, input.conversationId, "read", { workspaceId: input.workspaceId });
+    const channel = await requireConversation(prisma, userId, input.conversationId, "read", { workspaceId: input.workspaceId, guests: true });
     if (!(CHANNEL_KINDS as readonly string[]).includes(channel.kind)) throw new AppError("NOT_FOUND", CONVERSATION_NOT_FOUND);
     const rows = await prisma.conversationMember.findMany({
       where: { conversationId: channel.id },
