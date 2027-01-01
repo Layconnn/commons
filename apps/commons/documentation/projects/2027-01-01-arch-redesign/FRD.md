@@ -8,7 +8,7 @@ Words used here: **paper** is the page colour; **field** a raised surface; **ink
 
 ## Flows
 
-**F1. A visitor lands.** They read "It was right at the time." Beside it a bridge stands on three reasons. After a moment one drops and the bridge sags: "Redis is BSD licensed. No longer true." They scroll through one example story, then start a workspace.
+**F1. A visitor lands.** Scrolling is eased, as today. They read "It was right at the time." Beside it a bridge stands on three reasons. After a moment one drops and the bridge sags: "Redis is BSD licensed. No longer true." They scroll through one example story, then start a workspace.
 
 **F2. A member opens a reopened decision.** At the top: what gave way and two actions. Below, the bridge with one dropped pier. They select a pier, and read how it is checked.
 
@@ -23,7 +23,7 @@ Words used here: **paper** is the page colour; **field** a raised surface; **ink
 | FR-1 | Every page uses the new colours in light and dark through the existing variables | G1 | No component contains one of the mock-ups' hex values, except the arch drawing and the logo |
 | FR-2 | Titles are Besley 500; everything else Libre Franklin; code Courier Prime | G1 | No Geist, Cormorant or Instrument file is requested |
 | FR-3 | Corners are 2 px. Round stays for avatars, count badges, switches and radio buttons | G1 | |
-| FR-4 | No glass, blur, glow or tilt. Floating layers are solid with an edge | G1 | No `backdrop-filter` in the built CSS |
+| FR-4 | No glass, blur, pointer glow, pointer tilt or drifting lights. Floating layers are solid with an edge. Scroll animation is not part of this and stays (FR-38) | G1 | No `backdrop-filter` in the built CSS |
 | FR-5 | Body text is 16 px in the app and 18 px on public pages. Nothing is under 13 px | G5 | Today's 11 and 12 px labels move to 13 |
 | FR-6 | Buttons and fields are at least 44 px high on touch screens, 36 px in dense rows with a mouse | G5 | |
 | FR-7 | A focus ring of 3 px, 2 px away, at least 3:1 against what is behind it | G5 | On paper, field, mint, coral, forest and the rail |
@@ -44,13 +44,22 @@ Words used here: **paper** is the page colour; **field** a raised surface; **ink
 
 | ID | Requirement | PRD goal | Acceptance criteria |
 | --- | --- | --- | --- |
-| FR-15 | The landing page has, in order: hero with the bridge, the example story, Public Premises (when live), the record kept together, five features, the repository check (when live), the closing call and footer | G2 | With premises off, no link leads to `/premises` |
+| FR-15 | The landing page has, in order: hero with the bridge, the example story, checked while you write (when live), the register (when live), the record kept together, five features, what we found in public projects (when reviewed), the closing call and footer | G2 | With premises off, no link leads to `/premises`, and no section speaks of it. There is no box for a repository. The hero's second button is "See how it works" |
 | FR-16 | The hero's bridge starts whole, and the first reason gives way after 1.5 s unless the visitor has touched it. Selecting a pier drops or restores it. PostgreSQL's pier never drops | G2 | With reduced motion the dropped state shows at once |
 | FR-17 | The story and sample results are labelled "Example" | G2 | |
-| FR-18 | The navbar keeps every public link: Product, Decisions, Public Premises (when live), Security, Changelog, Roadmap, Developers (H7), GitHub, Sign in, Start a workspace. It stays in place and does not hide | G6 | All are reachable on a phone |
+| FR-18 | The navbar keeps every public link: Product, Decisions, Public Premises (when live), Security, Changelog, Roadmap, Developers (H7), GitHub, Sign in, Start a workspace. It hides while scrolling down and returns on scrolling up, as today (FR-38) | G6, G7 | All are reachable on a phone |
 | FR-19 | Product pictures are retaken from the new app in both themes | G2 | No picture of the old look remains |
 | FR-20 | All other public pages take the new look with their content unchanged | G1 | |
 | FR-21 | The pages read in order without JavaScript | G5 | The bridge shows its dropped state |
+
+### Scroll animation
+
+| ID | Requirement | PRD goal | Acceptance criteria |
+| --- | --- | --- | --- |
+| FR-38 | The scroll animation is preserved on every page that has it today: eased wheel scrolling on public pages and in the app; sections entering once; lists and grids entering one item after another; product pictures drifting; the navbar hiding and returning; headings arriving in phrases | G7 | `e2e/landing-motion.spec.ts` passes with the same timings as before the redesign: 560 ms for sections, 480 ms and 60 ms apart for items, 240 ms for the navbar, 24 px of drift |
+| FR-39 | Every new landing section enters on scroll in the same way, and its lists follow one by one | G7 | A browser test scrolls to each section of the new page |
+| FR-40 | What is on the first screen never waits to appear. What the keyboard or a link reaches shows at once. Without JavaScript or with reduced motion everything is simply there | G5, G7 | Existing tests |
+| FR-41 | The bridge does not take part in scrolling: the wheel over it scrolls the page, and selecting a pier does not move the page | G2, G7 | Browser test with the pointer over the bridge |
 
 ### The app
 
@@ -104,8 +113,8 @@ Words used here: **paper** is the page colour; **field** a raised surface; **ink
 | --- | --- | --- |
 | NFR-1 | WCAG 2.2 AA | axe on every listed page in both themes; a unit test for each pair in the TDD |
 | NFR-2 | Works at 360, 768, 1280 and 1920 px | Pictures in the pull request |
-| NFR-3 | Reduced motion removes all movement | Existing test, extended to the bridge |
-| NFR-4 | Landing: largest paint under 2.5 s, layout shift under 0.1, and less script than today | Lighthouse, before and after |
+| NFR-3 | Reduced motion removes all movement, by the system's setting and by Commons' own | Existing tests, extended to the bridge |
+| NFR-4 | Landing: largest paint under 2.5 s, layout shift under 0.1, and no more script than today | Lighthouse, before and after |
 | NFR-5 | Fonts: 2 files preloaded at most | Courier Prime is not preloaded |
 | NFR-6 | Live updates keep working on every page touched | The existing two-browser tests pass unchanged |
 | NFR-7 | No contrast is lost in forced colours mode | The piers keep an outline and their words |
@@ -124,3 +133,4 @@ New navigation structure; moving pages; charts; custom workspace colours; animat
 | G4 | FR-9 to FR-14 |
 | G5 | FR-5 to FR-8, FR-21, FR-33, FR-36, NFR-1, NFR-3, NFR-7 |
 | G6 | FR-18, FR-23, FR-25, FR-27, FR-28 |
+| G7 | FR-18, FR-38 to FR-41 |
