@@ -3,9 +3,13 @@ import Link from "next/link";
 import { HeroBridge } from "@/components/marketing/HeroBridge";
 import { creamButton, underlined, wrap } from "@/components/marketing/landing";
 import { ProductShot } from "@/components/marketing/ProductShot";
+import { SharedReasons } from "@/components/marketing/premises/SharedReasons";
+import { WhileYouWrite } from "@/components/marketing/premises/WhileYouWrite";
 import { Closing, Opening } from "@/components/marketing/PublicPage";
 import { TextReveal } from "@/components/marketing/TextReveal";
 import { WhatWeFound } from "@/components/marketing/WhatWeFound";
+import { KeepCurrent } from "@/components/premises/public/KeepCurrent";
+import { premisesLive, publishedPremises } from "@/server/premises/public";
 
 // The title and description are the site's own, in app/layout.tsx.
 
@@ -13,8 +17,9 @@ import { WhatWeFound } from "@/components/marketing/WhatWeFound";
 // code. A decision comes back on the day its team chose to look again
 // (decision-reminders.service.ts); a person marks a reason as failed. Commons
 // does not watch facts yet, so nothing here says it does. What we found in public
-// projects does not need the register; the two sections about Public Premises
-// are added by their own row (B10), between the story and the record.
+// projects does not need the register. The two sections about Public Premises,
+// and every link to it, are here only once a fact is published, and show nothing
+// that is not.
 
 // An invented team. What it says about Redis and Valkey, and when, is real.
 const STORY: { date: string; title: string; body: string; broke?: boolean }[] = [
@@ -44,7 +49,9 @@ const FEATURES = [
   { title: "Your data", body: "Download everything in your account as JSON whenever you like." },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const facts = (await premisesLive()) ? await publishedPremises() : [];
+  const live = facts.length > 0;
   return <div className="text-lg leading-[1.5]">
     {/* Under the navbar by 8 px, so no paper shows while the page fades in. */}
     <div className="-mt-2 overflow-x-clip bg-sidebar pt-2 text-stone">
@@ -80,7 +87,14 @@ export default function Home() {
       </ol>
     </section>
 
-    <section id="record" aria-labelledby="record-title" className={`${wrap} pb-[clamp(72px,9vw,136px)] pt-[clamp(8px,1vw,16px)]`}>
+    {live ? <>
+      <WhileYouWrite facts={facts} />
+      <SharedReasons facts={facts} />
+      <KeepCurrent />
+    </> : null}
+
+    {/* On paper like the story, so it needs room above only after the mint band. */}
+    <section id="record" aria-labelledby="record-title" className={`${wrap} pb-[clamp(72px,9vw,136px)] ${live ? "pt-[clamp(72px,9vw,136px)]" : "pt-[clamp(8px,1vw,16px)]"}`}>
       <div className="pb-12">
         <Opening id="record-title" title="The argument, the answer and the objection, kept together">A record that was replaced, as it looks in Commons: what took its place, why, and the options that were turned down. <Link href="/features" className={underlined}>See everything Commons does</Link></Opening>
       </div>
@@ -93,7 +107,7 @@ export default function Home() {
       </dl>
     </section>
 
-    <WhatWeFound />
+    <WhatWeFound register={live} />
     <Closing joined title="Free while Commons is in early access.">
       <Link href="/register" className={creamButton}>Start a workspace</Link>
     </Closing>
