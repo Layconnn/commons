@@ -256,7 +256,7 @@ test.describe("a live decision page", () => {
     await sam.page.getByRole("button", { name: "Send objection" }).click();
     await expect(sam.page.getByText("You objected")).toBeVisible();
     await expectLive(maya.page, async () => {
-      await expect(maya.page.getByText("0 of 1 approved").first()).toBeVisible({ timeout: LIVE_WITHIN });
+      await expect(maya.page.locator("article").getByText("0 of 1 approved").first()).toBeVisible({ timeout: LIVE_WITHIN });
     });
   });
 

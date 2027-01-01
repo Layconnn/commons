@@ -48,7 +48,7 @@ test("a typed decision with a matrix and details updates live for another member
     const record = maya.page.locator("article");
     await expect(maya.page.getByRole("heading", { level: 1, name: question })).toBeVisible();
     await expect(record.getByRole("heading", { name: "Context", exact: true })).toBeVisible();
-    await expect(record.getByText("Jobs time out under load and retries are manual.")).toBeVisible();
+    await expect(record.getByRole("paragraph").filter({ hasText: "Jobs time out under load and retries are manual." })).toBeVisible();
     await expect(record.locator("header").getByText("High confidence")).toBeVisible();
     const matrix = record.getByRole("table");
     await expect(matrix.getByRole("row").nth(1)).toContainText("BullMQ");
