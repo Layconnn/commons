@@ -53,6 +53,7 @@ const REVIEWED = {
   "ai/visits.ts": [1, "the UPDATE goes through prev, which asks"],
   "audit/audit.service.ts": [3, "people in the log; the caller was checked first"],
   "data/export-files.ts": [1, "a background export of the whole workspace"],
+  "enterprise/enterprise-export.ts": [1, "the person's own export; exportData takes held workspaces out of it"],
   "enterprise/audit.ts": [1, "the actor's role, for the record"],
   "enterprise/membership.ts": [1, "getAccessRole asks isHeld first"],
   "guests/guest-access.ts": [1, "which of some people are guests"],

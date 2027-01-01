@@ -98,7 +98,7 @@ describe("GuestsPage (FR-26)", () => {
     expect(within(dialog).getByRole("alert").textContent).toBe("Choose at least one channel, page or decision.");
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Share design" }));
-    fireEvent.click(within(dialog).getByRole("button", { name: "Share Press kit, private" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Share Press kit Private" }));
     expect(within(dialog).queryByRole("button", { name: "Share design" })).toBeNull();
     fireEvent.change(within(dialog).getByRole("combobox", { name: "Access to Press kit" }), { target: { value: "COMMENT" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "In 30 days" }));

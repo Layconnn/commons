@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { AlarmClock, AtSign, BadgeCheck, Bookmark, BookOpen, BotMessageSquare, Building2, CalendarClock, CircleQuestionMark, ClipboardCheck, Database, Download, FileCode, FileLock2, FileSearch, FileText, GitPullRequest, Handshake, Hash, History, Inbox, IterationCw, KeyRound, LayoutTemplate, ListChecks, ListTodo, LockKeyhole, Mail, MessageSquare, MessageSquareQuote, MessageSquareText, MessagesSquare, Milestone, Network, Newspaper, NotebookPen, PackageCheck, PenLine, Pin, Power, Quote, Radio, Replace, Scale, ScanSearch, Search, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, SquareCheckBig, SquareKanban, SquareSlash, Table2, TrendingUp, Unplug, Users, UsersRound, Vote, WandSparkles, Webhook, Workflow } from "lucide-react";
+import { AlarmClock, AtSign, BadgeCheck, Bookmark, BookOpen, BotMessageSquare, Building2, CalendarClock, CircleQuestionMark, ClipboardCheck, Database, Download, FileCode, FileLock2, FileSearch, FileText, FileUp, GitPullRequest, Handshake, Hash, History, Inbox, IterationCw, KeyRound, LayoutTemplate, ListChecks, ListTodo, LockKeyhole, Mail, MessageSquare, MessageSquareQuote, MessageSquareText, MessagesSquare, Milestone, Network, Newspaper, NotebookPen, PackageCheck, PenLine, Pin, Power, Quote, Radio, Replace, Scale, ScanSearch, Search, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, SquareCheckBig, SquareKanban, SquareSlash, Table2, TrendingUp, Unplug, Users, UsersRound, Vote, WandSparkles, Webhook, Workflow } from "lucide-react";
 
 import { Card, creamButton, label, sectionTitle, underlined, wrap } from "@/components/marketing/landing";
 import { ProductShot } from "@/components/marketing/ProductShot";
@@ -12,16 +12,16 @@ import { USER_PER_DAY, WORKSPACE_PER_DAY } from "@/lib/ai/limits";
 
 export const metadata: Metadata = {
   title: "Product | Commons",
-  description: "What each part of Commons does today: Home and search, decision records and reviews, decisions with depth (templates, options matrix, dissent, revisits, outcome reviews and the decision graph), threaded discussions, real time (channels, direct messages, presence, polls, reminders, slash commands and an installable app), knowledge (pages, a block editor, templates, decision embeds, comments, history, databases, editing together, verified pages and meeting notes to decisions), work (tasks from decisions, delivery, projects and boards, cycles, GitHub links, \"Why is this here?\", automations and ADR export), intelligence (Catch me up, Ask the workspace, draft a decision, duplicate and contradiction checks and a smarter digest, all with cited sources, and what is sent to the model), and security and your data.",
+  description: "What each part of Commons does today: Home and search, decision records and reviews, decisions with depth (templates, options matrix, dissent, revisits, outcome reviews and the decision graph), threaded discussions, real time (channels, direct messages, presence, polls, reminders, slash commands and an installable app), knowledge (pages, a block editor, templates, decision embeds, comments, history, databases, editing together, verified pages and meeting notes to decisions), work (tasks from decisions, delivery, projects and boards, cycles, GitHub links, \"Why is this here?\", automations and ADR export), intelligence (Catch me up, Ask the workspace, draft a decision, duplicate and contradiction checks and a smarter digest, all with cited sources, and what is sent to the model), enterprise (teams, granular permissions, guests, an audit log, an API and signed webhooks, imports, single sign-on with OpenID Connect, SCIM, workspace export and retention), and security and your data.",
 };
 
 // Features (landing pages PRD, FR-5): every live feature by pillar beside a
-// real screen, and what comes next. Every claim matches shipped code; the
+// real screen. Every claim matches shipped code; the
 // "Decisions with depth" band is Horizon 2 (signature depth FRD, FR-45), the
 // "Real time" band is Horizon 3 (real time FRD, FR-69), the "Knowledge" band
 // is Horizon 4 (knowledge FRD, FR-75), the "Work" band is Horizon 5 (work
 // FRD, FR-81), the "Intelligence" band is Horizon 6 (intelligence FRD,
-// FR-51) and "Next" items are Horizon 7 in the roadmap.
+// FR-51) and the "Enterprise" band is Horizon 7 (enterprise FRD, FR-80).
 type Item = { icon: LucideIcon; title: string; body: string };
 type Pillar = { id: string; name: string; title: string; shot: "search" | "decision" | "history" | "sessions"; alt: string; items: Item[]; more?: { href: string; text: string } };
 
@@ -144,14 +144,22 @@ const INTELLIGENCE: Item[] = [
 // before turning AI on, for the free tier this service runs on today.
 const AI_TERMS = disclosureSections("free").filter((section) => section.title !== "What AI does");
 
-const NEXT: Item[] = [
-  { icon: Building2, title: "Teams and guests", body: "Teams you can mention and give a channel, finer permissions, and guests who see only what they were invited to." },
-  { icon: FileSearch, title: "Audit log", body: "One admin view of who changed roles, created tokens or finalized decisions, filterable and exportable." },
-  { icon: Webhook, title: "API and webhooks", body: "Personal tokens, a documented REST API and signed webhooks, so finalizing a decision can reach your other tools." },
+// Enterprise (Horizon 7): what a larger team's admins, security people and
+// other tools need, without changing how everyone else works.
+const ENTERPRISE: Item[] = [
+  { icon: UsersRound, title: "Teams", body: "Mention a team, bring it into a channel, give it decisions and tasks to own, and see them all on its page." },
+  { icon: SlidersHorizontal, title: "Granular permissions", body: "Choose the lowest role for each ability, then give more to a person or a team; the same check guards the app and the API." },
+  { icon: Handshake, title: "Guests", body: "Invite someone from outside to one channel, page or decision, until a date you pick. They see nothing else." },
+  { icon: FileSearch, title: "Audit log", body: "Who changed roles, created tokens, signed in or finalized a decision, filterable and exportable as CSV or JSON." },
+  { icon: FileCode, title: "API", body: "Personal and workspace tokens with scopes and an expiry, and a documented REST API that checks your permissions." },
+  { icon: Webhook, title: "Webhooks", body: "Signed events when a decision is finalized or anything else changes, retried until your system answers." },
+  { icon: FileUp, title: "Imports", body: "Bring in Markdown, CSV or a Notion export, see what will be made first, and undo it if it is not right." },
+  { icon: Building2, title: "SSO and SCIM", body: "Sign in through your identity provider with OpenID Connect; people join and leave as your directory says." },
+  { icon: Download, title: "Export and retention", body: "Download the whole workspace as files you can read anywhere, and choose how long messages and the audit log are kept." },
 ];
 
 const pillarLinks = (pillars: Pillar[]) => pillars.map((pillar) => ({ id: pillar.id, name: pillar.name }));
-const SECTIONS = [...pillarLinks(PILLARS.slice(0, 2)), { id: "depth", name: "Decisions with depth" }, ...pillarLinks(PILLARS.slice(2, 3)), { id: "realtime", name: "Real time" }, { id: "knowledge", name: "Knowledge" }, { id: "work", name: "Work" }, { id: "intelligence", name: "Intelligence" }, ...pillarLinks(PILLARS.slice(3))];
+const SECTIONS = [...pillarLinks(PILLARS.slice(0, 2)), { id: "depth", name: "Decisions with depth" }, ...pillarLinks(PILLARS.slice(2, 3)), { id: "realtime", name: "Real time" }, { id: "knowledge", name: "Knowledge" }, { id: "work", name: "Work" }, { id: "intelligence", name: "Intelligence" }, { id: "enterprise", name: "Enterprise" }, ...pillarLinks(PILLARS.slice(3))];
 
 // Nine things under one title, with no picture.
 function FeatureBand({ id, name, title, lead, items, children }: { id: string; name: string; title: string; lead: string; items: Item[]; children?: ReactNode }) {
@@ -195,15 +203,24 @@ function IntelligenceBand() {
   </FeatureBand>;
 }
 
+function EnterpriseBand() {
+  return <FeatureBand id="enterprise" name="Enterprise" title="Ready for a larger team." lead="Commons fits how a bigger company works: people in teams, rights you can narrow or widen, partners who see only what you share, and a record of every admin change. All of it is part of Commons, at no cost while it is in early access." items={ENTERPRISE}>
+    <p className="mt-12 flex flex-wrap gap-x-8 gap-y-3">
+      <Link href="/security#enterprise" className={`${underlined} py-2.5`}>How sign-in, tokens and webhooks are secured</Link>
+      <Link href="/developers" className={`${underlined} py-2.5`}>Read the API and webhook documentation</Link>
+    </p>
+  </FeatureBand>;
+}
+
 export default function Features() {
   return <div className="text-lg leading-[1.5]">
     <PageHero title="Everything a team needs to keep its reasoning." phrases={["Everything a team", "needs to keep", "its reasoning."]} below={<nav aria-label="On this page" className="mt-10 flex flex-wrap gap-x-7 border-t border-reveal pt-4 text-[17px]">
       {SECTIONS.map((pillar) => <a key={pillar.id} href={`#${pillar.id}`} className={`${underlined} py-2.5`}>{pillar.name}</a>)}
     </nav>}>
-      <p>From the first discussion to the finalized decision, and back to it when it is time to check. Here is what each part of Commons does today, and what comes next.</p>
+      <p>From the first discussion to the finalized decision, and back to it when it is time to check. Here is what each part of Commons does today.</p>
     </PageHero>
 
-    {PILLARS.map((pillar, index) => <Fragment key={pillar.id}>{index === 2 ? <DepthBand /> : null}{index === 3 ? <><RealTimeBand /><KnowledgeBand /><WorkBand /><IntelligenceBand /></> : null}<section id={pillar.id} aria-labelledby={`${pillar.id}-title`} className={`${wrap} ${room} grid scroll-mt-4 items-center gap-x-16 gap-y-10 ${index % 2 ? "lg:grid-cols-[1.2fr_1fr]" : "lg:grid-cols-[1fr_1.2fr]"}`}>
+    {PILLARS.map((pillar, index) => <Fragment key={pillar.id}>{index === 2 ? <DepthBand /> : null}{index === 3 ? <><RealTimeBand /><KnowledgeBand /><WorkBand /><IntelligenceBand /><EnterpriseBand /></> : null}<section id={pillar.id} aria-labelledby={`${pillar.id}-title`} className={`${wrap} ${room} grid scroll-mt-4 items-center gap-x-16 gap-y-10 ${index % 2 ? "lg:grid-cols-[1.2fr_1fr]" : "lg:grid-cols-[1fr_1.2fr]"}`}>
       <div className={index % 2 ? "lg:order-2" : ""}>
         <p className={`${label} mb-3`}>{pillar.name}</p>
         <h2 id={`${pillar.id}-title`} className={sectionTitle}>{pillar.title}</h2>
@@ -214,13 +231,6 @@ export default function Features() {
       </div>
       <div className={index % 2 ? "lg:order-1" : ""}><ProductShot name={pillar.shot} alt={pillar.alt} eager={index === 0} /></div>
     </section></Fragment>)}
-
-    <section aria-labelledby="next-title" className={`${wrap} ${room}`}>
-      <Opening id="next-title" name="Coming next" title="Enterprise, up next." />
-      <div className="mt-10 grid gap-x-10 gap-y-9 md:grid-cols-3">
-        {NEXT.map((item) => <Card key={item.title} compact kicker="Next · Horizon 7" icon={item.icon} title={item.title}>{item.body}</Card>)}
-      </div>
-    </section>
 
     <Closing title="Free while Commons is in early access.">
       <Link href="/register" className={creamButton}>Start a workspace</Link>

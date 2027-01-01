@@ -323,7 +323,7 @@ test("a person's own export leaves the workspace out and says so (FR-84)", async
   await turnOnTwoStep(s.member);
   const open = await api(s.member).security.exportData();
   assert.equal(open.leftOut, undefined);
-  assert.ok(open.discussions.some((row) => row.title.includes(MARKER)) && open.replies.length && open.scheduledMessages.length && open.reminders.length);
+  assert.ok(open.discussions.some((row) => row.title.includes(MARKER)) && open.replies.length && open.scheduledMessages.length && open.reminders.length && open.teams.length);
 });
 
 test("personal API tokens stop at the workspace, and the workspace's own tokens do not (FR-84)", async () => {

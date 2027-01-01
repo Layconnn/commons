@@ -2,7 +2,7 @@
 
 ## Horizons
 
-The product vision (2026-11-23) organizes Commons into seven pillars (Home and navigation, Conversations, Decisions, Knowledge, Work, Intelligence, Platform) and seven horizons. A horizon ends when its gate is met, not on a date. Phase 0 (stabilize) is complete.
+The product vision (2026-11-23) organizes Commons into seven pillars (Home and navigation, Conversations, Decisions, Knowledge, Work, Intelligence, Platform) and seven horizons. A horizon ends when its gate is met, not on a date. Phase 0 (stabilize) is complete. The features of all seven horizons have shipped (H7 on 2027-01-01); each gate is still met by real use.
 
 | Horizon | Goal | Projects | Gate |
 | --- | --- | --- | --- |
