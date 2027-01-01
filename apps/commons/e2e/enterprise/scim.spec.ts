@@ -86,8 +86,9 @@ test("SCIM: a token appears in the owner's other tab, and the identity provider'
   const members = ada.page.getByRole("list", { name: "Members", exact: true });
   await expect(members.getByText("Sam", { exact: true })).toBeVisible({ timeout: 15_000 });
   await waitUntilLive(ada.page);
-  await sam.page.goto(`/workspace/${workspace.id}/members`);
-  await expect(sam.page.getByRole("list", { name: "Members", exact: true })).toBeVisible({ timeout: 15_000 });
+  // The member list is for managers; Sam has the decisions open.
+  await sam.page.goto(`/workspace/${workspace.id}/decisions`);
+  await expect(sam.page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 15_000 });
   await waitUntilLive(sam.page);
 
   const headers = { authorization: `Bearer ${secret}`, "content-type": "application/scim+json" };
