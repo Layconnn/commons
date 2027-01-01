@@ -45,6 +45,19 @@ describe("the client", () => {
     expect(loop.calls).toHaveLength(3);
   });
 
+  it("tries a dropped connection once more, then says so", async () => {
+    let drops = 1;
+    const reply = () => {
+      if (drops-- > 0) throw new TypeError("fetch failed");
+      return answer({ ok: 1 });
+    };
+    expect(await client(reply).client.json("https://api.github.com/a")).toEqual({ ok: 1 });
+    drops = 5;
+    const down = client(reply);
+    await expect(down.client.json("https://api.github.com/a")).rejects.toThrow("api.github.com could not be reached");
+    expect(down.calls).toHaveLength(2);
+  });
+
   it("stops at the size limit", async () => {
     const { client: it } = client(() => answer("x".repeat(200)), null, { ...LIMITS, responseBytes: 100 });
     await expect(it.json("https://api.github.com/a")).rejects.toThrow("larger");

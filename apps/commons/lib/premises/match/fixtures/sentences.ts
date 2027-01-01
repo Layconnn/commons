@@ -112,6 +112,9 @@ export const SENTENCES: Labelled[] = [
     ["Each request carries a trace id.", null],
     ["We earmark ten percent of the budget for tests.", null],
     ["Send the request to the package registry through a proxy.", null, "known"],
+    ["The pull request path filter gains package.json.", null],
+    ["Every dependency bump pull request runs the image build.", null],
+    ["Locks bind the exact base, request and hash-verified package inputs.", null],
     ["eslint-plugin-react 9 has the rule we need.", null],
   ]),
   ...group("licence not stated", [

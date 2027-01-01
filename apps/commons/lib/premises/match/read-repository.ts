@@ -35,12 +35,23 @@ export type Client = { get: (url: string) => Promise<Response | null>; query: (q
 export function createClient({ token, fetch: send = fetch, limits = LIMITS }: { token: string | null; fetch?: Fetch; limits?: typeof LIMITS }): Client {
   const deadline = AbortSignal.timeout(limits.totalMs);
 
+  // Everything here only reads, so a dropped connection is tried once more.
+  async function sendTwice(url: string, init: () => RequestInit) {
+    try {
+      return await send(url, init());
+    } catch {
+      return send(url, init()).catch(() => {
+        throw new ReadError(`${new URL(url).hostname} could not be reached`);
+      });
+    }
+  }
+
   async function request(address: string, init: { method: string; body?: string }): Promise<Response | null> {
     let url = checkedUrl(address);
     const first = url.hostname;
     for (let turn = 0; turn <= limits.redirects; turn++) {
       const github = url.hostname === GITHUB;
-      const response = await send(url.href, {
+      const response = await sendTwice(url.href, () => ({
         ...init,
         redirect: "manual",
         signal: AbortSignal.any([deadline, AbortSignal.timeout(limits.requestMs)]),
@@ -51,7 +62,7 @@ export function createClient({ token, fetch: send = fetch, limits = LIMITS }: { 
           // The sign-in goes to GitHub only.
           ...(github && token ? { Authorization: `Bearer ${token}` } : {}),
         },
-      });
+      }));
       if (response.status < 300 || response.status >= 400) return response;
       const target = response.headers.get("location");
       await response.body?.cancel();

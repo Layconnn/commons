@@ -121,7 +121,8 @@ export function checkRepository(input: {
 }
 
 const SYSTEMS = /(?:^|\/)(?:debian|ubuntu|centos|rockylinux|almalinux|redhat\/\w+)$/;
-const isUpstreamOnly = (premise: RepoPremise) => /^upstream\s/i.test(premise.statement);
+// "Upstream PHP 8.2 …", or "PHP 8.1 gets security fixes from the PHP project".
+const isUpstreamOnly = (premise: RepoPremise) => /^upstream\s|\bfrom the [^.]{1,40} (?:project|team)$/i.test(premise.statement);
 
 function usesPremise(found: Use, premise: RepoPremise) {
   // Using a product says nothing about why. Only a record can state a licence.

@@ -336,6 +336,7 @@ function findEntry(clean: Clean, sentences: Sentence[], entry: Compiled) {
         }
         checked = sentence;
       }
+      if (!isId && entry.context && !entry.context.some((phrase) => isBeside(text, sentence, at, end, phrase))) continue;
       if (movingOn(text, sentence, at, end, entry.version !== null)) continue;
       if (entry.license && entry.claim && !entry.claim.some((phrase) => saidOf(text, sentence, at, end, phrase))) continue;
       best = { start: at, end };
@@ -437,6 +438,32 @@ function phraseAt(text: string, phrase: string, from: number, to: number) {
   }
   return null;
 }
+
+/**
+ * A word that says what an ordinary word means stands beside it: "the request
+ * package", "Earmark, our Markdown library". In "the pull request changes
+ * package.json" the two have nothing to do with each other.
+ */
+function isBeside(text: string, sentence: Sentence, at: number, end: number, phrase: string) {
+  const joined = (from: number, to: number) => {
+    const words = wordsIn(text, from, to);
+    return words.length <= BESIDE && !words.includes("and") && !words.includes("or");
+  };
+  if (COMPOUND.test(text.slice(Math.max(sentence.start, at - 10), at))) return false;
+  // "package.json" is a file, not a package.
+  const isFile = (to: number) => text[to] === "." && isWord(text[to + 1] ?? "");
+  const last = Math.min(sentence.end, end + 80);
+  for (let found = phraseAt(text, phrase, Math.max(sentence.start, at - 80), at); found; found = phraseAt(text, phrase, found.end, at)) {
+    if (!isFile(found.end) && joined(found.end, at)) return true;
+  }
+  for (let found = phraseAt(text, phrase, end, last); found; found = phraseAt(text, phrase, found.end, last)) {
+    if (!isFile(found.end) && joined(end, found.start)) return true;
+  }
+  return false;
+}
+const BESIDE = 3;
+// "A dependency-bump pull request" is not about the package request.
+const COMPOUND = /(?:^|[^a-z])(?:pull|merge|change|feature|access|support|http|api)\s$/;
 
 // --- 6. The claim -----------------------------------------------------------
 
