@@ -100,6 +100,7 @@ test("drafts are imported, read and published one by one by keyboard, and the ot
   const panel = wide.page.getByRole("region", { name: /Redis is BSD licensed/ });
   await expect(panel.getByText("Starting with Redis 7.4", { exact: false })).toBeVisible();
   await expect(panel.getByRole("link", { name: /Open the source/ })).toHaveAttribute("href", /^https:\/\/redis\.io\//);
+  expect(await noSideScroll(wide.page)).toBe(true);
   await expectAccessible(wide.page);
   await panel.getByRole("link", { name: /Open the source/ }).focus();
   await wide.page.keyboard.press("Tab");
@@ -129,6 +130,7 @@ test("an answer is changed by hand and undone, and the other tab follows", async
   await prisma.premise.create({ data: { number: HELD, statement: "Node 24 gets security fixes", answer: "HOLDS", status: "PUBLISHED", publishedAt: new Date(), content, contentHash: "e2e", sourceUrl: "https://nodejs.org/", checkKind: "END_DATE", checkTarget: { endsOn: "2028-04-30" } } });
   const [wide, phone] = await signInCurator(browser);
   await turnOnTwoStep();
+  await wide.page.setViewportSize(WIDE);
   await phone.page.setViewportSize(PHONE);
   for (const { page } of [wide, phone]) {
     await page.goto("/premises/curate");
@@ -148,7 +150,8 @@ test("an answer is changed by hand and undone, and the other tab follows", async
     await expect(facts.getByText("No longer true")).toBeVisible({ timeout: LIVE_WITHIN });
     await expect(facts.getByText(/You can undo until/)).toBeVisible({ timeout: LIVE_WITHIN });
   });
-  expect(await noSideScroll(phone.page)).toBe(true);
+  for (const { page } of [wide, phone]) expect(await noSideScroll(page)).toBe(true);
+  await expectAccessible(wide.page);
 
   await wide.page.getByRole("button", { name: /^Undo/ }).click();
   await expect(facts.getByText("Still true")).toBeVisible();
