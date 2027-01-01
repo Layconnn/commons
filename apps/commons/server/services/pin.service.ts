@@ -1,5 +1,5 @@
 import { MAX_PINNED_REPLIES, type PinnedRepliesInput, type SetPinnedReplyInput } from "@repo/validators/discussion";
-import type { WorkspaceRole } from "../../app/generated/prisma/client";
+import { Prisma, type WorkspaceRole } from "../../app/generated/prisma/client";
 
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";

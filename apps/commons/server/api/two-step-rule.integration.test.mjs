@@ -181,7 +181,11 @@ async function contentSeen(who, s) {
   await Promise.all(Array.from({ length: 10 }, async () => {
     for (let path = queries.pop(); path; path = queries.pop()) {
       for (const input of inputs) {
-        const answer = await at(who, path)(input).catch(() => null);
+        const answer = await at(who, path)(input).catch((error) => {
+          // Refused, or not a question it takes; never a fault of the query.
+          assert.notEqual(error.code, "INTERNAL_SERVER_ERROR", `${path}: ${error.message}`);
+          return null;
+        });
         if (answer && JSON.stringify(answer).includes(MARKER)) { seen.push(path); break; }
       }
     }

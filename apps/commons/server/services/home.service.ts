@@ -1,6 +1,7 @@
 import type { DismissNeedsInput, NeedsYouInput } from "@repo/validators/home";
 import type { PremiseFindingRow } from "@repo/validators/premise";
 
+import { Prisma } from "../../app/generated/prisma/client";
 import { prisma } from "../db/prisma";
 import { emitLive } from "../live/publish";
 import { zoneDay } from "./decision-reminders.service";

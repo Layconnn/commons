@@ -7,7 +7,7 @@ import type {
   SavedViewPage,
 } from "@repo/validators/saved-view";
 import { SAVED_VIEWS_MAX } from "@repo/validators/saved-view";
-import type { WorkspaceRole } from "../../app/generated/prisma/client";
+import { Prisma, type WorkspaceRole } from "../../app/generated/prisma/client";
 
 import { parseFilters, pagePath, serializeFilters } from "../../lib/decision-filters";
 import { prisma } from "../db/prisma";

@@ -649,7 +649,7 @@ Accepted limits, in writing:
 
 **Live.** `twostep.changed` (w, and u for each person affected) → `workspace.listForUser`, `workspace.getById`, `twoStepRule.get`, `twoStepRule.people`, `security.twoStep`. For the person affected it also restarts the live connection, so channels match what they may open.
 
-**Client.** `components/two-step/TwoStepRulePage.tsx` and `RequireTwoStepDialog.tsx` (route `settings/two-step`), `TwoStepGate.tsx` in `WorkspaceAppShell` (before any workspace query runs; it stays until the recovery codes are saved), the warning in `TwoStepSettings.tsx`, and the label in `WorkspaceMembersPanel.tsx`.
+**Client.** `components/two-step/TwoStepRulePage.tsx` and `RequireTwoStepDialog.tsx` (route `settings/two-step`), `TwoStepGate.tsx` in `WorkspaceAppShell` (in place of the page, from `listForUser.twoStepNeeded` or the `data.twoStep` of a refused `getById`; it stays until the recovery codes are saved), the warning in `TwoStepSettings.tsx`, and the **No two-step** label (`NoTwoStep.tsx`) in the members list and the guests table. The workspace switcher and **Your workspaces** mark a held workspace.
 
 ### SCIM (row 10)
 

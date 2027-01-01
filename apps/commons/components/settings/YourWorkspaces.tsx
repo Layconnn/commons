@@ -60,6 +60,7 @@ export function YourWorkspaces({ titleId }: { titleId: string }) {
               <p className="m-0 flex flex-wrap items-center gap-2 text-[0.9375rem] font-medium text-text-primary">
                 <Link href={`/workspace/${item.workspaceId}`} className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{item.name}</Link>
                 <StatusPill tone={isOwner ? "decided" : "neutral"} className="!py-px text-[11px]">{ROLE[item.role]}</StatusPill>
+                {item.twoStepNeeded ? <StatusPill tone="attention">Needs two-step</StatusPill> : null}
               </p>
               <p className="m-0 mt-0.5 text-[0.8125rem] text-text-muted">
                 Notifications: <Link href="/settings/notifications/workspaces" className="text-brand-link underline underline-offset-2 hover:decoration-2">{levelOf(item.workspaceId)}</Link>
@@ -73,7 +74,7 @@ export function YourWorkspaces({ titleId }: { titleId: string }) {
             You own this workspace. To leave, first <Link href={`/workspace/${item.workspaceId}/members`} className="text-brand-link underline underline-offset-2 hover:decoration-2">transfer ownership</Link> to another member.
           </p> : null}
           {/* H7 slots (your workspaces): row 3 fills YourPermissions's body. */}
-          {item.guest ? null : <YourPermissions workspaceId={item.workspaceId} workspaceName={item.name} />}
+          {item.guest || item.twoStepNeeded ? null : <YourPermissions workspaceId={item.workspaceId} workspaceName={item.name} />}
           {/* /H7 slots */}
           {open ? <div role="group" aria-label={`Confirm leaving ${item.name}`} className="mt-3 flex flex-wrap items-center gap-3 rounded-[12px] border border-attention/40 bg-surface-subtle px-4 py-3">
             <p className="m-0 min-w-0 flex-1 basis-64 text-sm text-text-primary">Leave {item.name}? You’ll lose access to its discussions and decisions, and open review requests to you are withdrawn. An admin can add you back.</p>

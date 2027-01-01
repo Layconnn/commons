@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   workspaceId: "c000000000000000000000001",
 }));
 
+vi.mock("@/components/two-step/NoTwoStep", () => ({ NoTwoStep: () => null }));
 vi.mock("next/navigation", () => ({
   useParams: () => ({ workspaceId: mocks.workspaceId }),
 }));
