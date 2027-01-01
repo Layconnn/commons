@@ -28,8 +28,14 @@ export const MARKETING_LINKS = [
   GITHUB,
 ] as const;
 
+// The register has a link once something is published in it (Public Premises
+// TDD, "Rollout"): app/(marketing)/layout.tsx asks. Seven links need a wider
+// window before they fit in a row.
+type SiteLink = { label: string; href: string };
+const SITE_LINKS: readonly SiteLink[] = MARKETING_LINKS;
+const WITH_PREMISES: readonly SiteLink[] = MARKETING_LINKS.flatMap((link): SiteLink[] => (link.href === "/decisions" ? [link, { label: "Public Premises", href: "/premises" }] : [link]));
+
 const FOOTER_LINKS = [
-  ...MARKETING_LINKS,
   { label: "Developers", href: "/developers" },
   { label: "About", href: "/about" },
   { label: "Terms", href: "/terms" },
@@ -42,10 +48,10 @@ const isActive = (pathname: string, href: string) => pathname === href || pathna
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 // A line under the active link. It slides to the next one (transform and width).
-function NavLinks({ pathname }: { pathname: string }) {
+function NavLinks({ pathname, links }: { pathname: string; links: readonly SiteLink[] }) {
   const listRef = useRef<HTMLUListElement>(null);
   const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
-  const active = MARKETING_LINKS.findIndex((link) => isActive(pathname, link.href));
+  const active = links.findIndex((link) => isActive(pathname, link.href));
 
   useBrowserLayoutEffect(() => {
     // Measure the link's <li>: it is positioned, so the link's own offsetLeft
@@ -62,17 +68,17 @@ function NavLinks({ pathname }: { pathname: string }) {
     return () => { live = false; window.removeEventListener("resize", place); };
   }, [active]);
 
-  return <ul ref={listRef} className="relative m-0 hidden list-none items-center gap-7 p-0 min-[1100px]:flex xl:gap-[34px]">
+  return <ul ref={listRef} className={`relative m-0 hidden list-none items-center gap-7 p-0 xl:gap-[34px] ${links === WITH_PREMISES ? "min-[1360px]:flex" : "min-[1100px]:flex"}`}>
     {pill ? <li aria-hidden="true" data-testid="nav-pill" className="mk-pill pointer-events-none absolute inset-y-0 left-0" style={{ transform: `translateX(${pill.x}px)`, width: pill.w }}>
       <span className="absolute inset-x-0 bottom-1 h-[3px] bg-stone" />
     </li> : null}
-    {MARKETING_LINKS.map((link) => <li key={link.href}>
+    {links.map((link) => <li key={link.href}>
       <Link href={link.href} aria-current={isActive(pathname, link.href) ? "page" : undefined} className="flex min-h-11 items-center text-base decoration-1 underline-offset-[5px] hover:underline aria-[current=page]:font-semibold aria-[current=page]:no-underline">{link.label}</Link>
     </li>)}
   </ul>;
 }
 
-function MobileMenu({ pathname, open, setOpen }: { pathname: string; open: boolean; setOpen: (open: boolean | ((open: boolean) => boolean)) => void }) {
+function MobileMenu({ pathname, links, open, setOpen }: { pathname: string; links: readonly SiteLink[]; open: boolean; setOpen: (open: boolean | ((open: boolean) => boolean)) => void }) {
   const [closedFor, setClosedFor] = useState(pathname);
   // Close after navigating.
   if (closedFor !== pathname) { setClosedFor(pathname); setOpen(false); }
@@ -83,14 +89,14 @@ function MobileMenu({ pathname, open, setOpen }: { pathname: string; open: boole
     return () => window.removeEventListener("keydown", onKey);
   }, [open, setOpen]);
   const row = "flex min-h-12 items-center text-lg aria-[current=page]:font-semibold aria-[current=page]:underline aria-[current=page]:underline-offset-[5px]";
-  return <div className="min-[1100px]:hidden">
+  return <div className={links === WITH_PREMISES ? "min-[1360px]:hidden" : "min-[1100px]:hidden"}>
     <button type="button" aria-expanded={open} aria-controls="mk-menu" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((value) => !value)}
       className="-mr-2.5 grid size-11 place-items-center rounded-sm">
       {open ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
     </button>
     {open ? <nav id="mk-menu" aria-label="Site menu" data-lenis-prevent="" className="absolute inset-x-0 top-full max-h-[calc(100dvh-80px)] overflow-y-auto overscroll-contain border-y border-reveal bg-sidebar px-[22px] pb-6 pt-3 min-[800px]:px-[72px]">
       <ul className="m-0 list-none p-0">
-        {MARKETING_LINKS.map((link) => <li key={link.href}>
+        {links.map((link) => <li key={link.href}>
           <Link href={link.href} aria-current={isActive(pathname, link.href) ? "page" : undefined} className={row}>{link.label}</Link>
         </li>)}
         <li className="mt-2 border-t border-reveal pt-2"><Link href="/login" className={row}>Sign in</Link></li>
@@ -140,8 +146,9 @@ function useHideOnScroll(menuOpen: boolean) {
   return { headerRef, hidden: state === "hidden" && !menuOpen };
 }
 
-export function MarketingShell({ children }: { children: ReactNode }) {
+export function MarketingShell({ children, premises = false }: { children: ReactNode; premises?: boolean }) {
   const pathname = usePathname();
+  const links = premises ? WITH_PREMISES : SITE_LINKS;
   const [menuOpen, setMenuOpen] = useState(false);
   const { headerRef, hidden } = useHideOnScroll(menuOpen);
   return <div className="mk-shell relative min-h-dvh min-w-0 overflow-x-clip bg-[var(--mk-bg)] text-[var(--mk-ink)] [--mk-head:5.5rem]">
@@ -150,10 +157,10 @@ export function MarketingShell({ children }: { children: ReactNode }) {
       <div data-testid="navbar-bar" className="relative bg-sidebar text-stone">
         <div className={`${wrap} flex h-20 items-center gap-6 min-[1100px]:gap-[30px]`}>
           <LogoLink width={36} className="mr-auto text-[1.0625rem]" />
-          <nav aria-label="Site"><NavLinks pathname={pathname} /></nav>
+          <nav aria-label="Site"><NavLinks pathname={pathname} links={links} /></nav>
           <Link href="/login" className="flex min-h-11 items-center whitespace-nowrap text-base underline decoration-1 underline-offset-[5px] hover:decoration-2">Sign in</Link>
           <Link href="/register" className="mk-press hidden min-h-11 items-center whitespace-nowrap rounded-sm bg-stone px-4 text-base font-semibold text-on-mint hover:bg-plaque sm:inline-flex">Start a workspace</Link>
-          <MobileMenu pathname={pathname} open={menuOpen} setOpen={setMenuOpen} />
+          <MobileMenu pathname={pathname} links={links} open={menuOpen} setOpen={setMenuOpen} />
         </div>
       </div>
     </header>
@@ -165,7 +172,7 @@ export function MarketingShell({ children }: { children: ReactNode }) {
           <p>Open source under the MIT license. Made in Lagos.</p>
           <nav aria-label="Footer">
             <ul className="m-0 flex list-none flex-wrap gap-x-7 gap-y-1 p-0">
-              {FOOTER_LINKS.map((link) => <li key={link.href}><Link href={link.href} className="flex min-h-11 items-center underline decoration-1 underline-offset-[5px] hover:decoration-2 sm:min-h-8">{link.label}</Link></li>)}
+              {[...links, ...FOOTER_LINKS].map((link) => <li key={link.href}><Link href={link.href} className="flex min-h-11 items-center underline decoration-1 underline-offset-[5px] hover:decoration-2 sm:min-h-8">{link.label}</Link></li>)}
             </ul>
           </nav>
         </div>

@@ -13,7 +13,7 @@ export function premiseDay(day: string): string {
 
 const withoutStop = (text: string) => text.trim().replace(/\.$/, "");
 
-function insteadSentence(instead: string | null): string | null {
+export function insteadSentence(instead: string | null): string | null {
   if (!instead?.trim()) return null;
   return /\s.*\.$/.test(instead.trim()) ? instead.trim() : `The project suggests ${withoutStop(instead)}.`;
 }

@@ -5,6 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { signInCurator, turnOnTwoStep } from "../helpers/curator";
 import { db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
 import { motionSettled } from "../helpers/motion";
+import { emptyRegister } from "../helpers/register";
 
 // The curator's screen (Public Premises FR-17 to FR-28, NFR-1, NFR-9): who gets
 // in, and two open tabs, one wide and one a phone, that follow each other while
@@ -40,7 +41,8 @@ async function clearPremises() {
   await (await db()).premise.deleteMany({});
 }
 test.beforeEach(clearPremises);
-test.afterAll(clearPremises);
+// The public pages keep what was published until a curator acts again.
+test.afterAll(async ({ browser }) => { await emptyRegister(browser); });
 
 test("everyone else gets a 404, whatever their role, and a curator needs two-step sign-in", async ({ browser, page }) => {
   // Without an account: sign in first, like every signed-in page.
