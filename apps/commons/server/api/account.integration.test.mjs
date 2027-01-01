@@ -687,3 +687,104 @@ test("erasure keeps work as Former member, unassigns, rewrites mentions and hist
   assert.ok(notices.some((n) => n.channel === `ws:${ws.id}` && n.k === "project.changed"), "project.changed for the lead");
   assert.ok(notices.some((n) => n.channel === `ws:${ws.id}` && n.k === "profile.changed"), "profile.changed on the workspace");
 });
+
+// Intelligence (H6 FRD, FR-50; TDD, row 8): the export carries the AI
+// preferences, the ratings given and usage counts by feature and month;
+// erasure deletes cached AI output (visit times go with the memberships),
+// keeps usage rows and ratings as counts without the member, and decisions
+// they proposed keep aiAssisted.
+async function intelligenceFor(sam, owner, ws) {
+  const discussion = await prisma.discussion.create({ data: { workspaceId: ws.id, authorId: owner.user.id, title: "Queues", body: "Hosted?" } });
+  const decision = await prisma.decision.create({
+    data: {
+      workspaceId: ws.id, sourceWorkspaceId: ws.id, sourceDiscussionId: discussion.id, sourceDiscussionTitle: discussion.title,
+      createdById: sam.user.id, createdByLabel: "Sam Okoro", question: "Use a hosted queue", idempotencyKey: randomUUID(), aiAssisted: true,
+    },
+  });
+  const usage = (userId, feature, createdAt) => prisma.aiUsage.create({ data: { workspaceId: ws.id, userId, feature, model: "fake", outcome: "OK", inputTokens: 120, outputTokens: 40, sourceCount: 3, createdAt } });
+  const asked = await usage(sam.user.id, "ASK", new Date("2026-12-14T10:00:00Z"));
+  await usage(sam.user.id, "ASK", new Date("2026-12-20T10:00:00Z"));
+  const caughtUp = await usage(sam.user.id, "CATCH_UP", new Date("2027-01-01T08:00:00Z"));
+  await usage(owner.user.id, "DRAFT", new Date("2027-01-01T09:00:00Z"));
+  const rating = await prisma.aiFeedback.create({ data: { usageId: asked.id, userId: sam.user.id, workspaceId: ws.id, feature: "ASK", rating: "NOT_HELPFUL", reason: "WRONG", createdAt: new Date("2026-12-14T10:05:00Z") } });
+  await prisma.aiFeedback.create({ data: { usageId: caughtUp.id, userId: sam.user.id, workspaceId: ws.id, feature: "CATCH_UP", rating: "HELPFUL", createdAt: new Date("2027-01-01T08:01:00Z") } });
+  await prisma.userPreference.upsert({ where: { userId: sam.user.id }, create: { userId: sam.user.id, aiFeatures: false }, update: { aiFeatures: false } });
+  await prisma.workspaceMember.update({ where: { workspaceId_userId: { workspaceId: ws.id, userId: sam.user.id } }, data: { lastActiveAt: new Date(), catchUpFrom: new Date(Date.now() - DAY) } });
+  return { decision, asked, rating };
+}
+
+const cacheRow = (workspaceId, userId, feature = "ASK") => prisma.aiCache.create({
+  data: { key: `acc-${suffix()}${suffix()}`, workspaceId, userId, feature, output: { paragraphs: [] }, sources: [], sourceHash: "none", expiresAt: new Date(Date.now() + DAY) },
+});
+
+test("downloading your data includes your AI preferences, ratings and usage counts by feature and month (H6 FR-50)", async () => {
+  const sam = await signUp("Sam Okoro");
+  const { owner, ws } = await teamWith(sam);
+  const { decision } = await intelligenceFor(sam, owner, ws);
+
+  const data = await sam.security.exportData();
+  assert.deepEqual(data.intelligence.preferences, { aiFeatures: false, aiDigest: true });
+  assert.deepEqual(data.intelligence.feedback.map((row) => [row.workspaceId, row.feature, row.rating, row.reason]), [
+    [ws.id, "ASK", "NOT_HELPFUL", "WRONG"],
+    [ws.id, "CATCH_UP", "HELPFUL", null],
+  ]);
+  assert.equal(new Date(data.intelligence.feedback[0].ratedAt).toISOString(), "2026-12-14T10:05:00.000Z");
+  // Counts only, theirs only: the owner's draft is not in it.
+  assert.deepEqual(data.intelligence.usage, [
+    { month: "2026-12", feature: "ASK", requests: 2 },
+    { month: "2027-01", feature: "CATCH_UP", requests: 1 },
+  ]);
+  assert.equal(data.decisions.find((row) => row.id === decision.id).aiAssisted, true);
+  assert.doesNotThrow(() => JSON.stringify(data));
+
+  // Before any AI use, the defaults and empty lists.
+  const lee = await signUp("Lee");
+  const fresh = await lee.security.exportData();
+  assert.deepEqual(fresh.intelligence, { preferences: { aiFeatures: true, aiDigest: true }, feedback: [], usage: [] });
+});
+
+test("erasure deletes cached AI output and visits, keeps usage and ratings as counts without them, and keeps aiAssisted (H6 FR-50)", async () => {
+  const sam = await signUp("Sam Okoro");
+  const { owner, ws } = await teamWith(sam);
+  const { decision, asked, rating } = await intelligenceFor(sam, owner, ws);
+  // Cached output in their workspace, in one they left, and shared outputs and a teammate's that stay.
+  const left = await owner.workspaces.create({ name: "Left", slug: `acc-${suffix()}` });
+  await cacheRow(ws.id, sam.user.id);
+  await cacheRow(ws.id, sam.user.id, "CATCH_UP");
+  await cacheRow(left.id, sam.user.id, "DRAFT");
+  const shared = await cacheRow(ws.id, null, "DIGEST");
+  const teammate = await cacheRow(ws.id, owner.user.id);
+  const usageBefore = await prisma.aiUsage.count({ where: { workspaceId: ws.id } });
+
+  await sam.security.closeAccount({ password: sam.credentials.password });
+  const sent = [];
+  setLiveDriverForTests({ name: "local", publish: async (batches) => { sent.push(...batches); }, revokeUser: async () => undefined, publishDoc: async () => undefined });
+  try {
+    const done = await accountService.eraseClosedAccounts({ storage: null, deadline: Date.now() + 60_000, now: new Date(Date.now() + 31 * DAY) });
+    assert.ok(done.erased >= 1);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  } finally {
+    setLiveDriverForTests(undefined);
+  }
+
+  // Cached output made for them is gone everywhere; shared and teammates' stay.
+  assert.equal(await prisma.aiCache.count({ where: { userId: sam.user.id } }), 0);
+  assert.deepEqual((await prisma.aiCache.findMany({ where: { id: { in: [shared.id, teammate.id] } }, select: { id: true } })).length, 2);
+  // Visits and AI preferences went with the memberships and the preferences.
+  assert.equal(await prisma.workspaceMember.count({ where: { userId: sam.user.id } }), 0);
+  assert.equal(await prisma.userPreference.count({ where: { userId: sam.user.id } }), 0);
+  // Usage rows and ratings stay as counts, without the member.
+  assert.equal(await prisma.aiUsage.count({ where: { userId: sam.user.id } }), 0);
+  assert.equal(await prisma.aiUsage.count({ where: { workspaceId: ws.id } }), usageBefore);
+  const row = await prisma.aiUsage.findUniqueOrThrow({ where: { id: asked.id } });
+  assert.deepEqual([row.userId, row.feature, row.outcome, row.inputTokens], [null, "ASK", "OK", 120]);
+  assert.equal(await prisma.aiFeedback.count({ where: { userId: sam.user.id } }), 0);
+  const kept = await prisma.aiFeedback.findUniqueOrThrow({ where: { id: rating.id } });
+  assert.deepEqual([kept.userId, kept.rating, kept.reason], [null, "NOT_HELPFUL", "WRONG"]);
+  // The decision they proposed from a draft stays AI-assisted, as Former member.
+  const record = await prisma.decision.findUniqueOrThrow({ where: { id: decision.id } });
+  assert.deepEqual([record.aiAssisted, record.createdByLabel], [true, "Former member"]);
+
+  const notices = sent.flatMap((batch) => batch.notices.map((notice) => ({ channel: batch.channel, ...notice })));
+  assert.ok(notices.some((n) => n.channel === `ws:${ws.id}` && n.k === "profile.changed"), "profile.changed on the workspace");
+});

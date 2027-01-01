@@ -412,6 +412,17 @@ To try the real thing on your machine, make a **second** GitHub App for developm
 
 The tunnel URL changes each time with the free options; update the App's URLs and `NEXT_PUBLIC_APP_URL` when it does.
 
+### Running AI locally
+
+Nothing needs a Gemini key to run. Without `GOOGLE_GENERATIVE_AI_API_KEY`, every AI surface says "AI isn't set up on this server" and the rest of Intelligence works: What changed, Similar decisions, the settings and the usage panel. The automated suites never call Google: real-database suites install the fake model with `setModelForTests(fakeModel())` (`server/ai/fake-model.ts`), and Playwright starts the app with `AI_FAKE_MODEL=1`. Never call the real model in a test.
+
+Two ways to see AI answers on your machine:
+
+1. **The fake model (no account).** Put `AI_FAKE_MODEL=1` in `apps/commons/.env.local` and restart `pnpm dev`. It answers every feature instantly from the sources it was given, citing the first one or two, so the whole flow (citations, cards, drafts, checks, briefs) can be clicked through. Marker words in a question, draft or decision force an outcome: `__ai_not_found__`, `__ai_invalid__`, `__ai_busy__` (a 429 that starts the busy pause), `__ai_slow__` (a timeout), `__ai_uncited__`, and for checks `__ai_duplicate__`, `__ai_contradicts__` and `__ai_unrelated__`.
+2. **A personal key (real answers).** Create a free key in [Google AI Studio](https://aistudio.google.com/apikey) in a project of your own, never the production key, and put it in `apps/commons/.env.local` as `GOOGLE_GENERATIVE_AI_API_KEY` (never commit it, never paste it into an issue or a log). Remove `AI_FAKE_MODEL`, restart, and turn AI on in a test workspace under Workspace settings → Intelligence. On the free tier Google may use what you send, so use made-up content. `AI_MODEL_ID` and `AI_DAILY_CAP` work as in production (`docs/how-to-do-devops.md`, "Intelligence").
+
+Quotas count in your local Redis (`ai:u:*`, `ai:w:*`, `ai:app:*`) and the busy pause is `ai:busy`; delete those keys to start the day over.
+
 ---
 
 ## Notification Delivery

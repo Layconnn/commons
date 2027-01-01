@@ -18,6 +18,8 @@ import { presenceKey } from "./presence.service";
 import type { FileStorage } from "./files/storage";
 import { recordSecurityEvent, sessionService, type Client } from "./session.service";
 import { verifyTwoStepCode } from "./two-step.service";
+import { eraseIntelligenceForMember } from "../intelligence/erase-member";
+import { exportIntelligence } from "../intelligence/intelligence-export";
 import { eraseWorkForMember } from "../work/erase-member";
 import { exportWork } from "../work/work-export";
 import { invalidateMembershipCaches, invalidateUserWorkspaceLists, invalidateWorkspaceCache } from "./workspace.service";
@@ -49,6 +51,8 @@ export const accountService = {
           // their decisions, with the assumptions written on them.
           type: true, templateFields: true, optionsMatrix: true, confidence: true, reversibility: true, revisitAt: true, outcomeReviewAt: true,
           assumptions: { select: { text: true, state: true, note: true, checkedAt: true, createdAt: true }, orderBy: { position: "asc" } },
+          // Intelligence (H6 FRD, FR-35): proposed from an AI draft.
+          aiAssisted: true,
         },
         orderBy: { createdAt: "asc" },
       }),
@@ -89,6 +93,8 @@ export const accountService = {
     const knowledge = await exportKnowledge(userId, process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") ?? "");
     // Work (H5 FRD, FR-80): tasks, task comments, projects and rules.
     const work = await exportWork(userId);
+    // Intelligence (H6 FRD, FR-50): AI preferences, ratings and usage counts.
+    const intelligence = await exportIntelligence(userId);
     await recordSecurityEvent(userId, "DATA_EXPORTED", options);
     const { statusEmoji, statusText, statusExpiresAt, dndUntil, setAway, ...preferences } = preference ?? {};
     return {
@@ -111,6 +117,7 @@ export const accountService = {
       ...realTime,
       ...knowledge,
       ...work,
+      ...intelligence,
       connectedAccounts: connections.map((row) => ({ provider: row.provider === "GOOGLE" ? "google" : "github", email: row.email, connectedAt: row.createdAt })),
       settings: {
         preferences: preference ? preferences : null,
@@ -361,6 +368,10 @@ async function eraseAccount(userId: string, storage: FileStorage | null): Promis
     // "Former member"; they are unassigned and stop leading projects;
     // mentions of them in descriptions and comments are rewritten.
     await eraseWorkForMember(tx, { userId, username: before.username, workspaceIds: memberships.map((row) => row.workspaceId), label: FORMER_MEMBER });
+    // Intelligence (H6 FRD, FR-50): cached AI output goes (visit times went
+    // with the memberships, AI preferences with the preferences); usage rows
+    // and ratings stay as counts without them; decisions keep aiAssisted.
+    await eraseIntelligenceForMember(tx, userId);
     await tx.$executeRaw(Prisma.sql`
       UPDATE "ActivityEvent" SET "summary" = jsonb_set("summary"::jsonb, '{member}', to_jsonb(${FORMER_MEMBER}::text))
       WHERE "subjectType" = 'MEMBER' AND "subjectId" = ${userId} AND "summary" ? 'member'`);
