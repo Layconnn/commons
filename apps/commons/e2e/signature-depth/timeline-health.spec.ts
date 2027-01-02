@@ -61,9 +61,9 @@ test("health opens filtered lists and the timeline keeps its filters in the addr
   await test.step("health shows the counts", async () => {
     await page.goto(`${base}/decisions/health`);
     await expect(page.getByRole("heading", { level: 1, name: "Decision health" })).toBeVisible();
-    await expect(page.getByRole("link", { name: /^Overdue revisits/ })).toContainText("1");
-    await expect(page.getByRole("link", { name: /^No owner/ })).toContainText("1");
-    await expect(page.getByRole("link", { name: /^Failed assumptions/ })).toContainText("0");
+    await expect(page.getByRole("row", { name: /^Overdue revisits/ })).toContainText("1");
+    await expect(page.getByRole("row", { name: /^No owner/ })).toContainText("1");
+    await expect(page.getByRole("row", { name: /^Failed assumptions/ })).toContainText("0");
     await expect(page.getByText("2 things to look at")).toBeVisible();
   });
 
@@ -71,28 +71,28 @@ test("health opens filtered lists and the timeline keeps its filters in the addr
     await page.getByRole("link", { name: /^No owner/ }).click();
     await expect(page).toHaveURL(/\/decisions\?health=no-owner$/);
     const rail = page.getByRole("navigation", { name: "Decision list" });
-    await expect(rail.getByRole("link", { name: /Adopt RFCs for platform changes/ })).toBeVisible();
-    await expect(rail.getByRole("link", { name: /Use PostgreSQL for records/ })).toHaveCount(0);
+    await expect(rail.getByRole("link", { name: "Adopt RFCs for platform changes", exact: true })).toBeVisible();
+    await expect(rail.getByRole("link", { name: "Use PostgreSQL for records", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Remove filter: No owner" }).click();
     await expect(page).toHaveURL(/\/decisions$/);
-    await expect(rail.getByRole("link", { name: /Use PostgreSQL for records/ })).toBeVisible();
+    await expect(rail.getByRole("link", { name: "Use PostgreSQL for records", exact: true })).toBeVisible();
   });
 
   await test.step("the timeline filters by type and keeps it on reload", async () => {
     await page.getByRole("navigation", { name: "Decision views" }).getByRole("link", { name: "Timeline" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Timeline" })).toBeVisible();
     const main = page.getByRole("main");
-    await expect(main.getByRole("link", { name: "Use PostgreSQL for records" })).toBeVisible();
-    await expect(main.getByRole("link", { name: "Adopt RFCs for platform changes" })).toBeVisible();
-    await expect(main.locator("ol").getByText("High confidence")).toBeVisible();
+    await expect(main.getByRole("link", { name: "Use PostgreSQL for records", exact: true })).toBeVisible();
+    await expect(main.getByRole("link", { name: "Adopt RFCs for platform changes", exact: true })).toBeVisible();
+    await expect(main.getByRole("row", { name: /^Use PostgreSQL for records/ })).toContainText("High confidence");
 
     await page.getByLabel("Type", { exact: true }).selectOption("ADR");
     await expect(page).toHaveURL(/\/decisions\/timeline\?type=ADR$/);
-    await expect(main.getByRole("link", { name: "Adopt RFCs for platform changes" })).toHaveCount(0);
+    await expect(main.getByRole("link", { name: "Adopt RFCs for platform changes", exact: true })).toHaveCount(0);
     await page.reload();
     await expect(page.getByLabel("Type", { exact: true })).toHaveValue("ADR");
-    await expect(main.getByRole("link", { name: "Use PostgreSQL for records" })).toBeVisible();
-    await expect(main.getByRole("link", { name: "Adopt RFCs for platform changes" })).toHaveCount(0);
+    await expect(main.getByRole("link", { name: "Use PostgreSQL for records", exact: true })).toBeVisible();
+    await expect(main.getByRole("link", { name: "Adopt RFCs for platform changes", exact: true })).toHaveCount(0);
   });
 
   await test.step("phone width and WCAG 2.2 AA in light and dark", async () => {
@@ -133,8 +133,8 @@ test("health, the timeline and Home's health card update live in another session
   await health.goto(`${base}/decisions/health`);
   await timeline.goto(`${base}/decisions/timeline`);
   await home.goto("/workspace");
-  await expect(health.getByRole("link", { name: /^No owner/ })).toContainText("1");
-  await expect(timeline.getByRole("main").getByRole("link", { name: "Adopt RFCs for platform changes" })).toBeVisible();
+  await expect(health.getByRole("row", { name: /^No owner/ })).toContainText("1");
+  await expect(timeline.getByRole("main").getByRole("link", { name: "Adopt RFCs for platform changes", exact: true })).toBeVisible();
   const card = home.getByRole("article", { name: /^Live / });
   await expect(card.getByRole("link", { name: "1 decision with no owner" })).toBeVisible();
   await Promise.all([waitUntilLive(health), waitUntilLive(timeline), waitUntilLive(home)]);
@@ -150,8 +150,8 @@ test("health, the timeline and Home's health card update live in another session
     await expect(health.getByText("Everything is in order: no overdue revisits, waiting reviews or open questions.")).toBeVisible({ timeout: LIVE_WITHIN });
   });
   await expectLive(timeline, async () => {
-    await expect(timeline.getByRole("main").getByRole("link", { name: "Adopt RFCs for platform changes" })).toHaveCount(0, { timeout: LIVE_WITHIN });
-    await expect(timeline.getByRole("main").getByRole("link", { name: "Use PostgreSQL for records" })).toBeVisible();
+    await expect(timeline.getByRole("main").getByRole("link", { name: "Adopt RFCs for platform changes", exact: true })).toHaveCount(0, { timeout: LIVE_WITHIN });
+    await expect(timeline.getByRole("main").getByRole("link", { name: "Use PostgreSQL for records", exact: true })).toBeVisible();
   });
   await expectLive(home, async () => {
     await expect(home.getByRole("heading", { name: "Decision health" })).toHaveCount(0, { timeout: LIVE_WITHIN });

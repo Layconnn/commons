@@ -1,12 +1,15 @@
 "use client";
 
-import { FileText } from "lucide-react";
-import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 
 import type { BacklinkItem, PageMeta } from "@repo/validators/page";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { useListNotice } from "@/components/common/useListNotice";
+import { useSaveAction } from "@/components/common/useSaveAction";
+import { DataTable, RowLink, RowTitle } from "@/components/ui/DataTable";
 import { EMPTY_COPY, pageTitleOrUntitled } from "@/lib/pages/labels";
 import { trpc } from "@/lib/trpc/api-client";
+import { PageIcon } from "../TrashList";
 import { pageBlockHref } from "./decisionCopy";
 
 // "Linked from" (knowledge FRD, F8, FR-27): pages whose current content links
@@ -30,17 +33,30 @@ export function Backlinks({ page }: BacklinksProps) {
   </section>;
 }
 
-// A list of pages with the block that links, shared with the decision record's "Mentioned in".
-export function PageLinkList({ workspaceId, items, label }: { workspaceId: string; items: BacklinkItem[]; label: string }) {
-  return <ul aria-label={label} className="m-0 mt-3 list-none divide-y divide-border border-y border-border p-0">
-    {items.map((item) => <li key={item.pageId} className="min-w-0">
-      <Link href={pageBlockHref(workspaceId, item.pageId, item.blockId)} className="flex min-w-0 items-start gap-2.5 py-3.5 hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring">
-        <span aria-hidden="true" className="mt-px inline-flex size-5 shrink-0 items-center justify-center text-base leading-none text-text-muted">{item.icon ?? <FileText size={15} />}</span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-base font-medium text-text-primary wrap-anywhere">{pageTitleOrUntitled(item.title)}</span>
-          {item.snippet ? <span className="mt-0.5 line-clamp-2 block text-sm text-text-secondary wrap-anywhere">{item.snippet}</span> : null}
-        </span>
-      </Link>
-    </li>)}
-  </ul>;
+// Pages with the block that links, one row each, shared with the decision
+// record's "Mentioned in" and "From".
+export function PageLinkList({ workspaceId, items, label }: { workspaceId: string; items: Array<Omit<BacklinkItem, "snippet" | "blockId"> & { snippet?: string; blockId: string | null }>; label: string }) {
+  const { saveAction, saveDialog } = useSaveAction(workspaceId);
+  const { copyAction, notice } = useListNotice();
+  const hasText = items.some((item) => item.snippet);
+  return <div className="mt-3">
+    <DataTable
+      label={label}
+      rows={items}
+      rowKey={(item) => item.pageId}
+      rowName={(item) => pageTitleOrUntitled(item.title)}
+      details={hasText}
+      columns={[
+        { key: "title", header: "Page", cell: (item) => <RowTitle icon={<PageIcon item={item} />}><RowLink href={pageBlockHref(workspaceId, item.pageId, item.blockId)}>{pageTitleOrUntitled(item.title)}</RowLink></RowTitle> },
+        ...(hasText ? [{ key: "text", header: "Text", width: "w-[42%]", from: "sm" as const, cell: (item: { snippet?: string }) => item.snippet || "No text" }] : []),
+      ]}
+      button={(item) => ({ key: "open", label: "Open", icon: ArrowUpRight, href: pageBlockHref(workspaceId, item.pageId, item.blockId) })}
+      actions={(item) => [
+        copyAction(pageBlockHref(workspaceId, item.pageId, item.blockId)),
+        ...saveAction({ pageId: item.pageId }, pageTitleOrUntitled(item.title)),
+      ]}
+    />
+    {saveDialog}
+    {notice}
+  </div>;
 }

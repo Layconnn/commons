@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { renderUi as render } from "@/components/ui/rowMenu.testing";
 
 import type { AiSettingsView, UsageSummary } from "@repo/validators/intelligence";
 
@@ -131,7 +132,7 @@ describe("IntelligenceSettings", () => {
     expect(screen.getByText("75% marked helpful (8 ratings)")).toBeTruthy();
     expect(screen.getByRole("img").getAttribute("aria-label")).toBe("62 AI requests in the last 14 days, at most 62 on one day.");
     fireEvent.click(screen.getByRole("button", { name: "Table" }));
-    const table = screen.getByRole("region", { name: "AI requests per day, last 14 days" });
+    const table = screen.getByRole("table", { name: "AI requests per day, last 14 days" });
     expect(within(table).getAllByRole("row")).toHaveLength(15);
   });
 

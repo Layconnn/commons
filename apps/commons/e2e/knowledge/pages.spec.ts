@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { chooseRowAction } from "../helpers/rowActions";
 
 // Knowledge, row 2 (H4 FRD, F1 to F4; FR-1 to FR-12, FR-72, NFR-2, NFR-5):
 // a member creates a page from the sidebar and names it; a teammate's
@@ -74,9 +75,10 @@ test("pages: create, rename, trash and restore follow live in a teammate's tree;
     await expect(tree(sam.page).getByRole("treeitem", { name: "Launch plan 2027" })).toHaveCount(0, { timeout: LIVE_WITHIN });
   });
   await maya.page.goto(`${base}/pages?filter=trash`);
-  const trash = maya.page.getByRole("list", { name: "Trash" });
-  await expect(trash).toContainText("Trashed by Maya");
-  await trash.getByRole("button", { name: "Restore Launch plan 2027" }).click();
+  const trash = maya.page.getByRole("table", { name: "Trash" });
+  await expect(trash.getByRole("row", { name: /Launch plan 2027/ })).toContainText("Maya");
+  await chooseRowAction(maya.page, "Launch plan 2027", "Restore");
+  await maya.page.getByRole("dialog", { name: "Restore this page?" }).getByRole("button", { name: "Restore", exact: true }).click();
   await expectLive(sam.page, async () => {
     await expect(tree(sam.page).getByRole("treeitem", { name: "Launch plan 2027" })).toBeVisible({ timeout: LIVE_WITHIN });
   });

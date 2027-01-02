@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { chooseRowAction } from "../helpers/rowActions";
 
 // Teams, row 2 (H7 TDD, test plan; FRD F2, FR-7 to FR-13): Maya makes a team
 // and puts it in a private channel; Sam watches the directory and his sidebar
@@ -53,7 +54,7 @@ test("a person added to a team joins its private channel live, @team is a mentio
   await maya.page.getByRole("tab", { name: "Channels", exact: true }).click();
   await maya.page.getByRole("combobox", { name: "Channel", exact: true }).selectOption({ label: "#launch-room" });
   await maya.page.getByRole("button", { name: "Add to channel" }).click();
-  await expect(maya.page.getByRole("list", { name: "Channels this team is in" })).toContainText("launch-room");
+  await expect(maya.page.getByRole("table", { name: "Channels this team is in" })).toContainText("launch-room");
   await expect(sidebarChannels(sam.page).getByRole("link", { name: /^launch-room/ })).toHaveCount(0);
 
   // Maya adds Sam to the team: the channel joins his sidebar.
@@ -63,7 +64,7 @@ test("a person added to a team joins its private channel live, @team is a mentio
   await adding.getByRole("textbox", { name: "Find people" }).fill("sam");
   await adding.getByRole("list", { name: "Members" }).getByRole("button", { name: new RegExp(sam.username) }).click();
   await adding.getByRole("button", { name: "Add 1 person" }).click();
-  await expect(maya.page.getByRole("list", { name: "Team members" })).toContainText("Sam");
+  await expect(maya.page.getByRole("table", { name: "Team members" })).toContainText("Sam");
   await expectLive(sam.page, async () => {
     await expect(sidebarChannels(sam.page).getByRole("link", { name: /^launch-room/ })).toBeVisible({ timeout: LIVE_WITHIN });
     await expect(sam.page.getByText("Your team", { exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
@@ -84,7 +85,7 @@ test("a person added to a team joins its private channel live, @team is a mentio
     await expect(maya.page.locator(".mention", { hasText: "@platform-crew" })).toBeVisible({ timeout: LIVE_WITHIN });
   });
   await maya.page.getByRole("button", { name: /Show people$/ }).click();
-  await expect(maya.page.getByRole("list", { name: "People in this channel" })).toContainText("via @platform-crew");
+  await expect(maya.page.getByRole("table", { name: "People in this channel" })).toContainText("via @platform-crew");
   await maya.page.keyboard.press("Escape");
 
   // A decision the team owns shows on its page, which Sam has open on a phone.
@@ -106,14 +107,14 @@ test("a person added to a team joins its private channel live, @team is a mentio
   await maya.page.goto(`${base}/decisions/${decision.id}`);
   await maya.page.getByRole("combobox", { name: "Choose the team that owns this decision" }).selectOption(team.id);
   await expectLive(sam.page, async () => {
-    await expect(sam.page.getByRole("link", { name: /Which database should we run\?/ })).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(sam.page.getByRole("link", { name: "Which database should we run?", exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
   });
 
   // Out of the team, out of the channel it brought him into.
   await maya.page.goto(`${base}/teams/platform-crew`);
-  await maya.page.getByRole("button", { name: "Remove Sam", exact: true }).click();
-  await maya.page.getByRole("button", { name: "Remove Sam, confirm", exact: true }).click();
-  await expect(maya.page.getByRole("button", { name: "Remove Sam", exact: true })).toHaveCount(0);
+  await chooseRowAction(maya.page, "Sam", "Remove from team");
+  await maya.page.getByRole("dialog", { name: "Remove Sam from Platform Crew?" }).getByRole("button", { name: "Remove from team", exact: true }).click();
+  await expect(maya.page.getByRole("button", { name: "Actions for Sam", exact: true })).toHaveCount(0);
   await expect.poll(() => prisma.conversationMember.count({ where: { conversationId: channel.id, userId: sam.id } })).toBe(0);
   await sam.page.goto(`${base}/c/${channel.id}`);
   await expect(sam.page.getByText("launch-room", { exact: true })).toHaveCount(0);

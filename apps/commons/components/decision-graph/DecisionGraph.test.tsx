@@ -1,8 +1,14 @@
+import { ChakraProvider } from "@chakra-ui/react";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render as renderPlain, screen, within } from "@testing-library/react";
+import { chooseRowAction } from "@/components/ui/rowMenu.testing";
+import { uiSystem } from "@/lib/ui-system";
+
+const render = (view: ReactElement) => renderPlain(view, { wrapper: ({ children }) => <ChakraProvider value={uiSystem}>{children}</ChakraProvider> });
 
 const mocks = vi.hoisted(() => ({
-  push: vi.fn(), replace: vi.fn(),
+  push: vi.fn(), replace: vi.fn(), unlink: vi.fn(),
   search: "",
   graph: null as unknown,
   graphInput: null as unknown,
@@ -15,8 +21,9 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/workspace/c000000000000000000000001/decisions/graph",
   useSearchParams: () => new URLSearchParams(mocks.search),
 }));
-vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => ({ data: { name: "Platform" }, error: null }) }));
+vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => ({ data: { name: "Platform", viewerRole: "OWNER" }, error: null }) }));
 vi.mock("@/hooks/useDecisionLinks", () => ({
+  useLinkActions: () => ({ remove: { mutate: mocks.unlink, reset: vi.fn(), isPending: false, error: null } }),
   useDecisionGraph: (input: unknown) => { mocks.graphInput = input; return { data: mocks.graph, error: null, isLoading: false, isFetching: false, refetch: vi.fn() }; },
 }));
 
@@ -108,11 +115,23 @@ describe("DecisionGraphPage (signature depth FR-31, FR-32, FR-34)", () => {
     fireEvent.keyDown(screen.getByRole("tab", { name: "Graph" }), { key: "ArrowRight" });
     expect(listTab.getAttribute("aria-selected")).toBe("true");
     const table = screen.getByRole("table");
-    const rows = within(table).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent));
+    const rows = within(table).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell").slice(0, 4).map((cell) => cell.textContent));
+    expect(within(table).getAllByRole("rowheader").map((cell) => cell.textContent)).toEqual(["Add read replicas", "Use PostgreSQL for records"]);
     expect(rows).toEqual([
-      ["Add read replicasProposal", "depends on", "Use PostgreSQL for recordsDecided"],
-      ["Use PostgreSQL for recordsDecided", "replaces", "Use MySQLReplaced"],
+      ["Proposal", "depends on", "Use PostgreSQL for records", "Decided"],
+      ["Decided", "replaces", "Use MySQL", "Replaced"],
     ]);
+  });
+
+  it("lets a manager remove a link, after a dialog that names both decisions", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    render(<DecisionGraphPage />);
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Graph" }), { key: "ArrowRight" });
+    await chooseRowAction("Add read replicas depends on Use PostgreSQL for records", "Remove link");
+    const dialog = screen.getByRole("dialog", { name: "Remove this link?" });
+    expect(dialog.textContent).toContain("“Add read replicas” depends on “Use PostgreSQL for records”");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove link" }));
+    expect(mocks.unlink).toHaveBeenCalledWith({ workspaceId: ws, linkId: edges[0]!.id }, expect.anything());
   });
 
   it("offers Show all past the most recently updated decisions", () => {

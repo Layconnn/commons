@@ -105,7 +105,7 @@ describe("DeliveryPanel", () => {
 
   it("shows the empty state with follow-ups and Add task", () => {
     mocks.candidates = [{ line: "Add the index", normalized: "add the index" }];
-    render(<DeliveryPanel workspaceId={W} decisionId={D} />);
+    render(<ChakraProvider value={uiSystem}><DeliveryPanel workspaceId={W} decisionId={D} /></ChakraProvider>);
     expect(screen.getByRole("heading", { name: "Delivery" })).toBeTruthy();
     expect(screen.getByText("No tasks serve this decision yet.")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Add task" })[0]!);
@@ -124,26 +124,30 @@ describe("DeliveryPanel", () => {
         { id: "l2", kind: "PULL_REQUEST", repoFullName: "acme/web", number: 9, sha: null, title: "Decision link", url: "https://github.com/acme/web/pull/9", state: "MERGED", reviewRequested: false, author: { login: null, member: null }, taskKey: null },
       ],
     });
-    render(<DeliveryPanel workspaceId={W} decisionId={D} />);
+    render(<ChakraProvider value={uiSystem}><DeliveryPanel workspaceId={W} decisionId={D} /></ChakraProvider>);
     expect(screen.getByText("1 of 2 done · 1 canceled")).toBeTruthy();
     expect(screen.getByText("1/3 tasks")).toBeTruthy();
     const statuses = screen.getByRole("list", { name: "Tasks by status" });
     expect(within(statuses).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["In progress1", "Done1", "Canceled1"]);
-    const tasks = screen.getByRole("list", { name: "Tasks serving this decision" });
-    const rows = within(tasks).getAllByRole("listitem");
+    const tasks = screen.getByRole("table", { name: "Tasks serving this decision" });
+    const rows = within(tasks).getAllByRole("row").slice(1);
     expect(within(rows[0]!).getByRole("link", { name: "Task 3" }).getAttribute("href")).toBe(`/workspace/${W}/tasks/COM-3`);
     expect(rows[0]!.textContent).toContain("Sam Okoro");
     expect(rows[0]!.textContent).toContain("In progress");
     expect(rows[0]!.textContent).toContain("4 Feb");
-    expect(within(screen.getByRole("list", { name: "Projects serving this decision" })).getByRole("link").textContent).toContain("Active · 1 of 4 tasks");
-    const pulls = screen.getByRole("list", { name: "Pull requests from its tasks" });
-    expect(within(pulls).getAllByRole("listitem")).toHaveLength(1);
+    const project = within(screen.getByRole("table", { name: "Projects serving this decision" })).getAllByRole("row")[1]!;
+    expect(within(project).getByRole("link", { name: "Search" }).getAttribute("href")).toBe(`/workspace/${W}/projects/cproject1`);
+    expect(project.textContent).toContain("Active");
+    expect(project.textContent).toContain("1 of 4 tasks");
+    expect(screen.getByRole("button", { name: "Actions for COM-3 Task 3" })).toBeTruthy();
+    const pulls = screen.getByRole("table", { name: "Pull requests from its tasks" });
+    expect(within(pulls).getAllByRole("row")).toHaveLength(2);
     expect(within(pulls).getByText("In review")).toBeTruthy();
   });
 
   it("says when it was delivered", () => {
     mocks.view = view({ summary: { total: 1, done: 1, canceled: 0, byStatus: byStatus({ DONE: 1 }), delivered: true, deliveredAt: new Date(2027, 0, 4, 12) }, tasks: [task(1, "DONE")] });
-    render(<DeliveryPanel workspaceId={W} decisionId={D} />);
+    render(<ChakraProvider value={uiSystem}><DeliveryPanel workspaceId={W} decisionId={D} /></ChakraProvider>);
     expect(screen.getByRole("status").textContent).toBe("Delivered on 4 Jan");
   });
 
@@ -155,7 +159,7 @@ describe("DeliveryPanel", () => {
       openOnReplaced: 3,
       viewer: { canMoveToReplacement: true, showFollowUpBanner: false },
     });
-    render(<DeliveryPanel workspaceId={W} decisionId={D} />);
+    render(<ChakraProvider value={uiSystem}><DeliveryPanel workspaceId={W} decisionId={D} /></ChakraProvider>);
     expect(screen.getByText(/This decision was replaced\. 3 open tasks still point at it\./)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Add task" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Move tasks to the new decision" }));

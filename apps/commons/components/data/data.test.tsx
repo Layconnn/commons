@@ -1,4 +1,5 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { renderUi as render } from "@/components/ui/rowMenu.testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DataControlsView, ExportView } from "@repo/validators/enterprise";
@@ -26,7 +27,7 @@ vi.mock("@/lib/trpc/api-client", () => ({
 }));
 
 import { DataPage } from "./DataPage";
-import { sizeLabel } from "./ExportsList";
+import { sizeLabel } from "./ExportsTable";
 
 const view = (overrides: Partial<DataControlsView> = {}): DataControlsView => ({
   workspaceId: "w1", messageRetentionDays: null, retentionStartsAt: null, retentionRunAt: null, auditRetentionDays: 365,
@@ -130,11 +131,12 @@ describe("the Data page", () => {
     rerender(<DataPage workspaceId="w1" />);
     expect(screen.getByText("Preparing your export. We'll notify you when it's ready.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Start export" }).hasAttribute("disabled")).toBe(true);
-    const [building, ready, failed] = within(screen.getByRole("list", { name: "Exports" })).getAllByRole("listitem");
+    const [building, ready, failed] = within(screen.getByRole("table", { name: "Exports" })).getAllByRole("row").slice(1);
     expect(within(building!).queryByRole("link")).toBeNull();
-    expect(ready!.textContent).toContain("3.2 MB, available until January 10");
-    expect(within(ready!).getByRole("link", { name: /^Download the export from/ }).getAttribute("href")).toBe("/api/exports/e1");
-    expect(failed!.textContent).toContain("The export could not be prepared.");
+    expect(ready!.textContent).toContain("3.2 MBJanuary 10");
+    expect(within(ready!).getByRole("link", { name: /^Download: Export from/ }).getAttribute("href")).toBe("/api/exports/e1");
+    fireEvent.click(within(failed!).getByRole("button", { name: /^View details/ }));
+    expect(screen.getByRole("dialog").textContent).toContain("The export could not be prepared. Start it again.");
   });
 
   it("says so without file storage (FR-75)", () => {

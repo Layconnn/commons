@@ -1,12 +1,14 @@
 "use client";
 
-import { Gavel } from "lucide-react";
+import { ArrowUpRight, Gavel } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
 import type { PageDecisionItem, PageMeta } from "@repo/validators/page";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { DecisionStatus } from "@/components/decision/decisionUI";
+import { useDecisionRows } from "@/components/decision/useDecisionRows";
+import { DataTable, RowLink, RowTitle } from "@/components/ui/DataTable";
 import { EMPTY_COPY } from "@/lib/pages/labels";
 import { trpc } from "@/lib/trpc/api-client";
 import { decisionCountLine, reviewProgress } from "./decisionCopy";
@@ -41,29 +43,30 @@ export function PageDecisions({ page }: PageDecisionsProps) {
     {decisions.isLoading ? <div className="py-4"><LoadingState label="Loading decisions…" /></div> : null}
     {decisions.error && !decisions.data && !unavailable ? <div className="py-4"><ErrorState title="Could not load decisions" onRetry={() => void decisions.refetch()} retrying={decisions.isFetching} /></div> : null}
     {decisions.data && !items.length ? <p className="m-0 mt-2 max-w-[62ch] text-text-secondary">{EMPTY_COPY.decisions}</p> : null}
-    {items.length ? <ul aria-label="Decisions from this page" className="m-0 mt-3 list-none divide-y divide-border border-y border-border p-0">
-      {items.map((item) => <PageDecisionRow key={item.decision.id} workspaceId={page.workspaceId} item={item} />)}
-    </ul> : null}
+    {items.length ? <PageDecisionTable workspaceId={page.workspaceId} items={items} /> : null}
     {dialog}
   </section>;
 }
 
-function PageDecisionRow({ workspaceId, item }: { workspaceId: string; item: PageDecisionItem }) {
-  const { decision } = item;
-  const progress = reviewProgress(decision.reviews);
-  const how = item.sourced ? "Proposed here" : "Embedded";
-  return <li className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-2 py-3.5">
-    <div className="flex min-w-0 flex-[1_1_15rem] items-start gap-2.5">
-      <Gavel size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-brand-link" />
-      <div className="min-w-0 flex-1">
-        <Link href={`/workspace/${workspaceId}/decisions/${decision.id}`} className="block text-base font-medium text-text-primary wrap-anywhere hover:text-brand-link hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{decision.question}</Link>
-        <p className="m-0 mt-0.5 flex flex-wrap gap-x-2.5 text-sm text-text-muted">
-          <span>{how}</span>
-          <span>{decision.owner ? `Owner ${decision.owner.label}` : "No owner"}</span>
-          {progress ? <span>{progress}</span> : null}
-        </p>
-      </div>
-    </div>
-    {decision.status ? <div className="pl-[25px]"><DecisionStatus status={decision.status} /></div> : null}
-  </li>;
+function PageDecisionTable({ workspaceId, items }: { workspaceId: string; items: PageDecisionItem[] }) {
+  const { actions, dialogs } = useDecisionRows(workspaceId);
+  const href = (item: PageDecisionItem) => `/workspace/${workspaceId}/decisions/${item.decision.id}`;
+  return <div className="mt-3">
+    <DataTable
+      label="Decisions from this page"
+      rows={items}
+      rowKey={(item) => item.decision.id}
+      rowName={(item) => item.decision.question ?? "Decision"}
+      columns={[
+        { key: "question", header: "Decision", cell: (item) => <RowTitle icon={<Gavel size={15} aria-hidden="true" />}><RowLink href={href(item)}>{item.decision.question ?? "Decision"}</RowLink></RowTitle> },
+        { key: "status", header: "Status", width: "w-24 @min-[30rem]:w-28", cell: (item) => item.decision.status ? <DecisionStatus status={item.decision.status} /> : "Unknown" },
+        { key: "how", header: "How", width: "w-32", from: "lg", cell: (item) => item.sourced ? "Proposed here" : "Embedded" },
+        { key: "owner", header: "Owner", width: "w-32", from: "lg", cell: (item) => item.decision.owner?.label ?? "No owner" },
+        { key: "reviews", header: "Reviews", width: "w-36", from: "xl", cell: (item) => reviewProgress(item.decision.reviews) ?? "No reviewers" },
+      ]}
+      button={(item) => ({ key: "open", label: "Open", icon: ArrowUpRight, href: href(item) })}
+      actions={(item) => actions(item.decision)}
+    />
+    {dialogs}
+  </div>;
 }

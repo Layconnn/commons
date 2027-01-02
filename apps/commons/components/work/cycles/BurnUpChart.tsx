@@ -59,7 +59,7 @@ export function BurnUpChart({ points }: { points: BurnUpPoint[] }) {
   </div>;
 
   const table = <TableFrame label="Burn-up by day">
-    <table className={tableClasses.table}>
+    <table className={`${tableClasses.table} whitespace-nowrap`}>
       <thead><tr>
         <th scope="col" className={tableClasses.th}>Day</th>
         <th scope="col" className={`${tableClasses.th} text-right`}>Scope</th>

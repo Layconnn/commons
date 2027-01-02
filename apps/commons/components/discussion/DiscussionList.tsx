@@ -1,110 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type FormEvent } from "react";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { ChevronUp, Ellipsis, LoaderCircle, Pencil, Trash2 } from "lucide-react";
-import { Menu, Portal } from "@chakra-ui/react";
+import { useRef } from "react";
+import { ChevronUp, LoaderCircle } from "lucide-react";
 
-import { updateDiscussionInputSchema, type UpdateDiscussionInput } from "@repo/validators/discussion";
 import { ErrorState } from "@/components/common/StateNotice";
-import { DiscussionRow, type DiscussionSummary } from "@/components/discussion/DiscussionRow";
-import { discussionActionError } from "@/components/discussion/discussionErrors";
+import { DiscussionTable } from "@/components/discussion/DiscussionTable";
 import { useAuth } from "@/hooks/useAuth";
-import { useDiscussionActions, useDiscussionList } from "@/hooks/useDiscussion";
+import type { useDiscussionList } from "@/hooks/useDiscussion";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
-import { floatPanelClasses, menuItemClasses } from "@/components/ui/overlay";
 import { Button } from "@/components/ui/Button";
 import { useNewItems, useScrollAnchor } from "@/lib/live/useLiveThread";
-
-function DiscussionEntry({ discussion, workspaceId, canManage }: { discussion: DiscussionSummary; workspaceId: string; canManage: boolean }) {
-  const { update, remove } = useDiscussionActions(workspaceId);
-  const [editing, setEditing] = useState(false);
-  const menuTriggerRef = useRef<HTMLButtonElement>(null);
-  const form = useForm<UpdateDiscussionInput>({
-    resolver: zodResolver(updateDiscussionInputSchema),
-    defaultValues: { discussionId: discussion.id, title: discussion.title },
-    shouldFocusError: true,
-  });
-  const cancelEdit = () => {
-    form.reset({ discussionId: discussion.id, title: discussion.title });
-    update.reset();
-    setEditing(false);
-    requestAnimationFrame(() => menuTriggerRef.current?.focus());
-  };
-
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
-    void form.handleSubmit(async (values) => {
-      try {
-        await update.mutateAsync(values);
-        setEditing(false);
-        requestAnimationFrame(() => menuTriggerRef.current?.focus());
-      } catch (error) {
-        if (typeof error === "object" && error !== null && "data" in error) {
-          const code = (error as { data?: { code?: string } }).data?.code;
-          if (code === "FORBIDDEN" || code === "UNAUTHORIZED" || code === "NOT_FOUND") {
-            setEditing(false);
-          }
-        }
-        // Other mutation errors remain visible without discarding the edit.
-      }
-    })(event);
-  };
-
-  if (editing && canManage) {
-    return (
-      <li data-live-id={discussion.id} className="py-5">
-        <form onSubmit={onSubmit} className="space-y-3" noValidate>
-          <label htmlFor={`edit-discussion-${discussion.id}`} className="block text-sm font-semibold text-text-primary">Edit discussion title</label>
-          <input
-            id={`edit-discussion-${discussion.id}`}
-            aria-invalid={Boolean(form.formState.errors.title)}
-            aria-describedby={form.formState.errors.title ? `edit-discussion-error-${discussion.id}` : undefined}
-            className="min-h-11 w-full max-w-3xl rounded-sm border border-control-border bg-surface px-3.5 text-base text-text-primary"
-            maxLength={120}
-            {...form.register("title")}
-          />
-          {form.formState.errors.title ? <p id={`edit-discussion-error-${discussion.id}`} role="alert" className="text-sm text-danger">Please add a clear title within the allowed length.</p> : null}
-          {update.error ? <p role="alert" className="text-sm text-danger">{discussionActionError(update.error, "Your changes could not be saved. Please try again.")}</p> : null}
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="primary" disabled={update.isPending || form.formState.isSubmitting}>{update.isPending ? "Saving..." : "Save title"}</Button>
-            <Button variant="ghost" disabled={update.isPending} onClick={cancelEdit}>Cancel</Button>
-          </div>
-        </form>
-      </li>
-    );
-  }
-
-  return (
-    <DiscussionRow
-      discussion={discussion}
-      workspaceId={workspaceId}
-      error={discussionActionError(remove.error, "This discussion could not be deleted. Please try again.") ?? discussionActionError(update.error, "Your changes could not be saved. Please try again.") ?? undefined}
-      actions={canManage ? (
-        <Menu.Root positioning={{ placement: "bottom-end", strategy: "fixed" }}>
-          <Menu.Trigger asChild>
-            <button ref={menuTriggerRef} type="button" aria-label={`Actions for ${discussion.title}`} title="Discussion actions" disabled={remove.isPending} className="grid size-9 place-items-center rounded-sm text-text-secondary hover:bg-surface-active hover:text-text-primary pointer-coarse:size-11 disabled:opacity-60">
-              {remove.isPending ? <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> : <Ellipsis size={18} aria-hidden="true" />}
-            </button>
-          </Menu.Trigger>
-          <Portal>
-            <Menu.Positioner className="z-50">
-              <Menu.Content unstyled className={`${floatPanelClasses} min-w-44 p-1`}>
-                <Menu.Item value="edit" onSelect={() => { update.reset(); form.reset({ discussionId: discussion.id, title: discussion.title }); setEditing(true); requestAnimationFrame(() => form.setFocus("title")); }} unstyled className={`${menuItemClasses} cursor-pointer`}>
-                  <Pencil size={15} aria-hidden="true" /> Edit title
-                </Menu.Item>
-                <Menu.Item value="delete" onSelect={() => { if (window.confirm("Delete this discussion and its comments?")) remove.mutate({ discussionId: discussion.id }); }} unstyled className={`${menuItemClasses} cursor-pointer !text-danger`}>
-                  <Trash2 size={15} aria-hidden="true" /> Delete discussion
-                </Menu.Item>
-              </Menu.Content>
-            </Menu.Positioner>
-          </Portal>
-        </Menu.Root>
-      ) : undefined}
-    />
-  );
-}
 
 function DiscussionSkeleton() {
   return (
@@ -173,14 +79,12 @@ export function DiscussionList({ workspaceId, query, onCreate, accessDenied = fa
           {onCreate ? <Button variant="primary" className="mt-5" onClick={onCreate}>Start the first discussion</Button> : null}
         </div>
       ) : null}
-      {items.length ? <ol aria-label="Discussions" className="canopy-rise @container divide-y divide-border border-y border-border">{items.map((discussion) => (
-        <DiscussionEntry
-          key={discussion.id}
-          discussion={discussion}
-          workspaceId={workspaceId}
-          canManage={Boolean(user && workspace.data && !workspace.error && (discussion.author?.id === user.id || canManageOthers))}
-        />
-      ))}</ol> : null}
+      {items.length ? <div className="canopy-rise"><DiscussionTable
+        workspaceId={workspaceId}
+        label="Discussions"
+        discussions={items}
+        canManage={(discussion) => Boolean(user && workspace.data && !workspace.error && (discussion.author?.id === user.id || canManageOthers))}
+      /></div> : null}
       {query.hasNextPage && !query.isFetchNextPageError ? (
         <div className="flex justify-center py-5">
           <Button variant="secondary" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()} icon={query.isFetchingNextPage ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : null}>

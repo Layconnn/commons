@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { chooseRowAction, openRowMenu, renderUi as render } from "@/components/ui/rowMenu.testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ImportJobView } from "@repo/validators/enterprise";
@@ -56,15 +57,23 @@ describe("ImportsPage (H7 FRD, F8)", () => {
     expect(screen.getByRole("button", { name: "New import" })).toBeTruthy();
   });
 
-  it("lists past imports, and asks before undoing one", () => {
+  it("lists past imports, and asks before undoing one", async () => {
     mocks.jobs = [job({ warnings: ["1 image won’t be imported."] }), job({ id: "j2", name: "old.csv", kind: "CSV_TASKS", status: "UNDONE", canUndo: false, undoneAt: day })];
     render(<ImportsPage workspaceId="w1" />);
-    expect(screen.getByText("Notion · 3 pages")).toBeTruthy();
-    expect(screen.getByText("Undone")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open export.zip" }).getAttribute("href")).toBe("/workspace/w1/pages");
-    expect(screen.queryByRole("button", { name: "Undo old.csv" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Undo export.zip" }));
-    fireEvent.click(within(screen.getByRole("dialog", { name: "Undo this import?" })).getByRole("button", { name: "Undo import" }));
+    const [, first, second] = within(screen.getByRole("table", { name: "Past imports" })).getAllByRole("row");
+    expect(first!.textContent).toContain("Notion3 pages");
+    expect(within(second!).getByText("Undone")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open: export.zip" }).getAttribute("href")).toBe("/workspace/w1/pages");
+    const old = await openRowMenu("old.csv");
+    expect(within(old).queryByRole("menuitem", { name: "Undo import" })).toBeNull();
+    fireEvent.keyDown(old, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    await chooseRowAction("export.zip", "View notes");
+    const notes = await screen.findByRole("dialog", { name: "1 note about export.zip" });
+    expect(within(notes).getByText("1 image won’t be imported.")).toBeTruthy();
+    fireEvent.click(within(notes).getByRole("button", { name: "Close" }));
+    await chooseRowAction("export.zip", "Undo import");
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Undo this import?" })).getByRole("button", { name: "Undo import" }));
     expect(mocks.actions.undo.mutate).toHaveBeenCalledWith({ jobId: "j1" }, expect.anything());
   });
 

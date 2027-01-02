@@ -1,14 +1,14 @@
 "use client";
 
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { PremiseDraft } from "@repo/validators/premise";
 
 import { Button } from "@/components/ui/Button";
 import { premiseNumber } from "@/lib/premises/name";
 import { answerText, premiseDayOrMonthText, premiseDayText } from "@/lib/premises/words";
 import { trpc } from "@/lib/trpc/api-client";
-import { useFocusNext } from "../writing/focus";
-import { fieldClasses, problemText, SourceButton, SourceLink, useRefreshCurator } from "./shared";
+import { SendBackDialog } from "./SendBackDialog";
+import { problemText, SourceButton, SourceLink, useRefreshCurator } from "./shared";
 
 // One fact to read: everything that becomes public, the quotes behind it, and
 // the source to compare them with (Public Premises FR-27). Publish sends the
@@ -17,7 +17,7 @@ import { fieldClasses, problemText, SourceButton, SourceLink, useRefreshCurator 
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return <section className="min-w-0">
-    <h4 className="m-0 text-sm font-semibold text-text-primary">{title}</h4>
+    <h3 className="m-0 text-sm font-semibold text-text-primary">{title}</h3>
     <div className="mt-1.5 max-w-[72ch] text-base leading-relaxed text-text-secondary">{children}</div>
   </section>;
 }
@@ -29,32 +29,19 @@ export function answerLine(draft: Pick<PremiseDraft, "answer" | "changedOn" | "s
 }
 
 export function DraftReader({ draft, onDone }: { draft: PremiseDraft; onDone: (message: string) => void }) {
-  const noteId = useId();
   const code = premiseNumber(draft.number);
   // The text being read. A new one may arrive live while this is open.
   const [read, setRead] = useState(draft.contentHash);
-  const [note, setNote] = useState<string | null>(null);
-  const [empty, setEmpty] = useState(false);
-  const focusNext = useFocusNext();
+  const [sendingBack, setSendingBack] = useState(false);
   const refresh = useRefreshCurator();
   const publish = trpc.premiseCurator.publish.useMutation({
     onSuccess: async () => { onDone(draft.published ? `The new text of ${code} is published.` : `${code} is published.`); await refresh(); },
     onError: () => { void refresh(); },
   });
-  const sendBack = trpc.premiseCurator.sendBack.useMutation({ onSuccess: async () => { onDone(`${code} is sent back. It waits here until its text changes.`); await refresh(); } });
-  const busy = publish.isPending || sendBack.isPending;
   const newer = draft.contentHash !== read;
-  const error = problemText(publish.error, `Could not publish ${code}. Try again.`) ?? problemText(sendBack.error, `Could not send ${code} back. Try again.`);
+  const error = problemText(publish.error, `Could not publish ${code}. Try again.`);
 
-  const send = (event: FormEvent) => {
-    event.preventDefault();
-    if (busy) return;
-    if (!note?.trim()) { setEmpty(true); focusNext(noteId); return; }
-    publish.reset();
-    sendBack.mutate({ number: draft.number, note: note.trim() });
-  };
-
-  return <div className="min-w-0 border-t border-border px-4 pb-5 pt-5 sm:px-6">
+  return <div className="min-w-0">
     {newer ? <div role="alert" className="mb-5 border-l-4 border-attention bg-attention-soft px-4 py-3 text-sm text-text-primary">
       <p><strong className="font-semibold">This text changed while it was open.</strong> Read it again before you publish it.</p>
       <Button size="sm" className="mt-2" onClick={() => { publish.reset(); setRead(draft.contentHash); }}>I have read the new text</Button>
@@ -89,23 +76,14 @@ export function DraftReader({ draft, onDone }: { draft: PremiseDraft; onDone: (m
 
     <div className="mt-7 border-t border-border pt-5">
       {error ? <p role="alert" className="mb-3 text-sm text-danger">{error}</p> : null}
-      {note === null ? <>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <SourceButton href={draft.sourceUrl}>Open the source</SourceButton>
-          <span className="hidden flex-1 sm:block" />
-          <Button id={`${noteId}-open`} disabled={busy} onClick={() => { setNote(""); focusNext(noteId); }}>Send back<span className="sr-only"> {code}</span></Button>
-          {draft.blocked ? null : <Button variant="primary" disabled={busy || newer} onClick={() => { sendBack.reset(); publish.mutate({ number: draft.number, contentHash: read }); }}>{publish.isPending ? "Publishing..." : draft.published ? "Publish the new text" : `Publish ${code}`}</Button>}
-        </div>
-        <p className="mt-3 max-w-[72ch] text-sm text-text-muted">{draft.blocked ?? "Compare the quotes with the source first. Publishing is public at once, and a published fact cannot be withdrawn."}</p>
-      </> : <form onSubmit={send} noValidate aria-label={`Send ${code} back`} className="max-w-[72ch]">
-        <label htmlFor={noteId} className="text-sm font-semibold text-text-primary">What should change?</label>
-        <textarea id={noteId} rows={3} maxLength={1000} value={note} aria-required="true" aria-invalid={empty || undefined} aria-describedby={empty ? `${noteId}-problem` : undefined} onChange={(event) => { setEmpty(false); setNote(event.target.value); }} className={fieldClasses} />
-        {empty ? <p id={`${noteId}-problem`} role="alert" className="mt-1 text-sm text-danger">Say what should change.</p> : null}
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button type="submit" variant="primary" disabled={busy}>{sendBack.isPending ? "Sending..." : "Send back"}</Button>
-          <Button variant="ghost" disabled={busy} onClick={() => { setNote(null); setEmpty(false); focusNext(`${noteId}-open`); }}>Cancel</Button>
-        </div>
-      </form>}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <SourceButton href={draft.sourceUrl}>Open the source</SourceButton>
+        <span className="hidden flex-1 sm:block" />
+        <Button disabled={publish.isPending} onClick={() => setSendingBack(true)}>Send back<span className="sr-only"> {code}</span></Button>
+        {draft.blocked ? null : <Button variant="primary" disabled={publish.isPending || newer} onClick={() => publish.mutate({ number: draft.number, contentHash: read })}>{publish.isPending ? "Publishing..." : draft.published ? "Publish the new text" : `Publish ${code}`}</Button>}
+      </div>
+      <p className="mt-3 max-w-[72ch] text-sm text-text-muted">{draft.blocked ?? "Compare the quotes with the source first. Publishing is public at once, and a published fact cannot be withdrawn."}</p>
     </div>
+    {sendingBack ? <SendBackDialog draft={draft} onClose={() => setSendingBack(false)} onDone={onDone} /> : null}
   </div>;
 }

@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { ChakraProvider } from "@chakra-ui/react";
+import { cleanup, fireEvent, render as draw, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ConversationDetail } from "@repo/validators/conversation";
@@ -17,6 +18,9 @@ const mocks = vi.hoisted(() => ({
   policy: { data: { policy: "MEMBERS", canCreate: true, canChange: true } as unknown },
   members: { data: [] as unknown[], isLoading: false, error: null },
   actions: {} as Record<string, ReturnType<typeof mutation>>,
+  role: "MEMBER",
+  detail: undefined as unknown,
+  openDirect: vi.fn(),
   setLevel: null as null | ReturnType<typeof mutation>,
 }));
 vi.mock("@/components/teams/AddTeamToChannel", () => ({ AddTeamToChannel: () => null }));
@@ -30,7 +34,8 @@ vi.mock("@/hooks/useChannels", () => ({
   useChannelCreationPolicy: () => mocks.policy,
   useChannelMembers: () => mocks.members,
 }));
-vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => ({ data: { name: "Platform" } }) }));
+vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => ({ data: { name: "Platform", viewerRole: mocks.role } }) }));
+vi.mock("@/components/direct/useDirect", () => ({ directError: () => null, useOpenDirect: () => ({ open: mocks.openDirect, isPending: false, error: null }) }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "c000000000000000000000099" } }) }));
 vi.mock("@/hooks/useDebounced", () => ({ useDebounced: (value: unknown) => value }));
 vi.mock("@/components/teams/teamMentionItems", () => ({ useTeamMentionItems: () => [], teamMentionHint: () => "" }));
@@ -38,7 +43,7 @@ vi.mock("@/hooks/useMentionMembers", () => ({ useMentionMembers: () => ({ data: 
 vi.mock("@/lib/trpc/api-client", () => ({
   trpc: {
     channel: { browse: { useQuery: (input: unknown) => { mocks.browseInputs.push(input); return mocks.browse; } } },
-    conversation: { setNotifyLevel: { useMutation: () => mocks.setLevel } },
+    conversation: { get: { useQuery: () => ({ data: mocks.detail, error: null }) }, setNotifyLevel: { useMutation: () => mocks.setLevel } },
     useUtils: () => ({ conversation: { get: { invalidate: vi.fn() }, list: { invalidate: vi.fn() } } }),
   },
 }));
@@ -46,10 +51,14 @@ vi.mock("@/lib/trpc/api-client", () => ({
 vi.mock("@/components/intelligence/useAiState", () => ({ useAiState: () => ({ data: undefined }) }));
 vi.mock("./CreateChannelDialog", () => ({ CreateChannelDialog: () => <div role="dialog" aria-label="Create a channel" /> }));
 
+import { chooseRowAction, openRowMenu } from "@/components/ui/rowMenu.testing";
+import { uiSystem } from "@/lib/ui-system";
 import { BrowseChannels } from "./BrowseChannels";
 import { ChannelCreationSetting } from "./ChannelCreationSetting";
 import { ChannelHeader } from "./ChannelHeader";
 import { ChannelJoinBar } from "./ChannelJoinBar";
+
+const render = (ui: React.ReactElement) => draw(ui, { wrapper: ({ children }) => <ChakraProvider value={uiSystem}>{children}</ChakraProvider> });
 
 function detail(overrides: Partial<ConversationDetail> = {}, can: Partial<ConversationDetail["can"]> = {}): ConversationDetail {
   return {
@@ -63,6 +72,9 @@ function detail(overrides: Partial<ConversationDetail> = {}, can: Partial<Conver
 }
 
 beforeEach(() => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  mocks.role = "MEMBER";
+  mocks.openDirect.mockReset();
   mocks.actions = { join: mutation(), leave: mutation(), update: mutation(), archive: mutation(), unarchive: mutation(), removeMember: mutation(), addMembers: mutation(), setCreationPolicy: mutation() };
   mocks.setLevel = mutation();
   mocks.search = "";
@@ -73,22 +85,50 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("BrowseChannels", () => {
+  const general = { id: "c000000000000000000000011", name: "general", description: null, memberCount: 12, joined: true, archivedAt: null };
+  const design = { id: "c000000000000000000000012", name: "design", description: "Design reviews", memberCount: 1, joined: false, archivedAt: null };
+
   it("lists public channels with members and joined state, and joins one", () => {
-    mocks.browse = { ...mocks.browse, data: [
-      { id: "c000000000000000000000011", name: "general", description: null, memberCount: 12, joined: true, archivedAt: null },
-      { id: "c000000000000000000000012", name: "design", description: "Design reviews", memberCount: 1, joined: false, archivedAt: null },
-    ] };
+    mocks.browse = { ...mocks.browse, data: [general, design] };
     render(<BrowseChannels workspaceId={W} />);
     expect(screen.getByRole("heading", { level: 1, name: "Channels" })).toBeTruthy();
-    const rows = within(screen.getByRole("region", { name: "Channels" })).getAllByRole("listitem");
+    const rows = within(screen.getByRole("table", { name: "Channels" })).getAllByRole("row").slice(1);
     expect(rows[0]!.textContent).toContain("Joined");
     expect(rows[0]!.textContent).toContain("12 members");
     expect(rows[1]!.textContent).toContain("1 member");
     expect(rows[1]!.textContent).toContain("Design reviews");
     expect(within(rows[1]!).getByRole("link", { name: "design" }).getAttribute("href")).toBe(`/workspace/${W}/c/c000000000000000000000012`);
-    fireEvent.click(screen.getByRole("button", { name: "Join #design" }));
+    expect(screen.queryByRole("button", { name: "Join: #general" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Join: #design" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Join #design?" })).getByRole("button", { name: "Join channel" }));
     expect(mocks.actions.join!.mutate).toHaveBeenCalledWith({ workspaceId: W, conversationId: "c000000000000000000000012" }, expect.anything());
-    expect(screen.queryByRole("button", { name: "Join #general" })).toBeNull();
+  });
+
+  it("offers what a member may do, keeps #general whole, and lets a manager archive", async () => {
+    mocks.browse = { ...mocks.browse, data: [general, { ...design, joined: true }] };
+    const names = async (name: string) => { await openRowMenu(name); return screen.getAllByRole("menuitem").map((item) => item.textContent?.trim()); };
+    render(<BrowseChannels workspaceId={W} />);
+    expect(await names("#general")).toEqual(["Open", "View details", "Copy link", "Add people", "Edit channel", "Notifications"]);
+    cleanup();
+    render(<BrowseChannels workspaceId={W} />);
+    expect((await names("#design")).slice(-1)).toEqual(["Leave channel"]);
+    cleanup();
+    mocks.role = "ADMIN";
+    render(<BrowseChannels workspaceId={W} />);
+    await chooseRowAction("#design", "Archive channel");
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Archive #design?" })).getByRole("button", { name: "Archive channel" }));
+    expect(mocks.actions.archive!.mutate).toHaveBeenCalledWith({ workspaceId: W, conversationId: design.id }, expect.anything());
+  });
+
+  it("edits only what changed, with the name for those who may rename", async () => {
+    mocks.browse = { ...mocks.browse, data: [{ ...design, joined: true }] };
+    mocks.detail = detail({}, { rename: true });
+    render(<BrowseChannels workspaceId={W} />);
+    await chooseRowAction("#design", "Edit channel");
+    const dialog = screen.getByRole("dialog", { name: "Edit #design" });
+    fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: "Design Team" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save channel" }));
+    expect(mocks.actions.update!.mutate).toHaveBeenCalledWith({ workspaceId: W, conversationId: C, name: "design-team" }, expect.anything());
   });
 
   it("searches by name, switches to archived channels and shows the empty states", () => {
@@ -160,7 +200,7 @@ describe("ChannelHeader and Channel details", () => {
     expect(within(dialog).getByRole("tab", { name: "People" }).getAttribute("aria-selected")).toBe("true");
   });
 
-  it("lets stewards rename with the name rules, and lists people with Remove", () => {
+  it("lets stewards rename with the name rules, and lists people with Message and Remove", async () => {
     mocks.members = { data: [
       { id: "c000000000000000000000099", label: "Ada Lovelace", username: "ada", avatarKey: null, role: "MEMBER", joinedAt: new Date(), steward: true, viaTeam: null },
       { id: "c000000000000000000000098", label: "Sam Okoro", username: "sam", avatarKey: null, role: "ADMIN", joinedAt: new Date(), steward: true, viaTeam: null },
@@ -173,11 +213,13 @@ describe("ChannelHeader and Channel details", () => {
     expect(mocks.actions.update!.mutate).toHaveBeenCalledWith({ workspaceId: W, conversationId: C, name: "design-team" }, expect.anything());
 
     fireEvent.click(screen.getByRole("tab", { name: "People" }));
-    const list = screen.getByRole("list", { name: "People in this channel" });
+    const list = screen.getByRole("table", { name: "People in this channel" });
     expect(within(list).getByText("Ada Lovelace (you)")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Remove Ada Lovelace" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Remove Sam Okoro" }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm removing Sam Okoro" }));
+    expect(within(list).queryByRole("button", { name: "Message: Ada Lovelace" })).toBeNull();
+    fireEvent.click(within(list).getByRole("button", { name: "Message: Sam Okoro" }));
+    expect(mocks.openDirect).toHaveBeenCalledWith(["c000000000000000000000098"]);
+    await chooseRowAction("Sam Okoro", "Remove from channel");
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Remove Sam Okoro?" })).getByRole("button", { name: "Remove" }));
     expect(mocks.actions.removeMember!.mutate).toHaveBeenCalledWith({ workspaceId: W, conversationId: C, userId: "c000000000000000000000098" }, expect.anything());
   });
 

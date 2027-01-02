@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { renderUi as render } from "@/components/ui/rowMenu.testing";
 
 const mocks = vi.hoisted(() => ({
   configured: ["google", "github"] as string[],
@@ -45,35 +46,37 @@ describe("Connected accounts", () => {
 
   it("lists each provider as connected with its email and date, or not (FR-13)", () => {
     render(<ConnectedAccounts />);
-    const rows = screen.getAllByRole("listitem");
+    const rows = screen.getAllByRole("row").slice(1);
     expect(rows[0]!.textContent).toContain("Google");
     expect(rows[0]!.textContent).toContain("Not connected");
-    expect(rows[1]!.textContent).toContain("maya@example.com · Connected");
-    expect(screen.getByRole("button", { name: "Connect" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Disconnect" })).toBeTruthy();
+    expect(rows[1]!.textContent).toContain("Connectedmaya@example.com");
+    expect(screen.getByRole("button", { name: "Connect: Google" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Disconnect: GitHub" })).toBeTruthy();
   });
 
   it("Connect goes to the provider to connect (FR-14)", async () => {
     render(<ConnectedAccounts />);
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Connect" })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Connect: Google" })); });
     expect(mocks.start).toHaveBeenCalledWith({ provider: "google", intent: "connect" });
     expect(mocks.assign).toHaveBeenCalledWith("http://stand-in/google/authorize");
   });
 
   it("Disconnect asks first, then disconnects (FR-16)", () => {
     render(<ConnectedAccounts />);
-    fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
-    expect(screen.getByText(/Disconnect GitHub\? You won’t be able to sign in with it/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Disconnect GitHub" }));
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect: GitHub" }));
+    const dialog = screen.getByRole("dialog", { name: "Disconnect GitHub?" });
+    expect(dialog.textContent).toContain("You won’t be able to sign in with it");
+    expect(mocks.disconnect).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Disconnect GitHub" }));
     expect(mocks.disconnect).toHaveBeenCalledWith({ provider: "github" }, expect.anything());
   });
 
   it("the last way in is disabled with the reason (FR-15)", () => {
     mocks.list = { ...mocks.list, hasPassword: false };
     render(<ConnectedAccounts />);
-    const button = screen.getByRole("button", { name: "Disconnect" }) as HTMLButtonElement;
+    const button = screen.getByRole("button", { name: "Disconnect: GitHub" }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    expect(document.getElementById(button.getAttribute("aria-describedby")!)!.textContent).toBe("GitHub is the only way you sign in. Add a password or connect another account first.");
+    expect(screen.getByText("GitHub is the only way you sign in. Add a password or connect another account first.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Add a password" }).getAttribute("href")).toBe("/settings/account/password");
   });
 

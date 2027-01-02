@@ -4,6 +4,21 @@ export type Release = { date: string; pr: number; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    date: "2027-01-02", pr: 548, title: "Seven horizons, a new design and Public Premises",
+    items: [
+      "A new design across the app and these pages, in light and dark, from phone to desktop, with the arch as the Commons logo.",
+      "Public Premises: a free register of checked facts, such as end-of-support dates, each with its source. Rest a decision on one and Commons tells you when the fact changes.",
+      "Decisions say more: options compared side by side, confidence, recorded dissent, what they rest on, when to look again and how they turned out. See them as a timeline, a graph or by health.",
+      "Channels, direct messages, polls, reminders, send later, slash commands and presence. Any message can become a decision.",
+      "Pages with a block editor, live editing together, comments, history, templates and databases.",
+      "Tasks, projects, boards, cycles and automations, all linked to the decision they serve, and a Why panel that explains where a piece of work came from.",
+      "Catch me up, Ask the workspace and decision drafts, each with its sources. Every workspace can switch AI off.",
+      "For larger teams: teams, guests, finer permissions, an audit log, a public API, webhooks, imports, single sign-on, user provisioning and export.",
+      "A workspace owner can require two-step sign-in for everyone.",
+      "Every list is a table with one line a row, and a menu with everything you can do to an item.",
+    ],
+  },
+  {
     date: "2026-12-29", pr: 329, title: "Sign in with Google or GitHub",
     items: [
       "Continue with Google or GitHub to sign up or sign in. You choose a username, and can keep your photo from there or start with initials.",

@@ -11,11 +11,13 @@ import { taskError, useTaskActions, useTaskList, type TaskListQuery } from "@/ho
 import { EMPTY_COPY, PRIORITY_LABELS, STATUS_LABELS } from "@/lib/work/labels";
 
 import { PriorityIcon, StatusIcon } from "./TaskIcons";
-import { TaskRow, type TaskChange } from "./TaskRow";
+import { useTaskMenu } from "./TaskActions";
+import { TaskTable, type TaskChange } from "./TaskTable";
 
 // The Tasks page's list (work FRD, F2, FR-5, FR-6): rows in group then sort
 // order from the server, 50 at a time, under a header per group with the
-// group's count for the whole filter. Quick edits apply from the row; the
+// group's count for the whole filter, one table a group with shared columns.
+// Quick edits apply from the row, and every action is in its menu; the
 // list follows everyone's changes through task.changed (lib/live/rules.ts).
 
 type Section = { value: string | null; label: string; icon: React.ReactNode; count: number; items: TaskListItem[] };
@@ -57,6 +59,7 @@ export function sectionsOf(items: TaskListItem[], group: TaskGroup, counts: { va
 export function TaskList({ query, onCreate }: { query: TaskListQuery; onCreate: (defaults?: { status?: TaskStatusValue; priority?: TaskPriorityValue }) => void }) {
   const list = useTaskList(query);
   const { update } = useTaskActions(query.workspaceId);
+  const menu = useTaskMenu();
   const [focusId, setFocusId] = useState<string | null>(null);
   const items = useMemo(() => list.data?.pages.flatMap((page) => page.items) ?? [], [list.data]);
   const counts = useMemo(() => list.data?.pages[0]?.groups ?? [], [list.data]);
@@ -89,12 +92,12 @@ export function TaskList({ query, onCreate }: { query: TaskListQuery; onCreate: 
     </div>;
   }
 
-  return <div className="@container min-w-0 space-y-8">
+  return <div className="min-w-0 space-y-8">
     <p role="status" className="sr-only">{total} {total === 1 ? "task" : "tasks"}</p>
     {error ? <p role="alert" className="m-0 rounded-sm border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
     {sections.map((section, index) => {
       const id = `task-group-${index}`;
-      return <section key={`${section.value ?? "none"}-${index}`} aria-labelledby={id} className="min-w-0">
+      return <section key={`${section.value ?? "none"}-${index}`} aria-labelledby={id} className="relative min-w-0 has-[[role=listbox]]:z-20">
         {query.group !== "none" ? <div className="mb-1.5 flex items-center justify-between gap-3">
           <h2 id={id} className="m-0 type-card-title flex min-w-0 items-center gap-2.5">
             {section.icon}<span className="truncate">{section.label}</span>
@@ -107,22 +110,13 @@ export function TaskList({ query, onCreate }: { query: TaskListQuery; onCreate: 
             className="grid size-9 pointer-coarse:size-11 place-items-center rounded-md text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
           ><Plus size={15} aria-hidden="true" /></button> : null}
         </div> : <h2 id={id} className="sr-only">Tasks</h2>}
-        <ul
-          aria-labelledby={id}
-          onFocus={(event) => { const row = (event.target as HTMLElement).closest<HTMLElement>("[data-task-id]"); if (row?.dataset.taskId) setFocusId(row.dataset.taskId); }}
-          className="m-0 list-none border-y border-border p-0">
-          {section.items.map((task) => <TaskRow
-            key={task.id}
-            task={task}
-            onChange={change}
-            focusable={task.id === tabRow}
-          />)}
-        </ul>
+        <TaskTable label={query.group === "none" ? "Tasks" : section.label} tasks={section.items} hideHeader={index > 0} tabRow={tabRow} onFocusRow={setFocusId} onChange={change} menu={menu} />
       </section>;
     })}
     {list.hasNextPage ? <div className="flex justify-center">
       <Button variant="secondary" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>{list.isFetchingNextPage ? "Loading…" : `Show more tasks (${items.length} of ${total})`}</Button>
     </div> : null}
     <p className="m-0 hidden text-xs text-text-muted sm:block">On a row: <Kbd>Enter</Kbd> opens it, <Kbd>S</Kbd> status, <Kbd>P</Kbd> priority, <Kbd>A</Kbd> assignee, <Kbd>D</Kbd> due date. <Kbd>C</Kbd> creates a task.</p>
+    {menu.dialogs}
   </div>;
 }

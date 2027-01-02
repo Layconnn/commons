@@ -1,13 +1,13 @@
 "use client";
 
 import { Menu, Portal } from "@chakra-ui/react";
-import { ChevronRight, FolderInput, MoreHorizontal, Plus, Table2, Trash2 } from "lucide-react";
+import { ChevronRight, FileText, FolderInput, MoreHorizontal, Plus, Table2, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 
 import type { PageTreeNode } from "@repo/validators/page";
-import { railRow, railRowButton } from "@/components/shell/rail";
+import { railIcon, railRow, railRowButton } from "@/components/shell/rail";
 import { solidPanelClasses, menuItemClasses } from "@/components/ui/overlay";
 import { usePageChildren } from "@/hooks/usePage";
 import { MAX_DEPTH } from "@/lib/pages/limits";
@@ -112,7 +112,7 @@ function TreeItem({ node, level, setSize, position, context }: { node: PageTreeN
       {over === "before" ? <span aria-hidden="true" className="absolute inset-x-1 top-0 h-0.5 rounded-full bg-sidebar-live" /> : null}
       {over === "after" ? <span aria-hidden="true" className="absolute inset-x-1 bottom-0 h-0.5 rounded-full bg-sidebar-live" /> : null}
       <Link href={href} tabIndex={-1} onClick={context.onNavigate} className="flex min-h-9 min-w-0 flex-1 items-center gap-2 pointer-coarse:min-h-11">
-        {node.icon ? <span aria-hidden="true" className="w-4 shrink-0 text-center text-[0.875rem] leading-none">{node.icon}</span> : node.kind === "DATABASE" ? <Table2 aria-hidden="true" className="size-4 shrink-0 opacity-80" strokeWidth={1.8} /> : null}
+        {node.icon ? <span aria-hidden="true" className="w-4 shrink-0 text-center text-[0.875rem] leading-none">{node.icon}</span> : node.kind === "DATABASE" ? <Table2 aria-hidden="true" className={railIcon} strokeWidth={1.8} /> : <FileText aria-hidden="true" className={railIcon} strokeWidth={1.8} />}
         <span id={titleId} className={`min-w-0 truncate ${node.title.trim() ? "" : "italic opacity-80"}`}>{title}</span>
         {node.needsReview ? <span className="sr-only">, needs review</span> : node.verified ? <span className="sr-only">, verified</span> : null}
       </Link>

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { chooseRowAction, openRowMenu, renderUi as render } from "@/components/ui/rowMenu.testing";
 import userEvent from "@testing-library/user-event";
 
 import type { TeamView } from "@repo/validators/enterprise";
@@ -10,7 +11,7 @@ import type { TeamView } from "@repo/validators/enterprise";
 const mocks = vi.hoisted(() => {
   const mutation = () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null as unknown, data: undefined as unknown });
   return {
-    push: vi.fn(), replace: vi.fn(),
+    push: vi.fn(), replace: vi.fn(), message: vi.fn(),
     manage: true,
     active: [] as unknown[], archived: [] as unknown[],
     team: null as unknown, teamError: null as unknown,
@@ -22,6 +23,7 @@ const mocks = vi.hoisted(() => {
 });
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push, replace: mocks.replace }), useParams: () => ({ workspaceId: "w1" }) }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => <a href={href} {...props}>{children}</a> }));
+vi.mock("@/components/direct/useDirect", () => ({ useOpenDirect: () => ({ open: mocks.message, isPending: false, error: null }), directError: () => null }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u-me", name: "Maya Chen", username: "maya", avatarKey: null } }) }));
 vi.mock("@/hooks/useCapabilities", () => ({ useCapabilities: () => ({ can: () => mocks.manage }) }));
 vi.mock("@/hooks/useMentionMembers", () => ({ useMentionMembers: () => ({ data: mocks.people, isLoading: false }) }));
@@ -79,6 +81,19 @@ describe("TeamsDirectory", () => {
     expect(screen.getByRole("link", { name: "Legacy" })).toBeTruthy();
   });
 
+  it("edits and archives a team from its row, for managers only", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<TeamsDirectory workspaceId="w1" />);
+    expect(screen.getByRole("link", { name: "Open: Platform" }).getAttribute("href")).toBe("/workspace/w1/teams/platform");
+    await chooseRowAction("Platform", "Archive team");
+    await user.click(within(await screen.findByRole("dialog", { name: "Archive Platform?" })).getByRole("button", { name: "Archive team" }));
+    expect(mocks.setArchived.mutate.mock.calls[0]![0]).toEqual({ teamId: "t1", archived: true });
+    unmount();
+    mocks.manage = false;
+    render(<TeamsDirectory workspaceId="w1" />);
+    expect(within(await openRowMenu("Platform")).getAllByRole("menuitem").map((item) => item.textContent?.trim())).toEqual(["Open", "View details"]);
+  });
+
   it("says what teams are for when there are none, and offers New team only to managers", () => {
     mocks.active = [];
     mocks.manage = false;
@@ -112,13 +127,17 @@ describe("TeamPage", () => {
     const user = userEvent.setup();
     render(<TeamPage workspaceId="w1" handle="platform" />);
     expect(screen.getByRole("heading", { level: 1, name: "Platform" })).toBeTruthy();
-    const rows = within(screen.getByRole("list", { name: "Team members" })).getAllByRole("listitem");
+    const rows = within(screen.getByRole("table", { name: "Team members" })).getAllByRole("row").slice(1);
     expect(rows.map((row) => row.textContent)).toEqual([expect.stringContaining("Ada Lovelace"), expect.stringContaining("Sam Okoro")]);
-    await user.click(screen.getByRole("button", { name: "Make lead: Sam Okoro" }));
+    await user.click(screen.getByRole("button", { name: "Message: Sam Okoro" }));
+    expect(mocks.message).toHaveBeenCalledWith(["u-sam"]);
+    mocks.setLead.mutate.mockImplementation((_input, options) => options.onSuccess());
+    await chooseRowAction("Sam Okoro", "Make lead");
+    await user.click(within(await screen.findByRole("dialog", { name: "Make Sam Okoro a lead?" })).getByRole("button", { name: "Make lead" }));
     expect(mocks.setLead.mutate.mock.calls[0]![0]).toEqual({ teamId: "t1", userId: "u-sam", lead: true });
-    await user.click(screen.getByRole("button", { name: "Remove Sam Okoro" }));
+    await chooseRowAction("Sam Okoro", "Remove from team");
     expect(mocks.removeMember.mutate).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Remove Sam Okoro, confirm" }));
+    await user.click(within(await screen.findByRole("dialog", { name: "Remove Sam Okoro from Platform?" })).getByRole("button", { name: "Remove from team" }));
     expect(mocks.removeMember.mutate.mock.calls[0]![0]).toEqual({ teamId: "t1", userId: "u-sam" });
   });
 
@@ -128,7 +147,7 @@ describe("TeamPage", () => {
     screen.getByRole("tab", { name: "Members" }).focus();
     await user.keyboard("{ArrowRight}");
     expect(screen.getByRole("tab", { name: "Decisions" }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByRole("link", { name: /Which database\?/ }).getAttribute("href")).toBe("/workspace/w1/decisions/d1");
+    expect(screen.getByRole("link", { name: "Which database?" }).getAttribute("href")).toBe("/workspace/w1/decisions/d1");
     await user.keyboard("{End}");
     await user.selectOptions(screen.getByRole("combobox", { name: "Channel" }), "c-design");
     expect(screen.queryByRole("option", { name: "#general" })).toBeNull();
@@ -139,7 +158,8 @@ describe("TeamPage", () => {
   it("is read only for members who don't manage it, and when it is archived", () => {
     mocks.team = { ...view, canManage: false, canManageMembers: false };
     const { rerender } = render(<TeamPage workspaceId="w1" handle="platform" />);
-    for (const name of ["Edit", "Archive", "Add people", "Remove Sam Okoro"]) expect(screen.queryByRole("button", { name })).toBeNull();
+    for (const name of ["Edit", "Archive", "Add people"]) expect(screen.queryByRole("button", { name })).toBeNull();
+    expect(screen.getByRole("button", { name: "Actions for Ada Lovelace" })).toBeTruthy();
     mocks.team = { ...view, archived: true };
     rerender(<TeamPage workspaceId="w1" handle="platform" />);
     expect(screen.getByRole("button", { name: "Restore" })).toBeTruthy();

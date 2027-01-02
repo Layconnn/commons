@@ -53,11 +53,14 @@ describe("BoardView", () => {
     expect(within(acme).getByRole("link", { name: "Acme" }).getAttribute("href")).toBe(`/workspace/${W}/pages/c000000000000000000000021`);
   });
 
-  it("moves a card with Move to… and adds a card to a column (FR-49)", async () => {
+  it("moves a card from its menu and adds a card to a column (FR-49)", async () => {
     const user = userEvent.setup();
     view();
-    await user.click(screen.getByRole("button", { name: "Move Acme to…" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Won" }));
+    await user.click(screen.getByRole("button", { name: "Actions for Acme" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Move to a column" }));
+    const dialog = await screen.findByRole("dialog", { name: "Move to a column" });
+    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Move to" }), "Won");
+    await user.click(within(dialog).getByRole("button", { name: "Move" }));
     expect(onCommit).toHaveBeenCalledWith(rows[0], status, { type: "select", value: "o_won" });
     await user.click(screen.getByRole("button", { name: "New in No value" }));
     expect(onAdd).toHaveBeenCalledWith({ p_status: null });
@@ -69,9 +72,10 @@ describe("BoardView", () => {
     expect(screen.getByRole("combobox", { name: "Group by" })).toBeTruthy();
   });
 
-  it("shows readers the board without moving or adding", () => {
+  it("shows readers the board without moving or adding", async () => {
     view({ canEdit: false });
-    expect(screen.queryByRole("button", { name: /Move .* to…/ })).toBeNull();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Actions for Acme" }));
+    expect((await screen.findAllByRole("menuitem")).map((entry) => entry.textContent?.trim())).toEqual(["Open as page", "Copy link"]);
     expect(screen.queryByRole("button", { name: /^New in/ })).toBeNull();
   });
 });

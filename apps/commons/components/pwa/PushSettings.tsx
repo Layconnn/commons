@@ -1,13 +1,15 @@
 "use client";
 
-import { BellRing, Laptop, Smartphone } from "lucide-react";
+import { BellRing, Laptop, Smartphone, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
 import type { PushDevice } from "@repo/validators/push";
 
+import { ActionModal } from "@/components/common/ActionModal";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { SettingsGroup, SettingsHeader, SettingsRow } from "@/components/settings/SettingsFrame";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
+import { DataTable, RowTitle } from "@/components/ui/DataTable";
 import { currentSubscription, ensureRegistration, subscriptionKeys } from "@/lib/pwa/browser";
 import { base64UrlToBytes, deviceLabel, minuteToTime, pushSupport, timeToMinute, type PushSupport } from "@/lib/pwa/device";
 import { isStandalone } from "@/lib/pwa/install";
@@ -199,7 +201,11 @@ function DeviceList({ devices, currentId, canTest }: { devices: DevicesQuery; cu
   const remove = trpc.push.remove.useMutation({ onSettled: () => void utils.push.devices.invalidate() });
   const test = trpc.push.test.useMutation({ onSettled: () => void utils.push.devices.invalidate() });
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [dialog, setDialog] = useState<{ kind: "test" | "remove"; id: string } | null>(null);
   const headingId = useId();
+  const current = devices.data?.find((device) => device.id === dialog?.id);
+  const close = () => setDialog(null);
+  const open = (kind: "test" | "remove", id: string) => { setResult(null); remove.reset(); setDialog({ kind, id }); };
 
   const sendTest = (device: PushDevice) => {
     setResult(null);
@@ -208,39 +214,37 @@ function DeviceList({ devices, currentId, canTest }: { devices: DevicesQuery; cu
         ? { ok: true, text: `Test push sent to ${device.deviceLabel}.` }
         : sent.removed ? { ok: false, text: `${device.deviceLabel} no longer accepts push, so it was removed.` } : { ok: false, text: `Could not reach ${device.deviceLabel}. Try again later.` }),
       onError: (error) => setResult({ ok: false, text: error.message }),
+      onSettled: close,
     });
   };
 
   return <section aria-labelledby={headingId} className="mt-9">
     <h2 id={headingId} className="type-card-title m-0 mb-2.5">Your devices</h2>
-    <div className="border-y border-border">
-      {devices.data ? devices.data.length ? <ul aria-labelledby={headingId}>
-        {devices.data.map((device) => {
-          const phone = /iPhone|iPad|Android/.test(device.deviceLabel);
-          const Icon = phone ? Smartphone : Laptop;
-          return <li key={device.id} className="canopy-row flex flex-col gap-3 border-t border-border py-4 first:border-t-0 sm:flex-row sm:items-center">
-            <span aria-hidden="true" className="hidden size-6 shrink-0 place-items-center text-text-secondary sm:grid"><Icon size={17} /></span>
-            <span className="min-w-0 flex-1">
-              <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-text-primary">
-                {device.deviceLabel}
-                {device.id === currentId ? <StatusPill tone="decided">This device</StatusPill> : null}
-              </span>
-              <span className="mt-0.5 block text-xs text-text-muted">
-                Added {dateFormat.format(new Date(device.createdAt))} · {device.lastSuccessAt ? `Last used ${dateTimeFormat.format(new Date(device.lastSuccessAt))}` : "Not used yet"}
-              </span>
-            </span>
-            <span className="flex shrink-0 gap-2">
-              {canTest ? <Button size="sm" aria-label={`Send a test push to ${device.deviceLabel}`} disabled={test.isPending} onClick={() => sendTest(device)}>Send test</Button> : null}
-              <Button size="sm" variant="ghost" aria-label={`Remove ${device.deviceLabel}`} disabled={remove.isPending && remove.variables?.deviceId === device.id} onClick={() => remove.mutate({ deviceId: device.id })}>Remove</Button>
-            </span>
-          </li>;
-        })}
-      </ul> : <p className="py-4 text-sm text-text-muted">{PUSH_SETTINGS_COPY.noDevices}</p>
-        : devices.error ? <div className="py-4"><ErrorState title="Could not load your devices" description="Please try again in a moment." onRetry={() => void devices.refetch()} retrying={devices.isFetching} /></div>
-          : <div className="py-4"><LoadingState label="Loading your devices…" /></div>}
-    </div>
+    {devices.data ? devices.data.length ? <DataTable
+      label="Your devices"
+      rows={devices.data}
+      rowKey={(device) => device.id}
+      rowName={(device) => device.deviceLabel}
+      columns={[
+        { key: "device", header: "Device", cell: (device) => <span className="flex min-w-0 items-center gap-2">
+          <RowTitle icon={/iPhone|iPad|Android/.test(device.deviceLabel) ? <Smartphone size={17} aria-hidden="true" /> : <Laptop size={17} aria-hidden="true" />}>{device.deviceLabel}</RowTitle>
+          {device.id === currentId ? <StatusPill tone="decided" className="shrink-0 whitespace-nowrap">This device</StatusPill> : null}
+        </span> },
+        { key: "used", header: "Last used", width: "w-36", from: "sm", cell: (device) => device.lastSuccessAt ? dateTimeFormat.format(new Date(device.lastSuccessAt)) : "Not used yet" },
+        { key: "added", header: "Added", width: "w-32", from: "lg", cell: (device) => dateFormat.format(new Date(device.createdAt)) },
+      ]}
+      details="button"
+      button={(device) => canTest ? { key: "test", label: "Send test", icon: BellRing, onSelect: () => open("test", device.id) } : null}
+      actions={(device) => [{ key: "remove", label: "Remove device", icon: Trash2, danger: true, onSelect: () => open("remove", device.id) }]}
+    /> : <p className="border-y border-border py-4 text-sm text-text-muted">{PUSH_SETTINGS_COPY.noDevices}</p>
+      : <div className="border-y border-border py-4">{devices.error
+        ? <ErrorState title="Could not load your devices" description="Please try again in a moment." onRetry={() => void devices.refetch()} retrying={devices.isFetching} />
+        : <LoadingState label="Loading your devices…" />}</div>}
+    {current && dialog?.kind === "test" ? <ActionModal title={`Send a test push to ${current.deviceLabel}?`} description="It arrives like any other notification, so you can check that push works there." confirmLabel="Send test" busyLabel="Sending…"
+      busy={test.isPending} onClose={close} onConfirm={() => sendTest(current)} /> : null}
+    {current && dialog?.kind === "remove" ? <ActionModal title={`Remove ${current.deviceLabel}?`} description="It stops getting push at once. You can turn push on again from that device." confirmLabel="Remove device" busyLabel="Removing…" danger
+      busy={remove.isPending} error={remove.error?.message} onClose={close} onConfirm={() => remove.mutate({ deviceId: current.id }, { onSuccess: close })} /> : null}
     {result ? <p role={result.ok ? "status" : "alert"} className={`mt-3 ${notice} ${result.ok ? "border-success bg-callout text-text-primary" : "border-danger bg-surface-subtle text-danger"}`}>{result.text}</p> : null}
-    {remove.error ? <p role="alert" className={`mt-3 ${notice} border-danger bg-surface-subtle text-danger`}>{remove.error.message}</p> : null}
   </section>;
 }
 

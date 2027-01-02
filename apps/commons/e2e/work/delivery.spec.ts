@@ -74,9 +74,9 @@ test("follow-ups become tasks from the suggestion, and the other member's Delive
 
   // Sam's record follows without a reload.
   await expectLive(sam.page, async () => {
-    const tasks = samDelivery.getByRole("list", { name: "Tasks serving this decision" });
-    await expect(tasks.getByRole("listitem")).toHaveCount(3, { timeout: LIVE_WITHIN });
-    await expect(tasks.getByRole("link", { name: "Add the GIN index" })).toBeVisible();
+    const tasks = samDelivery.getByRole("table", { name: "Tasks serving this decision" });
+    await expect(tasks.getByRole("rowheader")).toHaveCount(3, { timeout: LIVE_WITHIN });
+    await expect(tasks.getByRole("link", { name: "Add the GIN index", exact: true })).toBeVisible();
     await expect(samDelivery.getByText("0 of 3 done")).toBeVisible();
   });
   expect(await noHorizontalScroll(sam.page)).toBe(true);
@@ -119,7 +119,9 @@ test("a converted action item ticked in My action items delivers its decision on
   await sam.page.goto("/action-items");
   await waitUntilLive(sam.page);
   await expect(sam.page.getByRole("heading", { level: 1, name: "My action items" })).toBeVisible();
-  await sam.page.getByRole("button", { name: "Convert to task" }).click();
+  await sam.page.getByRole("button", { name: /^Actions for .*book the venue/ }).click();
+  await sam.page.getByRole("menuitem", { name: "Convert to task", exact: true }).click();
+  await sam.page.getByRole("dialog", { name: "Convert to a task?" }).getByRole("button", { name: "Convert to task", exact: true }).click();
   await expect(sam.page.getByRole("link", { name: /^Task [A-Z][A-Z0-9]{1,4}-1$/ })).toBeVisible({ timeout: 15_000 });
 
   // Ada's Delivery shows the new open task without a reload.

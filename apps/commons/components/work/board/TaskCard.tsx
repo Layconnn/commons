@@ -12,8 +12,8 @@ import { CHIP_COPY, PRIORITY_LABELS } from "@/lib/work/labels";
 // A task on a board (work FRD, F9.2): key, title, priority, assignee, due
 // date, decision chip and pull request state (row 7's badge slot). The
 // title link is the card's one tab stop: Enter opens the task, Space picks
-// the card up on a board (FR-36), and the Move to… menu beside it is the
-// dragging alternative (WCAG 2.5.7). Priority, due date and decision are
+// the card up on a board (FR-36), and the menu beside it has every action,
+// with a move that needs no dragging (WCAG 2.5.7). Priority, due date and decision are
 // written out for assistive technology, never icon or colour alone (NFR-5).
 export type TaskCardProps = {
   workspaceId: string;

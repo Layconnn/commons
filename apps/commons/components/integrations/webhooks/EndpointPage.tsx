@@ -10,17 +10,13 @@ import { Button } from "@/components/ui/Button";
 import { useWebhook, useWebhookActions, webhookError } from "@/hooks/useWebhooks";
 import { endpointHost } from "@/lib/enterprise/webhook-labels";
 
-import { ConfirmDialog } from "./ConfirmDialog";
 import { DeliveriesTable } from "./DeliveriesTable";
-import { EndpointDialog } from "./EndpointDialog";
-import { SecretDialog } from "./SecretDialog";
+import { EndpointDialogs, type EndpointAction } from "./EndpointDialogs";
 import { EndpointStatusPill } from "./StatusPills";
 import { When } from "./times";
 
 // One endpoint (H7 FRD, F7.2 to F7.4): its address and events, how it is
 // doing, its delivery log, and everything a manager can do to it.
-
-type OpenDialog = "edit" | "off" | "rotate" | "delete" | null;
 
 const back = "text-xs text-brand-link hover:underline";
 const notice = "m-0 mt-5 border-l-[3px] border-attention bg-attention-soft px-3 py-2 text-sm text-attention-text";
@@ -29,12 +25,11 @@ export function EndpointPage({ workspaceId, endpointId }: { workspaceId: string;
   const router = useRouter();
   const query = useWebhook(endpointId);
   const actions = useWebhookActions(workspaceId);
-  const [dialog, setDialog] = useState<OpenDialog>(null);
-  const [secret, setSecret] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<EndpointAction | null>(null);
   const list = `/workspace/${workspaceId}/settings/webhooks`;
   const endpoint = query.data;
   const gone = query.error?.data?.code === "NOT_FOUND";
-  const close = () => { setDialog(null); actions.setEnabled.reset(); actions.rotateSecret.reset(); actions.remove.reset(); };
+  const close = () => setDialog(null);
 
   // Deleted here or in another tab: the last copy must not linger.
   if (gone) return <div className="space-y-4">
@@ -47,7 +42,7 @@ export function EndpointPage({ workspaceId, endpointId }: { workspaceId: string;
 
   const host = endpointHost(endpoint.url);
   const pageError = webhookError(actions.test.error, "Could not send the test event. Please try again.")
-    ?? (dialog === null ? webhookError(actions.setEnabled.error, "Could not turn the endpoint on. Please try again.") : null);
+    ?? webhookError(actions.setEnabled.error, "Could not turn the endpoint on. Please try again.");
 
   return <div className="min-w-0">
     <Link href={list} className={back}>All endpoints</Link>
@@ -86,23 +81,6 @@ export function EndpointPage({ workspaceId, endpointId }: { workspaceId: string;
 
     <DeliveriesTable workspaceId={workspaceId} endpointId={endpointId} enabled={endpoint.enabled} />
 
-    {dialog === "edit" ? <EndpointDialog workspaceId={workspaceId} endpoint={endpoint} onClose={close} /> : null}
-    {dialog === "off" ? <ConfirmDialog title="Turn off this endpoint?" confirm="Turn off" working="Turning off…" busy={actions.setEnabled.isPending} onClose={close}
-      error={webhookError(actions.setEnabled.error, "Could not turn it off. Please try again.")}
-      onConfirm={() => actions.setEnabled.mutate({ endpointId, enabled: false }, { onSuccess: close })}>
-      {host} stops receiving events. Deliveries still waiting to be retried are marked as failed, and events from while it is off aren&rsquo;t sent later.
-    </ConfirmDialog> : null}
-    {dialog === "rotate" ? <ConfirmDialog title="Rotate the signing secret?" confirm="Rotate secret" working="Rotating…" busy={actions.rotateSecret.isPending} onClose={close}
-      error={webhookError(actions.rotateSecret.error, "Could not rotate the secret. Please try again.")}
-      onConfirm={() => actions.rotateSecret.mutate({ endpointId }, { onSuccess: (result) => { close(); setSecret(result.secret); } })}>
-      You get a new secret, shown once. Deliveries are signed with both secrets for 24 hours, then only with the new one.
-      {endpoint.previousSecretUntil ? " The secret before the current one stops working now." : ""}
-    </ConfirmDialog> : null}
-    {dialog === "delete" ? <ConfirmDialog title="Delete this endpoint?" confirm="Delete endpoint" working="Deleting…" danger busy={actions.remove.isPending} onClose={close}
-      error={webhookError(actions.remove.error, "Could not delete the endpoint. Please try again.")}
-      onConfirm={() => actions.remove.mutate({ endpointId }, { onSuccess: () => router.push(list) })}>
-      {host} stops receiving events, and its delivery log is deleted. This can&rsquo;t be undone.
-    </ConfirmDialog> : null}
-    {secret ? <SecretDialog host={host} secret={secret} rotated onClose={() => setSecret(null)} /> : null}
+    {dialog ? <EndpointDialogs key={endpoint.id} workspaceId={workspaceId} endpoint={endpoint} kind={dialog} onClose={close} onDeleted={() => router.push(list)} /> : null}
   </div>;
 }

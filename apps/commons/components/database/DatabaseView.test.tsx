@@ -119,6 +119,18 @@ describe("DatabaseView", () => {
     expect(screen.getByRole("region", { name: "Vendors board, grouped by Status" })).toBeTruthy();
   });
 
+  it("has every row action in a menu, each change with its dialog", async () => {
+    const user = userEvent.setup();
+    view();
+    await user.click(screen.getByRole("button", { name: "Actions for Acme" }));
+    expect((await screen.findAllByRole("menuitem")).map((entry) => entry.textContent?.trim())).toEqual(["Open as page", "Rename", "Move row", "Copy link", "Move to trash"]);
+    await user.click(screen.getByRole("menuitem", { name: "Move to trash" }));
+    const dialog = await screen.findByRole("dialog", { name: "Move this row to the trash?" });
+    expect(mocks.actions.trashRow!.mutate).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Move to trash" }));
+    expect(mocks.actions.trashRow!.mutate).toHaveBeenCalledWith({ pageId: "c000000000000000000000021" }, expect.any(Object));
+  });
+
   it("lets readers browse but not change anything (FRD Permissions)", () => {
     mocks.info = info({ canEdit: false });
     view();

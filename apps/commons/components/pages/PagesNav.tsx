@@ -1,12 +1,12 @@
 "use client";
 
-import { FileText, Plus } from "lucide-react";
+import { Files, FileText, Plus } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useState } from "react";
 
 import type { PageTreeNode } from "@repo/validators/page";
-import { railHeading, railHeadingButton, railLabel, railNote, railRow, railWaiting } from "@/components/shell/rail";
+import { railHeading, railHeadingButton, railIcon, railLabel, railNote, railRow, railWaiting } from "@/components/shell/rail";
 import { usePageActions, usePageTree } from "@/hooks/usePage";
 import { EMPTY_COPY } from "@/lib/pages/labels";
 
@@ -109,7 +109,7 @@ export function PagesNav({ workspaceId, collapsed = false, onNavigate }: PagesNa
         {tree.data?.workspace.length ? <PageTree {...shared} label="Pages" nodes={tree.data.workspace} /> : null}
         {tree.data && !tree.data.workspace.length ? <p className={railNote}>{EMPTY_COPY.pages}</p> : null}
         <Link href={base} onClick={onNavigate} aria-current={pathname === base ? "page" : undefined} className={railRow({ active: pathname === base })}>
-          <span className="truncate">All pages</span>
+          <Files aria-hidden="true" className={railIcon} strokeWidth={1.8} /><span className="truncate">All pages</span>
         </Link>
       </nav>
     </div>

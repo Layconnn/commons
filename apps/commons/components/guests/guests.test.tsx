@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
+import { ChakraProvider } from "@chakra-ui/react";
 import type { GuestView, SharedWithMeView } from "@repo/validators/enterprise";
 
 // The guest screens (H7 FRD, F4; FR-20 to FR-26): labels, the Guests page,
@@ -27,6 +28,8 @@ vi.mock("@/hooks/useGuests", () => ({
 
 import { GuestLabel, MentionGuestLabel } from "@/components/common/GuestLabel";
 import { Markdown } from "@/components/common/Markdown";
+import { chooseRowAction, openRowMenu } from "@/components/ui/rowMenu.testing";
+import { uiSystem } from "@/lib/ui-system";
 import { GuestContext } from "./GuestContext";
 import { GuestNavigation } from "./GuestNavigation";
 import { GuestsPage, sharedSummary } from "./GuestsPage";
@@ -52,6 +55,8 @@ beforeEach(() => {
   mocks.canPromote = true;
 });
 afterEach(() => cleanup());
+
+const page = () => <ChakraProvider value={uiSystem}><GuestsPage workspaceId="w1" /></ChakraProvider>;
 
 const action = (name: string) => mocks.actions[name] as ReturnType<typeof mutation>;
 
@@ -79,16 +84,16 @@ describe("where a guest may go (F4.2)", () => {
 
 describe("GuestsPage (FR-26)", () => {
   it("lists guests with what they can open, and says so when there are none", () => {
-    const { rerender } = render(<GuestsPage workspaceId="w1" />);
+    const { rerender } = render(page());
     const row = screen.getByRole("row", { name: /Gus Partner/ });
-    for (const text of ["@gus · partner.example", "Olu Owner", "#launch and Brief", "No end date", "Not yet"]) expect(within(row).getByText(text)).toBeTruthy();
+    for (const text of ["@gus", "partner.example", "Olu Owner", "#launch and Brief", "No end date", "Not yet"]) expect(within(row).getByText(text)).toBeTruthy();
     mocks.list = { ...mocks.list, data: { guests: [], pending: [] } };
-    rerender(<GuestsPage workspaceId="w1" />);
+    rerender(page());
     expect(screen.getByText("No guests. Invite someone from outside to one channel, page or decision.")).toBeTruthy();
   });
 
   it("invites with the chosen items, page access and end date, then shows the link to copy", () => {
-    render(<GuestsPage workspaceId="w1" />);
+    render(page());
     fireEvent.click(screen.getByRole("button", { name: "Invite a guest" }));
     const dialog = screen.getByRole("dialog", { name: "Invite a guest" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Send invite" }));
@@ -115,8 +120,8 @@ describe("GuestsPage (FR-26)", () => {
   });
 
   it("shares and unshares one thing at a time", () => {
-    render(<GuestsPage workspaceId="w1" />);
-    fireEvent.click(screen.getByRole("button", { name: "Edit access for Gus Partner" }));
+    render(page());
+    fireEvent.click(screen.getByRole("button", { name: "Edit access: Gus Partner" }));
     const dialog = screen.getByRole("dialog", { name: "What Gus Partner can open" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Share design" }));
     expect(action("addGrant").mutate.mock.calls[0]![0]).toEqual({ workspaceId: "w1", userId: "u1", grant: { kind: "CHANNEL", targetId: "c1", access: "PARTICIPATE" } });
@@ -126,12 +131,13 @@ describe("GuestsPage (FR-26)", () => {
     expect(action("removeGrant").mutate.mock.calls[0]![0]).toEqual({ workspaceId: "w1", grantId: "g1" });
   });
 
-  it("offers Make member only to people who can invite members, and confirms removing", () => {
+  it("offers Make member only to people who can invite members, and confirms removing", async () => {
     mocks.canPromote = false;
-    render(<GuestsPage workspaceId="w1" />);
-    expect(screen.queryByRole("button", { name: /Make member/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Remove Gus Partner" }));
-    fireEvent.click(screen.getByRole("button", { name: "Remove guest" }));
+    render(page());
+    expect(within(await openRowMenu("Gus Partner")).queryByRole("menuitem", { name: "Make member" })).toBeNull();
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await chooseRowAction("Gus Partner", "Remove");
+    fireEvent.click(await screen.findByRole("button", { name: "Remove guest" }));
     expect(action("remove").mutate.mock.calls[0]![0]).toEqual({ workspaceId: "w1", userId: "u1" });
   });
 
@@ -143,15 +149,16 @@ describe("GuestsPage (FR-26)", () => {
 
 describe("a guest's home (F4.2, F4.3)", () => {
   const view = (over: Partial<SharedWithMeView> = {}): SharedWithMeView => ({ workspace: { id: "w1", name: "Acme" }, channels: [{ id: "c1", name: "launch", unread: 2 }], pages: [{ id: "p1", title: "", icon: null, access: "COMMENT" }], decisions: [{ id: "d1", number: 3, question: "Which vendor?", status: "DECIDED" }], expiresAt: null, ...over });
-  const show = (ui: React.ReactNode) => render(<GuestContext.Provider value={directory(true)}>{ui}</GuestContext.Provider>);
+  const show = (ui: React.ReactNode) => render(<ChakraProvider value={uiSystem}><GuestContext.Provider value={directory(true)}>{ui}</GuestContext.Provider></ChakraProvider>);
 
   it("lists what is shared by kind, each opening as usual", () => {
     mocks.shared = { ...mocks.shared, data: view() };
     show(<SharedWithMe workspaceId="w1" />);
     expect(screen.getByRole("heading", { level: 1, name: "Shared with you" })).toBeTruthy();
-    expect(within(screen.getByRole("region", { name: "Channels" })).getByRole("link").getAttribute("href")).toBe("/workspace/w1/c/c1");
-    expect(within(screen.getByRole("region", { name: "Pages" })).getByRole("link", { name: /Untitled/ }).textContent).toContain("Read and comment");
-    expect(within(screen.getByRole("region", { name: "Decisions" })).getByRole("link", { name: /Which vendor/ }).getAttribute("href")).toBe("/workspace/w1/decisions/d1");
+    expect(within(screen.getByRole("region", { name: "Channels" })).getByRole("link", { name: "launch" }).getAttribute("href")).toBe("/workspace/w1/c/c1");
+    expect(screen.getByText("2 unread")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Pages" })).getByRole("row", { name: /Untitled/ }).textContent).toContain("Read and comment");
+    expect(within(screen.getByRole("region", { name: "Decisions" })).getByRole("link", { name: "Which vendor?" }).getAttribute("href")).toBe("/workspace/w1/decisions/d1");
   });
 
   it("says plainly when nothing is shared", () => {

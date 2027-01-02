@@ -1,13 +1,17 @@
 "use client";
 
+import { Crown, MessageCircle, UserMinus } from "lucide-react";
 import { useState } from "react";
 
 import type { TeamView } from "@repo/validators/enterprise";
+import { ActionModal } from "@/components/common/ActionModal";
 import { EmptyState } from "@/components/common/StateNotice";
 import { Modal } from "@/components/common/Modal";
 import { UserAvatar } from "@/components/common/UserAvatar";
+import { directError, useOpenDirect } from "@/components/direct/useDirect";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
+import { DataTable, RowTitle } from "@/components/ui/DataTable";
 import { useAuth } from "@/hooks/useAuth";
 import { teamError, useTeamActions } from "@/hooks/useTeams";
 import { peopleCount } from "@/lib/enterprise/team-handles";
@@ -37,37 +41,44 @@ export function TeamMembers({ team }: { team: TeamView }) {
   const { user } = useAuth();
   const { removeMember, setLead } = useTeamActions(team.workspaceId);
   const [adding, setAdding] = useState(false);
-  const [confirming, setConfirming] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<{ kind: "lead" | "remove"; userId: string } | null>(null);
+  const message = useOpenDirect(team.workspaceId);
+  const messageError = directError(message.error, "Could not open the conversation.");
   const canChange = team.canManageMembers && !team.archived;
-  const busy = removeMember.isPending || setLead.isPending;
-  const error = teamError(removeMember.error ?? setLead.error, "Could not save. Please try again.");
-  const act = (run: () => void) => { removeMember.reset(); setLead.reset(); run(); };
+  // Follows the list, so someone who leaves closes their dialog.
+  const current = canChange ? team.members.find((member) => member.userId === dialog?.userId) : undefined;
+  const open = (kind: "lead" | "remove", userId: string) => { removeMember.reset(); setLead.reset(); setDialog({ kind, userId }); };
+  const close = () => setDialog(null);
   return <div className="min-w-0">
     <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
       <p className="m-0 text-sm text-text-secondary">{peopleCount(team.memberCount)}</p>
       {canChange ? <Button onClick={() => setAdding(true)}>Add people</Button> : null}
     </div>
-    {error ? <p role="alert" className="mt-3 text-sm text-danger">{error}</p> : null}
-    {team.members.length ? <ul aria-label="Team members" className="m-0 mt-3 list-none border-y border-border p-0">
-      {team.members.map((member) => <li key={member.userId} className="flex min-h-14 min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-border py-2.5 first:border-t-0">
-        <UserAvatar name={member.label} photo={member.avatarKey} className="size-8" />
-        <span className="min-w-0 flex-[1_1_9rem]">
-          <span className="flex min-w-0 items-center gap-2"><span className="truncate text-sm font-semibold text-text-primary">{member.label}{member.userId === user?.id ? " (you)" : ""}</span>{member.isLead ? <StatusPill tone="decided">Lead</StatusPill> : null}</span>
-          <span className="block truncate text-xs text-text-muted">@{member.username}</span>
-        </span>
-        {canChange ? <span className="ml-auto flex shrink-0 gap-1.5">
-          {confirming === member.userId ? <>
-            <Button size="sm" variant="ghost" disabled={busy} onClick={() => setConfirming(null)}>Keep</Button>
-            <Button size="sm" variant="danger" disabled={busy} aria-label={`Remove ${member.label}, confirm`}
-              onClick={() => act(() => removeMember.mutate({ teamId: team.id, userId: member.userId }, { onSettled: () => setConfirming(null) }))}>{removeMember.isPending ? "Removing..." : "Remove"}</Button>
-          </> : <>
-            <Button size="sm" variant="ghost" disabled={busy} aria-label={member.isLead ? `Remove as lead: ${member.label}` : `Make lead: ${member.label}`}
-              onClick={() => act(() => setLead.mutate({ teamId: team.id, userId: member.userId, lead: !member.isLead }))}>{member.isLead ? "Remove as lead" : "Make lead"}</Button>
-            <Button size="sm" variant="ghost" disabled={busy} aria-label={`Remove ${member.label}`} onClick={() => act(() => setConfirming(member.userId))}>Remove</Button>
-          </>}
-        </span> : null}
-      </li>)}
-    </ul> : <div className="mt-3"><EmptyState title="Nobody is in this team yet." description={canChange ? "Add people so the team can be mentioned." : undefined} /></div>}
+    {messageError ? <p role="alert" className="mt-3 text-sm text-danger">{messageError}</p> : null}
+    {team.members.length ? <div className="mt-3"><DataTable
+      label="Team members"
+      rows={team.members}
+      rowKey={(member) => member.userId}
+      rowName={(member) => member.label}
+      columns={[
+        { key: "member", header: "Member", cell: (member) => <RowTitle icon={<UserAvatar name={member.label} photo={member.avatarKey} className="size-8" />} note={`@${member.username}`}>{member.label}{member.userId === user?.id ? " (you)" : ""}</RowTitle> },
+        { key: "username", header: "Username", from: "details", cell: (member) => `@${member.username}` },
+        { key: "lead", header: "Role", width: "w-24", cell: (member) => member.isLead ? <StatusPill tone="decided">Lead</StatusPill> : "Member" },
+        { key: "added", header: "Added", width: "w-32", from: "lg", cell: (member) => new Date(member.addedAt).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" }) },
+      ]}
+      button={(member) => member.userId === user?.id ? null : { key: "message", label: "Message", icon: MessageCircle, disabled: message.isPending, onSelect: () => message.open([member.userId]) }}
+      actions={(member) => canChange ? [
+        { key: "lead", label: member.isLead ? "Remove as lead" : "Make lead", icon: Crown, onSelect: () => open("lead", member.userId) },
+        { key: "remove", label: "Remove from team", icon: UserMinus, danger: true, onSelect: () => open("remove", member.userId) },
+      ] : []}
+    /></div> : <div className="mt-3"><EmptyState title="Nobody is in this team yet." description={canChange ? "Add people so the team can be mentioned." : undefined} /></div>}
+    {current && dialog?.kind === "lead" ? <ActionModal title={current.isLead ? `Remove ${current.label} as a lead?` : `Make ${current.label} a lead?`}
+      description={current.isLead ? `They stay in ${team.name}, but no longer add or remove its people.` : `Leads can add and remove people in ${team.name} and choose its leads.`}
+      confirmLabel={current.isLead ? "Remove as lead" : "Make lead"} busy={setLead.isPending} error={teamError(setLead.error, "Could not save. Please try again.")} onClose={close}
+      onConfirm={() => setLead.mutate({ teamId: team.id, userId: current.userId, lead: !current.isLead }, { onSuccess: close })} /> : null}
+    {current && dialog?.kind === "remove" ? <ActionModal title={`Remove ${current.label} from ${team.name}?`} description="They also leave the channels they joined only through this team."
+      confirmLabel="Remove from team" busyLabel="Removing…" danger busy={removeMember.isPending} error={teamError(removeMember.error, "Could not save. Please try again.")} onClose={close}
+      onConfirm={() => removeMember.mutate({ teamId: team.id, userId: current.userId }, { onSuccess: close })} /> : null}
     {adding ? <AddPeople team={team} onClose={() => setAdding(false)} /> : null}
   </div>;
 }

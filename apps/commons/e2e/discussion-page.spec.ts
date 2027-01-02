@@ -76,7 +76,7 @@ test("a proposal joins the open thread live and keeps the reader's words; the pa
   }
 
   // The list beside the menu leaves its titles room at every width.
-  const title = page.getByRole("list", { name: "Discussions" }).getByRole("link", { name: "What should happen" });
+  const title = page.getByRole("table", { name: "Discussions" }).getByRole("link", { name: "What should happen when a background job fails more than three times?", exact: true });
   for (const width of [1440, 1024, 820, 700, 390, 360]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(title).toBeVisible();

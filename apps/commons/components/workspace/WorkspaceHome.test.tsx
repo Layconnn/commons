@@ -1,5 +1,10 @@
+import { ChakraProvider } from "@chakra-ui/react";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render as renderPlain, screen, within } from "@testing-library/react";
+import { uiSystem } from "@/lib/ui-system";
+
+const render = (view: ReactElement) => renderPlain(view, { wrapper: ({ children }) => <ChakraProvider value={uiSystem}>{children}</ChakraProvider> });
 
 const mocks = vi.hoisted(() => ({
   user: { id: "user-1" } as { id: string } | null,
@@ -15,8 +20,14 @@ vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mocks.user }) }));
 vi.mock("@/hooks/useWorkspace", () => ({
   useWorkspaceDetail: () => mocks.workspace,
 }));
+// What can be done to a discussion or a decision from a list has its own tests.
+vi.mock("@/components/decision/useDecisionRows", () => ({ useDecisionRows: () => ({ actions: () => [], dialogs: null }) }));
+vi.mock("@/components/common/useSaveAction", () => ({ useSaveAction: () => ({ saveAction: () => [], saveDialog: null }) }));
+vi.mock("@/components/scheduling/RemindMeItem", () => ({ RemindMeDialog: () => null }));
+vi.mock("@/hooks/useFollow", () => ({ useDiscussionFollow: () => ({}) }));
 vi.mock("@/hooks/useDiscussion", () => ({
   useDiscussionList: () => mocks.discussions,
+  useDiscussionActions: () => ({}),
 }));
 // The activity panel has its own tests; here it only needs an empty feed.
 vi.mock("@/hooks/useActivity", () => ({
@@ -329,6 +340,7 @@ describe("WorkspaceHome, redesigned", () => {
     mocks.decisions = [{ id: "d1", question: "Adopt Playwright", status: "DECIDED", createdByLabel: "Maya", updatedAt: new Date() }];
     render(<WorkspaceHome workspaceId="c000000000000000000000001" />);
     const section = screen.getByRole("region", { name: "Latest decisions" });
-    expect(section.querySelector("a[href='/workspace/c000000000000000000000001/decisions/d1']")!.textContent).toContain("DecidedAdopt Playwright");
+    expect(section.querySelector("a[href='/workspace/c000000000000000000000001/decisions/d1']")!.textContent).toBe("Adopt Playwright");
+    expect(within(section).getByRole("row", { name: /Adopt Playwright/ }).textContent).toContain("Decided");
   });
 });

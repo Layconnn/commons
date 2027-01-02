@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { chooseRowAction, openRowMenu } from "@/components/ui/rowMenu.testing";
 import { uiSystem } from "@/lib/ui-system";
 
 // Send later, Remind me, the Scheduled and Reminders lists and the "Needs
@@ -133,21 +134,24 @@ describe("ScheduledList (FR-42, FR-44)", () => {
 
   it("lists pending messages with their destination and actions, and failed ones with the reason", async () => {
     const user = userEvent.setup();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     mocks.scheduled = { ...mocks.scheduled, data: [
       scheduledItem(),
       scheduledItem({ id: "s2", status: "FAILED", failureReason: "LEFT", body: "Ship it", destination: { kind: "conversation", conversationId: "c000000000000000000000006", label: "#ops" } }),
     ] };
     render(wrap(<ScheduledList />));
-    const pending = screen.getByRole("list", { name: "Scheduled messages" });
+    const pending = screen.getByRole("table", { name: "Scheduled messages" });
     expect(within(pending).getByRole("link", { name: "#design" }).getAttribute("href")).toBe(`/workspace/${W}/c/c000000000000000000000002`);
-    await user.click(within(pending).getByRole("button", { name: "Send now: the message to #design" }));
-    expect(mocks.schedule.sendNow!.mutate).toHaveBeenCalledWith({ scheduledId: "s1" });
-    await user.click(within(pending).getByRole("button", { name: "Cancel the message to #design" }));
-    expect(mocks.schedule.cancel!.mutate).toHaveBeenCalledWith({ scheduledId: "s1" });
-    const failed = screen.getByRole("list", { name: "Messages not sent" });
+    await chooseRowAction("Release notes are up", "Send now");
+    await user.click(within(screen.getByRole("dialog", { name: "Send this message now?" })).getByRole("button", { name: "Send now" }));
+    expect(mocks.schedule.sendNow!.mutate).toHaveBeenCalledWith({ scheduledId: "s1" }, expect.anything());
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await chooseRowAction("Release notes are up", "Cancel message");
+    await user.click(within(screen.getByRole("dialog", { name: "Cancel this message?" })).getByRole("button", { name: "Cancel message" }));
+    expect(mocks.schedule.cancel!.mutate).toHaveBeenCalledWith({ scheduledId: "s1" }, expect.anything());
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    const failed = screen.getByRole("table", { name: "Messages not sent" });
     expect(within(failed).getByText("Not sent: you're no longer in #ops.")).toBeTruthy();
-    expect(within(failed).getByRole("button", { name: "Copy text of the message to #ops" })).toBeTruthy();
+    expect(within(failed).getByRole("button", { name: "Copy text: Ship it" })).toBeTruthy();
     expect(within(failed).queryByRole("button", { name: /Edit/ })).toBeNull();
   });
 
@@ -155,7 +159,7 @@ describe("ScheduledList (FR-42, FR-44)", () => {
     const user = userEvent.setup();
     mocks.scheduled = { ...mocks.scheduled, data: [scheduledItem()] };
     render(wrap(<ScheduledList />));
-    await user.click(screen.getByRole("button", { name: "Edit the message to #design" }));
+    await user.click(screen.getByRole("button", { name: "Edit: Release notes are up" }));
     const dialog = screen.getByRole("dialog", { name: "Edit scheduled message" });
     const text = within(dialog).getByLabelText("Message");
     await user.clear(text);
@@ -179,15 +183,29 @@ describe("RemindersList (FR-47)", () => {
       reminderItem({ id: "r3", target: { kind: "message", id: "c000000000000000000000007", conversationId: null }, preview: null, accessible: false }),
     ] };
     render(wrap(<RemindersList />));
-    const due = screen.getByRole("list", { name: "Due reminders" });
+    const due = screen.getByRole("table", { name: "Due reminders" });
     expect(within(due).getByText("Follow up with Ada")).toBeTruthy();
-    expect(within(due).getByRole("button", { name: "Snooze reminder: Follow up with Ada" })).toBeTruthy();
-    const upcoming = screen.getByRole("list", { name: "Upcoming reminders" });
+    const upcoming = screen.getByRole("table", { name: "Upcoming reminders" });
     expect(within(upcoming).getByRole("link", { name: "Use PostgreSQL" }).getAttribute("href")).toBe(`/workspace/${W}/decisions/c000000000000000000000004`);
-    expect(within(upcoming).getByText("You no longer have access to this item.")).toBeTruthy();
-    expect(within(upcoming).queryByRole("button", { name: /Snooze/ })).toBeNull();
-    await user.click(within(upcoming).getByRole("button", { name: "Mark reminder done: Use PostgreSQL" }));
-    expect(mocks.reminders.done!.mutate).toHaveBeenCalledWith({ reminderId: "r1" });
+    expect(within(upcoming).getByRole("rowheader", { name: "You no longer have access to this item." })).toBeTruthy();
+    await user.click(within(upcoming).getByRole("button", { name: "Done: Use PostgreSQL" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Mark as done?" })).getByRole("button", { name: "Mark as done" }));
+    expect(mocks.reminders.done!.mutate).toHaveBeenCalledWith({ reminderId: "r1" }, expect.anything());
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await chooseRowAction("Follow up with Ada", "Snooze");
+    const dialog = screen.getByRole("dialog", { name: "Snooze reminder" });
+    await user.click(within(dialog).getByRole("radio", { name: /1 hour/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Snooze" }));
+    const [input] = mocks.reminders.snooze!.mutate.mock.calls[0]!;
+    expect(input.reminderId).toBe("r2");
+    expect(Math.round((input.until.getTime() - Date.now()) / 60_000)).toBe(60);
+  });
+
+  it("offers Snooze only once a reminder is due", async () => {
+    mocks.reminderList = { ...mocks.reminderList, data: [reminderItem()] };
+    render(wrap(<RemindersList />));
+    await openRowMenu("Use PostgreSQL");
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent?.trim())).toEqual(["Done", "View details", "Open", "Edit", "Delete reminder"]);
   });
 
   it("makes a free-standing reminder, which needs a note", async () => {

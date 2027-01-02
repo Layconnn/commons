@@ -61,11 +61,13 @@ describe("the register (FR-2)", () => {
     render(<RegisterPage page={page([redis, tslint])} total={2} onlyGone view={{ query: "" }} />);
     expect(screen.getByRole("heading", { level: 1, name: "Public Premises" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "2 facts published" })).toBeTruthy();
-    const row = screen.getByRole("link", { name: "Redis is BSD licensed" }).closest("li")!;
+    const row = screen.getByRole("link", { name: "Redis is BSD licensed" }).closest("tr")!;
     expect(screen.getByRole("link", { name: "Redis is BSD licensed" }).getAttribute("href")).toBe("/premises/P-0031");
     expect(row.textContent).toContain("P-0031");
     expect(row.textContent).toContain("No longer true since 20 March 2024.");
-    expect(row.textContent).toContain("Confirmed by a person on 4 January 2027.");
+    expect(screen.getByRole("columnheader", { name: "Confirmed by a person" })).toBeTruthy();
+    expect(row.textContent).toContain("4 January 2027");
+    expect(within(row).getByRole("link", { name: "Cite P-0031" }).getAttribute("href")).toBe("/premises/P-0031#cite-title");
     expect(within(row).getByRole("link", { name: "Redis" }).getAttribute("href")).toBe("https://redis.io/blog/licensing/");
     expect(screen.getByText("No longer true, seen on 1 January 2027.")).toBeTruthy();
     expect(screen.getByText(/every fact here is one that stopped being true/)).toBeTruthy();

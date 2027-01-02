@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
 import { db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { chooseRowAction } from "../helpers/rowActions";
 
 // Real time, row 2 (H3 FRD, F1 to F3; FR-1 to FR-10, FR-28, FR-29, FR-66):
 // a member creates a channel from the sidebar; a teammate's Browse page shows
@@ -55,7 +56,9 @@ test("channels: create, browse and join live, private channels stay private, the
   // Sam joins from Browse: the channel joins his sidebar, and Maya's count follows.
   await maya.page.goto(`${base}/channels`);
   await waitUntilLive(maya.page);
-  await sam.page.getByRole("button", { name: "Join #design-reviews" }).click();
+  await sam.page.getByRole("button", { name: "Join: #design-reviews" }).click();
+  await sam.page.getByRole("dialog", { name: "Join #design-reviews?" }).getByRole("button", { name: "Join channel" }).click();
+  await expect(sam.page.getByRole("dialog")).toHaveCount(0);
   await expect(browseList(sam.page)).toContainText("Joined");
   await expect(channels(sam.page).getByRole("link", { name: /^design-reviews/ })).toBeVisible();
   await expectLive(maya.page, async () => {
@@ -124,19 +127,22 @@ test("Browse channels works at phone width without sideways scrolling", async ({
   const maya = await signUp(browser, "Maya");
   const workspace = await sharedWorkspace(maya);
   const prisma = await db();
-  await prisma.conversation.create({
+  const channel = await prisma.conversation.create({
     data: {
       workspaceId: workspace.id, kind: "PUBLIC_CHANNEL", name: `a-very-long-channel-name-for-small-screens-${randomUUID().slice(0, 8)}`,
-      description: "A description long enough to wrap onto more than one line on a phone, so the row has to grow downwards rather than sideways.",
+      description: "A description far too long for one line on any screen, so it ends with an ellipsis and the row keeps the height of every other row.",
       createdByLabel: "Maya", createdById: maya.id, memberCount: 0,
     },
   });
   await maya.page.setViewportSize(PHONE);
   await maya.page.goto(`/workspace/${workspace.id}/channels`);
-  await expect(maya.page.getByRole("button", { name: /^Join #a-very-long-channel-name/ })).toBeVisible();
+  const row = maya.page.getByRole("row", { name: /a-very-long-channel-name/ });
+  await expect(row).toBeVisible();
+  expect((await row.boundingBox())!.height, "one line").toBeLessThan(64);
   const overflow = await maya.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  await maya.page.getByRole("button", { name: /^Join #a-very-long-channel-name/ }).click();
+  await chooseRowAction(maya.page, `#${channel.name}`, "Join");
+  await maya.page.getByRole("dialog", { name: /^Join #a-very-long/ }).getByRole("button", { name: "Join channel" }).click();
   await expect(browseList(maya.page)).toContainText("Joined");
   await maya.context.close();
 });

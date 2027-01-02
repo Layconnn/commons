@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signInAgain, signUp, waitUntilLive } from "../helpers/live";
+import { chooseRowAction } from "../helpers/rowActions";
 
 // Public API, row 6 (H7 TDD, test plan; FRD F6, FR-32 to FR-40): Ada creates
 // a personal token in Settings, which appears in her second browser and on
@@ -50,8 +51,8 @@ test("a personal token: made in Settings, used by a script, seen live via API, a
   await reveal.getByRole("button", { name: "Done", exact: true }).click();
 
   // Her other browser and the owner's page show it without a reload, never the token itself.
-  await expectLive(ada2.page, async () => { await expect(ada2.page.getByRole("list", { name: "Your API tokens", exact: true }).getByText("Release bot", { exact: true })).toBeVisible({ timeout: LIVE_WITHIN }); });
-  await expectLive(olu.page, async () => { await expect(olu.page.getByRole("list", { name: "Members' personal tokens", exact: true }).getByText("Release bot", { exact: true })).toBeVisible({ timeout: LIVE_WITHIN }); });
+  await expectLive(ada2.page, async () => { await expect(ada2.page.getByRole("table", { name: "Your API tokens", exact: true }).getByText("Release bot", { exact: true })).toBeVisible({ timeout: LIVE_WITHIN }); });
+  await expectLive(olu.page, async () => { await expect(olu.page.getByRole("table", { name: "Members' personal tokens", exact: true }).getByText("Release bot", { exact: true })).toBeVisible({ timeout: LIVE_WITHIN }); });
   expect(await ada2.page.content()).not.toContain(secret);
 
   // A script proposes a decision; Olu, reading the decisions, sees it arrive.
@@ -70,12 +71,13 @@ test("a personal token: made in Settings, used by a script, seen live via API, a
 
   // Olu stops it in this workspace, in place; the next request is refused, and Ada is told.
   await olu.page.goto(`${base}/settings/api`);
-  const members = olu.page.getByRole("list", { name: "Members' personal tokens", exact: true });
-  await members.getByRole("button", { name: "Revoke Release bot", exact: true }).click();
-  await members.getByRole("button", { name: "Revoke token", exact: true }).click();
+  const members = olu.page.getByRole("table", { name: "Members' personal tokens", exact: true });
+  await chooseRowAction(olu.page, "Release bot", "Revoke token");
+  await olu.page.getByRole("dialog", { name: "Revoke Release bot?" }).getByRole("button", { name: "Revoke token", exact: true }).click();
   await expect(members.getByText("Revoked here", { exact: true })).toBeVisible();
   expect((await request.get(`/api/v1/workspaces/${workspace.id}/decisions`, { headers: authorization })).status()).toBe(403);
-  await expectLive(ada2.page, async () => { await expect(ada2.page.getByText(`Revoked by an admin in ${workspace.name}.`, { exact: true })).toBeVisible({ timeout: LIVE_WITHIN }); });
+  await chooseRowAction(ada2.page, "Release bot", "View details");
+  await expectLive(ada2.page, async () => { await expect(ada2.page.getByRole("dialog").getByText(`Revoked by an admin in ${workspace.name}.`, { exact: true })).toBeVisible({ timeout: LIVE_WITHIN }); });
 
   // Phones: nothing scrolls sideways.
   for (const page of [olu.page, ada2.page]) {

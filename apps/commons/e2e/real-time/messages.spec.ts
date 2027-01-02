@@ -89,10 +89,10 @@ test("messages, reactions, edits and deletions appear live on the other member's
   });
 
   // Sam deletes it; Maya's page says so, and the reply's quote too (FR-19, FR-22).
-  sam.page.once("dialog", (dialog) => void dialog.accept());
   await own.hover();
   await own.getByRole("button", { name: "Actions for message from Sam" }).click();
   await sam.page.getByRole("menuitem", { name: "Delete message" }).click();
+  await sam.page.getByRole("dialog").getByRole("button", { name: "Delete message" }).click();
   await expectLive(maya.page, async () => {
     await expect(maya.page.getByText("This message was deleted.")).toBeVisible({ timeout: LIVE_WITHIN });
   });

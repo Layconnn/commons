@@ -1,12 +1,10 @@
 "use client";
 
-import { Menu, Portal } from "@chakra-ui/react";
-import Link from "next/link";
-import { ArrowDown, ArrowUp, ExternalLink, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import type { DatabaseInfo, DatabaseRow, DatabaseViewDef, PropertyDef, PropertyValue } from "@repo/validators/database";
-import { floatPanelClasses, menuItemClasses } from "@/components/ui/overlay";
+import { RowMenu } from "@/components/ui/RowMenu";
 import type { DatabaseActions, DatabasePickers } from "@/hooks/useDatabase";
 import { PROPERTY_TYPE_LABELS, isReadOnlyType } from "@/lib/pages/database/values";
 import { pageTitleOrUntitled } from "@/lib/pages/labels";
@@ -14,13 +12,16 @@ import { pageTitleOrUntitled } from "@/lib/pages/labels";
 import { CellDisplay, CellEditor, editsInPanel } from "./CellEditors";
 import { PropertyIcon } from "./PropertyIcon";
 import { PropertyMenu } from "./PropertyMenu";
-import { iconButtonClasses, rowHref } from "./databaseUI";
+import { databaseRowName, useRowMenu } from "./RowActions";
+import { iconButtonClasses } from "./databaseUI";
 
 // The table view (knowledge FRD, F11 step 3; FR-46, FR-48; NFR-4, NFR-5): an
 // ARIA grid with one column per visible property. One cell is in the tab
 // order at a time; arrows, Home and End move; Enter (or F2) edits, Escape
 // cancels, Space or Enter ticks a checkbox; Alt+Shift+Up/Down moves a row
-// while no sort applies. Wide tables scroll inside their own region.
+// while no sort applies. A cell is one line and ends with an ellipsis; each
+// row has its menu of actions. Wide tables scroll inside their own region,
+// with the menus always in sight.
 
 export type TableViewProps = {
   workspaceId: string;
@@ -131,7 +132,20 @@ export function TableView(props: TableViewProps) {
   const tabIndexOf = (row: number, col: number) => (spot.row === row && spot.col === col ? 0 : -1);
   const label = `${pageTitleOrUntitled(info.title)} table`;
 
-  return <div role="region" aria-label={label} className="relative overflow-x-auto border-y border-border">
+  const menu = useRowMenu({
+    workspaceId, canEdit, actions, titleId: columns.find((property) => property.type === "title")?.id,
+    move: canEdit && !sorted ? {
+      label: "Move row",
+      current: () => null,
+      places: (row) => [
+        ...(rows[0]?.id === row.id ? [] : [{ key: "up", label: "One row up" }]),
+        ...(rows.at(-1)?.id === row.id ? [] : [{ key: "down", label: "One row down" }]),
+      ],
+      onMove: (row, key) => onMove(row, key === "up" ? "up" : "down"),
+    } : undefined,
+  });
+
+  return <><div role="region" aria-label={label} className="relative scroll-pr-12 overflow-x-auto border-y border-border">
     <table ref={grid} role="grid" aria-label={label} aria-rowcount={rows.length + 1} aria-colcount={columns.length + 1} onKeyDown={onKeyDown} className="w-full min-w-max border-collapse text-sm">
       <thead>
         <tr role="row" aria-rowindex={1} className="border-b border-border-subtle bg-surface-subtle">
@@ -164,7 +178,7 @@ export function TableView(props: TableViewProps) {
             data-cell={`0:${actionsCol}`}
             tabIndex={tabIndexOf(0, actionsCol)}
             onFocus={() => setActive({ row: 0, col: actionsCol })}
-            className="w-12 px-1.5 text-left align-middle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
+            className="sticky right-0 w-12 bg-surface-subtle px-1.5 text-left align-middle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
           >
             {canEdit ? <button type="button" tabIndex={-1} aria-label="Add a property" onClick={onAddProperty} className={iconButtonClasses}><Plus size={15} aria-hidden="true" /></button>
               : <span className="sr-only">Row actions</span>}
@@ -201,7 +215,7 @@ export function TableView(props: TableViewProps) {
                       {record.icon ? <span aria-hidden="true">{record.icon}</span> : null}
                       <span className={`truncate font-medium ${empty ? "text-text-muted" : ""}`}>{pageTitleOrUntitled(record.title)}</span>
                     </span>
-                    : empty ? <span className="sr-only">Empty</span> : <CellDisplay property={property} cell={cell} />}
+                    : empty ? <span className="sr-only">Empty</span> : <CellDisplay property={property} cell={cell} oneLine />}
                 {isEditing && editsInPanel(property.type)
                   ? <CellEditor property={property} cell={cell} pickers={pickers} onCancel={endEdit} onCommit={(value) => { endEdit(); onCommit(record, property, value); }} />
                   : null}
@@ -212,40 +226,14 @@ export function TableView(props: TableViewProps) {
               data-cell={`${rowNumber}:${actionsCol}`}
               tabIndex={tabIndexOf(rowNumber, actionsCol)}
               onFocus={(event) => { if (event.target === event.currentTarget) setActive({ row: rowNumber, col: actionsCol }); }}
-              className="w-12 px-1.5 align-middle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
+              className="sticky right-0 w-12 bg-canvas px-1.5 align-middle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
             >
-              <RowMenu workspaceId={workspaceId} row={record} canEdit={canEdit} canMove={canEdit && !sorted} first={index === 0} last={index === rows.length - 1} actions={actions} onMove={onMove} />
+              <RowMenu name={databaseRowName(record)} actions={menu.actions(record)} tabIndex={-1} />
             </td>
           </tr>;
         })}
       </tbody>
     </table>
-  </div>;
-}
-
-const itemClasses = `${menuItemClasses} cursor-pointer`;
-
-// A row's menu: open it as a page, move it (no sort), move it to the trash.
-export function RowMenu({ workspaceId, row, canEdit, canMove, first, last, actions, onMove }: {
-  workspaceId: string; row: DatabaseRow; canEdit: boolean; canMove: boolean; first: boolean; last: boolean; actions: DatabaseActions;
-  onMove: (row: DatabaseRow, direction: "up" | "down") => void;
-}) {
-  const name = pageTitleOrUntitled(row.title);
-  return <Menu.Root positioning={{ placement: "bottom-end", strategy: "fixed" }}>
-    <Menu.Trigger asChild>
-      <button type="button" tabIndex={-1} aria-label={`Actions for ${name}`} className={iconButtonClasses}><MoreHorizontal size={15} aria-hidden="true" /></button>
-    </Menu.Trigger>
-    <Portal>
-      <Menu.Positioner className="z-50">
-        <Menu.Content unstyled className={`${floatPanelClasses} min-w-48 p-1`}>
-          <Menu.Item value="open" asChild unstyled className={itemClasses}>
-            <Link href={rowHref(workspaceId, row.id)}><ExternalLink size={14} aria-hidden="true" /> Open as page</Link>
-          </Menu.Item>
-          {canMove ? <Menu.Item value="up" disabled={first} onSelect={() => onMove(row, "up")} unstyled className={`${itemClasses} data-[disabled]:opacity-50`}><ArrowUp size={14} aria-hidden="true" /> Move up</Menu.Item> : null}
-          {canMove ? <Menu.Item value="down" disabled={last} onSelect={() => onMove(row, "down")} unstyled className={`${itemClasses} data-[disabled]:opacity-50`}><ArrowDown size={14} aria-hidden="true" /> Move down</Menu.Item> : null}
-          {canEdit ? <Menu.Item value="trash" onSelect={() => actions.trashRow.mutate({ pageId: row.id })} unstyled className={`${itemClasses} !text-danger`}><Trash2 size={14} aria-hidden="true" /> Move to trash</Menu.Item> : null}
-        </Menu.Content>
-      </Menu.Positioner>
-    </Portal>
-  </Menu.Root>;
+  </div>
+  {menu.dialogs}</>;
 }

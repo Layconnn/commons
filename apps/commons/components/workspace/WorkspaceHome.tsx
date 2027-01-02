@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { ArrowUpRight, Plus, UsersRound } from "lucide-react";
 import type { inferRouterOutputs } from "@trpc/server";
 
 import type { AppRouter } from "@/server/api/root";
 import { ErrorState } from "@/components/common/StateNotice";
 import { UserAvatar } from "@/components/common/UserAvatar";
-import { DiscussionRow } from "@/components/discussion/DiscussionRow";
+import { DecisionStatus } from "@/components/decision/decisionUI";
+import { useDecisionRows } from "@/components/decision/useDecisionRows";
+import { DiscussionTable } from "@/components/discussion/DiscussionTable";
 import { useDiscussionList } from "@/hooks/useDiscussion";
 import { RecentActivity } from "@/components/activity/RecentActivity";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
@@ -20,12 +22,11 @@ import { TopBarActions } from "@/components/shell/TopBarActions";
 import { ButtonLink } from "@/components/ui/Button";
 import { metaDot, metaLine } from "@/components/ui/metaLine";
 import { PageIntro } from "@/components/ui/PageIntro";
-import { ContextPanel, StatusPill } from "@/components/ui/Canopy";
+import { ContextPanel } from "@/components/ui/Canopy";
+import { DataTable, RowLink, RowTitle } from "@/components/ui/DataTable";
+import { useAuth } from "@/hooks/useAuth";
 import { useDecisionList } from "@/hooks/useDecision";
 import { useWorkspacePulse } from "@/hooks/useHome";
-
-type Member =
-  inferRouterOutputs<AppRouter>["workspace"]["listMembers"]["items"][number];
 
 function dateLabel(value: Date | string) {
   return new Intl.DateTimeFormat("en", {
@@ -90,23 +91,6 @@ function WorkspaceHomeSkeleton() {
   );
 }
 
-function MemberRow({ member }: { member: Member }) {
-  const identity = resolveUserIdentity(member.user);
-  return (
-    <li className="flex min-w-0 items-center gap-2.5 py-1.5">
-      <UserAvatar name={identity.avatarName} photo={identity.photo} className="size-7" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-text-primary">
-          {identity.label}
-        </span>
-        <span className="block text-xs text-text-muted">
-          {member.role.charAt(0) + member.role.slice(1).toLowerCase()}
-        </span>
-      </span>
-    </li>
-  );
-}
-
 // This workspace's last seven days from the pulse Home already loads
 // (dashboard redesign, #174): five figures and a bar per day.
 function ThisWeek({ card }: { card: PulseCard }) {
@@ -140,14 +124,10 @@ function ThisWeek({ card }: { card: PulseCard }) {
 }
 
 type DecisionItem = inferRouterOutputs<AppRouter>["decision"]["listByWorkspace"]["items"][number];
-const DECISION_PILL = {
-  PROPOSED: { tone: "proposal", label: "Proposal" },
-  DECIDED: { tone: "decided", label: "Decided" },
-  SUPERSEDED: { tone: "replaced", label: "Replaced" },
-} as const;
 
 function LatestDecisions({ workspaceId }: { workspaceId: string }) {
   const decisions = useDecisionList(workspaceId);
+  const { actions, dialogs } = useDecisionRows(workspaceId);
   const items: DecisionItem[] = (decisions.data?.pages.flatMap((page) => page.items) ?? []).slice(0, 4);
   if (decisions.error || (decisions.data && !items.length)) return null;
   return <section aria-labelledby="latest-decisions-heading" className="min-w-0">
@@ -156,24 +136,28 @@ function LatestDecisions({ workspaceId }: { workspaceId: string }) {
       <Link href={`/workspace/${workspaceId}/decisions`} className={`${textAction} text-sm`}>All decisions</Link>
     </div>
     {decisions.isLoading && !decisions.data ? <div role="status" aria-label="Loading decisions" className="grid gap-3">{[1, 2].map((row) => <span key={row} aria-hidden="true" className="block h-16 animate-pulse rounded-sm bg-surface-active" />)}</div> : null}
-    {items.length ? <ul className="canopy-stagger m-0 list-none border-y border-border p-0">
-      {items.map((decision) => {
-        const pill = DECISION_PILL[decision.status];
-        return <li key={decision.id} className="min-w-0 border-t border-border first:border-t-0">
-          <Link href={`/workspace/${workspaceId}/decisions/${decision.id}`} className="group flex min-w-0 flex-wrap items-start justify-between gap-x-6 gap-y-2 py-4">
-            <span className="order-last shrink-0"><StatusPill tone={pill.tone}>{pill.label}</StatusPill></span>
-            <span className="min-w-0 flex-[1_1_16rem]">
-              <span className={`type-card-title block wrap-anywhere underline-offset-4 group-hover:underline ${decision.status === "SUPERSEDED" ? "!text-text-secondary line-through decoration-text-muted/60" : ""}`}>{decision.question}</span>
-              <span className="mt-1 block text-sm text-text-muted">{decision.createdByLabel} · updated {timeAgo(decision.updatedAt)}</span>
-            </span>
-          </Link>
-        </li>;
-      })}
-    </ul> : null}
+    {items.length ? <DataTable
+      label="Latest decisions"
+      rows={items}
+      rowKey={(decision) => decision.id}
+      rowName={(decision) => decision.question}
+      columns={[
+        { key: "question", header: "Decision", cell: (decision) => <RowTitle>
+          <RowLink href={`/workspace/${workspaceId}/decisions/${decision.id}`} className={decision.status === "SUPERSEDED" ? "text-text-secondary line-through decoration-text-muted/60" : ""}>{decision.question}</RowLink>
+        </RowTitle> },
+        { key: "status", header: "Status", width: "w-24 @min-[30rem]:w-28", cell: (decision) => <DecisionStatus status={decision.status} /> },
+        { key: "by", header: "Proposed by", width: "w-32", from: "lg", cell: (decision) => decision.createdByLabel },
+        { key: "updated", header: "Updated", width: "w-32", from: "lg", cell: (decision) => timeAgo(decision.updatedAt) },
+      ]}
+      button={(decision) => ({ key: "open", label: "Open", icon: ArrowUpRight, href: `/workspace/${workspaceId}/decisions/${decision.id}` })}
+      actions={(decision) => actions(decision)}
+    /> : null}
+    {dialogs}
   </section>;
 }
 
 export function WorkspaceHome({ workspaceId }: { workspaceId: string }) {
+  const { user } = useAuth();
   const workspace = useWorkspaceDetail(workspaceId);
   const discussions = useDiscussionList(workspaceId);
   const role = workspace.data?.viewerRole;
@@ -300,9 +284,8 @@ export function WorkspaceHome({ workspaceId }: { workspaceId: string }) {
               </div>
             ) : null}
             {recent.length > 0 ? (
-              <ol className="canopy-rise @container m-0 list-none border-y border-border p-0">
-                {recent.map((item) => <DiscussionRow key={item.id} discussion={item} workspaceId={workspaceId} />)}
-              </ol>
+              <DiscussionTable workspaceId={workspaceId} label="Recent discussions" discussions={recent}
+                canManage={(item) => Boolean(user && (item.author?.id === user.id || canViewMembers))} />
             ) : null}
           </section>
 
@@ -332,9 +315,22 @@ export function WorkspaceHome({ workspaceId }: { workspaceId: string }) {
               {members.data && !members.error ? (
                 <>
                   <p className="m-0 text-sm text-text-secondary">{countLabel(memberItems.length, Boolean(members.hasNextPage), "contributor", "contributors")}</p>
-                  <ul className="m-0 mt-2 flex list-none flex-col p-0">
-                    {memberItems.slice(0, 6).map((member) => <MemberRow key={member.id} member={member} />)}
-                  </ul>
+                  <div className="mt-2"><DataTable
+                    label="Contributors"
+                    hideHeader
+                    rows={memberItems.slice(0, 6)}
+                    rowKey={(member) => member.id}
+                    rowName={(member) => resolveUserIdentity(member.user).label}
+                    columns={[
+                      { key: "name", header: "Person", cell: (member) => {
+                        const identity = resolveUserIdentity(member.user);
+                        return <RowTitle icon={<UserAvatar name={identity.avatarName} photo={identity.photo} className="size-7" />}>{identity.label}</RowTitle>;
+                      } },
+                      { key: "role", header: "Role", from: "details", cell: (member) => member.role.charAt(0) + member.role.slice(1).toLowerCase() },
+                      { key: "username", header: "Username", from: "details", cell: (member) => `@${member.user.username}` },
+                    ]}
+                    actions={() => [{ key: "manage", label: "Manage in Members", icon: UsersRound, href: membersHref }]}
+                  /></div>
                   <Link href={membersHref} className={`${textAction} text-sm`}>View contributors</Link>
                 </>
               ) : null}

@@ -189,12 +189,44 @@ width of their column (`@container`), not of the window.
   field. Attach files and the send buttons share one line at its foot.
 - An empty list is `EmptyState`: words between lines, no box and no icon tile.
 
-## Tables and settings
+## Lists of items
 
-- A table uses `tableClasses.table`, which keeps words whole. A code value in a cell
-  also takes `whitespace-nowrap`, in a box that scrolls sideways.
-- Rows and tables ask the width of their container (`@container`), because the side
-  menu takes part of the window. Without room, each row stacks.
+Every list of things a person manages (members, tasks, pages, tokens, channels) is
+a `DataTable` (`components/ui/DataTable.tsx`). Cards are never list items. Talk
+(messages, replies, the Inbox, activity) and the reading of one record are not lists.
+
+- One row an item, one line a row, all rows 56 px high. Nothing wraps: a long value
+  ends with an ellipsis, and shows in full on hover and in "View details".
+- The first column is the item's name (`RowTitle`) and takes the space that is left.
+  The others have a `width`, and a `from`: how wide the list, not the window, must be
+  to show them. On a phone that leaves the name, perhaps a state, and the menu.
+  A fact that never needs a column takes `from: "details"`: it is only in "View details".
+- A name that opens its item is a `RowLink` inside the `RowTitle`.
+- Each row ends with its most used action as a button (`button`) and a menu
+  (`actions`) with everything a person may do to it. In a list
+  narrower than 672 px the button is its icon; on phones only the menu stays.
+  Destructive actions come last. Leave out what this person may not do.
+- An action that changes something opens its own dialog: `ActionModal`, with fields
+  when it needs them, and a button that says what it does. Going somewhere or copying
+  a link needs none. Never `window.confirm`, and never a field inside the row.
+- A list in groups is one table a group, with `hideHeader` after the first.
+- "Copy link" and what a list says after an action come from `useListNotice`; "Save for
+  later" and its dialog from `useSaveAction` (both in `components/common`). A page, a
+  decision and a discussion have their whole menu in `usePageRows`, `useDecisionRows` and
+  `DiscussionTable`: use those wherever they are listed.
+- A public list (the register of premises) is a plain server-rendered table with the same
+  one-line rows. Its actions are links, so it works without JavaScript.
+- Tests use `chooseRowAction`: `components/ui/rowMenu.testing.tsx` in component tests,
+  `e2e/helpers/rowActions.ts` in the browser. Hidden columns are still in the page, so
+  look for a value inside the details dialog, or take the `.first()`.
+
+Tables that are data to read (a matrix, a chart's numbers) use `tableClasses.table` in a
+`TableFrame`, which scrolls sideways. A code value in a cell also takes
+`whitespace-nowrap`.
+
+## The side menu and settings
+
+- Every row of the side menu has its icon (`railIcon`), open or collapsed.
 - Facts on one line go in `metaLine`, so a wrapped line never ends with a dot.
 - Sections of one page have the same title style: `type-card-title` in settings.
 - One line under the page header. The first list does not add a second.

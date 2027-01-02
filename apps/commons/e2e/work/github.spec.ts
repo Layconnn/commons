@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { deliverWebhook } from "../helpers/github";
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive, type Member } from "../helpers/live";
+import { chooseRowAction } from "../helpers/rowActions";
 
 // GitHub, row 7 (H5 TDD, test plan; FRD F12, F13, FR-47 to FR-55, FR-78,
 // NFR-6): the e2e server runs a test-only GitHub App whose API is the
@@ -49,18 +50,21 @@ test("GitHub settings: a repository added on GitHub appears live for a member at
   await sam.page.setViewportSize(PHONE);
   await sam.page.goto(path);
   await expect(sam.page.getByRole("heading", { level: 1, name: "GitHub" })).toBeVisible({ timeout: 15_000 });
-  const card = sam.page.getByRole("article", { name: /acme/ });
-  await expect(card.getByText(setup.repo, { exact: true })).toBeVisible();
-  await expect(card.getByText(/connected by Ada/)).toBeVisible();
-  // Sam is a member: no Connect, no Disconnect, the comment setting read-only.
+  const repositories = sam.page.getByRole("table", { name: "Repositories" });
+  await expect(repositories.getByText(setup.repo, { exact: true })).toBeVisible();
+  // Sam is a member: no Connect, no Disconnect; who connected it is in the details.
   await expect(sam.page.getByRole("button", { name: "Connect GitHub", exact: true })).toHaveCount(0);
-  await expect(card.getByRole("button", { name: "Disconnect", exact: true })).toHaveCount(0);
-  await expect(card.getByRole("checkbox", { name: /Why is this here/ })).toBeDisabled();
+  await sam.page.getByRole("button", { name: "Actions for acme", exact: true }).click();
+  await expect(sam.page.getByRole("menuitem")).toHaveText(["Manage on GitHub", "View details"]);
+  await sam.page.getByRole("menuitem", { name: "View details" }).click();
+  await expect(sam.page.getByRole("dialog", { name: "acme" }).getByText(/^Ada on /)).toBeVisible();
+  await sam.page.keyboard.press("Escape");
   await waitUntilLive(sam.page);
 
   await ada.page.goto(path);
   await expect(ada.page.getByRole("button", { name: "Connect GitHub", exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect(ada.page.getByRole("article", { name: /acme/ }).getByRole("button", { name: "Disconnect", exact: true })).toBeVisible();
+  await chooseRowAction(ada.page, "acme", "Disconnect");
+  await ada.page.getByRole("dialog", { name: "Disconnect acme?" }).getByRole("button", { name: "Cancel" }).click();
 
   // GitHub reports a new repository (FR-49): Sam's list follows without a reload.
   const status = await deliverWebhook(ada.page.request, "installation_repositories", {
@@ -71,8 +75,8 @@ test("GitHub settings: a repository added on GitHub appears live for a member at
   });
   expect(status).toBe(200);
   await expectLive(sam.page, async () => {
-    await expect(card.getByText("acme/search-api", { exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
-    await expect(card.getByRole("heading", { name: "2 repositories" })).toBeVisible();
+    await expect(repositories.getByText("acme/search-api", { exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(sam.page.getByRole("heading", { name: "2 repositories" })).toBeVisible();
   });
   expect(await noSideScroll(sam.page)).toBe(true);
 
@@ -120,10 +124,11 @@ test("GitHub links: a signed pull request naming the key links the task live, an
   expect(status).toBe(200);
   for (const member of [sam, ada]) {
     await expectLive(member.page, async () => {
-      const links = member.page.getByRole("list", { name: "GitHub links" });
-      await expect(links.getByRole("link", { name: /Add the search index/ })).toBeVisible({ timeout: LIVE_WITHIN });
-      await expect(links.getByText("Open", { exact: true })).toBeVisible();
-      await expect(links.getByText("Closes this task", { exact: true })).toBeVisible();
+      const links = member.page.getByRole("table", { name: "GitHub links" });
+      await expect(links.getByRole("link", { name: /^Pull request: .*Add the search index/ })).toBeVisible({ timeout: LIVE_WITHIN });
+      // The state has no column on a phone; it is in the details there.
+      await expect(links.getByText("Open", { exact: true })).toHaveCount(1);
+      await expect(links).toContainText("Closes this task");
     });
   }
 
@@ -134,13 +139,17 @@ test("GitHub links: a signed pull request naming the key links the task live, an
   await dialog.getByRole("button", { name: "Add link", exact: true }).click();
   await expect(dialog).toHaveCount(0, { timeout: LIVE_WITHIN });
   await expectLive(sam.page, async () => {
-    await expect(sam.page.getByRole("link", { name: /acme\/other#5/ })).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(sam.page.getByRole("link", { name: /^Issue: acme\/other#5/ })).toBeVisible({ timeout: LIVE_WITHIN });
   });
   // Sam may not remove GitHub's link, but may remove a manual one; Ada removes it.
-  await expect(sam.page.getByRole("button", { name: /Remove link .*Add the search index/ })).toHaveCount(0);
-  await ada.page.getByRole("button", { name: "Remove link acme/other#5", exact: true }).click();
+  await sam.page.getByRole("button", { name: /^Actions for .*Add the search index/ }).click();
+  await expect(sam.page.getByRole("menuitem", { name: "Copy link" })).toBeVisible();
+  await expect(sam.page.getByRole("menuitem", { name: "Remove link" })).toHaveCount(0);
+  await sam.page.keyboard.press("Escape");
+  await chooseRowAction(ada.page, "acme/other#5", "Remove link");
+  await ada.page.getByRole("dialog", { name: "Remove this link?" }).getByRole("button", { name: "Remove link", exact: true }).click();
   await expectLive(sam.page, async () => {
-    await expect(sam.page.getByRole("link", { name: /acme\/other#5/ })).toHaveCount(0, { timeout: LIVE_WITHIN });
+    await expect(sam.page.getByRole("link", { name: /^Issue: acme\/other#5/ })).toHaveCount(0, { timeout: LIVE_WITHIN });
   });
   expect(await noSideScroll(sam.page)).toBe(true);
 });

@@ -30,6 +30,8 @@ import {
   ListTodo,
   SquareCheckBig,
   Zap,
+  Ellipsis,
+  UsersRound,
   Sparkles,
 } from "lucide-react";
 
@@ -72,7 +74,10 @@ export type AppIconName =
   // Intelligence (H6 FR-25): Ask.
   | "ask"
   // Enterprise (H7 row 6): API tokens.
-  | "api";
+  | "api"
+  // The side menu: More, and Teams beside Members.
+  | "more"
+  | "teams";
 
 const icons: Record<AppIconName, LucideIcon> = {
   home: House,
@@ -106,6 +111,8 @@ const icons: Record<AppIconName, LucideIcon> = {
   automations: Zap,
   ask: Sparkles,
   api: KeyRound,
+  more: Ellipsis,
+  teams: UsersRound,
 };
 
 export function AppIcon({ name, className = "size-4" }: { name: AppIconName; className?: string }) {

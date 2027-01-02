@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { chooseRowAction } from "../helpers/rowActions";
 
 // The audit log, row 5 (H7 TDD, test plan; FRD F5, FR-27 to FR-31, FR-76,
 // NFR-6): Amy (an admin) keeps the audit log open while Olu (the owner)
@@ -40,7 +41,10 @@ test("audit log: a role change reaches an admin's open log as a new event, and i
 
   // Olu makes Sam an admin in another browser.
   await olu.page.goto(`/workspace/${workspace.id}/members`);
-  await olu.page.getByRole("combobox", { name: "Role for Sam", exact: true }).selectOption("ADMIN");
+  await chooseRowAction(olu.page, "Sam", "Change role");
+  const role = olu.page.getByRole("dialog", { name: "Change Sam’s role" });
+  await role.getByRole("combobox", { name: "Role", exact: true }).selectOption("ADMIN");
+  await role.getByRole("button", { name: "Change role", exact: true }).click();
 
   const notice = amy.page.getByRole("button", { name: "1 new event", exact: true });
   await expectLive(amy.page, async () => {
@@ -48,8 +52,7 @@ test("audit log: a role change reaches an admin's open log as a new event, and i
     await expect(amy.page.getByText("No events yet.")).toBeVisible();
     await notice.click();
     const row = table(amy.page).getByRole("row").nth(1);
-    await expect(row).toContainText("Changed the role of Sam from member to admin");
-    await expect(row).toContainText("Owner now");
+    await expect(row).toContainText("Olu changed the role of Sam from member to admin");
     await expect(notice).toHaveCount(0);
   });
 
@@ -59,11 +62,14 @@ test("audit log: a role change reaches an admin's open log as a new event, and i
   await expect(olu.page.getByRole("dialog", { name: "Your invite link" })).toBeVisible();
   await expect(notice).toBeVisible({ timeout: LIVE_WITHIN });
   await notice.click();
-  const invite = table(amy.page).getByRole("row").filter({ hasText: "Created the invite link for members" });
+  const invite = table(amy.page).getByRole("row").filter({ hasText: "created the invite link for members" });
   await expect(invite).toBeVisible();
   await expect(invite).not.toContainText("now");
-  await invite.getByRole("button", { name: "Details", exact: true }).click();
-  await expect(amy.page.getByText("IP address")).toBeVisible();
+  await invite.getByRole("button", { name: /^View details: / }).click();
+  const details = amy.page.getByRole("dialog");
+  await expect(details.getByText("Owner", { exact: true })).toBeVisible();
+  await expect(details.getByText("IP address")).toBeVisible();
+  await details.getByRole("button", { name: "Close", exact: true }).click();
 
   // Filters narrow the list, live in the address and survive a reload.
   await amy.page.getByRole("button", { name: "Action filter: Any action", exact: true }).click();
@@ -83,13 +89,14 @@ test("audit log: a role change reaches an admin's open log as a new event, and i
   expect(csv).toContain("MEMBER_ROLE_CHANGED");
   await expect(amy.page.getByText("Downloading 1 entry.")).toBeVisible();
   await amy.page.getByRole("button", { name: "Clear filter", exact: true }).click();
-  await expect(table(amy.page).getByRole("row").filter({ hasText: "Exported the audit log" })).toBeVisible();
+  await expect(table(amy.page).getByRole("row").filter({ hasText: "exported the audit log" })).toBeVisible();
 
-  // Sam, an admin now, can open it: on a phone the rows stack with the same information.
+  // Sam, an admin now, can open it: on a phone each entry is one row, and its details hold the rest.
   await sam.page.setViewportSize(PHONE);
   await sam.page.goto(auditPath);
-  await expect(table(sam.page).getByText("Changed the role of Sam from member to admin")).toBeVisible({ timeout: 15_000 });
-  await expect(table(sam.page).getByText("Owner now")).toBeVisible();
+  await expect(table(sam.page).getByText("changed the role of Sam from member to admin")).toBeVisible({ timeout: 15_000 });
+  await chooseRowAction(sam.page, "Olu changed the role of Sam from member to admin", "View details");
+  await expect(sam.page.getByRole("dialog").getByText("Owner now")).toBeVisible();
   expect(await noPageScroll(sam.page)).toBe(true);
 
   for (const member of [olu, amy, sam]) await member.context.close();

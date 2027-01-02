@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { useState } from "react";
 import type { PremiseImportResult } from "@repo/validators/premise";
 
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { Button } from "@/components/ui/Button";
+import { DataTable, RowLink, RowTitle } from "@/components/ui/DataTable";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { premiseNumber } from "@/lib/premises/name";
 import { CHECKS_LIVE } from "@/lib/premises/release";
@@ -53,15 +54,18 @@ export function CuratorPage() {
       {queue.isLoading ? <div className="mt-3"><LoadingState label="Loading what the checks found" /></div> : null}
       {queue.error ? <div className="mt-3"><ErrorState title="Could not load what the checks found" {...retry(queue)} /></div> : null}
       {queue.data && !queue.data.findings.length ? <p className="mt-2 text-base text-text-secondary">{CHECKS_LIVE ? "Nothing to confirm." : "Nothing to confirm. Daily checks have not started yet."}</p> : null}
-      {queue.data?.findings.length ? <ul aria-label="Changes to confirm" className="m-0 mt-4 list-none border border-border bg-surface p-0">
-        {queue.data.findings.map((finding) => <li key={finding.id} className="border-t border-border first:border-t-0">
-          <Link href={`/premises/curate/${finding.id}`} className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3.5 hover:bg-surface-hover sm:px-6">
-            <span className="text-sm text-text-muted">{premiseNumber(finding.number)}</span>
-            <span className="min-w-0 flex-[1_1_16rem] font-semibold text-text-primary wrap-anywhere">{finding.statement}</span>
-            <span className="text-sm text-text-muted">Found on {premiseDayText(new Date(finding.createdAt))}</span>
-          </Link>
-        </li>)}
-      </ul> : null}
+      {queue.data?.findings.length ? <div className="mt-4"><DataTable
+        label="Changes to confirm"
+        rows={queue.data.findings}
+        rowKey={(finding) => finding.id}
+        rowName={(finding) => finding.statement}
+        columns={[
+          { key: "fact", header: "Fact", cell: (finding) => <RowTitle><RowLink href={`/premises/curate/${finding.id}`}>{finding.statement}</RowLink></RowTitle> },
+          { key: "number", header: "Number", width: "w-24", from: "sm", cell: (finding) => premiseNumber(finding.number) },
+          { key: "found", header: "Found on", width: "w-44", from: "md", cell: (finding) => premiseDayText(new Date(finding.createdAt)) },
+        ]}
+        button={(finding) => ({ key: "look", label: "Look at it", icon: ArrowUpRight, href: `/premises/curate/${finding.id}` })}
+      /></div> : null}
     </section>
 
     <section aria-labelledby="drafts-heading" className="min-w-0 pt-10">

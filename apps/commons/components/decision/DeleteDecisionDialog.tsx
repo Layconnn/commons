@@ -8,10 +8,12 @@ import { useDecisionActions } from "@/hooks/useDecision";
 import { dialogPanelClasses, dialogTitleClasses, scrimClasses } from "@/components/ui/overlay";
 import { Button } from "@/components/ui/Button";
 
-export function DeleteDecisionDialog({ workspaceId, decision, onClose }: {
+export function DeleteDecisionDialog({ workspaceId, decision, onClose, onDeleted }: {
   workspaceId: string;
   decision: { id: string; question: string; version: number; status: "PROPOSED" | "DECIDED" | "SUPERSEDED" };
   onClose: () => void;
+  // From a list, which stays; the record goes back to the list.
+  onDeleted?: () => void;
 }) {
   const router = useRouter();
   const { remove } = useDecisionActions(workspaceId);
@@ -24,7 +26,7 @@ export function DeleteDecisionDialog({ workspaceId, decision, onClose }: {
     submitting.current = true;
     try {
       await remove.mutateAsync({ workspaceId, decisionId: decision.id, expectedVersion: decision.version });
-      router.push(`/workspace/${workspaceId}/decisions`);
+      if (onDeleted) onDeleted(); else router.push(`/workspace/${workspaceId}/decisions`);
     } catch { /* The error stays in the dialog. */ }
     finally { submitting.current = false; }
   };

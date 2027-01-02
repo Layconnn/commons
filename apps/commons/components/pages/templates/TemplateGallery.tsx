@@ -12,7 +12,7 @@ export type TemplateGalleryProps = { workspaceId: string; open: boolean; onClose
 
 export function TemplateGallery({ workspaceId, open, onClose, parentId, private: isPrivate, pageId, initialKey }: TemplateGalleryProps) {
   if (!open) return null;
-  return <Modal title={pageId ? "Start from a template" : "New page from a template"} description="Built-in templates first, then the ones your workspace saved." onClose={onClose} size="wide" initialFocus="nav button">
+  return <Modal title={pageId ? "Start from a template" : "New page from a template"} description="Built-in templates first, then the ones your workspace saved." onClose={onClose} size="wide" initialFocus="table button">
     <TemplateBrowser workspaceId={workspaceId} parentId={parentId} private={isPrivate} pageId={pageId} headingLevel={3} initialKey={initialKey} onDone={onClose} />
   </Modal>;
 }

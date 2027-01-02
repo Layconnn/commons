@@ -89,9 +89,12 @@ test("action items: ticked in My action items, unticked on the decision's Follow
   await sam.page.goto("/action-items");
   await waitUntilLive(sam.page);
   await expect(sam.page.getByRole("heading", { level: 1, name: "My action items" })).toBeVisible();
-  const overdue = sam.page.getByRole("list", { name: "Overdue" });
+  const overdue = sam.page.getByRole("table", { name: "Overdue" });
   await expect(overdue.getByRole("checkbox", { name: /Done: .*book the venue/ })).toBeVisible();
-  await expect(overdue.getByRole("link", { name: "Launch sync" })).toBeVisible();
+  // The page is in the menu where its column has no room.
+  await overdue.getByRole("button", { name: /^Actions for .*book the venue/ }).click();
+  await expect(sam.page.getByRole("menuitem", { name: "Open in page" })).toHaveAttribute("href", /\/pages\/.+#b-t1$/);
+  await sam.page.keyboard.press("Escape");
   await expect(sam.page.getByText("Salary notes")).toHaveCount(0);
   expect(await noHorizontalScroll(sam.page)).toBe(true);
 
@@ -102,17 +105,17 @@ test("action items: ticked in My action items, unticked on the decision's Follow
 
   // Sam ticks it; Ada's Follow-ups follow without a reload.
   await overdue.getByRole("checkbox", { name: /Done: .*book the venue/ }).check();
-  await expect(sam.page.getByRole("list", { name: "Overdue" })).toHaveCount(0);
+  await expect(sam.page.getByRole("table", { name: "Overdue" })).toHaveCount(0);
   await expectLive(ada.page, async () => {
     await expect(ada.page.getByRole("heading", { name: "Follow-ups · 1 of 1 done" })).toBeVisible({ timeout: LIVE_WITHIN });
   });
 
   // Ada (an editor of the page) unticks it there; it comes back on Sam's list.
-  const followUps = ada.page.getByRole("list", { name: "Follow-ups" });
+  const followUps = ada.page.getByRole("table", { name: "Follow-ups" });
   await followUps.getByRole("checkbox", { name: /Done: .*book the venue/ }).uncheck();
   await expect(ada.page.getByRole("heading", { name: "Follow-ups · 0 of 1 done" })).toBeVisible();
   await expectLive(sam.page, async () => {
-    await expect(sam.page.getByRole("list", { name: "Overdue" }).getByRole("checkbox", { name: /Done: .*book the venue/ })).not.toBeChecked({ timeout: LIVE_WITHIN });
+    await expect(sam.page.getByRole("table", { name: "Overdue" }).getByRole("checkbox", { name: /Done: .*book the venue/ })).not.toBeChecked({ timeout: LIVE_WITHIN });
   });
 
   // Needs you on Home shows the overdue item with Done; Done ticks it, and Ada sees it.
@@ -156,18 +159,21 @@ test("meeting panel: a decision line proposed by one member shows as proposed in
   // Both open From these notes: the line, the proposed Decision to record, two action items.
   await ada.page.getByRole("button", { name: /From these notes/ }).click();
   const adaPanel = ada.page.getByRole("complementary", { name: "From these notes" });
-  await expect(adaPanel.getByRole("button", { name: "Propose: move the launch to Monday" })).toBeVisible();
-  await expect(adaPanel.getByRole("list", { name: "Action items" }).getByText("No owner")).toBeVisible();
+  const line = adaPanel.getByRole("table", { name: "Decision lines" }).getByRole("row").filter({ hasText: "move the launch to Monday" });
+  await expect(line.getByText("Not proposed")).toBeVisible();
+  await expect(adaPanel.getByRole("table", { name: "Action items" }).getByRole("rowheader")).toHaveCount(2);
   await sam.page.getByRole("button", { name: /From these notes/ }).click();
   const samPanel = sam.page.getByRole("complementary", { name: "From these notes" });
   expect(await noHorizontalScroll(sam.page)).toBe(true);
 
   // Sam proposes the line; Ada's panel shows it proposed without a reload.
-  await samPanel.getByRole("button", { name: "Propose: move the launch to Monday" }).click();
+  await samPanel.getByRole("button", { name: "Actions for move the launch to Monday", exact: true }).click();
+  await sam.page.getByRole("menuitem", { name: "Propose", exact: true }).click();
+  await sam.page.getByRole("dialog", { name: "Propose this decision?" }).getByRole("button", { name: "Propose", exact: true }).click();
   await expect(samPanel.getByText("Proposed 1 decision.")).toBeVisible();
   await expectLive(ada.page, async () => {
-    await expect(adaPanel.getByRole("button", { name: "Propose: move the launch to Monday" })).toHaveCount(0, { timeout: LIVE_WITHIN });
-    await expect(adaPanel.getByRole("link", { name: "Proposed · Open decision" })).toHaveCount(2);
+    await expect(line.getByText("Proposed", { exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(adaPanel.getByText("Not proposed")).toHaveCount(0);
   });
   const prisma = await db();
   const proposed = await prisma.decision.findFirstOrThrow({ where: { sourcePageId: notes.id, sourcePageBlockId: "n1" } });

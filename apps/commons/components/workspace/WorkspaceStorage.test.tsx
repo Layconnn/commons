@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
+import { renderUi as render } from "@/components/ui/rowMenu.testing";
 
 const MB = 1024 * 1024;
 const mocks = vi.hoisted(() => ({ data: null as unknown }));
@@ -34,10 +35,11 @@ describe("Workspace storage", () => {
     expect(screen.getByRole("img").getAttribute("aria-label")).toBe("20.0 MB of 1 GB used: Images 10.0 MB, PDFs 10.0 MB");
     const kinds = within(screen.getByRole("list", { name: "Storage by kind of file" })).getAllByRole("listitem");
     expect(kinds.map((row) => row.textContent)).toEqual(["Images10.0 MB · 3 files", "PDFs10.0 MB · 1 file", "Documents and spreadsheets0 B · 0 files", "Other files0 B · 0 files"]);
-    const files = within(screen.getByRole("list", { name: "Largest files" })).getAllByRole("listitem");
+    const files = within(screen.getByRole("table", { name: "Largest files" })).getAllByRole("row").slice(1);
     expect(files[0]!.textContent).toContain("deck.pdf9.0 MB");
     expect(within(files[1]!).getByRole("link", { name: "Launch plan" }).getAttribute("href")).toBe("/workspace/w1/discussions/d1#comment-c1");
-    expect(files[1]!.textContent).toContain("Reply in Launch plan · Sam");
+    expect(files[1]!.textContent).toContain("Reply in Launch planSam");
+    expect(within(files[1]!).getByRole("link", { name: "Open reply: mock.png" }).getAttribute("href")).toBe("/workspace/w1/discussions/d1#comment-c1");
     expect(screen.queryByRole("status")).toBeNull();
   });
 

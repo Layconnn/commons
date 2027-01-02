@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { chooseRowAction } from "../helpers/rowActions";
 
 // Knowledge, row 4 (H4 TDD, test plan; FRD F6, FR-23 to FR-25): Maya and Sam
 // open the workspace's Templates. Maya previews the built-ins, renames and
@@ -16,9 +17,13 @@ test.afterEach(clearNotificationBacklog);
 const LIVE_WITHIN = 5_000;
 const PHONE = { width: 390, height: 844 };
 
-const templateList = (page: Page) => page.getByRole("navigation", { name: "Templates" });
-// A row's name is the template's name, then its description (the icon is hidden).
-const templateRow = (page: Page, name: string) => templateList(page).getByRole("button", { name: new RegExp(`^${name}`) });
+const templateRow = (page: Page, name: string) => page.getByRole("main").getByRole("rowheader", { name: new RegExp(`${name}$`) });
+// Opens a template's preview from the menu at the end of its row.
+async function preview(page: Page, name: string) {
+  await chooseRowAction(page, name, "Use template");
+  return page.getByRole("region", { name: `Preview of ${name}` });
+}
+const closePreview = (page: Page) => page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
 
 test("templates: built-ins previewed, a workspace template renamed and deleted live for another member, a page started from Proposal", async ({ browser }) => {
   const maya = await signUp(browser, "Maya");
@@ -42,19 +47,19 @@ test("templates: built-ins previewed, a workspace template renamed and deleted l
   for (const name of ["Proposal", "Meeting notes", "Project spec", "Retrospective", "One-on-one", "Weekly update", "Incident review"]) {
     await expect(templateRow(maya.page, name)).toBeVisible();
   }
-  const proposal = maya.page.getByRole("region", { name: "Preview of Proposal" });
+  const proposal = await preview(maya.page, "Proposal");
   await expect(proposal.getByRole("heading", { name: "Decisions this proposal asks for" })).toBeVisible();
   await expect(proposal.getByText("Decision to record")).toBeVisible();
-  await templateRow(maya.page, "Meeting notes").click();
-  const notes = maya.page.getByRole("region", { name: "Preview of Meeting notes" });
+  await closePreview(maya.page);
+  const notes = await preview(maya.page, "Meeting notes");
   await expect(notes.getByRole("heading", { name: "Action items" })).toBeVisible();
   await expect(notes.getByText("@Maya").first()).toBeVisible();
+  await closePreview(maya.page);
 
   // FR-25: Maya renames her template; Sam's open list follows.
   await expect(templateRow(sam.page, "Incident review")).toBeVisible();
-  await templateRow(maya.page, "Incident review").click();
-  await maya.page.getByRole("button", { name: "Rename", exact: true }).click();
-  const form = maya.page.getByRole("form", { name: "Rename Incident review" });
+  await chooseRowAction(maya.page, "Incident review", "Rename");
+  const form = maya.page.getByRole("dialog", { name: "Rename template" });
   await form.getByRole("textbox", { name: "Name", exact: true }).fill("Postmortem");
   await form.getByRole("button", { name: "Save", exact: true }).click();
   await expect(form).toBeHidden();
@@ -64,22 +69,23 @@ test("templates: built-ins previewed, a workspace template renamed and deleted l
     await expect(templateRow(sam.page, "Incident review")).toHaveCount(0);
   });
   // Sam neither created it nor manages the workspace: no Rename or Delete for him.
-  await templateRow(sam.page, "Postmortem").click();
-  await expect(sam.page.getByRole("region", { name: "Preview of Postmortem" })).toBeVisible();
-  await expect(sam.page.getByRole("button", { name: "Rename", exact: true })).toHaveCount(0);
+  await sam.page.getByRole("button", { name: "Actions for Postmortem" }).click();
+  await expect(sam.page.getByRole("menuitem", { name: "Use template" })).toBeVisible();
+  await expect(sam.page.getByRole("menuitem", { name: /^(Rename|Delete)/ })).toHaveCount(0);
+  await sam.page.keyboard.press("Escape");
 
-  // Maya deletes it; it leaves Sam's list, and his preview falls back to Proposal.
-  await maya.page.getByRole("button", { name: "Delete", exact: true }).click();
+  // Maya deletes it; it leaves Sam's list.
+  await chooseRowAction(maya.page, "Postmortem", "Delete");
   await maya.page.getByRole("button", { name: "Delete template", exact: true }).click();
   await expect(templateRow(maya.page, "Postmortem")).toHaveCount(0);
   await expectLive(sam.page, async () => {
     await expect(templateRow(sam.page, "Postmortem")).toHaveCount(0, { timeout: LIVE_WITHIN });
-    await expect(sam.page.getByRole("region", { name: "Preview of Proposal" })).toBeVisible();
   });
   expect(await sam.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 
   // FR-24: Sam starts a page from Proposal; it opens, filled for him.
-  await sam.page.getByRole("button", { name: "Use template", exact: true }).click();
+  await preview(sam.page, "Proposal");
+  await sam.page.getByRole("dialog").getByRole("button", { name: "Use template", exact: true }).click();
   await expect(sam.page).toHaveURL(new RegExp(`/workspace/${workspace.id}/pages/c[a-z0-9]+$`), { timeout: 15_000 });
   const pageId = sam.page.url().split("/").at(-1)!;
   const created = await prisma.page.findUniqueOrThrow({ where: { id: pageId } });

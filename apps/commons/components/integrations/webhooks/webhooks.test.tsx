@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { chooseRowAction, renderUi as render } from "@/components/ui/rowMenu.testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { WebhookDeliveryView, WebhookEndpointView } from "@repo/validators/enterprise";
@@ -78,6 +79,25 @@ describe("WebhooksPage (H7 FRD, F7.1, FR-41)", () => {
     expect((screen.getByRole("button", { name: "Add endpoint" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("does everything to an endpoint from its row, each in its own dialog", async () => {
+    mocks.list = [endpoint({ description: "Deploy bot" }), endpoint({ id: "e2", description: "Old bot", status: "off", enabled: false })];
+    mocks.actions.rotateSecret.mutate.mockImplementation((_input, options) => options.onSuccess({ endpoint: endpoint(), secret: "whsec_new" }));
+    mocks.actions.test.mutate.mockImplementation((_input, options) => options.onSuccess());
+    render(<WebhooksPage workspaceId="w1" />);
+    await chooseRowAction("Deploy bot", "Send test event");
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Send a test event?" })).getByRole("button", { name: "Send test event" }));
+    expect(mocks.actions.test.mutate).toHaveBeenCalledWith({ endpointId: "e1" }, expect.any(Object));
+    expect(screen.getByRole("status").textContent).toContain("Test event sent.");
+    await chooseRowAction("Deploy bot", "Rotate secret");
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Rotate the signing secret?" })).getByRole("button", { name: "Rotate secret" }));
+    expect(screen.getByDisplayValue("whsec_new")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByDisplayValue("whsec_new")).toBeNull();
+    await chooseRowAction("Old bot", "Turn on");
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Turn on this endpoint?" })).getByRole("button", { name: "Turn on" }));
+    expect(mocks.actions.setEnabled.mutate).toHaveBeenCalledWith({ endpointId: "e2", enabled: true }, expect.any(Object));
+  }, 20_000);
+
   it("adds an endpoint for chosen events and shows its secret once", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
@@ -131,16 +151,20 @@ describe("EndpointPage (H7 FRD, F7.2 to F7.4, FR-47, FR-48)", () => {
     expect(mocks.fetchNextPage).toHaveBeenCalled();
   });
 
-  it("opens a delivery, shows the answer as text, and redelivers", () => {
+  it("opens a delivery, shows the answer as text, and redelivers", async () => {
     mocks.deliveries = [delivery()];
     mocks.delivery = delivery({ request: { headers: { "Commons-Event": "decision.finalized" }, body: '{"id":"evt_1"}' }, response: { status: 200, headers: { server: "x" }, body: "<img src=x onerror=alert(1)>" } });
     render(<EndpointPage workspaceId="w1" endpointId="e1" />);
-    fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "decision.finalized details" }));
+    fireEvent.click(screen.getByRole("button", { name: "View details: decision.finalized" }));
     const dialog = screen.getByRole("dialog", { name: "decision.finalized" });
     expect(within(dialog).getByRole("region", { name: "Response body" }).textContent).toBe("<img src=x onerror=alert(1)>");
     expect(dialog.querySelector("img")).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: "Redeliver" }));
     expect(mocks.actions.redeliver.mutate).toHaveBeenCalledWith({ deliveryId: "d1" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await chooseRowAction("decision.finalized", "Redeliver");
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Send decision.finalized again?" })).getByRole("button", { name: "Redeliver" }));
+    expect(mocks.actions.redeliver.mutate).toHaveBeenLastCalledWith({ deliveryId: "d1" }, expect.any(Object));
   });
 
   it("asks before turning off, rotating and deleting", () => {

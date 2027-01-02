@@ -1,25 +1,28 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { AlertTriangle, FolderKanban, Plus } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 
 import type { ProjectStatusValue } from "@repo/validators/project";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/Button";
+import { DataTable, RowTitle } from "@/components/ui/DataTable";
 import { metaDot, metaLine } from "@/components/ui/metaLine";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { EMPTY_COPY } from "@/lib/work/labels";
+import { EMPTY_COPY, PROJECT_STATUS_LABELS } from "@/lib/work/labels";
 import { trpc } from "@/lib/trpc/api-client";
 
-import { ProjectCard } from "./ProjectCard";
+import { projectHref, useProjectMenu } from "./ProjectActions";
 import { ProjectForm } from "./ProjectForm";
-import { fieldClasses } from "./projectUI";
+import { fieldClasses, formatDay, isLate, progressLabel, progressPercent } from "./projectUI";
 
 // The Projects page (work FRD, F8.1, FR-29, FR-30): every project of the
-// workspace as cards with status, lead, target date, progress, overdue tasks
-// and decisions, filtered by status and lead, Active first then by target
+// workspace in a table with status, lead, target date, progress, overdue tasks
+// and decisions, each with its menu of actions, filtered by status and lead, Active first then by target
 // date. New project opens the form (also from Cmd-K, ?new=1; useSearchParams
 // needs the route's Suspense boundary). Full content
 // width. Live: project.changed and task.changed refetch project.list
@@ -43,6 +46,7 @@ export function ProjectsPage({ workspaceId }: { workspaceId: string }) {
   const router = useRouter();
   const [status, setStatus] = useState<StatusFilter>("open");
   const [lead, setLead] = useState("");
+  const menu = useProjectMenu(workspaceId);
   const [creating, setCreating] = useState(false);
   const statuses = STATUS_FILTERS.find((filter) => filter.value === status)?.statuses;
   const projects = trpc.project.list.useQuery({ workspaceId, ...(statuses ? { statuses } : {}), ...(lead ? { leadId: lead } : {}) }, { placeholderData: (previous) => previous });
@@ -97,11 +101,36 @@ export function ProjectsPage({ workspaceId }: { workspaceId: string }) {
         <p className="m-0 max-w-[60ch] text-text-secondary">{filtered ? "Try another status or lead." : EMPTY_COPY.projects}</p>
         {!filtered ? <Button variant="primary" icon={<Plus size={15} aria-hidden="true" />} onClick={() => setCreating(true)}>New project</Button> : null}
       </div> : null}
-      {list.length ? <ul aria-label="Projects" className="canopy-stagger @container m-0 list-none border-y border-border p-0">
-        {list.map((project) => <li key={project.id} className="min-w-0 border-t border-border first:border-t-0"><ProjectCard workspaceId={workspaceId} project={project} /></li>)}
-      </ul> : null}
+      {list.length ? <DataTable
+        label="Projects"
+        rows={list}
+        rowKey={(project) => project.id}
+        rowName={(project) => project.name}
+        button={menu.openProject}
+        actions={menu.actions}
+        columns={[
+          { key: "project", header: "Project", cell: (project) => <RowTitle icon={project.icon ? <span aria-hidden="true">{project.icon}</span> : <FolderKanban size={16} aria-hidden="true" />}>
+            <Link href={projectHref(workspaceId, project.id)} className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring">{project.name}</Link>
+          </RowTitle> },
+          { key: "status", header: "Status", width: "w-28", from: "sm", cell: (project) => PROJECT_STATUS_LABELS[project.status] },
+          { key: "progress", header: "Progress", width: "w-36", from: "lg", detail: (project) => `${progressLabel(project.progress)}${project.progress.total ? `, ${progressPercent(project.progress)}%` : ""}`, cell: (project) => <>
+            {project.overdue ? <span className="mr-1.5 inline-flex align-[-2px] text-danger" title={`${project.overdue} overdue`}><AlertTriangle size={14} aria-hidden="true" /><span className="sr-only">{project.overdue} overdue, </span></span> : null}{progressLabel(project.progress)}
+          </> },
+          { key: "target", header: "Target date", width: "w-32", from: "lg", cell: (project) => project.targetDate
+            ? <span className={isLate(project) ? "font-semibold text-danger" : ""}>{isLate(project) ? <span className="sr-only">Past its target date, </span> : null}{formatDay(project.targetDate)}</span>
+            : <span className="text-text-muted">No date</span> },
+          { key: "lead", header: "Lead", width: "w-40", from: "xl", detail: (project) => project.lead?.label ?? "No lead", cell: (project) => project.lead
+            ? <span className="flex min-w-0 items-center gap-2"><UserAvatar name={project.lead.label} photo={project.lead.avatarKey} className="size-6" /><span className="truncate">{project.lead.label}</span></span>
+            : <span className="text-text-muted">No lead</span> },
+          { key: "overdue", header: "Overdue", from: "details", cell: (project) => project.overdue === 1 ? "1 task" : `${project.overdue} tasks` },
+          { key: "decisions", header: "Decisions", from: "details", cell: (project) => project.decisions.length
+            ? project.decisions.map((decision) => <span key={decision.id} className="block">{decision.number ? `D${decision.number} · ` : ""}{decision.question}</span>)
+            : "No decisions linked" },
+        ]}
+      /> : null}
     </div>
 
+    {menu.dialogs}
     {creating || requested ? <ProjectForm workspaceId={workspaceId} onClose={closeForm} onSaved={(projectId) => router.push(`/workspace/${workspaceId}/projects/${projectId}`)} /> : null}
   </div>;
 }

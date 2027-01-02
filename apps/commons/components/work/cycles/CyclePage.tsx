@@ -8,10 +8,13 @@ import { useId, useState } from "react";
 import type { CycleDetail, CycleState, CycleTaskItem } from "@repo/validators/cycle";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { UserAvatar } from "@/components/common/UserAvatar";
+import { DataTable } from "@/components/ui/DataTable";
+import { taskName, useTaskMenu } from "@/components/work/tasks/TaskActions";
+import { TaskTitle } from "@/components/work/tasks/TaskTable";
 import { Board } from "@/components/work/board/Board";
 import { buttonClasses } from "@/components/ui/Button";
 import { metaDot, metaLine } from "@/components/ui/metaLine";
-import { StatusPill, TableFrame, tableClasses, type StatusTone } from "@/components/ui/Canopy";
+import { StatusPill, type StatusTone } from "@/components/ui/Canopy";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { PRIORITY_LABELS, STATUS_LABELS } from "@/lib/work/labels";
@@ -36,37 +39,30 @@ const STATE: Record<CycleState, { label: string; tone: StatusTone }> = {
 };
 
 function TaskTable({ workspaceId, tasks }: { workspaceId: string; tasks: CycleTaskItem[] }) {
-  return <div className="@container border-y border-border"><TableFrame label="Tasks in this cycle">
-    <table className={tableClasses.table}>
-      <thead><tr>
-        <th scope="col" className={`${tableClasses.th} !pl-0`}>Task</th>
-        <th scope="col" className={tableClasses.th}>Status</th>
-        <th scope="col" className={`${tableClasses.th} hidden @xl:table-cell`}>Priority</th>
-        <th scope="col" className={`${tableClasses.th} hidden @4xl:table-cell`}>Decision</th>
-        <th scope="col" className={`${tableClasses.th} hidden @2xl:table-cell`}>Assignee</th>
-      </tr></thead>
-      <tbody>{tasks.map((task) => <tr key={task.id} className={`${tableClasses.row} ${task.status === "CANCELED" ? "text-text-muted" : ""}`}>
-        <th scope="row" className={`${tableClasses.td} min-w-[14rem] text-left font-normal !pl-0`}>
-          <Link href={`/workspace/${workspaceId}/tasks/${encodeURIComponent(task.key)}`} className="group flex min-w-0 items-baseline gap-2">
-            <span className="shrink-0 whitespace-nowrap text-sm tabular-nums text-text-muted">{task.key}</span>
-            <span className={`min-w-0 wrap-anywhere text-text-primary group-hover:text-brand-link group-hover:underline ${task.status === "CANCELED" ? "line-through" : ""}`}>{task.title}</span>
-          </Link>
-        </th>
-        <td className={`${tableClasses.td} whitespace-nowrap text-text-secondary`}>{STATUS_LABELS[task.status]}</td>
-        <td className={`${tableClasses.td} hidden whitespace-nowrap text-text-secondary @xl:table-cell`}>{PRIORITY_LABELS[task.priority]}</td>
-        <td className={`${tableClasses.td} hidden max-w-[22rem] @4xl:table-cell`}>
-          {task.decision
-            ? <Link href={`/workspace/${workspaceId}/decisions/${task.decision.id}`} className="line-clamp-1 text-text-secondary underline-offset-4 hover:text-brand-link hover:underline">{task.decision.question}</Link>
-            : <span className="text-text-muted">No decision</span>}
-        </td>
-        <td className={`${tableClasses.td} hidden @2xl:table-cell`}>
-          {task.assignee
-            ? <span className="flex min-w-0 items-center gap-2"><UserAvatar name={task.assignee.label} photo={task.assignee.avatarKey} className="size-6" /><span className="truncate">{task.assignee.label}</span></span>
-            : <span className="text-text-muted">No one</span>}
-        </td>
-      </tr>)}</tbody>
-    </table>
-  </TableFrame></div>;
+  const menu = useTaskMenu();
+  const of = (task: CycleTaskItem) => ({ ...task, workspaceId });
+  return <>
+    <DataTable
+      label="Tasks in this cycle"
+      rows={tasks}
+      rowKey={(task) => task.id}
+      rowName={taskName}
+      button={(task) => menu.openTask(of(task))}
+      actions={(task) => menu.actions(of(task))}
+      columns={[
+        { key: "task", header: "Task", cell: (task) => <TaskTitle task={of(task)} /> },
+        { key: "status", header: "Status", width: "w-28", from: "sm", cell: (task) => STATUS_LABELS[task.status] },
+        { key: "assignee", header: "Assignee", width: "w-40", from: "lg", detail: (task) => task.assignee?.label ?? "No one", cell: (task) => task.assignee
+          ? <span className="flex min-w-0 items-center gap-2"><UserAvatar name={task.assignee.label} photo={task.assignee.avatarKey} className="size-6" /><span className="truncate">{task.assignee.label}</span></span>
+          : <span className="text-text-muted">No one</span> },
+        { key: "priority", header: "Priority", width: "w-28", from: "lg", cell: (task) => PRIORITY_LABELS[task.priority] },
+        { key: "decision", header: "Decision", width: "w-40", from: "xl", cell: (task) => task.decision
+          ? <Link href={`/workspace/${workspaceId}/decisions/${task.decision.id}`} className="underline-offset-4 hover:text-brand-link hover:underline">{task.decision.question}</Link>
+          : <span className="text-text-muted">No decision</span> },
+      ]}
+    />
+    {menu.dialogs}
+  </>;
 }
 
 function CycleTasks({ workspaceId, cycle }: { workspaceId: string; cycle: CycleDetail }) {

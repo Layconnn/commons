@@ -8,8 +8,10 @@ import { ConnectedAccounts } from "@/components/settings/ConnectedAccounts";
 import { useAuth } from "@/hooks/useAuth";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { SettingsGroup, SettingsHeader, SettingsRow } from "@/components/settings/SettingsFrame";
+import { ActionModal } from "@/components/common/ActionModal";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
+import { DataTable, RowTitle } from "@/components/ui/DataTable";
 import { trpc } from "@/lib/trpc/api-client";
 
 // Sessions and the security log (settings PRD, FR-8 to FR-10).
@@ -24,7 +26,7 @@ export function countryName(code: string | null | undefined): string | null {
 
 const isPhone = (device: string) => /iPhone|Android|iPad/.test(device);
 // How a session began (Google and GitHub sign-in FRD, FR-22).
-const METHOD_LABEL: Record<string, string> = { GOOGLE: "with Google ", GITHUB: "with GitHub ", SSO: "with single sign-on " };
+const METHOD_LABEL: Record<string, string> = { GOOGLE: "With Google, ", GITHUB: "With GitHub, ", SSO: "With single sign-on, " };
 const notice = "border-l-[3px] px-3 py-2 text-sm";
 
 export function SecurityOverview() {
@@ -55,47 +57,41 @@ export function SessionsSettings() {
   const signOut = trpc.security.signOutSession.useMutation({ onSuccess: refresh, onError: refresh });
   const signOutOthers = trpc.security.signOutOthers.useMutation({ onSuccess: refresh });
   const [confirming, setConfirming] = useState(false);
+  const [ending, setEnding] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const others = sessions.data?.filter((session) => !session.current) ?? [];
+  // Follows the list, so a session that ends elsewhere closes its dialog.
+  const current = others.find((session) => session.id === ending);
+  const sessionName = (session: { device: string; country: string | null }) => { const place = countryName(session.country); return `${session.device}${place ? ` in ${place}` : ""}`; };
 
   return <div className="min-w-0">
     <SettingsHeader title="Sessions" intro="Every device signed in to your account. Signing one out ends it at once; signing in again starts a new session." back={{ href: "/settings/security", label: "Security" }} />
     {sessions.data ? <>
-      <ul className="m-0 list-none border-b border-border p-0" aria-label="Signed-in sessions">
-        {sessions.data.map((session) => {
-          const Icon = isPhone(session.device) ? Smartphone : Monitor;
-          const place = countryName(session.country);
-          return <li key={session.id} className="flex flex-wrap items-center gap-4 border-t border-border py-4 first:border-t-0">
-            <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center text-text-secondary"><Icon size={18} /></span>
-            <div className="min-w-0 flex-1">
-              <p className="m-0 flex flex-wrap items-center gap-2 text-sm font-semibold text-text-primary">
-                {session.device}
-                {session.current ? <StatusPill tone="decided">This device</StatusPill> : null}
-              </p>
-              <p className="m-0 mt-0.5 text-xs text-text-muted">
-                {[place, session.current ? "Active now" : `Active ${timeAgo(session.lastSeenAt)}`, `Signed in ${METHOD_LABEL[session.signInMethod ?? ""] ?? ""}${fullDate(session.createdAt)}`].filter(Boolean).join(" · ")}
-              </p>
-            </div>
-            {!session.current ? <Button size="sm" variant="secondary" disabled={signOut.isPending}
-              onClick={() => { setDone(null); signOut.mutate({ sessionId: session.id }, { onSuccess: () => setDone(`${session.device} was signed out.`) }); }}
-              aria-label={`Sign out ${session.device}${place ? ` in ${place}` : ""}`}>Sign out</Button> : null}
-          </li>;
-        })}
-      </ul>
-      {others.length ? <div className="mt-5">
-        {confirming
-          ? <div role="group" aria-label="Confirm signing out other sessions" className="flex flex-wrap items-center gap-3 border-y border-border py-4">
-            <p className="m-0 min-w-0 flex-1 text-sm text-text-primary">Sign out {others.length === 1 ? "the other session" : `all ${others.length} other sessions`}? This device stays signed in.</p>
-            <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Cancel</Button>
-            <Button size="sm" variant="danger" disabled={signOutOthers.isPending}
-              onClick={() => signOutOthers.mutate(undefined, { onSuccess: (result) => { setConfirming(false); setDone(`${result.ended} ${result.ended === 1 ? "session was" : "sessions were"} signed out.`); } })}>
-              {signOutOthers.isPending ? "Signing out..." : "Sign out"}
-            </Button>
-          </div>
-          : <Button variant="secondary" icon={<LogOut size={15} aria-hidden="true" />} onClick={() => { setDone(null); setConfirming(true); }}>Sign out all other sessions</Button>}
-      </div> : <p className="mt-5 text-sm text-text-muted">This is the only device signed in.</p>}
-      {signOut.error ? <p role="alert" className={`mt-4 ${notice} border-danger bg-surface-subtle text-danger`}>{signOut.error.data?.code === "NOT_FOUND" ? "That session had already ended." : "Could not sign that session out. Try again."}</p> : null}
-      {signOutOthers.error ? <p role="alert" className={`mt-4 ${notice} border-danger bg-surface-subtle text-danger`}>Could not sign out your other sessions. Try again.</p> : null}
+      <DataTable
+        label="Signed-in sessions"
+        rows={sessions.data}
+        rowKey={(session) => session.id}
+        rowName={sessionName}
+        columns={[
+          { key: "device", header: "Device", cell: (session) => <span className="flex min-w-0 items-center gap-2">
+            <RowTitle icon={isPhone(session.device) ? <Smartphone size={17} aria-hidden="true" /> : <Monitor size={17} aria-hidden="true" />}>{session.device}</RowTitle>
+            {session.current ? <StatusPill tone="decided" className="shrink-0 whitespace-nowrap">This device</StatusPill> : null}
+          </span> },
+          { key: "active", header: "Last active", width: "w-32", from: "sm", cell: (session) => session.current ? "Active now" : timeAgo(session.lastSeenAt) },
+          { key: "place", header: "Place", width: "w-36", from: "lg", cell: (session) => countryName(session.country) ?? "Unknown" },
+          { key: "since", header: "Signed in", width: "w-48", from: "lg", cell: (session) => fullDate(session.createdAt), detail: (session) => `${METHOD_LABEL[session.signInMethod ?? ""] ?? ""}${fullDate(session.createdAt)}` },
+        ]}
+        details="button"
+        button={(session) => session.current ? null : { key: "sign-out", label: "Sign out", icon: LogOut, onSelect: () => { setDone(null); signOut.reset(); setEnding(session.id); } }}
+      />
+      {others.length ? <div className="mt-5"><Button variant="secondary" icon={<LogOut size={15} aria-hidden="true" />} onClick={() => { setDone(null); signOutOthers.reset(); setConfirming(true); }}>Sign out all other sessions</Button></div>
+        : <p className="mt-5 text-sm text-text-muted">This is the only device signed in.</p>}
+      {current ? <ActionModal title={`Sign out ${sessionName(current)}?`} description="It ends at once. Signing in there again starts a new session." confirmLabel="Sign out" busyLabel="Signing out…" danger
+        busy={signOut.isPending} error={signOut.error ? signOut.error.data?.code === "NOT_FOUND" ? "That session had already ended." : "Could not sign that session out. Try again." : null} onClose={() => setEnding(null)}
+        onConfirm={() => signOut.mutate({ sessionId: current.id }, { onSuccess: () => { setEnding(null); setDone(`${current.device} was signed out.`); } })} /> : null}
+      {confirming && others.length ? <ActionModal title={`Sign out ${others.length === 1 ? "the other session" : `all ${others.length} other sessions`}?`} description="This device stays signed in." confirmLabel="Sign out" busyLabel="Signing out…" danger
+        busy={signOutOthers.isPending} error={signOutOthers.error ? "Could not sign out your other sessions. Try again." : null} onClose={() => setConfirming(false)}
+        onConfirm={() => signOutOthers.mutate(undefined, { onSuccess: (result) => { setConfirming(false); setDone(`${result.ended} ${result.ended === 1 ? "session was" : "sessions were"} signed out.`); } })} /> : null}
       {done ? <p role="status" className={`mt-4 ${notice} border-success bg-callout text-text-primary`}>{done}</p> : null}
     </> : <div className="mt-7">{sessions.error
       ? <ErrorState title="Could not load your sessions" description="Please try again in a moment." onRetry={() => void sessions.refetch()} retrying={sessions.isFetching} />
@@ -140,26 +136,33 @@ export function eventTitle(kind: keyof typeof EVENTS, method: string | null | un
   return title;
 }
 
+function eventMeta(event: { kind: string; method?: string | null }) {
+  const known = EVENTS[event.kind as keyof typeof EVENTS];
+  return known ? { ...known, title: eventTitle(event.kind as keyof typeof EVENTS, event.method) } : { title: event.kind, Icon: LogIn, warn: false };
+}
+
 export function SecurityLogSettings() {
   const log = trpc.security.log.useInfiniteQuery({ take: 25 }, { getNextPageParam: (page) => page.nextCursor ?? undefined });
   const items = log.data?.pages.flatMap((page) => page.items) ?? [];
   return <div className="min-w-0">
     <SettingsHeader title="Security log" intro="What happened to your account in the last 90 days. A sign-in you don't recognise? Change your password and sign out your other sessions." back={{ href: "/settings/security", label: "Security" }} />
     {log.data ? items.length ? <>
-      <ol className="m-0 list-none border-b border-border p-0" aria-label="Security events">
-        {items.map((event) => {
-          const meta = EVENTS[event.kind as keyof typeof EVENTS] ?? { title: event.kind, Icon: LogIn, warn: false };
-          return <li key={event.id} className="flex items-start gap-4 border-t border-border py-3.5 first:border-t-0">
-            <span aria-hidden="true" className={`mt-0.5 grid size-5 shrink-0 place-items-center ${meta.warn ? "text-attention-text" : "text-text-secondary"}`}><meta.Icon size={15} /></span>
-            <div className="min-w-0 flex-1">
-              <p className={`m-0 text-sm font-semibold ${meta.warn ? "text-attention-text" : "text-text-primary"}`}>{event.kind in EVENTS ? eventTitle(event.kind as keyof typeof EVENTS, event.method) : meta.title}</p>
-              <p className="m-0 mt-0.5 text-xs text-text-muted">
-                {[event.device, countryName(event.country)].filter(Boolean).join(" · ")}{event.device || event.country ? " · " : ""}<time dateTime={new Date(event.createdAt).toISOString()}>{fullDate(event.createdAt)}</time>
-              </p>
-            </div>
-          </li>;
-        })}
-      </ol>
+      <DataTable
+        label="Security events"
+        rows={items}
+        rowKey={(event) => event.id}
+        rowName={(event) => eventMeta(event).title}
+        columns={[
+          { key: "event", header: "Event", cell: (event) => {
+            const { title, Icon, warn } = eventMeta(event);
+            return <RowTitle icon={<Icon size={15} aria-hidden="true" className={warn ? "text-attention-text" : ""} />}><span className={warn ? "text-attention-text" : ""}>{title}</span></RowTitle>;
+          } },
+          { key: "when", header: "When", width: "w-48", from: "sm", cell: (event) => <time dateTime={new Date(event.createdAt).toISOString()}>{fullDate(event.createdAt)}</time> },
+          { key: "device", header: "Device", width: "w-44", from: "lg", cell: (event) => event.device ?? "Not recorded" },
+          { key: "place", header: "Place", width: "w-36", from: "lg", cell: (event) => countryName(event.country) ?? "Not recorded" },
+        ]}
+        details="button"
+      />
       {log.hasNextPage ? <div className="mt-4"><Button variant="secondary" disabled={log.isFetchingNextPage} onClick={() => void log.fetchNextPage()}>{log.isFetchingNextPage ? "Loading..." : "Show older"}</Button></div> : null}
     </> : <div className="mt-7"><EmptyState title="Nothing yet" description="Sign-ins and changes to your account will appear here." /></div>
       : <div className="mt-7">{log.error

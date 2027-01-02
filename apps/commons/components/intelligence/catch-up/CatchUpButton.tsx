@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { History } from "lucide-react";
 
-import { railRow } from "@/components/shell/rail";
+import { railIcon, railRow } from "@/components/shell/rail";
 
 // Catch me up in the workspace navigation (H6 FRD, F3.1, FR-24). A plain
 // link: What changed needs no AI, so it shows whatever the AI state. Styled
@@ -22,7 +22,8 @@ export function CatchUpButton({ workspaceId, collapsed = false, onNavigate }: { 
       onClick={onNavigate}
       className={railRow({ active, collapsed })}
     >
-      {collapsed ? <History aria-hidden="true" className="size-4" strokeWidth={1.7} /> : <span className="truncate">Catch me up</span>}
+      <History aria-hidden="true" className={collapsed ? "size-4" : railIcon} strokeWidth={1.7} />
+      {collapsed ? null : <span className="truncate">Catch me up</span>}
     </Link>
   );
 }

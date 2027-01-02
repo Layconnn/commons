@@ -13,6 +13,9 @@ export function railRow({ active = false, collapsed = false, strong = false }: {
   ].filter(Boolean).join(" ");
 }
 
+/** The icon before a row's name. */
+export const railIcon = "size-[1.0625rem] shrink-0 opacity-80";
+
 /** What a row has beside its name: an icon button on forest, or on the current row. */
 export function railRowButton(active = false) {
   return `grid size-7 shrink-0 place-items-center rounded-sm pointer-coarse:size-11 ${active ? "text-text-muted hover:bg-surface-active hover:text-text-primary" : "text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-text-strong"}`;

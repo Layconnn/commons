@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { chooseRowAction, openRowMenu, renderUi as render } from "@/components/ui/rowMenu.testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiTokenView } from "@repo/validators/enterprise";
@@ -86,15 +87,20 @@ describe("API tokens", () => {
     expect(create.mutate.mock.calls[0]![0].workspaceIds).toBe("all");
   });
 
-  it("lists a token without its secret and asks before revoking it", () => {
+  it("lists a token without its secret and asks before revoking it", async () => {
     mocks.mine.data = [token({ lastUsedAt: new Date(), blockedIn: ["Marketing"] }), token({ id: "t2", name: "Old one", workspaces: "all", expiresAt: new Date(Date.now() - DAY) })];
     render(<ApiTokens />);
-    const [first, second] = within(screen.getByRole("list", { name: "Your API tokens" })).getAllByRole("listitem");
-    for (const text of ["cmns_pat_t1…wxyz", "Propose decisions", "Platform", "Last used just now", "Revoked by an admin in Marketing."]) expect(first!.textContent).toContain(text);
+    const [, first, second] = within(screen.getByRole("table", { name: "Your API tokens" })).getAllByRole("row");
+    for (const text of ["Propose decisions", "Platform", "just now"]) expect(first!.textContent).toContain(text);
     for (const text of ["Expired", "All workspaces", "Never used"]) expect(second!.textContent).toContain(text);
-    fireEvent.click(screen.getByRole("button", { name: "Revoke Weekly report" }));
+    fireEvent.click(screen.getByRole("button", { name: "View details: Weekly report" }));
+    const details = screen.getByRole("dialog", { name: "Weekly report" });
+    for (const text of ["cmns_pat_t1…wxyz", "Revoked by an admin in Marketing."]) expect(details.textContent).toContain(text);
+    fireEvent.click(within(details).getByRole("button", { name: "Close" }));
+    await chooseRowAction("Weekly report", "Revoke token");
+    const dialog = await screen.findByRole("dialog", { name: "Revoke Weekly report?" });
     expect(revoke.mutate).not.toHaveBeenCalled();
-    fireEvent.click(within(screen.getByRole("group", { name: "Confirm revoking Weekly report" })).getByRole("button", { name: "Revoke token" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Revoke token" }));
     expect(revoke.mutate.mock.calls[0]![0]).toEqual({ tokenId: "t1" });
   });
 
@@ -117,15 +123,19 @@ describe("the workspace's API page", () => {
   });
   afterEach(cleanup);
 
-  it("lists workspace tokens apart from members' tokens, and revokes one here", () => {
+  it("lists workspace tokens apart from members' tokens, and revokes one here", async () => {
     render(<WorkspaceApi workspaceId="w1" />);
-    expect(within(screen.getByRole("list", { name: "Workspace tokens" })).getByText("Dashboard")).toBeTruthy();
-    const members = screen.getByRole("list", { name: "Members' personal tokens" });
+    expect(within(screen.getByRole("table", { name: "Workspace tokens" })).getByText("Dashboard")).toBeTruthy();
+    const members = screen.getByRole("table", { name: "Members' personal tokens" });
     expect(within(members).getByText("Revoked here")).toBeTruthy();
-    expect(within(members).queryByRole("button", { name: "Revoke Stopped" })).toBeNull();
-    fireEvent.click(within(members).getByRole("button", { name: "Revoke Weekly report" }));
-    expect(within(members).getByText(/stops working in this workspace at once/)).toBeTruthy();
-    fireEvent.click(within(members).getByRole("button", { name: "Revoke token" }));
+    const stopped = await openRowMenu("Stopped");
+    expect(within(stopped).queryByRole("menuitem", { name: "Revoke token" })).toBeNull();
+    fireEvent.keyDown(stopped, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    await chooseRowAction("Weekly report", "Revoke token");
+    const dialog = await screen.findByRole("dialog", { name: "Revoke Weekly report?" });
+    expect(within(dialog).getByText(/stops working in this workspace at once/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Revoke token" }));
     expect(revoke.mutate.mock.calls[0]![0]).toEqual({ workspaceId: "w1", tokenId: "t1" });
   });
 

@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import type { ConversationKind } from "@repo/validators/conversation";
 import { MESSAGE_MAX, type MessageItem as MessageData, type SystemMetadata } from "@repo/validators/message";
+import { ActionModal } from "@/components/common/ActionModal";
 import { Markdown } from "@/components/common/Markdown";
 import { GuestLabel } from "@/components/common/GuestLabel";
 import { useViewerIsGuest } from "@/components/guests/GuestContext";
@@ -15,6 +16,7 @@ import { UserAvatar } from "@/components/common/UserAvatar";
 import { Attachments } from "@/components/files/Attachments";
 import { Button } from "@/components/ui/Button";
 import { menuItemClasses, floatPanelClasses } from "@/components/ui/overlay";
+import { afterMenu } from "@/components/ui/RowMenu";
 import { useConversationStore } from "@/hooks/useConversation";
 import { trpc } from "@/lib/trpc/api-client";
 import { resolveUserIdentity } from "@/lib/user-identity";
@@ -78,6 +80,7 @@ export function MessageItem({ workspaceId, conversationKind, message, grouped, v
   const [menuOpen, setMenuOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const [moving, setMoving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [copied, setCopied] = useState(false);
   const [draft, setDraft] = useState(message.body);
   const press = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -187,7 +190,6 @@ export function MessageItem({ workspaceId, conversationKind, message, grouped, v
         <MessageReactions workspaceId={workspaceId} messageId={message.id} reactions={message.reactions} canReact={canPost} onChange={(reactions) => remember({ ...message, reactions })} />
       </>}
       {copied ? <p role="status" className="m-0 text-xs text-text-muted">Link copied.</p> : null}
-      {remove.error ? <p role="alert" className="m-0 text-sm text-danger">This message could not be deleted. Please try again.</p> : null}
       {markUnread.error ? <p role="alert" className="m-0 text-sm text-danger">Could not mark this as unread. Please try again.</p> : null}
     </div>
 
@@ -219,13 +221,14 @@ export function MessageItem({ workspaceId, conversationKind, message, grouped, v
               </>}
               {participant ? <Menu.Item value="unread" onSelect={() => markUnread.mutate({ workspaceId, conversationId: message.conversationId, messageId: message.id })} unstyled className={`${menuItemClasses} cursor-pointer`}><MailWarning size={15} aria-hidden="true" /> Mark unread</Menu.Item> : null}
               {canEdit && store ? <Menu.Item value="edit" onSelect={() => store.setEditingId(message.id)} unstyled className={`${menuItemClasses} cursor-pointer`}><Pencil size={15} aria-hidden="true" /> Edit message</Menu.Item> : null}
-              {canDelete ? <Menu.Item value="delete" onSelect={() => { if (window.confirm("Delete this message? Its text and files are removed for everyone.")) remove.mutate({ workspaceId, messageId: message.id }); }} unstyled className={`${menuItemClasses} cursor-pointer !text-danger`}><Trash2 size={15} aria-hidden="true" /> Delete message</Menu.Item> : null}
+              {canDelete ? <Menu.Item value="delete" onSelect={() => afterMenu(() => { remove.reset(); setDeleting(true); })} unstyled className={`${menuItemClasses} cursor-pointer !text-danger`}><Trash2 size={15} aria-hidden="true" /> Delete message</Menu.Item> : null}
             </Menu.Content>
           </Menu.Positioner>
         </Portal>
       </Menu.Root>
     </div>}
     {picking ? <ReactionPicker className="absolute right-2 top-6" reactions={message.reactions} onPick={(emoji) => { react.mutate({ workspaceId, messageId: message.id, emoji }); setPicking(false); }} onClose={() => setPicking(false)} /> : null}
+    {deleting ? <ActionModal danger title="Delete this message?" description="Its text and files are removed for everyone." confirmLabel="Delete message" busyLabel="Deleting…" busy={remove.isPending} error={remove.error ? "This message could not be deleted. Please try again." : null} onConfirm={() => remove.mutate({ workspaceId, messageId: message.id }, { onSuccess: () => setDeleting(false) })} onClose={() => setDeleting(false)} /> : null}
     {moving ? <MoveToDiscussionDialog workspaceId={workspaceId} message={message} following={following()} isPrivate={conversationKind !== "PUBLIC_CHANNEL"} onClose={() => setMoving(false)} /> : null}
   </article>;
 }

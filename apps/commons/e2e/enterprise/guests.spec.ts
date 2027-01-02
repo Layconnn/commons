@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
+import { chooseRowAction } from "../helpers/rowActions";
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
 import { motionSettled } from "../helpers/motion";
 
@@ -78,7 +79,7 @@ test("a guest joins by link, sees only what is shared, and follows sharing and u
   await gus.page.getByRole("button", { name: /^Join / }).click();
   await expect(gus.page).toHaveURL(new RegExp(`${base}/shared$`), { timeout: 20_000 });
   await expect(gus.page.getByRole("heading", { level: 1, name: "Shared with you" })).toBeVisible();
-  await expect(gus.page.getByRole("region", { name: "Channels" }).getByRole("link")).toHaveCount(1);
+  await expect(gus.page.getByRole("region", { name: "Channels" }).getByRole("rowheader")).toHaveCount(1);
   await expectLive(olu.page, async () => {
     await expect(olu.page.getByRole("row", { name: /Gus/ })).toContainText(label, { timeout: LIVE_WITHIN });
   });
@@ -86,12 +87,12 @@ test("a guest joins by link, sees only what is shared, and follows sharing and u
 
   // A page and a decision arrive on his open home as they are shared (FR-22).
   await waitUntilLive(gus.page);
-  await olu.page.getByRole("button", { name: "Edit access for Gus" }).click();
+  await olu.page.getByRole("button", { name: "Edit access: Gus" }).click();
   const access = olu.page.getByRole("dialog", { name: "What Gus can open" });
   for (const title of [page.title, decision.question]) {
     await access.getByRole("button", { name: `Share ${title}` }).click();
     await expectLive(gus.page, async () => {
-      await expect(gus.page.getByRole("main").getByRole("link", { name: new RegExp(title.replace("?", "\\?")) })).toBeVisible({ timeout: LIVE_WITHIN });
+      await expect(gus.page.getByRole("main").getByRole("link", { name: title, exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
     });
   }
   await audit(gus.page);
@@ -130,12 +131,12 @@ test("a guest joins by link, sees only what is shared, and follows sharing and u
   // The Guests page fits a phone too, and removing him ends his access.
   await access.getByRole("button", { name: "Done" }).click();
   await olu.page.setViewportSize({ width: 390, height: 844 });
-  await expect(olu.page.getByRole("button", { name: "Remove Gus" })).toBeVisible();
+  await expect(olu.page.getByRole("button", { name: "Actions for Gus" })).toBeVisible();
   expect(await noSideScroll(olu.page)).toBe(true);
   await gus.page.goto(`${base}/shared`);
   await expect(gus.page.getByRole("region", { name: "Pages" })).toBeVisible();
   await waitUntilLive(gus.page);
-  await olu.page.getByRole("button", { name: "Remove Gus" }).click();
+  await chooseRowAction(olu.page, "Gus", "Remove");
   await olu.page.getByRole("button", { name: "Remove guest" }).click();
   await expectLive(gus.page, async () => {
     await expect(gus.page.getByText(/You no longer have access to/)).toBeVisible({ timeout: LIVE_WITHIN });

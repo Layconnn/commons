@@ -52,11 +52,11 @@ export function CycleReportView({ workspaceId, report }: { workspaceId: string; 
       <h2 id={ids.people} className="type-section-title m-0">People</h2>
       {report.people.length
         ? <div className="mt-2"><TableFrame label="Tasks per person">
-          <table className={tableClasses.table}>
+          <table className={`${tableClasses.table} table-fixed`}>
             <thead><tr>
               <th scope="col" className={`${tableClasses.th} !pl-0`}>Person</th>
-              <th scope="col" className={`${tableClasses.th} text-right`}>Assigned</th>
-              <th scope="col" className={`${tableClasses.th} text-right`}>Completed</th>
+              <th scope="col" className={`${tableClasses.th} w-28 text-right`}>Assigned</th>
+              <th scope="col" className={`${tableClasses.th} w-28 text-right`}>Completed</th>
             </tr></thead>
             <tbody>{report.people.map((person) => <tr key={person.member?.id ?? `none-${person.label}`} className={tableClasses.row}>
               <th scope="row" className={`${tableClasses.td} text-left font-normal !pl-0`}>

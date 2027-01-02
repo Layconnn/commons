@@ -1,14 +1,11 @@
 "use client";
 
-import { FileText, Lock } from "lucide-react";
-import Link from "next/link";
+import { Lock } from "lucide-react";
 
 import { ErrorState } from "@/components/common/StateNotice";
 import { recordHeading } from "@/components/decision/recordStyles";
-import { pageTitleOrUntitled } from "@/lib/pages/labels";
 import { trpc } from "@/lib/trpc/api-client";
 import { PageLinkList } from "./Backlinks";
-import { pageBlockHref } from "./decisionCopy";
 
 // A decision record's "Pages" (knowledge FRD, F7 step 5, FR-32): "From
 // <page>" (the source, when the viewer can read it; "From a private page"
@@ -37,10 +34,7 @@ export function DecisionPagesPanel({ workspaceId, decisionId }: DecisionPagesPan
     {data.source || data.sourceHidden ? <div className="mt-3 min-w-0">
       <h3 className="text-xs text-text-secondary">From</h3>
       {data.source
-        ? <Link href={pageBlockHref(workspaceId, data.source.pageId, data.source.blockId)} className="mt-1.5 flex min-w-0 items-center gap-3 rounded-sm border border-border-subtle bg-surface px-3.5 py-3 hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
-          <span aria-hidden="true" className="inline-flex size-5 shrink-0 items-center justify-center text-[15px] leading-none text-text-muted">{data.source.icon ?? <FileText size={15} />}</span>
-          <span className="min-w-0 flex-1 text-sm font-medium text-text-primary wrap-anywhere">{pageTitleOrUntitled(data.source.title)}</span>
-        </Link>
+        ? <PageLinkList workspaceId={workspaceId} items={[data.source]} label="Page this decision came from" />
         : <p className="mt-1.5 flex items-center gap-2 border-y border-border py-3.5 text-sm text-text-secondary">
           <Lock size={15} aria-hidden="true" className="shrink-0 text-text-muted" /> From a private page
         </p>}

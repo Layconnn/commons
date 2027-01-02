@@ -1,15 +1,16 @@
 "use client";
 
-import Link from "next/link";
-import { Copy, LoaderCircle, Pencil, Send, X } from "lucide-react";
+import { ArrowUpRight, Copy, LoaderCircle, Pencil, Send, X } from "lucide-react";
 import { useId, useState } from "react";
 
 import type { ScheduledItem } from "@repo/validators/scheduling";
 import { MESSAGE_MAX } from "@repo/validators/message";
+import { ActionModal } from "@/components/common/ActionModal";
 import { Modal } from "@/components/common/Modal";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { useListNotice } from "@/components/common/useListNotice";
 import { Button } from "@/components/ui/Button";
-import { StatusPill } from "@/components/ui/Canopy";
+import { DataTable, RowLink, RowTitle } from "@/components/ui/DataTable";
 import { useScheduleActions, useScheduledList } from "@/hooks/useScheduling";
 import { EMPTY_COPY, scheduledFailureText } from "@/lib/realtime/labels";
 
@@ -68,50 +69,83 @@ function EditDialog({ item, onClose }: { item: Item; onClose: () => void }) {
   </Modal></DialogLayer>;
 }
 
-function ScheduledRow({ item, timeZone }: { item: Item; timeZone: string }) {
-  const { sendNow, cancel } = useScheduleActions();
-  const [editing, setEditing] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const failed = item.status === "FAILED";
-  const busy = sendNow.isPending || cancel.isPending;
-  const error = schedulingError(sendNow.error ?? cancel.error, "That didn't work. Please try again.");
-  const copy = async () => {
+const nameOf = (item: Item) => {
+  const text = item.body.replace(/\s+/g, " ").trim();
+  return text.length > 80 ? `${text.slice(0, 80).trimEnd()}…` : text;
+};
+
+type Kind = "edit" | "send" | "cancel";
+
+// One table: messages that wait, or the ones that could not be sent, which
+// keep their text to copy.
+function ScheduledTable({ label, items, failed, timeZone, say }: { label: string; items: Item[]; failed: boolean; timeZone: string; say: (text: string) => void }) {
+  const [dialog, setDialog] = useState<{ kind: Kind; id: string } | null>(null);
+  // Follows the list, so a message that is sent meanwhile closes its dialog.
+  const current = dialog ? items.find((item) => item.id === dialog.id) : undefined;
+  const close = () => setDialog(null);
+  const copy = async (item: Item) => {
     try {
       await navigator.clipboard.writeText(item.body);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 3_000);
+      say("Text copied.");
     } catch {
-      setCopied(false);
+      say("Could not copy the text. Open View details and copy it from there.");
     }
   };
-  return <li className="canopy-row flex min-w-0 flex-col gap-x-8 gap-y-3 py-5 min-[1080px]:flex-row min-[1080px]:items-start">
-    <div className="min-w-0 flex-1">
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-secondary">
-        {failed ? <StatusPill tone="attention">Not sent</StatusPill> : <time dateTime={new Date(item.sendAt).toISOString()} title={formatFull(item.sendAt, timeZone)} className="font-semibold text-text-primary">{formatWhen(item.sendAt, timeZone)}</time>}
-        <span>to <Link href={destinationHref(item)} className="font-medium text-brand-link underline decoration-1 underline-offset-4 hover:decoration-2">{item.destination.label}</Link></span>
-        <span aria-hidden="true">·</span><span>{item.workspaceName}</span>
-      </p>
-      <p className="mt-1.5 line-clamp-4 whitespace-pre-line wrap-anywhere max-w-[72ch] text-text-primary">{item.body}</p>
-      {failed && item.failureReason ? <p className="mt-1.5 text-sm text-danger">{scheduledFailureText(item.failureReason, item.destination.label)}</p> : null}
-      {error ? <p role="alert" className="mt-1.5 text-sm text-danger">{error}</p> : null}
-      {copied ? <p role="status" className="mt-1.5 text-xs font-medium text-success">Copied.</p> : null}
-    </div>
-    <div className="flex shrink-0 flex-wrap items-center gap-1.5 min-[1080px]:justify-end">
-      {failed ? <>
-        <Button variant="secondary" size="sm" onClick={() => void copy()} icon={<Copy size={14} aria-hidden="true" />} aria-label={`Copy text of the message to ${item.destination.label}`}>Copy text</Button>
-        <Button variant="ghost" size="sm" disabled={busy} onClick={() => cancel.mutate({ scheduledId: item.id })} icon={<X size={14} aria-hidden="true" />} aria-label={`Dismiss the message to ${item.destination.label}`}>Dismiss</Button>
-      </> : <>
-        <Button variant="secondary" size="sm" disabled={busy} onClick={() => setEditing(true)} icon={<Pencil size={14} aria-hidden="true" />} aria-label={`Edit the message to ${item.destination.label}`}>Edit</Button>
-        <Button variant="secondary" size="sm" disabled={busy} onClick={() => sendNow.mutate({ scheduledId: item.id })} icon={sendNow.isPending ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Send size={14} aria-hidden="true" />} aria-label={`Send now: the message to ${item.destination.label}`}>{sendNow.isPending ? "Sending..." : "Send now"}</Button>
-        <Button variant="ghost" size="sm" disabled={busy} onClick={() => { if (window.confirm("Cancel this scheduled message? Its text will be deleted.")) cancel.mutate({ scheduledId: item.id }); }} icon={<X size={14} aria-hidden="true" />} aria-label={`Cancel the message to ${item.destination.label}`}>Cancel</Button>
-      </>}
-    </div>
-    {editing ? <EditDialog item={item} onClose={() => setEditing(false)} /> : null}
-  </li>;
+  const reason = (item: Item) => item.failureReason ? scheduledFailureText(item.failureReason, item.destination.label) : "Not sent.";
+  const time = (item: Item, text: string) => <time dateTime={new Date(item.sendAt).toISOString()}>{text}</time>;
+
+  return <>
+    <DataTable
+      label={label}
+      rows={items}
+      rowKey={(item) => item.id}
+      rowName={nameOf}
+      columns={[
+        { key: "message", header: "Message", cell: (item) => <RowTitle>{item.body}</RowTitle> },
+        { key: "text", header: "Full message", from: "details", cell: (item) => <span className="whitespace-pre-line">{item.body}</span> },
+        ...(failed ? [{ key: "reason", header: "Why", width: "w-64", from: "lg" as const, cell: (item: Item) => <span className="text-danger">{reason(item)}</span> }] : []),
+        { key: "to", header: "To", width: "w-36", from: "sm", cell: (item) => <RowLink href={destinationHref(item)} className="text-brand-link">{item.destination.label}</RowLink> },
+        { key: "when", header: failed ? "Was for" : "Sends", width: "w-44", from: failed ? "xl" : "lg", cell: (item) => time(item, formatWhen(item.sendAt, timeZone)), detail: (item) => time(item, formatFull(item.sendAt, timeZone)) },
+        { key: "workspace", header: "Workspace", width: "w-36", from: "xl", cell: (item) => item.workspaceName },
+      ]}
+      button={(item) => failed
+        ? { key: "copy", label: "Copy text", icon: Copy, onSelect: () => void copy(item) }
+        : { key: "edit", label: "Edit", icon: Pencil, onSelect: () => setDialog({ kind: "edit", id: item.id }) }}
+      actions={(item) => [
+        { key: "open", label: `Open ${item.destination.label}`, icon: ArrowUpRight, href: destinationHref(item) },
+        ...(failed ? [] : [
+          { key: "send", label: "Send now", icon: Send, onSelect: () => setDialog({ kind: "send", id: item.id }) },
+          { key: "text", label: "Copy text", icon: Copy, onSelect: () => void copy(item) },
+        ]),
+        { key: "cancel", label: failed ? "Dismiss" : "Cancel message", icon: X, danger: true, onSelect: () => setDialog({ kind: "cancel", id: item.id }) },
+      ]}
+    />
+    {current && dialog?.kind === "edit" ? <EditDialog item={current} onClose={close} /> : null}
+    {current && dialog?.kind === "send" ? <SendNowDialog item={current} onClose={close} onDone={() => { close(); say("Message sent."); }} /> : null}
+    {current && dialog?.kind === "cancel" ? <CancelDialog item={current} failed={failed} onClose={close} onDone={() => { close(); say(failed ? "Message dismissed." : "Message canceled."); }} /> : null}
+  </>;
+}
+
+type DialogProps = { item: Item; onClose: () => void; onDone: () => void };
+
+function SendNowDialog({ item, onClose, onDone }: DialogProps) {
+  const { sendNow } = useScheduleActions();
+  return <ActionModal title="Send this message now?" description={`“${nameOf(item)}” is posted in ${item.destination.label} as you.`} confirmLabel="Send now" busyLabel="Sending…"
+    busy={sendNow.isPending} error={schedulingError(sendNow.error, "The message could not be sent. Please try again.")} onClose={onClose}
+    onConfirm={() => sendNow.mutate({ scheduledId: item.id }, { onSuccess: onDone })} />;
+}
+
+function CancelDialog({ item, failed, onClose, onDone }: DialogProps & { failed: boolean }) {
+  const { cancel } = useScheduleActions();
+  return <ActionModal title={failed ? "Dismiss this message?" : "Cancel this message?"} description={`“${nameOf(item)}” will not be sent to ${item.destination.label}, and its text is deleted.`}
+    confirmLabel={failed ? "Dismiss" : "Cancel message"} busyLabel={failed ? "Dismissing…" : "Canceling…"} danger busy={cancel.isPending}
+    error={schedulingError(cancel.error, "That did not work. Please try again.")} onClose={onClose}
+    onConfirm={() => cancel.mutate({ scheduledId: item.id }, { onSuccess: onDone })} />;
 }
 
 export function ScheduledList() {
   const list = useScheduledList();
+  const { say, notice } = useListNotice();
   const timeZone = viewerTimeZone();
   const items: Item[] = list.data ?? [];
   const failed = items.filter((item) => item.status === "FAILED");
@@ -127,12 +161,13 @@ export function ScheduledList() {
       </div> : null}
       {failed.length ? <section aria-labelledby="scheduled-failed-heading">
         <h2 id="scheduled-failed-heading" className="type-section-title m-0 mb-3">Not sent · {failed.length}</h2>
-        <ul aria-label="Messages not sent" className="canopy-rise m-0 list-none divide-y divide-border border-y border-border p-0">{failed.map((item) => <ScheduledRow key={item.id} item={item} timeZone={timeZone} />)}</ul>
+        <div className="canopy-rise"><ScheduledTable label="Messages not sent" items={failed} failed timeZone={timeZone} say={say} /></div>
       </section> : null}
       {pending.length ? <section aria-labelledby="scheduled-pending-heading">
         <h2 id="scheduled-pending-heading" className="type-section-title m-0 mb-3">Scheduled · {pending.length}</h2>
-        <ul aria-label="Scheduled messages" className="canopy-rise m-0 list-none divide-y divide-border border-y border-border p-0">{pending.map((item) => <ScheduledRow key={item.id} item={item} timeZone={timeZone} />)}</ul>
+        <div className="canopy-rise"><ScheduledTable label="Scheduled messages" items={pending} failed={false} timeZone={timeZone} say={say} /></div>
       </section> : null}
     </div>
+    {notice}
   </div>;
 }

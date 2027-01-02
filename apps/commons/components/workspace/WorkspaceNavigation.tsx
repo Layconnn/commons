@@ -12,7 +12,7 @@ import { GuestNavigation } from "@/components/guests/GuestNavigation";
 import { NotificationDropdown } from "@/components/notification/NotificationDropdown";
 import { PagesNav } from "@/components/pages/PagesNav";
 import { SavedViewsNav } from "@/components/saved-views/SavedViewsNav";
-import { railLabel, railRow } from "@/components/shell/rail";
+import { railIcon, railLabel, railRow } from "@/components/shell/rail";
 import { RailMore } from "@/components/shell/RailMore";
 import { useUiStore } from "@/stores/ui.store";
 
@@ -22,8 +22,8 @@ type WorkspaceLink = { workspaceId: string; name: string; guest?: boolean };
 // The side menu's navigation (arch redesign FRD, FR-22, FR-23 and "Every entry
 // in today's rail"): what is yours, the current workspace's pages under its
 // name, then its page tree, channels, messages and views, your workspaces, and
-// at the end what runs the workspace. Words only; icons stand for them while
-// the menu is collapsed.
+// at the end what runs the workspace. Each row has its icon, which
+// stands alone while the menu is collapsed.
 function NavLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed: boolean; onNavigate?: () => void }) {
   return (
     <Link
@@ -34,7 +34,8 @@ function NavLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed: bo
       onClick={onNavigate}
       className={railRow({ active: item.active, collapsed })}
     >
-      {collapsed ? <AppIcon name={item.icon} /> : <span className="truncate">{item.label}</span>}
+      <AppIcon name={item.icon} className={collapsed ? undefined : railIcon} />
+      {collapsed ? null : <span className="truncate">{item.label}</span>}
     </Link>
   );
 }
@@ -108,7 +109,7 @@ export function WorkspaceNavigation({
             ? <NavLink item={{ label: "Overview", href: home, icon: "overview", active: onOverview }} collapsed onNavigate={onNavigate} />
             : <Link href={home} aria-current={onOverview ? "page" : undefined} onClick={onNavigate}
               className={`${railRow({ active: onOverview })} ${onOverview ? "" : "!min-h-[35px] !text-[0.875rem] !text-sidebar-muted pt-0.5 pointer-coarse:!min-h-11"}`}>
-              <span className="truncate">{overviewLabel}</span><span className="sr-only"> overview</span>
+              <AppIcon name="overview" className={railIcon} /><span className="truncate">{overviewLabel}</span><span className="sr-only"> overview</span>
             </Link>}
           {links(workspaceItems)}
           <RailMore group="workspace" of={`in ${overviewLabel}`} active={[...workspaceMore, section("", "catch-up", "clock")].some((item) => item.active)} collapsed={collapsed}>
@@ -141,11 +142,11 @@ export function WorkspaceNavigation({
                 onClick={onNavigate}
                 className={railRow({ strong: workspace.workspaceId === workspaceId })}
               >
-                <span className="truncate">{workspace.name}</span>
+                <AppIcon name="workspaces" className={railIcon} /><span className="truncate">{workspace.name}</span>
               </Link>
             ))}
             <button type="button" onClick={() => { onNavigate?.(); setCreateWorkspaceOpen(true); }} className={railRow()}>
-              <span className="truncate">Create workspace</span>
+              <AppIcon name="plus" className={railIcon} /><span className="truncate">Create workspace</span>
             </button>
           </nav>
         </div>
@@ -157,7 +158,7 @@ export function WorkspaceNavigation({
       </div>
       {workspaceId && !guest ? (
         <nav aria-label="Manage workspace" className="mt-auto flex shrink-0 flex-col pt-6">
-          {links([section("Members", "members", "members"), section("Teams", "teams", "members"), section("Settings", "settings", "settings")])}
+          {links([section("Members", "members", "members"), section("Teams", "teams", "teams"), section("Settings", "settings", "settings")])}
         </nav>
       ) : null}
     </div>

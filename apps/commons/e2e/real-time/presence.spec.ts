@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { chooseRowAction } from "../helpers/rowActions";
 
 // Real time, row 5 (H3 FRD, F8; FR-30 to FR-32, FR-34, FR-66), with the local
 // live driver: the manager on the members page sees Maya become Active, her
@@ -15,7 +16,7 @@ const PRESENCE_WITHIN = 15_000;
 const LIVE_WITHIN = 5_000;
 const PHONE = { width: 390, height: 844 };
 
-const members = (page: Page) => page.getByRole("list", { name: "Members" });
+const members = (page: Page) => page.getByRole("table", { name: "Members" });
 const dotFor = (page: Page, name: RegExp) => members(page).getByRole("img", { name });
 
 async function openAccountMenu(page: Page) {
@@ -46,8 +47,11 @@ test("presence, status, do not disturb and away show to a teammate live", async 
   await expect(dialog).toHaveCount(0);
   await expectLive(olu.page, async () => {
     await expect(dotFor(olu.page, /^Maya, Active, 📅 In a meeting$/)).toBeVisible({ timeout: LIVE_WITHIN });
-    await expect(members(olu.page).getByText("📅 In a meeting")).toBeVisible();
   });
+  await chooseRowAction(olu.page, "Maya", "View details");
+  const details = olu.page.getByRole("dialog", { name: "Maya" });
+  await expect(details.getByText("📅 In a meeting")).toBeVisible();
+  await details.getByRole("button", { name: "Close", exact: true }).click();
 
   // Do not disturb for an hour, then ended early (FR-31).
   const again = await openAccountMenu(maya.page);
@@ -102,7 +106,7 @@ test("the status menu works at phone width", async ({ browser }) => {
   await dialog.getByRole("button", { name: "Use 🏠" }).click();
   await dialog.getByRole("button", { name: "Save status" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(members(maya.page).getByText("🏠 Working from home")).toBeVisible({ timeout: LIVE_WITHIN });
+  await expect(dotFor(maya.page, /🏠 Working from home$/)).toBeVisible({ timeout: LIVE_WITHIN });
   // No sideways scrolling at phone width.
   expect(await maya.page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(PHONE.width);
   await maya.context.close();

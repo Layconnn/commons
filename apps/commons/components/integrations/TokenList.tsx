@@ -1,12 +1,14 @@
 "use client";
 
+import { Ban, KeyRound } from "lucide-react";
 import { useState } from "react";
 
 import type { ApiTokenView } from "@repo/validators/enterprise";
 
 import { timeAgo } from "@/components/activity/RecentActivity";
-import { Button } from "@/components/ui/Button";
+import { ActionModal } from "@/components/common/ActionModal";
 import { StatusPill } from "@/components/ui/Canopy";
+import { DataTable, RowTitle, type DataColumn } from "@/components/ui/DataTable";
 import { API_SCOPE_LABELS } from "@/lib/enterprise/api-scopes";
 
 const dateLabel = (value: Date | string) => new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(new Date(value));
@@ -17,54 +19,42 @@ function places(token: ApiTokenView): string {
   return token.workspaces.map((workspace) => workspace.name).join(", ") || "No workspace you're in";
 }
 
-// Tokens as rows (H7 FRD, F6): name and prefix, what they can do, where, and
-// when they were created, last used and end. Never the token itself. Revoke
-// asks first, in the row.
-export function TokenList({ label, tokens, showPlaces = false, warning, revoking, failed, onRevoke }: {
+// Tokens (H7 FRD, F6, F10): name, when they end and were last used, what they
+// can do and where. Never the token itself; the details name its first and
+// last characters, to tell two apart. Revoke asks first, in its own dialog.
+export function TokenList({ label, tokens, showPlaces = false, showScopes = true, warning, revoking, error, onAsk, onRevoke }: {
   label: string;
   tokens: readonly ApiTokenView[];
   showPlaces?: boolean;
-  // What revoking does, before the button that does it.
+  /** SCIM tokens have no scopes to choose, and never end. */
+  showScopes?: boolean;
+  // What revoking does, in its dialog.
   warning: string;
   revoking: boolean;
-  failed: boolean;
+  error: string | null;
+  /** Clears the last failure before the dialog opens. */
+  onAsk: () => void;
   onRevoke: (token: ApiTokenView, done: () => void) => void;
 }) {
   const [confirming, setConfirming] = useState<string | null>(null);
   // Read once per mount: an expiry passing while the page is open shows on the next refresh.
   const [now] = useState(() => Date.now());
+  const close = () => setConfirming(null);
+  const expired = (token: ApiTokenView) => token.expiresAt !== null && new Date(token.expiresAt).getTime() <= now;
+  const current = tokens.find((token) => token.id === confirming && !token.blockedHere);
+  const columns: [DataColumn<ApiTokenView>, ...DataColumn<ApiTokenView>[]] = [
+    { key: "name", header: "Token", cell: (token) => <RowTitle icon={<KeyRound size={16} aria-hidden="true" />}>{token.name}</RowTitle> },
+    { key: "identifier", header: "Identifier", from: "details", cell: (token) => <span className="font-mono text-xs">{token.prefix}{token.lastFour}</span> },
+    ...(showScopes ? [{ key: "ends", header: "Ends", width: "w-32", from: "sm" as const, cell: (token: ApiTokenView) => expired(token) ? <StatusPill tone="replaced">Expired</StatusPill> : token.blockedHere ? <StatusPill tone="replaced">Revoked here</StatusPill> : token.expiresAt ? <Time value={token.expiresAt} text={dateLabel(token.expiresAt)} /> : "Never" }] : []),
+    { key: "used", header: "Last used", width: "w-36", from: "md", cell: (token) => token.lastUsedAt ? <Time value={token.lastUsedAt} text={timeAgo(token.lastUsedAt, now)} /> : "Never used" },
+    ...(showScopes ? [{ key: "scopes", header: "Can do", width: "w-44", from: "xl" as const, cell: (token: ApiTokenView) => token.scopes.map((scope) => API_SCOPE_LABELS[scope]).join(", ") }] : []),
+    ...(showPlaces ? [{ key: "places", header: "Works in", width: "w-36", from: "lg" as const, cell: places }] : [{ key: "owner", header: "Made by", width: "w-36", from: "lg" as const, cell: (token: ApiTokenView) => token.owner?.label }]),
+    { key: "created", header: "Created", from: "details", cell: (token) => <Time value={token.createdAt} text={dateLabel(token.createdAt)} /> },
+    ...(showPlaces ? [{ key: "blocked", header: "Blocked", from: "details" as const, cell: (token: ApiTokenView) => token.blockedIn?.length ? `Revoked by an admin in ${token.blockedIn.join(", ")}.` : "Nowhere" }] : []),
+  ];
   return <>
-    <ul aria-label={label} className="m-0 list-none divide-y divide-border border-y border-border p-0">
-      {tokens.map((token) => {
-        const expired = token.expiresAt !== null && new Date(token.expiresAt).getTime() <= now;
-        return <li key={token.id} className="min-w-0 py-4">
-          <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0 flex-1">
-              <p className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-text-primary">
-                <span className="wrap-anywhere">{token.name}</span>
-                {expired ? <StatusPill tone="replaced">Expired</StatusPill> : token.blockedHere ? <StatusPill tone="replaced">Revoked here</StatusPill> : null}
-              </p>
-              <p className="mt-1 font-mono text-xs text-text-muted wrap-anywhere">{token.prefix}{token.lastFour}</p>
-              <p className="mt-2 flex flex-wrap gap-1.5">{token.scopes.map((scope) => <StatusPill key={scope} tone="neutral">{API_SCOPE_LABELS[scope]}</StatusPill>)}</p>
-              <p className="mt-2 text-xs leading-5 text-text-muted wrap-anywhere">
-                {token.owner ? <>{token.owner.label} · </> : null}
-                {showPlaces ? <>{places(token)} · </> : null}
-                Created <Time value={token.createdAt} text={dateLabel(token.createdAt)} />
-                {" · "}{token.lastUsedAt ? <>Last used <Time value={token.lastUsedAt} text={timeAgo(token.lastUsedAt, now)} /></> : "Never used"}
-                {token.expiresAt ? <>{" · "}{expired ? "Expired" : "Expires"} <Time value={token.expiresAt} text={dateLabel(token.expiresAt)} /></> : null}
-              </p>
-              {token.blockedIn?.length ? <p className="mt-1 text-xs leading-5 text-text-secondary wrap-anywhere">Revoked by an admin in {token.blockedIn.join(", ")}.</p> : null}
-            </div>
-            {confirming === token.id || token.blockedHere ? null : <Button size="sm" className="self-start text-danger" aria-label={`Revoke ${token.name}`} onClick={() => setConfirming(token.id)}>Revoke</Button>}
-          </div>
-          {confirming === token.id ? <div role="group" aria-label={`Confirm revoking ${token.name}`} className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
-            <span className="min-w-0 flex-1 text-sm text-text-secondary">{warning}</span>
-            <Button size="sm" variant="danger" autoFocus disabled={revoking} onClick={() => onRevoke(token, () => setConfirming(null))}>{revoking ? "Revoking..." : "Revoke token"}</Button>
-            <Button size="sm" variant="ghost" disabled={revoking} onClick={() => setConfirming(null)}>Keep</Button>
-          </div> : null}
-        </li>;
-      })}
-    </ul>
-    {failed ? <p role="alert" className="mt-3 text-sm text-danger">Could not revoke that token. Try again.</p> : null}
+    <DataTable label={label} rows={[...tokens]} rowKey={(token) => token.id} rowName={(token) => token.name} columns={columns} details="button"
+      actions={(token) => token.blockedHere ? [] : [{ key: "revoke", label: "Revoke token", icon: Ban, danger: true, onSelect: () => { onAsk(); setConfirming(token.id); } }]} />
+    {current ? <ActionModal title={`Revoke ${current.name}?`} description={warning} confirmLabel="Revoke token" busyLabel="Revoking…" danger busy={revoking} error={error} onClose={close} onConfirm={() => onRevoke(current, close)} /> : null}
   </>;
 }

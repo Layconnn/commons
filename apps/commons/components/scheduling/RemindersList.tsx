@@ -1,16 +1,15 @@
 "use client";
 
-import { Menu, Portal } from "@chakra-ui/react";
-import Link from "next/link";
-import { AlarmClock, BellRing, Check, ChevronDown, LoaderCircle, Pencil, Plus, Trash2 } from "lucide-react";
+import { AlarmClock, ArrowUpRight, BellRing, Check, LoaderCircle, Pencil, Plus, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 
 import { REMINDER_NOTE_MAX, type ReminderItem } from "@repo/validators/scheduling";
+import { ActionModal } from "@/components/common/ActionModal";
 import { Modal } from "@/components/common/Modal";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { useListNotice } from "@/components/common/useListNotice";
 import { Button } from "@/components/ui/Button";
-import { StatusPill } from "@/components/ui/Canopy";
-import { floatPanelClasses, menuItemClasses } from "@/components/ui/overlay";
+import { DataTable, RowLink, RowTitle } from "@/components/ui/DataTable";
 import { useReminderActions, useReminderList } from "@/hooks/useScheduling";
 import { useWorkspaceList } from "@/hooks/useWorkspace";
 import { EMPTY_COPY } from "@/lib/realtime/labels";
@@ -127,56 +126,93 @@ function NewReminderDialog({ onClose }: { onClose: () => void }) {
   </Modal></DialogLayer>;
 }
 
-function ReminderRow({ item, workspaceName, timeZone }: { item: Item; workspaceName: string | null; timeZone: string }) {
-  const { done, snooze, remove } = useReminderActions();
-  const [editing, setEditing] = useState(false);
-  const [snoozeOptions, setSnoozeOptions] = useState(() => snoozePresets(new Date(), timeZone));
-  const fired = item.status === "FIRED";
-  const busy = done.isPending || snooze.isPending || remove.isPending;
-  const heading = reminderHeading(item);
-  const href = reminderHref(item);
-  const error = schedulingError(done.error ?? snooze.error ?? remove.error, "That didn't work. Please try again.");
-  return <li className="canopy-row flex min-w-0 flex-col gap-x-8 gap-y-3 py-5 min-[1080px]:flex-row min-[1080px]:items-start">
-    <div className="min-w-0 flex-1">
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-secondary">
-        {fired ? <StatusPill tone="attention">Due</StatusPill> : null}
-        <time dateTime={new Date(item.remindAt).toISOString()} title={formatFull(item.remindAt, timeZone)} className="font-semibold text-text-primary">{formatWhen(item.remindAt, timeZone)}</time>
-        {item.target ? <><span aria-hidden="true">·</span><span>{KIND_LABEL[item.target.kind]}</span></> : null}
-        {workspaceName ? <><span aria-hidden="true">·</span><span>{workspaceName}</span></> : null}
-        {item.snoozeCount ? <><span aria-hidden="true">·</span><span>Snoozed {item.snoozeCount === 1 ? "once" : `${item.snoozeCount} times`}</span></> : null}
-      </p>
-      <p className="type-card-title m-0 mt-1.5 max-w-[60ch] wrap-anywhere text-[1.1875rem]">
-        {href ? <Link href={href} className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{heading}</Link> : heading}
-      </p>
-      {item.note && item.preview ? <p className="mt-1 line-clamp-2 wrap-anywhere text-sm text-text-secondary">{item.preview}</p> : null}
-      {item.target && !item.accessible && item.note ? <p className="mt-1 text-sm text-text-muted">{NO_ACCESS}</p> : null}
-      {error ? <p role="alert" className="mt-1.5 text-sm text-danger">{error}</p> : null}
-    </div>
-    <div className="flex shrink-0 flex-wrap items-center gap-1.5 min-[1080px]:justify-end">
-      <Button variant="secondary" size="sm" disabled={busy} onClick={() => done.mutate({ reminderId: item.id })} icon={<Check size={14} aria-hidden="true" />} aria-label={`Mark reminder done: ${heading}`}>Done</Button>
-      {fired ? <Menu.Root positioning={{ placement: "bottom-end", strategy: "fixed" }} onOpenChange={(details) => { if (details.open) setSnoozeOptions(snoozePresets(new Date(), timeZone)); }}>
-        <Menu.Trigger asChild>
-          <Button variant="secondary" size="sm" disabled={busy} aria-label={`Snooze reminder: ${heading}`} icon={<AlarmClock size={14} aria-hidden="true" />}>Snooze <ChevronDown size={13} aria-hidden="true" /></Button>
-        </Menu.Trigger>
-        <Portal>
-          <Menu.Positioner className="z-50">
-            <Menu.Content unstyled className={`${floatPanelClasses} min-w-52 p-1`}>
-              {snoozeOptions.map((option) => <Menu.Item key={option.id} value={option.id} onSelect={() => snooze.mutate({ reminderId: item.id, until: option.at })} unstyled className={`${menuItemClasses} cursor-pointer justify-between`}>
-                <span>{option.label}</span><span className="text-xs text-text-muted">{formatWhen(option.at, timeZone)}</span>
-              </Menu.Item>)}
-            </Menu.Content>
-          </Menu.Positioner>
-        </Portal>
-      </Menu.Root> : null}
-      <Button variant="ghost" size="sm" disabled={busy} onClick={() => setEditing(true)} icon={<Pencil size={14} aria-hidden="true" />} aria-label={`Edit reminder: ${heading}`}>Edit</Button>
-      <Button variant="ghost" size="sm" disabled={busy} onClick={() => { if (window.confirm("Delete this reminder?")) remove.mutate({ reminderId: item.id }); }} icon={<Trash2 size={14} aria-hidden="true" />} aria-label={`Delete reminder: ${heading}`}>Delete</Button>
-    </div>
-    {editing ? <EditReminderDialog item={item} onClose={() => setEditing(false)} /> : null}
-  </li>;
+type Kind = "done" | "snooze" | "edit" | "delete";
+type Say = (text: string) => void;
+
+const snoozed = (count: number) => count ? count === 1 ? "Once" : `${count} times` : "Never";
+
+function ReminderTable({ label, items, due, names, timeZone, say }: { label: string; items: Item[]; due: boolean; names: Map<string, string>; timeZone: string; say: Say }) {
+  const [dialog, setDialog] = useState<{ kind: Kind; id: string } | null>(null);
+  // Follows the list, so a reminder that is done elsewhere closes its dialog.
+  const current = dialog ? items.find((item) => item.id === dialog.id) : undefined;
+  const close = () => setDialog(null);
+  const finish = (text: string) => () => { close(); say(text); };
+  const time = (item: Item, text: string) => <time dateTime={new Date(item.remindAt).toISOString()}>{text}</time>;
+  const about = (item: Item) => item.target ? item.accessible ? item.preview ?? "No text" : NO_ACCESS : "Nothing: a note of your own";
+
+  return <>
+    <DataTable
+      label={label}
+      rows={items}
+      rowKey={(item) => item.id}
+      rowName={reminderHeading}
+      columns={[
+        { key: "reminder", header: "Reminder", cell: (item) => {
+          const href = reminderHref(item);
+          const heading = reminderHeading(item);
+          return <RowTitle>{href ? <RowLink href={href}>{heading}</RowLink> : heading}</RowTitle>;
+        } },
+        { key: "when", header: due ? "Was due" : "When", width: "w-44", from: "sm", cell: (item) => time(item, formatWhen(item.remindAt, timeZone)), detail: (item) => time(item, formatFull(item.remindAt, timeZone)) },
+        { key: "kind", header: "Type", width: "w-28", from: "lg", cell: (item) => item.target ? KIND_LABEL[item.target.kind] : "Note" },
+        { key: "workspace", header: "Workspace", width: "w-36", from: "xl", cell: (item) => names.get(item.workspaceId) ?? "Not shown" },
+        { key: "about", header: "About", width: "w-64", from: "2xl", cell: about },
+        { key: "snoozed", header: "Snoozed", from: "details", cell: (item) => snoozed(item.snoozeCount) },
+      ]}
+      button={(item) => ({ key: "done", label: "Done", icon: Check, onSelect: () => setDialog({ kind: "done", id: item.id }) })}
+      actions={(item) => {
+        const href = reminderHref(item);
+        const open = (kind: Kind) => () => setDialog({ kind, id: item.id });
+        return [
+          ...(href ? [{ key: "open", label: "Open", icon: ArrowUpRight, href }] : []),
+          ...(due ? [{ key: "snooze", label: "Snooze", icon: AlarmClock, onSelect: open("snooze") }] : []),
+          { key: "edit", label: "Edit", icon: Pencil, onSelect: open("edit") },
+          { key: "delete", label: "Delete reminder", icon: Trash2, danger: true, onSelect: open("delete") },
+        ];
+      }}
+    />
+    {current && dialog?.kind === "done" ? <DoneDialog item={current} onClose={close} onDone={finish("Reminder done.")} /> : null}
+    {current && dialog?.kind === "snooze" ? <SnoozeDialog item={current} timeZone={timeZone} onClose={close} onDone={finish("Reminder snoozed.")} /> : null}
+    {current && dialog?.kind === "edit" ? <EditReminderDialog item={current} onClose={close} /> : null}
+    {current && dialog?.kind === "delete" ? <DeleteReminderDialog item={current} onClose={close} onDone={finish("Reminder deleted.")} /> : null}
+  </>;
+}
+
+type DialogProps = { item: Item; onClose: () => void; onDone: () => void };
+const FAILED = "That did not work. Please try again.";
+
+function DoneDialog({ item, onClose, onDone }: DialogProps) {
+  const { done } = useReminderActions();
+  return <ActionModal title="Mark as done?" description={`“${reminderHeading(item)}” leaves your reminders.`} confirmLabel="Mark as done" busy={done.isPending} error={schedulingError(done.error, FAILED)} onClose={onClose}
+    onConfirm={() => done.mutate({ reminderId: item.id }, { onSuccess: onDone })} />;
+}
+
+function SnoozeDialog({ item, timeZone, onClose, onDone }: DialogProps & { timeZone: string }) {
+  const { snooze } = useReminderActions();
+  const name = useId();
+  const [options] = useState(() => snoozePresets(new Date(), timeZone));
+  const [choice, setChoice] = useState(options[0]!.id);
+  return <ActionModal title="Snooze reminder" description={`“${reminderHeading(item)}” comes back later.`} confirmLabel="Snooze" busyLabel="Snoozing…" busy={snooze.isPending} error={schedulingError(snooze.error, FAILED)} onClose={onClose}
+    onConfirm={() => snooze.mutate({ reminderId: item.id, until: options.find((option) => option.id === choice)!.at }, { onSuccess: onDone })}>
+    <fieldset className="m-0 space-y-1 border-0 p-0">
+      <legend className="sr-only">Snooze for</legend>
+      {options.map((option) => <label key={option.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-sm px-2 text-sm hover:bg-surface-hover">
+        <input type="radio" name={name} value={option.id} checked={choice === option.id} onChange={() => setChoice(option.id)} className="size-4 accent-[var(--color-brand-action)]" />
+        <span className="flex-1 font-semibold text-text-primary">{option.label}</span>
+        <span className="text-text-muted">{formatWhen(option.at, timeZone)}</span>
+      </label>)}
+    </fieldset>
+  </ActionModal>;
+}
+
+function DeleteReminderDialog({ item, onClose, onDone }: DialogProps) {
+  const { remove } = useReminderActions();
+  return <ActionModal title="Delete this reminder?" description={`“${reminderHeading(item)}” is deleted, and you will not be reminded.`} confirmLabel="Delete reminder" busyLabel="Deleting…" danger busy={remove.isPending} error={schedulingError(remove.error, FAILED)} onClose={onClose}
+    onConfirm={() => remove.mutate({ reminderId: item.id }, { onSuccess: onDone })} />;
 }
 
 export function RemindersList() {
   const list = useReminderList();
+  const { say, notice } = useListNotice();
   const workspaces = useWorkspaceList();
   const [creating, setCreating] = useState(false);
   const timeZone = viewerTimeZone();
@@ -187,9 +223,7 @@ export function RemindersList() {
   const upcoming = items.filter((item) => item.status === "PENDING");
   const section = (id: string, title: string, rows: Item[]) => <section aria-labelledby={id}>
     <h2 id={id} className="type-section-title m-0 mb-3">{title} · {rows.length}</h2>
-    <ul aria-label={title === "Due" ? "Due reminders" : "Upcoming reminders"} className="canopy-rise m-0 list-none divide-y divide-border border-y border-border p-0">
-      {rows.map((item) => <ReminderRow key={item.id} item={item} workspaceName={names.get(item.workspaceId) ?? null} timeZone={timeZone} />)}
-    </ul>
+    <div className="canopy-rise"><ReminderTable label={title === "Due" ? "Due reminders" : "Upcoming reminders"} items={rows} due={title === "Due"} names={names} timeZone={timeZone} say={say} /></div>
   </section>;
   return <div className="w-full min-w-0 pb-12">
     <ScheduledHeader
@@ -208,5 +242,6 @@ export function RemindersList() {
       {upcoming.length ? section("reminders-upcoming-heading", "Upcoming", upcoming) : null}
     </div>
     {creating ? <NewReminderDialog onClose={() => setCreating(false)} /> : null}
+    {notice}
   </div>;
 }

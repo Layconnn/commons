@@ -112,13 +112,13 @@ test("a decision's Pages follow pages that mention it, live, and a private page 
   await expectLive(sam.page, async () => {
     const panel = pagesPanel(sam.page);
     await expect(panel).toBeVisible({ timeout: LIVE_WITHIN });
-    const mentioned = panel.getByRole("list", { name: "Pages mentioning this decision" });
-    await expect(mentioned.getByRole("link", { name: /Weekly sync/ })).toHaveAttribute("href", `/workspace/${workspace.id}/pages/${sync.id}#b-w1`);
-    await expect(mentioned.getByText("Waiting on", { exact: false })).toBeVisible();
+    const mentioned = panel.getByRole("table", { name: "Pages mentioning this decision" });
+    await expect(mentioned.getByRole("link", { name: "Weekly sync", exact: true })).toHaveAttribute("href", `/workspace/${workspace.id}/pages/${sync.id}#b-w1`);
+    await expect(mentioned).toContainText("Waiting on");
   });
   // The private page is Maya's alone (FR-33, NFR-2): her record lists it, Sam's never does.
   await expectLive(maya.page, async () => {
-    await expect(pagesPanel(maya.page).getByRole("link", { name: /Salary bands/ })).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(pagesPanel(maya.page).getByRole("link", { name: "Salary bands", exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
   });
   await expect(pagesPanel(sam.page).getByText("Salary bands")).toHaveCount(0);
   // Nor can he open its document or its channel's session.
@@ -139,7 +139,7 @@ test("a decision's Pages follow pages that mention it, live, and a private page 
   // Its record shows where it came from, for every reader of the page.
   await sam.page.goto(`/workspace/${workspace.id}/decisions/${ship.data!.id}`);
   const from = pagesPanel(sam.page);
-  await expect(from.getByRole("link", { name: "Launch plan" })).toHaveAttribute("href", `/workspace/${workspace.id}/pages/${launch.id}#b-p1`);
+  await expect(from.getByRole("link", { name: "Launch plan", exact: true })).toHaveAttribute("href", `/workspace/${workspace.id}/pages/${launch.id}#b-p1`);
   expect(await sam.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 
   await maya.context.close();

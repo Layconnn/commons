@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { strToU8, zipSync } from "fflate";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { chooseRowAction } from "../helpers/rowActions";
 import { motionSettled } from "../helpers/motion";
 
 // Imports, row 8 (H7 TDD, test plan; FRD F8, FR-49 to FR-55, FR-76, NFR-5,
@@ -74,8 +75,12 @@ test("imports: a preview, an interrupted import resumed, and its undo appear liv
   await expect(form).toHaveCount(0);
 
   await expectLive(sam.page, async () => {
-    await expect(sam.page.getByText("Markdown · 50 pages of 61 pages")).toBeVisible({ timeout: LIVE_WITHIN * 2 });
+    await expect(sam.page.getByRole("rowheader", { name: "wiki.zip" })).toBeVisible({ timeout: LIVE_WITHIN * 2 });
   });
+  await chooseRowAction(sam.page, "wiki.zip", "View details");
+  const details = sam.page.getByRole("dialog", { name: "wiki.zip" });
+  await expect(details.getByText("50 pages of 61 pages", { exact: true })).toBeVisible();
+  await expect(details.getByText("Markdown", { exact: true })).toBeVisible();
   expect(await noSideScroll(sam.page)).toBe(true);
 
   // Ada leaves, comes back, and goes on from where it stopped.
@@ -87,9 +92,10 @@ test("imports: a preview, an interrupted import resumed, and its undo appear liv
   await ada.page.getByRole("button", { name: "Resume", exact: true }).click();
   await expect(ada.page.getByText("Imported 61 pages from Markdown.")).toBeVisible({ timeout: 20_000 });
   await expectLive(sam.page, async () => {
-    await expect(sam.page.getByText("Markdown · 61 pages", { exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
-    await expect(sam.page.getByText("Imported", { exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(details.getByText("61 pages", { exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(details.getByText("Imported", { exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
   });
+  await details.getByRole("button", { name: "Close", exact: true }).click();
   for (const width of [390, 820, 1440]) {
     await sam.page.setViewportSize({ width, height: 900 });
     expect(await noSideScroll(sam.page), `no sideways scroll at ${width}`).toBe(true);
@@ -105,7 +111,7 @@ test("imports: a preview, an interrupted import resumed, and its undo appear liv
 
   // Undo: the pages go to the trash, and Sam's list says so.
   await ada.page.goto(address);
-  await ada.page.getByRole("button", { name: "Undo wiki.zip", exact: true }).click({ timeout: 15_000 });
+  await chooseRowAction(ada.page, "wiki.zip", "Undo import");
   await ada.page.getByRole("dialog", { name: "Undo this import?" }).getByRole("button", { name: "Undo import", exact: true }).click();
   await expectLive(sam.page, async () => {
     await expect(sam.page.getByText("Undone", { exact: true })).toBeVisible({ timeout: LIVE_WITHIN });

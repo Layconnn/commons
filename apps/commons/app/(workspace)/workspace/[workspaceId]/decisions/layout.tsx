@@ -30,9 +30,10 @@ function useListScroll(listShown: boolean) {
   }, [listShown]);
 }
 
-// The grouped list beside the record from 1,600 px (arch redesign TDD, "Decision
-// record"). On narrower screens the list is the index page and a record opens on
-// its own, with a way back to where the list was. Timeline, Graph and Health
+// The list is the index page, at full width so its columns have room. From
+// 1,600 px it stays beside an open record (arch redesign TDD, "Decision record");
+// on narrower screens a record opens on its own, with a way back to where the
+// list was. Timeline, Graph and Health
 // (signature depth FRD, F10 to F12) use the full width under the same tabs.
 export default function DecisionsLayout({ children }: { children: ReactNode }) {
   const { workspaceId, decisionId } = useParams<{ workspaceId: string; decisionId?: string }>();
@@ -52,12 +53,12 @@ export default function DecisionsLayout({ children }: { children: ReactNode }) {
   return <div className="min-w-0">
     {nav}
     <div className="min-w-0 min-[1600px]:flex min-[1600px]:items-start">
-      <aside className={`min-w-0 min-[1600px]:sticky min-[1600px]:top-24 min-[1600px]:max-h-[calc(100dvh-7.5rem)] min-[1600px]:w-[21rem] min-[1600px]:shrink-0 min-[1600px]:overflow-y-auto min-[1600px]:border-r min-[1600px]:border-border min-[1600px]:pr-6 ${decisionId ? "max-[1599px]:hidden" : ""}`}>
+      <div className={decisionId ? "min-w-0 max-[1599px]:hidden min-[1600px]:sticky min-[1600px]:top-24 min-[1600px]:max-h-[calc(100dvh-7.5rem)] min-[1600px]:w-[21rem] min-[1600px]:shrink-0 min-[1600px]:overflow-y-auto min-[1600px]:border-r min-[1600px]:border-border min-[1600px]:pr-6" : "min-w-0 flex-1"}>
         <Suspense fallback={null}>
           <DecisionRail workspaceId={workspaceId} selectedId={decisionId} />
         </Suspense>
-      </aside>
-      <div className={`min-w-0 flex-1 min-[1600px]:pl-10 ${decisionId ? "" : "max-[1599px]:hidden"}`}>{children}</div>
+      </div>
+      {decisionId ? <div className="min-w-0 flex-1 min-[1600px]:pl-10">{children}</div> : null}
     </div>
   </div>;
 }

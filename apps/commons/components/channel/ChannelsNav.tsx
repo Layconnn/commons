@@ -1,12 +1,12 @@
 "use client";
 
 import { Menu, Portal } from "@chakra-ui/react";
-import { Compass, Lock, Plus } from "lucide-react";
+import { Compass, Hash, Lock, Plus } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { railCount, railHeading, railHeadingButton, railLabel, railNote, railRow, railWaiting } from "@/components/shell/rail";
+import { railCount, railHeading, railHeadingButton, railIcon, railLabel, railNote, railRow, railWaiting } from "@/components/shell/rail";
 import { floatPanelClasses, menuItemClasses } from "@/components/ui/overlay";
 import { useChannelCreationPolicy, useSidebarChannels, type SidebarChannel } from "@/hooks/useChannels";
 import { mentionCountLabel, unreadBadge, unreadCountLabel } from "@/lib/realtime/labels";
@@ -36,8 +36,8 @@ function ChannelRow({ workspaceId, channel, active, onNavigate }: { workspaceId:
   ].filter(Boolean);
   return <li className="flex min-w-0">
     <Link href={`/workspace/${workspaceId}/c/${channel.id}`} aria-current={active ? "page" : undefined} onClick={onNavigate} className={`${railRow({ active, strong: unread || channel.mentionCount > 0 })} ${muted && !active ? "opacity-70" : ""}`}>
+      {channel.kind === "PRIVATE_CHANNEL" ? <Lock aria-hidden="true" className={railIcon} strokeWidth={1.8} /> : <Hash aria-hidden="true" className={railIcon} strokeWidth={1.8} />}
       <span className="min-w-0 truncate">{channel.name}</span>
-      {channel.kind === "PRIVATE_CHANNEL" ? <Lock aria-hidden="true" className="size-3.5 shrink-0 opacity-80" strokeWidth={1.8} /> : null}
       {extras.length ? <span className="sr-only">, {extras.join(", ")}</span> : null}
       {channel.mentionCount > 0
         ? <span aria-hidden="true" className={railCount}>{unreadBadge(channel.mentionCount)}</span>
