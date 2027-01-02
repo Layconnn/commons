@@ -98,7 +98,7 @@ export function TaskTable({ label, tasks, hideHeader, tabRow, onFocusRow, onChan
     },
     { key: "status", header: "Status", from: "details", cell: (task) => STATUS_LABELS[task.status] },
     {
-      key: "priority", header: "Priority", width: "w-28", from: "lg", plain: true, detail: (task) => PRIORITY_LABELS[task.priority],
+      key: "priority", header: "Priority", width: "w-32", from: "lg", plain: true, detail: (task) => PRIORITY_LABELS[task.priority],
       cell: (task) => <QuickCell name="priority"><PriorityMenu priority={task.priority} onChange={(priority) => onChange(task, { priority })} label={`Priority of ${task.key}`} variant="ghost" /></QuickCell>,
     },
     {
@@ -106,7 +106,7 @@ export function TaskTable({ label, tasks, hideHeader, tabRow, onFocusRow, onChan
       cell: (task) => <QuickCell name="assignee"><AssigneeMenu workspaceId={task.workspaceId} assigneeId={task.assignee?.id ?? null} currentLabel={task.assignee?.label} onChange={(assigneeId) => onChange(task, { assigneeId })} label={`Assignee of ${task.key}`} variant="ghost" /></QuickCell>,
     },
     {
-      key: "due", header: "Due date", width: "w-32", from: "sm", plain: true, detail: (task) => dueText(task.dueOn),
+      key: "due", header: "Due date", width: "w-36", from: "sm", plain: true, detail: (task) => dueText(task.dueOn),
       cell: (task) => <QuickCell name="due"><DueDateMenu dueOn={task.dueOn} onChange={(dueOn) => onChange(task, { dueOn })} label={`Due date of ${task.key}`} variant="ghost" open={isOpen(task.status)} align="end" /></QuickCell>,
     },
     { key: "project", header: "Project", width: "w-36", from: "xl", cell: (task) => task.project ? `${task.project.icon ? `${task.project.icon} ` : ""}${task.project.name}` : <span className="text-text-muted">No project</span> },
