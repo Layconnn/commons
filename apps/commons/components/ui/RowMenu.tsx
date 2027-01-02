@@ -26,7 +26,7 @@ export type RowAction = {
 
 // Runs after the menu has closed and handed focus back to its button, so the
 // dialog it opens keeps the focus, and returns it to that button when done.
-function afterMenu(run: () => void) {
+export function afterMenu(run: () => void) {
   requestAnimationFrame(() => requestAnimationFrame(run));
 }
 

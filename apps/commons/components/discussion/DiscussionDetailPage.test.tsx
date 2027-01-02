@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ChakraProvider } from "@chakra-ui/react";
 import { uiSystem } from "@/lib/ui-system";
@@ -69,7 +69,7 @@ vi.mock("@/hooks/useDiscussion", () => ({
   useDiscussionDetail: () => ({ data: mocks.loading || mocks.discussionError?.data.code === "INTERNAL_SERVER_ERROR" ? null : mocks.discussionData, isLoading: mocks.loading, isFetching: false, error: mocks.discussionError, refetch: mocks.refetchDiscussion }),
   useDiscussionActions: () => ({
     update: { mutateAsync: mocks.update, isPending: false, error: null, reset: vi.fn() },
-    remove: { mutateAsync: mocks.remove, isPending: false, error: null },
+    remove: { mutateAsync: mocks.remove, reset: vi.fn(), isPending: false, error: null },
   }),
 }));
 vi.mock("@/hooks/useComment", () => ({
@@ -193,13 +193,14 @@ describe("Discussion detail page", () => {
     const user = userEvent.setup();
     mocks.userId = "user-1";
     mocks.remove.mockResolvedValue({ success: true });
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     render(view());
     await user.click(screen.getByRole("button", { name: "Discussion actions" }));
     await user.click(await screen.findByRole("menuitem", { name: "Delete discussion" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete this discussion?" });
+    expect(mocks.remove).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Delete discussion" }));
     await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith({ discussionId: "c000000000000000000000001" }));
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/workspace/c000000000000000000000002/discussions"));
-    confirm.mockRestore();
   });
 
   it("shows the discussion's open questions above the conversation (FR-4)", () => {
