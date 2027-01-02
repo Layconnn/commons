@@ -92,7 +92,7 @@ export default function Developers() {
       </div>
       <p className={`${MUTED} mt-6`}>A token is shown once when you create it and stored only as a hash. Revoking it takes effect on the next request.</p>
       <Table title="Scopes" head={["Scope", "What it allows"]}>
-        {API_SCOPES.map((scope) => <tr key={scope} className={row}><td className={cell}><code className={code}>{scope}</code></td><td className={cell}>{API_SCOPE_DESCRIPTIONS[scope]}{scope === "audit:read" ? " Workspace tokens only." : scope === "read" ? "" : " Personal tokens only."}</td></tr>)}
+        {API_SCOPES.map((scope) => <tr key={scope} className={row}><td className={cell}><code className={`${code} whitespace-nowrap`}>{scope}</code></td><td className={cell}>{API_SCOPE_DESCRIPTIONS[scope]}{scope === "audit:read" ? " Workspace tokens only." : scope === "read" ? "" : " Personal tokens only."}</td></tr>)}
       </Table>
     </Section>
 
@@ -132,7 +132,7 @@ export default function Developers() {
     <Section id="errors" name="Errors" title="Eight codes, always the same shape.">
       <p className={`${MUTED} mt-5 flex items-start gap-2.5`}><AlertTriangle size={18} aria-hidden="true" className="mt-1 shrink-0 text-[var(--mk-accent)]" />Check the code, not the message: messages may be reworded. Every answer carries an X-Request-Id.</p>
       <Table title="Error codes" head={["Status", "Code", "What happened"]}>
-        {(Object.keys(ERRORS) as RestErrorCode[]).map((name) => <tr key={name} className={row}><td className={cell}>{REST_ERROR_STATUS[name]}</td><td className={cell}><code className={code}>{name}</code></td><td className={cell}>{ERRORS[name]}</td></tr>)}
+        {(Object.keys(ERRORS) as RestErrorCode[]).map((name) => <tr key={name} className={row}><td className={cell}>{REST_ERROR_STATUS[name]}</td><td className={cell}><code className={`${code} whitespace-nowrap`}>{name}</code></td><td className={cell}>{ERRORS[name]}</td></tr>)}
       </Table>
     </Section>
 
