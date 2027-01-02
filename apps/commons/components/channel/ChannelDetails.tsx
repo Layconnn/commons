@@ -11,7 +11,6 @@ import {
   type ConversationNotifyLevel,
 } from "@repo/validators/conversation";
 import { Modal } from "@/components/common/Modal";
-import { GuestLabel } from "@/components/common/GuestLabel";
 import { AddTeamToChannel } from "@/components/teams/AddTeamToChannel";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/Button";
