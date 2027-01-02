@@ -32,7 +32,7 @@ export function PollButton({ workspaceId, conversationId, discussionId, parentCo
   if (!place) return null;
   return <>
     <button ref={button} type="button" onClick={() => setOpen(true)} disabled={disabled} aria-haspopup="dialog" aria-expanded={open}
-      className="inline-flex min-h-9 items-center gap-1.5 rounded-[9px] px-2.5 text-[0.8125rem] font-medium text-text-secondary transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:pointer-events-none disabled:opacity-55 max-[380px]:w-full max-[380px]:justify-center">
+      className="inline-flex min-h-9 items-center gap-1.5 rounded-sm px-2.5 text-sm font-medium pointer-coarse:min-h-11 text-text-secondary transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:pointer-events-none disabled:opacity-55 max-[380px]:w-full max-[380px]:justify-center">
       <ChartColumnBig size={16} aria-hidden="true" /> Poll
     </button>
     {/* In a portal: the button sits inside the reply form, and forms cannot nest. */}

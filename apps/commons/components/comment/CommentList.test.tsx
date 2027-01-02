@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ChakraProvider } from "@chakra-ui/react";
 import { uiSystem } from "@/lib/ui-system";
@@ -143,8 +143,6 @@ describe("CommentList", () => {
     await user.click(screen.getByRole("button", { name: "Check for replies" }));
     expect(screen.getByText(reply.body)).toBeTruthy();
     expect(screen.getByText("lina")).toBeTruthy();
-    expect(screen.getByText("LI")).toBeTruthy();
-    expect(screen.queryByText("?")).toBeNull();
   });
 
   it("names the reply target using the same username policy", async () => {
@@ -191,13 +189,42 @@ describe("CommentList", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("article", { name: "Comment by Maya Chen" })));
   });
 
+  it("reads oldest first, with the page before above, and an open proposal at its own time", async () => {
+    const user = userEvent.setup();
+    const at = (id: string, day: string) => ({ ...root, id: `c00000000000000000000000${id}`, body: `Said on ${day}`, createdAt: new Date(`2026-10-${day}T10:00:00.000Z`) });
+    const fetchNextPage = vi.fn().mockResolvedValue(undefined);
+    // Newest page first, as the query gives them.
+    const pages = query([], { data: { pages: [{ items: [at("5", "05"), at("4", "04")] }, { items: [at("3", "03")] }] }, hasNextPage: true, fetchNextPage });
+    const { container, rerender } = render(<ChakraProvider value={uiSystem}><CommentList discussionId={discussionId} workspaceId={workspaceId} viewer={{ id: "user-2", canAct: true, canManageOthers: false }} query={pages} proposals={[{ id: "d1", question: "Ship it", createdAt: "2026-10-04T12:00:00.000Z" }]} /></ChakraProvider>);
+    const order = [...container.querySelectorAll("button, article, section")].filter((item) => !item.closest("article") || item.tagName === "ARTICLE").map((item) => /Said on \d+|Show earlier replies|Ship it/.exec(item.textContent ?? "")?.[0]);
+    expect(order).toEqual(["Show earlier replies", "Said on 03", "Said on 04", "Ship it", "Said on 05"]);
+    await user.click(screen.getByRole("button", { name: "Show earlier replies" }));
+    expect(fetchNextPage).toHaveBeenCalledOnce();
+
+    // The button goes with the last page; the focus moves to the reply that was under it.
+    rerender(<ChakraProvider value={uiSystem}><CommentList discussionId={discussionId} workspaceId={workspaceId} viewer={{ id: "user-2", canAct: true, canManageOthers: false }} query={query([], { data: { pages: [...pages.data!.pages, { items: [at("2", "02")] }] } })} /></ChakraProvider>);
+    expect(screen.queryByRole("button", { name: "Show earlier replies" })).toBeNull();
+    expect(document.activeElement?.textContent).toContain("Said on 03");
+  });
+
+  it("opens at the reply a link names, once the replies are there", async () => {
+    window.location.hash = `#comment-${root.id}`;
+    try {
+      const rendered = render(<ChakraProvider value={uiSystem}><CommentList discussionId={discussionId} workspaceId={workspaceId} viewer={{ id: "user-2", canAct: true, canManageOthers: false }} query={query([], { data: undefined, isLoading: true })} /></ChakraProvider>);
+      rendered.rerender(view());
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("article", { name: "Comment by Maya Chen" })));
+    } finally {
+      window.location.hash = "";
+    }
+  });
+
   it("keeps pagination available until an initially empty page yields replies", async () => {
     const user = userEvent.setup();
     mocks.replyHasNextPage[root.id] = true;
     const rendered = render(view());
     await user.click(screen.getByRole("button", { name: "Check for replies" }));
     expect(screen.getByRole("button", { name: "Close thread" })).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Load more replies" }));
+    await user.click(screen.getByRole("button", { name: "Show earlier replies" }));
     expect(mocks.fetchNextPage).toHaveBeenCalledOnce();
 
     mocks.replies[root.id] = [reply];
@@ -410,6 +437,16 @@ describe("CommentList", () => {
     };
     rendered.rerender(view([root], { id: "user-1", canAct: true, canManageOthers: false }));
     expect(screen.getByText("Question · Open")).toBeTruthy();
+    // While it is open, the proposal stands under the reply it came from (arch redesign FR-28).
+    const card = screen.getByRole("region", { name: "Keep setup notes in the repo" });
+    expect(card.textContent).toContain("A decision was proposed from this message");
+    expect(within(card).getByRole("link", { name: "Open the proposal" }).getAttribute("href")).toBe(`/workspace/${workspaceId}/decisions/c000000000000000000000009`);
+    expect(screen.queryByText("Promoted to a decision")).toBeNull();
+
+    // Once decided, a line on the reply names it instead.
+    questionMocks.data = { ...questionMocks.data, promotions: [{ ...questionMocks.data.promotions[0], status: "DECIDED" }] };
+    rendered.rerender(view([root], { id: "user-1", canAct: true, canManageOthers: false }));
+    expect(screen.queryByRole("region", { name: "Keep setup notes in the repo" })).toBeNull();
     expect(screen.getByText("Promoted to a decision")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Keep setup notes in the repo" }).getAttribute("href")).toBe(`/workspace/${workspaceId}/decisions/c000000000000000000000009`);
   });

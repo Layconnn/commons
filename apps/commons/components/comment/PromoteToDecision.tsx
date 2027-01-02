@@ -115,12 +115,12 @@ export function PromoteSelectionBar({ workspaceId, discussionId }: { workspaceId
   }, []);
 
   if (!picked) return null;
-  return <div ref={barRef} role="toolbar" aria-label="Selected text" className="canopy-pop fixed z-40 flex items-center gap-1 rounded-xl border border-border bg-surface p-1 shadow-float" style={{ top: picked.top, left: picked.left }}>
+  return <div ref={barRef} role="toolbar" aria-label="Selected text" className="canopy-pop fixed z-40 flex items-center gap-1 rounded-sm border border-control-border bg-surface p-1 shadow-float" style={{ top: picked.top, left: picked.left }}>
     <button
       type="button"
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => { const chosen = picked; setPicked(null); router.push(promoteHref(workspaceId, discussionId, chosen.commentId, chosen.text), { scroll: false }); }}
-      className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring"
+      className="inline-flex min-h-10 items-center gap-2 rounded-sm px-3 text-sm font-semibold text-text-primary hover:bg-surface-hover pointer-coarse:min-h-11"
     >
       <GitPullRequestArrow size={15} aria-hidden="true" /> Promote selection
     </button>
@@ -144,23 +144,23 @@ export function PromotionSourceQuote({ source, onQuestion, onRemove, disabled }:
   }, [key, quote, onQuestion]);
 
   if (comment.error) {
-    return <p role="alert" className="rounded-[10px] border-l-2 border-danger bg-surface-subtle px-4 py-3 text-sm text-danger">
+    return <p role="alert" className="border-l-2 border-danger bg-surface-subtle px-4 py-3 text-sm text-danger">
       The reply you chose is no longer available. <button type="button" onClick={onRemove} className="font-semibold underline">Propose without it</button>
     </p>;
   }
   const author = comment.data ? resolveUserIdentity(comment.data.author).label : null;
   const at = comment.data ? new Date(comment.data.createdAt) : null;
-  return <figure aria-label="Source of this proposal" className="rounded-xl border border-border-subtle bg-surface-subtle px-4 py-3">
-    <figcaption className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
+  return <figure aria-label="Source of this proposal" className="border-y border-border py-3.5">
+    <figcaption className="flex flex-wrap items-center justify-between gap-2 text-sm text-text-secondary">
       <span className="inline-flex items-center gap-1.5">
         <Quote size={13} aria-hidden="true" />
         {author && at ? <>From a comment by <strong className="font-semibold text-text-primary">{author}</strong> · <time dateTime={at.toISOString()}>{new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(at)}</time></> : "From a comment"}
       </span>
-      <button type="button" onClick={onRemove} disabled={disabled} className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60">
+      <button type="button" onClick={onRemove} disabled={disabled} className="inline-flex min-h-9 items-center gap-1 rounded-sm px-2 font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary pointer-coarse:min-h-11 disabled:opacity-60">
         <X size={13} aria-hidden="true" /> Remove source
       </button>
     </figcaption>
-    <blockquote className="mt-2 border-l-2 border-brand-link pl-3 text-sm leading-6 whitespace-pre-wrap wrap-anywhere text-text-secondary">
+    <blockquote className="mt-2 border-l-2 border-brand-link pl-3.5 text-base leading-[1.5] whitespace-pre-wrap wrap-anywhere text-text-primary">
       {quote || <span className="text-text-muted">Loading the reply...</span>}
     </blockquote>
   </figure>;

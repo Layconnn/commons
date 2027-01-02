@@ -22,14 +22,19 @@ const short = (text: string, limit: number) => (text.length > limit ? `${text.sl
 
 // Moves to a reply already on the page; otherwise the link's hash does.
 export function jumpToComment(event: MouseEvent<HTMLAnchorElement>, commentId: string) {
-  const item = document.getElementById(`comment-${commentId}`);
-  if (!item) return;
-  event.preventDefault();
-  item.scrollIntoView?.({ block: "center" });
-  item.querySelector<HTMLElement>("article")?.focus({ preventScroll: true });
+  if (showComment(commentId)) event.preventDefault();
 }
 
-const linkClasses = "inline-flex min-h-6 items-center font-semibold text-brand-link underline-offset-2 hover:text-brand-link-hover hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring";
+// Scrolls to a reply on the page and focuses it; false when it is not there.
+export function showComment(commentId: string) {
+  const item = document.getElementById(`comment-${commentId}`);
+  if (!item) return false;
+  item.scrollIntoView?.({ block: "center" });
+  item.querySelector<HTMLElement>("article")?.focus({ preventScroll: true });
+  return true;
+}
+
+const linkClasses = "inline-flex min-h-6 items-center font-semibold text-brand-link underline decoration-1 underline-offset-4 hover:decoration-2";
 
 function QuestionBadge({ question, workspaceId }: { question: DiscussionQuestion; workspaceId: string }) {
   if (!question.answer) {
@@ -58,19 +63,20 @@ function QuestionBadge({ question, workspaceId }: { question: DiscussionQuestion
 }
 
 // Below a reply's text: its question state, whether it answers a question,
-// and the decisions promoted from it.
+// and the decisions promoted from it. A proposal still open has its own card
+// under the reply (ProposalCard).
 export function CommentSignals({ workspaceId, discussionId, commentId }: { workspaceId: string; discussionId: string; commentId: string }) {
   const { data } = useDiscussionQuestions(workspaceId, discussionId);
   const failure = useQuestionError(commentId);
   const question = data?.questions.find((item) => item.commentId === commentId);
   const answers = data?.questions.filter((item) => item.answer?.kind === "comment" && item.answer.commentId === commentId) ?? [];
-  const promotions = data?.promotions.filter((item) => item.commentId === commentId) ?? [];
+  const promotions = data?.promotions.filter((item) => item.commentId === commentId && item.status !== "PROPOSED") ?? [];
   const problem = failure
     ? failure.data?.code === "CONFLICT" || failure.data?.code === "BAD_REQUEST" ? failure.message : commentActionError(failure, "The question could not be updated. Please try again.")
     : null;
   if (!question && !answers.length && !promotions.length && !problem) return null;
   return <div className="mt-2 space-y-1.5">
-    {question || answers.length || promotions.length ? <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 text-xs">
+    {question || answers.length || promotions.length ? <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
       {question ? <QuestionBadge question={question} workspaceId={workspaceId} /> : null}
       {answers.map((item) => <span key={item.commentId} className="inline-flex min-w-0 items-center gap-2">
         <StatusPill tone="neutral"><CircleCheck size={12} aria-hidden="true" /> Marked as the answer</StatusPill>

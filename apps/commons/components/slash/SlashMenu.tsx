@@ -235,7 +235,7 @@ export function SlashMenu({ workspaceId, place, conversationId, discussionId, pa
     {request ? <SlashActions ids={ids} timeZone={timeZone} request={request} text={text} quiet={Boolean(refused)} onRan={onRan} onDialogClosed={() => focusEnd(text)} /> : null}
     {(showList || showNoMatch) && placement ? createPortal(
       <div data-slash-menu="" style={placement} className="canopy-panel canopy-pop fixed z-50 flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface text-text-primary shadow-float">
-        <p className="m-0 border-b border-border-subtle px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted">Commands</p>
+        <p className="m-0 border-b border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-secondary">Commands</p>
         {showList ? <ul id={listId} role="listbox" aria-label="Slash commands" className="m-0 min-h-0 list-none overflow-y-auto p-1">
           {options.map((command, index) => <li
             key={command.name}
@@ -247,7 +247,7 @@ export function SlashMenu({ workspaceId, place, conversationId, discussionId, pa
             onClick={() => complete(command)}
             className={`flex min-h-11 min-w-0 cursor-pointer flex-col justify-center gap-0.5 rounded-lg px-2.5 py-1.5 ${index === selected ? "bg-surface-active" : "hover:bg-surface-hover"}`}
           >
-            <span className="min-w-0 truncate font-mono text-[0.8125rem] text-text-primary"><span className="font-semibold">/{command.name}</span>{command.args ? <span className="text-text-secondary"> {command.args}</span> : null}</span>
+            <span className="min-w-0 truncate text-sm text-text-primary"><span className="font-semibold">/{command.name}</span>{command.args ? <span className="text-text-secondary"> {command.args}</span> : null}</span>
             <span className="min-w-0 truncate text-xs text-text-secondary">{command.description}</span>
           </li>)}
         </ul> : <p className="m-0 px-3 py-2.5 text-sm text-text-secondary">{unknownCommandText(query ?? "")}</p>}

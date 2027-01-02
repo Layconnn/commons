@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { ChevronUp, Ellipsis, LoaderCircle, MessageSquareText, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronUp, Ellipsis, LoaderCircle, Pencil, Trash2 } from "lucide-react";
 import { Menu, Portal } from "@chakra-ui/react";
 
 import { updateDiscussionInputSchema, type UpdateDiscussionInput } from "@repo/validators/discussion";
@@ -54,14 +54,14 @@ function DiscussionEntry({ discussion, workspaceId, canManage }: { discussion: D
 
   if (editing && canManage) {
     return (
-      <li data-live-id={discussion.id} className="border-t border-border-subtle bg-surface-subtle px-4 py-5 first:border-t-0 sm:px-5">
+      <li data-live-id={discussion.id} className="py-5">
         <form onSubmit={onSubmit} className="space-y-3" noValidate>
           <label htmlFor={`edit-discussion-${discussion.id}`} className="block text-sm font-semibold text-text-primary">Edit discussion title</label>
           <input
             id={`edit-discussion-${discussion.id}`}
             aria-invalid={Boolean(form.formState.errors.title)}
             aria-describedby={form.formState.errors.title ? `edit-discussion-error-${discussion.id}` : undefined}
-            className="min-h-10 w-full rounded-[10px] border border-control-border bg-surface px-3 text-sm text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
+            className="min-h-11 w-full max-w-3xl rounded-sm border border-control-border bg-surface px-3.5 text-base text-text-primary"
             maxLength={120}
             {...form.register("title")}
           />
@@ -84,7 +84,7 @@ function DiscussionEntry({ discussion, workspaceId, canManage }: { discussion: D
       actions={canManage ? (
         <Menu.Root positioning={{ placement: "bottom-end", strategy: "fixed" }}>
           <Menu.Trigger asChild>
-            <button ref={menuTriggerRef} type="button" aria-label={`Actions for ${discussion.title}`} title="Discussion actions" disabled={remove.isPending} className="grid size-9 place-items-center rounded-lg text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60">
+            <button ref={menuTriggerRef} type="button" aria-label={`Actions for ${discussion.title}`} title="Discussion actions" disabled={remove.isPending} className="grid size-9 place-items-center rounded-sm text-text-secondary hover:bg-surface-active hover:text-text-primary pointer-coarse:size-11 disabled:opacity-60">
               {remove.isPending ? <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> : <Ellipsis size={18} aria-hidden="true" />}
             </button>
           </Menu.Trigger>
@@ -108,14 +108,14 @@ function DiscussionEntry({ discussion, workspaceId, canManage }: { discussion: D
 
 function DiscussionSkeleton() {
   return (
-    <div role="status" aria-label="Loading discussions" className="overflow-hidden rounded-2xl border border-border-subtle bg-surface">
+    <div role="status" aria-label="Loading discussions" className="divide-y divide-border border-y border-border">
       <span className="sr-only">Loading discussions...</span>
       {[1, 2, 3, 4].map((item) => (
-        <div key={item} aria-hidden="true" className="flex items-center gap-3 border-t border-border-subtle px-5 py-4 first:border-t-0">
+        <div key={item} aria-hidden="true" className="flex items-center gap-3.5 py-4">
           <span className="size-9 shrink-0 animate-pulse rounded-full bg-surface-active" />
           <span className="min-w-0 flex-1 space-y-3">
             <span className="block h-4 w-[min(28rem,82%)] animate-pulse rounded-sm bg-surface-active" />
-            <span className="block h-3 w-36 animate-pulse rounded-sm bg-surface-subtle" />
+            <span className="block h-3 w-36 animate-pulse rounded-sm bg-surface-active" />
           </span>
         </div>
       ))}
@@ -143,11 +143,11 @@ export function DiscussionList({ workspaceId, query, onCreate, accessDenied = fa
   })), Boolean(query.data));
   const denied = accessDenied || workspace.error?.data?.code === "FORBIDDEN" || workspace.error?.data?.code === "UNAUTHORIZED" || query.error?.data?.code === "FORBIDDEN" || query.error?.data?.code === "UNAUTHORIZED";
   if (denied) {
-    return <div className="space-y-4"><ErrorState title="Discussion access restricted" description="You may no longer have access to this workspace's discussions." /><Link href="/workspace" className="inline-flex min-h-10 items-center font-semibold text-brand-link hover:text-brand-link-hover">All workspaces</Link></div>;
+    return <div className="space-y-4"><ErrorState title="Discussion access restricted" description="You may no longer have access to this workspace's discussions." /><Link href="/workspace" className="inline-flex items-center min-h-9 font-semibold text-brand-link underline decoration-1 underline-offset-4 hover:decoration-2 pointer-coarse:min-h-11">All workspaces</Link></div>;
   }
   if (query.isLoading && !query.data) return <DiscussionSkeleton />;
   if (query.error && !query.data) {
-    return <div className="space-y-3"><ErrorState title="Could not load discussions" description="The conversation list is temporarily unavailable." /><button type="button" onClick={() => void query.refetch()} className="min-h-10 font-semibold text-brand-link hover:text-brand-link-hover">Try again</button></div>;
+    return <div className="space-y-3"><ErrorState title="Could not load discussions" description="The conversation list is temporarily unavailable." /><button type="button" onClick={() => void query.refetch()} className="min-h-9 font-semibold text-brand-link underline decoration-1 underline-offset-4 hover:decoration-2 pointer-coarse:min-h-11">Try again</button></div>;
   }
 
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
@@ -155,7 +155,7 @@ export function DiscussionList({ workspaceId, query, onCreate, accessDenied = fa
     <div ref={listRef} className="[overflow-anchor:none]">
       {unseen.length ? (
         <div className="pointer-events-none fixed inset-x-0 top-20 z-30 flex justify-center">
-          <button type="button" onClick={jump} className="pointer-events-auto inline-flex min-h-10 items-center gap-2 rounded-full bg-brand-action px-4 text-sm font-semibold text-on-brand-action shadow-float focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">
+          <button type="button" onClick={jump} className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-sm bg-brand-action px-4 text-sm font-semibold text-on-brand-action shadow-float">
             <ChevronUp size={16} aria-hidden="true" />{unseen.length === 1 ? "1 new discussion" : `${unseen.length} new discussions`}
           </button>
         </div>
@@ -163,18 +163,17 @@ export function DiscussionList({ workspaceId, query, onCreate, accessDenied = fa
       {query.error && query.data ? (
         <div className="mb-4 space-y-2">
           <ErrorState title={query.isFetchNextPageError ? "Could not load more discussions" : "Could not refresh discussions"} description="The discussions already on this page are still available." />
-          <button type="button" onClick={() => void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch())} className="min-h-10 font-semibold text-brand-link hover:text-brand-link-hover">Try again</button>
+          <button type="button" onClick={() => void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch())} className="min-h-9 font-semibold text-brand-link underline decoration-1 underline-offset-4 hover:decoration-2 pointer-coarse:min-h-11">Try again</button>
         </div>
       ) : null}
       {!items.length && !query.error ? (
-        <div className="canopy-rise rounded-2xl border border-dashed border-border px-6 py-10 sm:px-10 sm:py-14">
-          <span aria-hidden="true" className="grid size-11 place-items-center rounded-xl bg-callout text-brand-link"><MessageSquareText size={21} /></span>
-          <h3 className="mt-5 font-serif text-[1.75rem] leading-tight text-text-primary">Start with the question worth keeping.</h3>
-          <p className="mt-2 max-w-[50ch] text-sm leading-6 text-text-secondary">Share an update or open a question. Replies will stay with the discussion so the next person can pick up the context.</p>
-          {onCreate ? <Button variant="primary" className="mt-5" onClick={onCreate} icon={<Plus size={16} aria-hidden="true" />}>Start the first discussion</Button> : null}
+        <div className="canopy-rise border-t border-border py-8">
+          <h3 className="type-section-title m-0">Start with the question worth keeping.</h3>
+          <p className="mt-2 max-w-[60ch] text-text-secondary">Share an update or open a question. Replies will stay with the discussion so the next person can pick up the context.</p>
+          {onCreate ? <Button variant="primary" className="mt-5" onClick={onCreate}>Start the first discussion</Button> : null}
         </div>
       ) : null}
-      {items.length ? <ol aria-label="Discussions" className="canopy-rise overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card">{items.map((discussion) => (
+      {items.length ? <ol aria-label="Discussions" className="canopy-rise @container divide-y divide-border border-y border-border">{items.map((discussion) => (
         <DiscussionEntry
           key={discussion.id}
           discussion={discussion}
