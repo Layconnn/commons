@@ -4,6 +4,7 @@ import { PanelRightOpen } from "lucide-react";
 import { useState, type HTMLAttributes, type ReactNode } from "react";
 
 import { Modal } from "@/components/common/Modal";
+import { DialogLayer } from "@/components/scheduling/DialogLayer";
 
 import { RowButton, RowMenu, type RowAction } from "./RowMenu";
 
@@ -114,14 +115,14 @@ export function DataTable<Row>({ label, columns, rows, rowKey, rowName, button, 
       </tbody>
     </table>
     {footer}
-    {open ? <Modal title={rowName(open)} onClose={() => setOpenKey(null)}>
+    {open ? <DialogLayer><Modal title={rowName(open)} onClose={() => setOpenKey(null)}>
       <dl className="m-0 border-t border-border text-sm">
         {columns.slice(1).map((column) => <div key={column.key} className="grid grid-cols-[8rem_minmax(0,1fr)] gap-4 border-b border-border py-3">
           <dt className="font-semibold text-text-secondary">{column.header}</dt>
           <dd className="m-0 min-w-0 wrap-anywhere text-text-primary">{(column.detail ?? column.cell)(open)}</dd>
         </div>)}
       </dl>
-    </Modal> : null}
+    </Modal></DialogLayer> : null}
   </div>;
 }
 

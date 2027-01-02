@@ -159,18 +159,21 @@ test("meeting panel: a decision line proposed by one member shows as proposed in
   // Both open From these notes: the line, the proposed Decision to record, two action items.
   await ada.page.getByRole("button", { name: /From these notes/ }).click();
   const adaPanel = ada.page.getByRole("complementary", { name: "From these notes" });
-  await expect(adaPanel.getByRole("button", { name: "Propose: move the launch to Monday" })).toBeVisible();
-  await expect(adaPanel.getByRole("list", { name: "Action items" }).getByText("No owner")).toBeVisible();
+  const line = adaPanel.getByRole("table", { name: "Decision lines" }).getByRole("row").filter({ hasText: "move the launch to Monday" });
+  await expect(line.getByText("Not proposed")).toBeVisible();
+  await expect(adaPanel.getByRole("table", { name: "Action items" }).getByRole("rowheader")).toHaveCount(2);
   await sam.page.getByRole("button", { name: /From these notes/ }).click();
   const samPanel = sam.page.getByRole("complementary", { name: "From these notes" });
   expect(await noHorizontalScroll(sam.page)).toBe(true);
 
   // Sam proposes the line; Ada's panel shows it proposed without a reload.
-  await samPanel.getByRole("button", { name: "Propose: move the launch to Monday" }).click();
+  await samPanel.getByRole("button", { name: "Actions for move the launch to Monday", exact: true }).click();
+  await sam.page.getByRole("menuitem", { name: "Propose", exact: true }).click();
+  await sam.page.getByRole("dialog", { name: "Propose this decision?" }).getByRole("button", { name: "Propose", exact: true }).click();
   await expect(samPanel.getByText("Proposed 1 decision.")).toBeVisible();
   await expectLive(ada.page, async () => {
-    await expect(adaPanel.getByRole("button", { name: "Propose: move the launch to Monday" })).toHaveCount(0, { timeout: LIVE_WITHIN });
-    await expect(adaPanel.getByRole("link", { name: "Proposed · Open decision" })).toHaveCount(2);
+    await expect(line.getByText("Proposed", { exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(adaPanel.getByText("Not proposed")).toHaveCount(0);
   });
   const prisma = await db();
   const proposed = await prisma.decision.findFirstOrThrow({ where: { sourcePageId: notes.id, sourcePageBlockId: "n1" } });

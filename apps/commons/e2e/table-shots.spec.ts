@@ -108,6 +108,8 @@ test("table shots", async ({ browser }) => {
   const menu = (row: RegExp) => async (page: Page) => page.getByRole("button", { name: row }).first().click();
   const act = (row: RegExp, action: string) => async (page: Page) => { await menu(row)(page); await page.getByRole("menuitem", { name: action, exact: true }).click(); await page.getByRole("dialog").waitFor({ timeout: 10_000 }); };
   const task = /^Actions for PLA-1 /, session = /^Actions for Session move/, sessions = `${base}/projects/${move.id}`;
+  await prisma.pageTask.create({ data: { workspaceId: ws.id, pageId: doc.id, blockId: "t2", text: "Check that the replica is in step with the first instance before anybody restarts it", assigneeId: sam.id, dueOn: dayAt(2), checked: false } });
+  const notesPanel = async (page: Page) => { await page.getByRole("button", { name: /From these notes/ }).click(); await page.getByRole("table", { name: "Decision lines" }).waitFor({ timeout: 10_000 }); };
   const screens: [string, string, ((page: Page) => Promise<unknown>)?][] = [
     ["tasks", `${base}/tasks`], ["tasks-menu", `${base}/tasks`, menu(task)], ["tasks-status", `${base}/tasks`, act(task, "Change status")], ["tasks-details", `${base}/tasks`, act(task, "View details")], ["tasks-delete", `${base}/tasks`, act(task, "Delete")],
     ["tasks-board", `${base}/tasks?layout=board`, menu(task)], ["my-tasks", "/my-tasks"], ["my-tasks-menu", "/my-tasks", menu(/^Actions for .*Move the login/)],
@@ -118,6 +120,7 @@ test("table shots", async ({ browser }) => {
     ["cycles", `${base}/cycles`], ["cycle", `${base}/cycles/2`], ["cycle-report", `${base}/cycles/2?view=report`],
     ["automations", `${base}/automations`], ["automations-rule", `${base}/automations?rule=${follow.id}`], ["automations-order", `${base}/automations`, act(/^Actions for Decided/, "Change run order")],
     ["github", `${base}/settings/github`], ["task-links", `${base}/tasks/PLA-1`, act(/^Actions for .*Read sessions/, "Remove link")], ["decision", `${base}/decisions/${redis.id}`],
+    ["notes", `${base}/pages/${doc.id}`, notesPanel], ["notes-follow", `${base}/pages/${doc.id}`, async (page) => { await notesPanel(page); await act(/^Actions for Check that the replica/, "Change follow-up")(page); }],
     ["database", `${base}/pages/${table.id}`, (page) => page.getByText("Table", { exact: true }).first().click()], ["database-menu", `${base}/pages/${table.id}`, menu(/^Actions for Login/)], ["database-rename", `${base}/pages/${table.id}`, act(/^Actions for Login/, "Rename")], ["database-trash", `${base}/pages/${table.id}`, act(/^Actions for Login/, "Move to trash")],
     ["database-board", `${base}/pages/${table.id}`, async (page) => { await page.getByText("Progress", { exact: true }).first().click(); await menu(/^Actions for Login/)(page); }],
   ];

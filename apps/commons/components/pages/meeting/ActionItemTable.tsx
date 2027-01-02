@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import type { RowAction } from "@/components/ui/RowMenu";
 import type { ActionItem } from "@repo/validators/meeting";
 import { DataTable } from "@/components/ui/DataTable";
 import { DueWords } from "@/components/work/DueWords";
@@ -11,21 +12,25 @@ import { localToday } from "@/lib/pages/meeting";
 import { pageTitleOrUntitled } from "@/lib/pages/labels";
 
 import { actionItemHref, actionItemName, type ActionItemTarget, type useActionItemMenu } from "./ActionItemActions";
-import { ownerLabel } from "./ActionItemRow";
 import { meetingError, useTaskDone } from "./useMeeting";
 
 // Action items as a table (knowledge FRD, F14; FR-67 to FR-69): My action
-// items and a decision's Follow-ups, one line an item, with a Done box that
+// items, a decision's Follow-ups and the meeting panel, one line an item, with a Done box that
 // ticks the to-do in its page for everyone.
 
 export type ActionItemEntry = Omit<ActionItem, "dueOn" | "checkedAt"> & { dueOn: Date | string | null; checkedAt: Date | string | null };
+
+export function ownerLabel(item: Pick<ActionItemEntry, "assignee">): string {
+  if (!item.assignee) return "No owner";
+  return item.assignee.member ? item.assignee.label : "Former owner";
+}
 
 const target = (item: ActionItemEntry): ActionItemTarget => ({
   id: item.id, workspaceId: item.workspaceId, pageId: item.pageId, blockId: item.blockId, text: item.text, checked: item.checked,
   canTick: item.can.tick, task: item.task, decision: item.decision, privatePage: item.privatePage ?? false,
 });
 
-export function ActionItemTable({ label, items, menu, hideHeader, workspaceNames, showOwner = false, today = localToday() }: {
+export function ActionItemTable({ label, items, menu, hideHeader, workspaceNames, showOwner = false, more, today = localToday() }: {
   label: string;
   items: ActionItemEntry[];
   menu: ReturnType<typeof useActionItemMenu>;
@@ -33,6 +38,8 @@ export function ActionItemTable({ label, items, menu, hideHeader, workspaceNames
   /** Given when the items come from several workspaces. */
   workspaceNames?: Map<string, string>;
   showOwner?: boolean;
+  /** Actions only this list has. */
+  more?: (item: ActionItemEntry) => RowAction[];
   today?: Date;
 }) {
   const done = useTaskDone();
@@ -47,7 +54,7 @@ export function ActionItemTable({ label, items, menu, hideHeader, workspaceNames
     rowName={actionItemName}
     hideHeader={hideHeader}
     button={(item) => menu.openItem(target(item))}
-    actions={(item) => menu.actions(target(item))}
+    actions={(item) => [...(more?.(item) ?? []), ...menu.actions(target(item))]}
     columns={[
       {
         key: "item", header: "Action item",
