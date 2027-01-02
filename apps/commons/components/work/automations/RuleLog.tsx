@@ -45,7 +45,7 @@ export function RuleLog({ workspaceId, automationId, ruleName }: { workspaceId: 
         { key: "subject", header: "Subject", cell: (run) => KEY.test(run.subjectLabel)
           ? <Link href={`/workspace/${workspaceId}/tasks/${run.subjectLabel}`} className="font-semibold underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring">{run.subjectLabel}</Link>
           : run.subjectLabel },
-        { key: "outcome", header: "Outcome", width: "w-24", from: "sm", cell: (run) => <span className={run.outcome === "FAILED" ? "font-semibold text-attention-text" : ""}>{OUTCOME_LABELS[run.outcome]}</span> },
+        { key: "outcome", header: "Outcome", width: "w-24", cell: (run) => <span className={run.outcome === "FAILED" ? "font-semibold text-attention-text" : ""}>{OUTCOME_LABELS[run.outcome]}</span> },
         { key: "time", header: "Time", width: "w-32", from: "sm", cell: (run) => <time dateTime={new Date(run.at).toISOString()}>{timeFormat.format(new Date(run.at))}</time> },
         { key: "reason", header: "Reason", width: "w-56", from: "lg", cell: (run) => run.detail ?? "None given" },
         { key: "event", header: "Event", from: "details", cell: (run) => sentence(TRIGGER_LABELS[run.trigger]) },
