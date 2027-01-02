@@ -4,13 +4,12 @@ import { Check, Copy, Plus } from "lucide-react";
 import Link from "next/link";
 import { useId, useRef, useState, type FormEvent } from "react";
 
-import type { ApiTokenView, CreatedToken, ScimView } from "@repo/validators/enterprise";
+import type { CreatedToken, ScimView } from "@repo/validators/enterprise";
 
-import { timeAgo } from "@/components/activity/RecentActivity";
 import { Modal } from "@/components/common/Modal";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { TokenList } from "@/components/integrations/TokenList";
 import { TokenReveal } from "@/components/integrations/TokenReveal";
-import { ConfirmDialog } from "@/components/integrations/webhooks/ConfirmDialog";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { scimError, useScim } from "@/hooks/useScim";
 import { SCIM_TOKENS_PER_WORKSPACE, TOKEN_NAME_MAX } from "@/lib/enterprise/limits";
@@ -19,7 +18,6 @@ import { SCIM_TOKENS_PER_WORKSPACE, TOKEN_NAME_MAX } from "@/lib/enterprise/limi
 // calls, the tokens it calls with, and what its requests do. Live: sso.changed
 // refetches the page, so a token added or revoked shows in every open tab.
 
-const dateLabel = (value: Date | string) => new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(new Date(value));
 const field = "min-h-10 w-full min-w-0 pointer-coarse:min-h-11 rounded-sm border border-control-border px-3 text-text-primary";
 
 function BaseUrl({ value }: { value: string }) {
@@ -57,20 +55,6 @@ function Missing({ workspaceId, missing }: { workspaceId: string; missing: ScimV
     <ul className="m-0 mt-3 list-disc space-y-1.5 pl-5 text-sm leading-6 text-text-secondary">{missing.map((step) => <li key={step}>{STEPS[step]}</li>)}</ul>
     <ButtonLink href={`/workspace/${workspaceId}/settings/sso`} className="mt-4">Open Domains and SSO</ButtonLink>
   </section>;
-}
-
-function TokenRow({ token, now, onRevoke }: { token: ApiTokenView; now: number; onRevoke: () => void }) {
-  return <li className="flex min-w-0 flex-col gap-3 border-t border-border py-4 first:border-t-0 sm:flex-row sm:items-center sm:justify-between">
-    <div className="min-w-0">
-      <h3 className="m-0 text-sm font-semibold text-text-primary wrap-anywhere">{token.name}</h3>
-      <p className="m-0 mt-1 font-mono text-xs text-text-secondary wrap-anywhere">{token.prefix}{token.lastFour}</p>
-      <p className="m-0 mt-1.5 text-xs leading-5 text-text-muted wrap-anywhere">
-        Created <time dateTime={new Date(token.createdAt).toISOString()}>{dateLabel(token.createdAt)}</time>{token.owner ? ` by ${token.owner.label}` : null}
-        {" · "}{token.lastUsedAt ? <>Last used <time dateTime={new Date(token.lastUsedAt).toISOString()}>{timeAgo(token.lastUsedAt, now)}</time></> : "Never used"}
-      </p>
-    </div>
-    <Button size="sm" className="self-start text-danger sm:self-center" aria-label={`Revoke ${token.name}`} onClick={onRevoke}>Revoke</Button>
-  </li>;
 }
 
 function NewTokenDialog({ pending, error, created, onCreate, onClose }: { pending: boolean; error: string | null; created: CreatedToken | null; onCreate: (name: string) => void; onClose: () => void }) {
@@ -115,9 +99,6 @@ export function ScimSettings({ workspaceId }: { workspaceId: string }) {
   const { view, create, revoke } = useScim(workspaceId);
   const [adding, setAdding] = useState(false);
   const [created, setCreated] = useState<CreatedToken | null>(null);
-  const [revoking, setRevoking] = useState<ApiTokenView | null>(null);
-  // Read once per mount, so "last used" doesn't change under the reader.
-  const [now] = useState(() => Date.now());
 
   if (view.isLoading) return <LoadingState label="Loading SCIM…" />;
   if (!view.data) return <ErrorState title="Could not load SCIM" description="Please try again in a moment." onRetry={() => void view.refetch()} retrying={view.isFetching} />;
@@ -135,9 +116,12 @@ export function ScimSettings({ workspaceId }: { workspaceId: string }) {
         {tokens.length ? add : null}
       </div>
       {full ? <p className="m-0 mt-2 text-xs text-text-muted">This workspace has the most SCIM tokens it can. Revoke one to add another.</p> : null}
-      {tokens.length ? <ul aria-label="SCIM tokens" className="m-0 mt-3 list-none border-y border-border p-0">
-        {tokens.map((token) => <TokenRow key={token.id} token={token} now={now} onRevoke={() => { revoke.reset(); setRevoking(token); }} />)}
-      </ul> : <div className="mt-3 flex flex-col items-start gap-4 border-y border-border py-8">
+      {tokens.length ? <div className="mt-3"><TokenList
+        label="SCIM tokens" tokens={tokens} showScopes={false}
+        warning="Your identity provider can’t add, update or remove anyone with this token any more. Members stay as they are."
+        revoking={revoke.isPending} error={scimError(revoke.error, "Could not revoke the token. Try again.")} onAsk={revoke.reset}
+        onRevoke={(token, done) => revoke.mutate({ workspaceId, tokenId: token.id }, { onSuccess: done })}
+      /></div> : <div className="mt-3 flex flex-col items-start gap-4 border-y border-border py-8">
         <p className="m-0 max-w-[60ch] text-text-secondary">No tokens yet. A token lets your identity provider keep this workspace&rsquo;s members up to date.</p>
         {add}
       </div>}
@@ -155,10 +139,5 @@ export function ScimSettings({ workspaceId }: { workspaceId: string }) {
       // The token is forgotten here too once it has been shown.
       onClose={() => { setAdding(false); setCreated(null); create.reset(); }}
     /> : null}
-    {revoking ? <ConfirmDialog
-      title={`Revoke ${revoking.name}?`} confirm="Revoke token" working="Revoking..." danger busy={revoke.isPending}
-      error={scimError(revoke.error, "Could not revoke the token. Try again.")}
-      onConfirm={() => revoke.mutate({ workspaceId, tokenId: revoking.id }, { onSuccess: () => setRevoking(null) })} onClose={() => setRevoking(null)}
-    >Your identity provider can&rsquo;t add, update or remove anyone with this token any more. Members stay as they are.</ConfirmDialog> : null}
   </div>;
 }

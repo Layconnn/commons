@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { chooseRowAction, renderUi as render } from "@/components/ui/rowMenu.testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiTokenView, ScimView } from "@repo/validators/enterprise";
@@ -40,9 +41,9 @@ describe("ScimSettings (H7 FRD, F10.1, FR-64)", () => {
   it("shows the address, the tokens without their secret, and the audit log's SCIM entries", () => {
     show({ tokens: [token(), token({ id: "b", name: "Entra", lastUsedAt: new Date(Date.now() - 120_000) })] });
     expect((screen.getByRole("textbox", { name: "Base URL" }) as HTMLInputElement).value).toBe("https://c.test/api/scim/v2");
-    const rows = within(screen.getByRole("list", { name: "SCIM tokens" })).getAllByRole("listitem");
+    const rows = within(screen.getByRole("table", { name: "SCIM tokens" })).getAllByRole("row").slice(1);
     expect(rows[0]!.textContent).toContain("Never used");
-    expect(rows[1]!.textContent).toContain("Last used 2 minutes ago");
+    expect(rows[1]!.textContent).toContain("2 minutes ago");
     expect(screen.getByRole("link", { name: "See recent SCIM changes" }).getAttribute("href")).toBe("/workspace/w1/settings/audit?via=SCIM");
   });
 
@@ -71,11 +72,11 @@ describe("ScimSettings (H7 FRD, F10.1, FR-64)", () => {
     expect(mocks.create.reset).toHaveBeenCalledTimes(2);
   });
 
-  it("asks before revoking, and says why it failed", () => {
+  it("asks before revoking, and says why it failed", async () => {
     mocks.revoke.error = { data: { code: "FORBIDDEN" }, message: "x" };
     show({ tokens: [token()] });
-    fireEvent.click(screen.getByRole("button", { name: "Revoke Okta" }));
-    const dialog = screen.getByRole("dialog", { name: "Revoke Okta?" });
+    await chooseRowAction("Okta", "Revoke token");
+    const dialog = await screen.findByRole("dialog", { name: "Revoke Okta?" });
     expect(within(dialog).getByRole("alert").textContent).toBe("Only the workspace owner can change SCIM.");
     fireEvent.click(within(dialog).getByRole("button", { name: "Revoke token" }));
     expect(mocks.revoke.mutate.mock.calls[0]![0]).toEqual({ workspaceId: "w1", tokenId: "abcd12345678" });

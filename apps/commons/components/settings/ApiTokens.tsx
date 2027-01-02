@@ -39,7 +39,7 @@ export function ApiTokens() {
       {list.data?.length ? <TokenList
         label="Your API tokens" tokens={list.data} showPlaces
         warning="Anything using this token stops working at once."
-        revoking={revoke.isPending} failed={Boolean(revoke.error)}
+        revoking={revoke.isPending} error={revoke.error ? "Could not revoke that token. Try again." : null} onAsk={revoke.reset}
         onRevoke={(token, done) => revoke.mutate({ tokenId: token.id }, { onSuccess: done })}
       /> : null}
     </div>

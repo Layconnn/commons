@@ -1,18 +1,19 @@
 "use client";
 
-import { Plus, Search } from "lucide-react";
-import Link from "next/link";
+import { Archive, ArchiveRestore, ArrowUpRight, Pencil, Plus, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
 import type { TeamListItem } from "@repo/validators/enterprise";
+import { ActionModal } from "@/components/common/ActionModal";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { AvatarStack } from "@/components/ui/AvatarStack";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
+import { DataTable, RowLink, RowTitle } from "@/components/ui/DataTable";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useCapabilities } from "@/hooks/useCapabilities";
-import { teamError, useTeams } from "@/hooks/useTeams";
+import { teamError, useTeamActions, useTeams } from "@/hooks/useTeams";
 import { peopleCount } from "@/lib/enterprise/team-handles";
 
 import { TeamDialog } from "./TeamDialog";
@@ -22,24 +23,17 @@ import { TeamDialog } from "./TeamDialog";
 // a filter. Live: team.changed refetches team.list (lib/live/rules.ts).
 type Shown = "active" | "archived";
 
-function TeamCard({ workspaceId, team }: { workspaceId: string; team: TeamListItem }) {
-  return <article className="relative flex h-full min-w-0 flex-col gap-3 border-t border-border py-5">
-    {/* The label goes under a name that needs the room, so no name is split. */}
-    <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-1.5">
-      <div className="min-w-0 max-w-full flex-auto">
-        <h3 className="type-card-title m-0">
-          <Link href={`/workspace/${workspaceId}/teams/${team.handle}`} className="wrap-break-word underline-offset-4 after:absolute after:inset-0 after:rounded-sm after:content-[''] hover:underline focus-visible:after:outline-2 focus-visible:after:outline-focus-ring">{team.name}</Link>
-        </h3>
-        <p className="m-0 truncate text-xs text-text-muted">@{team.handle}</p>
-      </div>
-      {team.mine ? <StatusPill tone="neutral">Your team</StatusPill> : null}
-    </div>
-    {team.description ? <p className="m-0 line-clamp-2 wrap-anywhere text-sm text-text-secondary">{team.description}</p> : null}
-    <div className="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs text-text-secondary">
-      <span>{peopleCount(team.memberCount)}</span>
-      {team.leads.length ? <span className="inline-flex items-center gap-2">{team.leads.length === 1 ? "Lead" : "Leads"}<AvatarStack names={team.leads.map((lead) => lead.label)} /></span> : <span className="text-text-muted">No lead</span>}
-    </div>
-  </article>;
+const ARCHIVING = "An archived team keeps its decisions, tasks and history. It can’t be mentioned or added to channels, and its permissions stop until you restore it.";
+
+// Asks before a team is archived or restored, here and on its page.
+export function ArchiveTeamDialog({ workspaceId, team, onClose }: { workspaceId: string; team: { id: string; name: string; archived: boolean }; onClose: () => void }) {
+  const { setArchived } = useTeamActions(workspaceId);
+  // Kept from when it opened: the team's live state changes before this closes.
+  const [archive] = useState(!team.archived);
+  return <ActionModal title={`${archive ? "Archive" : "Restore"} ${team.name}?`} description={archive ? ARCHIVING : "It can be mentioned and added to channels again, and its permissions apply again."}
+    confirmLabel={archive ? "Archive team" : "Restore team"} busyLabel={archive ? "Archiving…" : "Restoring…"} danger={archive}
+    busy={setArchived.isPending} error={teamError(setArchived.error, "Could not save. Please try again.")} onClose={onClose}
+    onConfirm={() => setArchived.mutate({ teamId: team.id, archived: archive }, { onSuccess: onClose })} />;
 }
 
 export function TeamsDirectory({ workspaceId }: { workspaceId: string }) {
@@ -49,10 +43,14 @@ export function TeamsDirectory({ workspaceId }: { workspaceId: string }) {
   const [shown, setShown] = useState<Shown>("active");
   const [text, setText] = useState("");
   const [creating, setCreating] = useState(false);
+  const [dialog, setDialog] = useState<{ kind: "edit" | "archive"; id: string } | null>(null);
+  const close = () => setDialog(null);
   const teams = useTeams(workspaceId, { archived: shown === "archived" });
   const query = text.trim().replace(/^@/, "").toLowerCase();
   const all = teams.data ?? [];
   const list = all.filter((team) => !query || team.name.toLowerCase().includes(query) || team.handle.includes(query));
+  const current = all.find((team) => team.id === dialog?.id);
+  const path = (team: TeamListItem) => `/workspace/${workspaceId}/teams/${team.handle}`;
   const create = can("MANAGE_TEAMS") ? <Button variant="primary" icon={<Plus size={15} aria-hidden="true" />} onClick={() => setCreating(true)}>New team</Button> : null;
 
   return <div className="min-w-0">
@@ -72,10 +70,30 @@ export function TeamsDirectory({ workspaceId }: { workspaceId: string }) {
       {teams.data && !list.length ? query ? <EmptyState title="No teams match." description="Try another name or handle." />
         : shown === "archived" ? <EmptyState title="No archived teams." />
           : <EmptyState title="No teams yet." description="Teams let you mention a group, give it a channel and see what it owns." /> : null}
-      {list.length ? <ul aria-labelledby={`${id}-list`} className="canopy-stagger m-0 grid list-none grid-cols-1 gap-x-12 border-b border-border p-0 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-        {list.map((team) => <li key={team.id} className="min-w-0"><TeamCard workspaceId={workspaceId} team={team} /></li>)}
-      </ul> : null}
+      {list.length ? <DataTable
+        label={shown === "active" ? "Active teams" : "Archived teams"}
+        rows={list}
+        rowKey={(team) => team.id}
+        rowName={(team) => team.name}
+        columns={[
+          { key: "team", header: "Team", cell: (team) => <RowTitle note={`@${team.handle}`}><RowLink href={path(team)}>{team.name}</RowLink></RowTitle> },
+          { key: "handle", header: "Handle", from: "details", cell: (team) => `@${team.handle}` },
+          { key: "mine", header: "Yours", quiet: true, width: "w-28", from: "sm", cell: (team) => team.mine ? <StatusPill tone="neutral">Your team</StatusPill> : null, detail: (team) => team.mine ? "You are in this team" : "You are not in this team" },
+          { key: "description", header: "About", width: "w-72", from: "xl", cell: (team) => team.description },
+          { key: "members", header: "Members", width: "w-28", from: "md", cell: (team) => peopleCount(team.memberCount) },
+          { key: "leads", header: "Leads", width: "w-36", from: "lg", cell: (team) => team.leads.length ? <AvatarStack names={team.leads.map((lead) => lead.label)} size="size-6" max={3} /> : "No lead", detail: (team) => team.leads.map((lead) => lead.label).join(", ") || "No lead" },
+        ]}
+        button={(team) => ({ key: "open", label: "Open", icon: ArrowUpRight, href: path(team) })}
+        actions={(team) => can("MANAGE_TEAMS") ? [
+          { key: "edit", label: "Edit team", icon: Pencil, onSelect: () => setDialog({ kind: "edit", id: team.id }) },
+          team.archived
+            ? { key: "restore", label: "Restore team", icon: ArchiveRestore, onSelect: () => setDialog({ kind: "archive", id: team.id }) }
+            : { key: "archive", label: "Archive team", icon: Archive, danger: true, onSelect: () => setDialog({ kind: "archive", id: team.id }) },
+        ] : []}
+      /> : null}
     </section>
+    {current && dialog?.kind === "edit" ? <TeamDialog workspaceId={workspaceId} team={current} onClose={close} onSaved={close} /> : null}
+    {current && dialog?.kind === "archive" ? <ArchiveTeamDialog workspaceId={workspaceId} team={current} onClose={close} /> : null}
     {creating ? <TeamDialog workspaceId={workspaceId} onClose={() => setCreating(false)} onSaved={(team) => router.push(`/workspace/${workspaceId}/teams/${team.handle}`)} /> : null}
   </div>;
 }

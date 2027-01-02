@@ -321,7 +321,7 @@ test.describe("live membership", () => {
     await (await db()).workspaceMember.update({ where: { workspaceId_userId: { workspaceId: workspace.id, userId: sam.id } }, data: { role: "ADMIN" } });
     await sam.page.goto(`${base}/members`);
     await waitUntilLive(sam.page);
-    const members = sam.page.getByRole("list", { name: "Members" });
+    const members = sam.page.getByRole("table", { name: "Members" });
     await expect(members.getByText("Lee", { exact: true })).toBeVisible();
 
     await removeMember(maya.page, base, "Lee");
@@ -375,7 +375,7 @@ test.describe("your account across tabs and devices", () => {
 
     await phone.page.goto("/settings/security/sessions");
     await phone.page.getByRole("button", { name: "Sign out all other sessions" }).click();
-    await phone.page.getByRole("group", { name: "Confirm signing out other sessions" }).or(phone.page.getByLabel("Confirm signing out other sessions")).getByRole("button", { name: "Sign out" }).click();
+    await phone.page.getByRole("dialog", { name: "Sign out the other session?" }).getByRole("button", { name: "Sign out", exact: true }).click();
 
     await expect(laptop.page).toHaveURL(/\/login\?signedOut=1$/, { timeout: LIVE_WITHIN });
     await expect(laptop.page.getByRole("status").filter({ hasText: "You were signed out on this device." })).toBeVisible();

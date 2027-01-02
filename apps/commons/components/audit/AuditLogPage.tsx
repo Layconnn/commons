@@ -31,7 +31,7 @@ export function atOrBefore(entry: Pick<AuditEntry, "at" | "id">, head: string): 
   return at < time || (at === time && entry.id <= head.slice(dot + 1));
 }
 
-function Timeline({ workspaceId, filters, filtered }: { workspaceId: string; filters: AuditFilters; filtered: boolean }) {
+function Timeline({ workspaceId, filters, filtered, onPerson }: { workspaceId: string; filters: AuditFilters; filtered: boolean; onPerson: (personId: string) => (() => void) | undefined }) {
   const utils = trpc.useUtils();
   const input = { workspaceId, filters };
   const [head, setHead] = useState<string | null>(null);
@@ -73,7 +73,7 @@ function Timeline({ workspaceId, filters, filtered }: { workspaceId: string; fil
     <NewEventsNotice count={count} loading={showing} announcement={announcement} onShow={() => void showNew()} />
     <div ref={region} role="region" aria-label="Audit log entries" tabIndex={-1} className="min-w-0 !outline-none">
       {entries.length
-        ? <div className="border-t border-border"><AuditTable entries={entries} /></div>
+        ? <AuditTable entries={entries} onPerson={onPerson} />
         : <EmptyState title={filtered ? "Nothing matches these filters." : "No events yet."} description={filtered ? "Change or clear the filters to see more." : "Everything that changes in this workspace will show here."} />}
     </div>
     {list.error && list.data ? <ErrorState title="Could not load more entries" description="Please try again in a moment." onRetry={() => void (list.isFetchNextPageError ? list.fetchNextPage() : list.refetch())} retrying={list.isFetching} /> : null}
@@ -103,6 +103,7 @@ export function AuditLogPage({ workspaceId }: { workspaceId: string }) {
     </div>
     <AuditExports workspaceId={workspaceId} />
     {/* A new view starts its own list and count. */}
-    <Timeline key={`${workspaceId}?${query}`} workspaceId={workspaceId} filters={filters} filtered={activeAuditFilters(view) > 0} />
+    <Timeline key={`${workspaceId}?${query}`} workspaceId={workspaceId} filters={filters} filtered={activeAuditFilters(view) > 0}
+      onPerson={(personId) => view.people.length === 1 && view.people[0] === personId ? undefined : () => navigate({ ...view, people: [personId] })} />
   </div>;
 }

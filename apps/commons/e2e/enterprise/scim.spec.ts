@@ -4,6 +4,7 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signInAgain, signUp, waitUntilLive } from "../helpers/live";
+import { chooseRowAction } from "../helpers/rowActions";
 import { motionSettled } from "../helpers/motion";
 
 // SCIM, row 10 (H7 TDD, test plan; FRD F10, FR-64, FR-67, FR-68, FR-76,
@@ -73,7 +74,7 @@ test("SCIM: a token appears in the owner's other tab, and the identity provider'
   const secret = await secretField.inputValue();
   await ada.page.getByRole("dialog").getByRole("button", { name: "Done", exact: true }).click();
   await expectLive(second.page, async () => {
-    await expect(second.page.getByRole("button", { name: "Revoke Okta", exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(second.page.getByRole("button", { name: "Actions for Okta", exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
   });
   expect(await noSideScroll(second.page)).toBe(true);
   for (const width of [390, 820, 1440]) {
@@ -84,7 +85,7 @@ test("SCIM: a token appears in the owner's other tab, and the identity provider'
 
   // Ada's member list and Sam's tab are open when the provider calls.
   await ada.page.goto(`/workspace/${workspace.id}/members`);
-  const members = ada.page.getByRole("list", { name: "Members", exact: true });
+  const members = ada.page.getByRole("table", { name: "Members", exact: true });
   await expect(members.getByText("Sam", { exact: true })).toBeVisible({ timeout: 15_000 });
   await waitUntilLive(ada.page);
   // The member list is for managers; Sam has the decisions open.
@@ -114,7 +115,7 @@ test("SCIM: a token appears in the owner's other tab, and the identity provider'
 
   // Revoked, the token stops at once.
   await ada.page.goto(settings);
-  await ada.page.getByRole("button", { name: "Revoke Okta", exact: true }).click({ timeout: 15_000 });
+  await chooseRowAction(ada.page, "Okta", "Revoke token");
   const confirm = ada.page.getByRole("dialog", { name: "Revoke Okta?" });
   problems.push(...await problemsIn(ada.page, "revoke"));
   await confirm.getByRole("button", { name: "Revoke token", exact: true }).click();

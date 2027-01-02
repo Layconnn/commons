@@ -12,7 +12,7 @@ export function AuditDetails({ details }: { details: NonNullable<AuditEntry["det
     ["IP address", details.ip ?? "Not recorded"],
     ["Device", details.device ?? "Not recorded"],
   ];
-  return <dl className="m-0 grid gap-x-8 gap-y-3 rounded-sm bg-surface-subtle px-4 py-3.5 sm:grid-cols-2 xl:grid-cols-3">
+  return <dl className="m-0 grid gap-y-3">
     {rows.map(([label, value]) => <div key={label} className="min-w-0">
       <dt className="text-xs text-text-muted">{label}</dt>
       <dd className="m-0 mt-0.5 wrap-anywhere text-sm text-text-primary">{value}</dd>

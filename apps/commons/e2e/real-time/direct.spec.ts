@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, expectLive, sharedWorkspace, signUp, waitUntilLive, type Member } from "../helpers/live";
+import { chooseRowAction } from "../helpers/rowActions";
 
 // Real time, row 4 (H3 FRD, F4; FR-11 to FR-15): a member starts a direct
 // message from New message; it is created by the first message and appears in
@@ -130,7 +131,7 @@ test("message yourself and the members list's Message button work at phone width
 
   // Members: Message opens the draft with Sam (owners see the member list).
   await maya.page.goto(`/workspace/${workspace.id}/members`);
-  await maya.page.getByRole("button", { name: `Message ${sam.name}`, exact: true }).click();
+  await chooseRowAction(maya.page, sam.name, "Message");
   await expect(maya.page).toHaveURL(/\/c\/new\?to=/);
   await expect(maya.page.getByText(`This is the start of your conversation with ${sam.name}.`)).toBeVisible();
   const wide = await maya.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);

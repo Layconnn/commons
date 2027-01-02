@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { renderUi as render } from "@/components/ui/rowMenu.testing";
 
 const mocks = vi.hoisted(() => ({
   sessions: [] as Array<Record<string, unknown>>,
@@ -18,8 +19,8 @@ vi.mock("@/lib/trpc/api-client", () => ({
     security: {
       sessions: { useQuery: () => ({ data: mocks.sessions, error: null }) },
       twoStep: { useQuery: () => ({ data: { enabled: true, enabledAt: new Date(), recoveryCodesLeft: 10 }, error: null }) },
-      signOutSession: { useMutation: () => ({ mutate: mocks.signOut, isPending: false, error: null }) },
-      signOutOthers: { useMutation: () => ({ mutate: mocks.signOutOthers, isPending: false, error: null }) },
+      signOutSession: { useMutation: () => ({ mutate: mocks.signOut, reset: vi.fn(), isPending: false, error: null }) },
+      signOutOthers: { useMutation: () => ({ mutate: mocks.signOutOthers, reset: vi.fn(), isPending: false, error: null }) },
       log: { useInfiniteQuery: () => ({ data: { pages: [{ items: mocks.log, nextCursor: null }] }, hasNextPage: false, error: null }) },
     },
   },
@@ -46,20 +47,21 @@ describe("Security settings", () => {
 
   it("lists sessions with this device first and signs one out", () => {
     render(<SessionsSettings />);
-    const rows = within(screen.getByRole("list", { name: "Signed-in sessions" })).getAllByRole("listitem");
+    const rows = within(screen.getByRole("table", { name: "Signed-in sessions" })).getAllByRole("row").slice(1);
     expect(rows[0]!.textContent).toContain("Chrome on Windows");
     expect(rows[0]!.textContent).toContain("This device");
-    expect(within(rows[0]!).queryByRole("button")).toBeNull();
+    expect(within(rows[0]!).queryByRole("button", { name: /^Sign out/ })).toBeNull();
     expect(rows[1]!.textContent).toContain("United Kingdom");
-    fireEvent.click(screen.getByRole("button", { name: "Sign out Safari on iPhone in United Kingdom" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign out: Safari on iPhone in United Kingdom" }));
+    expect(mocks.signOut).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Sign out Safari on iPhone in United Kingdom?" })).getByRole("button", { name: "Sign out" }));
     expect(mocks.signOut).toHaveBeenCalledWith({ sessionId: "b" }, expect.any(Object));
   });
 
   it("asks before signing out every other session", () => {
     render(<SessionsSettings />);
     fireEvent.click(screen.getByRole("button", { name: "Sign out all other sessions" }));
-    const confirm = screen.getByRole("group", { name: "Confirm signing out other sessions" });
-    expect(confirm.textContent).toContain("Sign out all 2 other sessions?");
+    const confirm = screen.getByRole("dialog", { name: "Sign out all 2 other sessions?" });
     fireEvent.click(within(confirm).getByRole("button", { name: "Sign out" }));
     expect(mocks.signOutOthers).toHaveBeenCalled();
   });
@@ -73,10 +75,8 @@ describe("Security settings", () => {
   it("says when a session began with Google or GitHub (Google and GitHub sign-in FRD, FR-22)", () => {
     mocks.sessions = [{ ...session("a", "Chrome on Windows", "NG", true), signInMethod: "GOOGLE" }, { ...session("b", "Safari on iPhone", "GB"), signInMethod: "PASSWORD" }];
     render(<SessionsSettings />);
-    const items = screen.getAllByRole("listitem");
-    expect(items[0]!.textContent).toContain("Signed in with Google ");
-    expect(items[1]!.textContent).not.toContain("with Google");
-    expect(items[1]!.textContent).toContain("Signed in ");
+    fireEvent.click(screen.getByRole("button", { name: "View details: Chrome on Windows in Nigeria" }));
+    expect(screen.getByRole("dialog").textContent).toContain("With Google, ");
   });
 
   it("shows the security log with failed attempts marked", () => {
@@ -86,9 +86,9 @@ describe("Security settings", () => {
       { id: "e0", kind: "RECOVERY_CODE_USED", device: null, country: null, createdAt: now, sessionId: null },
     ];
     render(<SecurityLogSettings />);
-    const events = within(screen.getByRole("list", { name: "Security events" })).getAllByRole("listitem");
+    const events = within(screen.getByRole("table", { name: "Security events" })).getAllByRole("row").slice(1);
     expect(events[0]!.textContent).toContain("Failed sign-in attempt");
-    expect(events[0]!.textContent).toContain("Chrome on Windows · Nigeria");
+    expect(events[0]!.textContent).toContain("Chrome on WindowsNigeria");
     expect(events[1]!.textContent).toContain("Password changed");
     expect(events[2]!.textContent).toContain("Signed in with a recovery code");
   });

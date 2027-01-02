@@ -4,7 +4,7 @@ import { useId } from "react";
 
 import { AI_FEATURES, type AiFeature, type UsageSummary } from "@repo/validators/intelligence";
 import { ErrorState } from "@/components/common/StateNotice";
-import { TableFrame, tableClasses } from "@/components/ui/Canopy";
+import { DataTable } from "@/components/ui/DataTable";
 import { ChartFrame } from "@/components/work/cycles/ChartFrame";
 import { AI_COPY, FEATURE_LABELS } from "@/lib/ai/labels";
 import { trpc } from "@/lib/trpc/api-client";
@@ -108,20 +108,18 @@ export function UsagePanel({ workspaceId }: { workspaceId: string }) {
           titleId={titleId + "-days"}
           summary={`${total} AI ${total === 1 ? "request" : "requests"} in the last ${USAGE_DAYS} days, at most ${Math.max(...rows.map((row) => row.total))} on one day.`}
           chart={<DayBars rows={rows} />}
-          table={<TableFrame label={`AI requests per day, last ${USAGE_DAYS} days`}>
-            <table className={tableClasses.table}>
-              <thead><tr>
-                <th scope="col" className={tableClasses.th}>Day</th>
-                {AI_FEATURES.map((feature) => <th key={feature} scope="col" className={`${tableClasses.th} text-right`}>{FEATURE_LABELS[feature]}</th>)}
-                <th scope="col" className={`${tableClasses.th} text-right`}>Total</th>
-              </tr></thead>
-              <tbody>{[...rows].reverse().map((row) => <tr key={row.day} className={tableClasses.row}>
-                <th scope="row" className={`${tableClasses.td} whitespace-nowrap text-left font-normal`}>{dayLabel(row.day, "long")}</th>
-                {AI_FEATURES.map((feature) => <td key={feature} className={`${tableClasses.td} text-right tabular-nums`}>{row.byFeature[feature]}</td>)}
-                <td className={`${tableClasses.td} text-right font-medium tabular-nums`}>{row.total}</td>
-              </tr>)}</tbody>
-            </table>
-          </TableFrame>}
+          table={<DataTable
+            label={`AI requests per day, last ${USAGE_DAYS} days`}
+            rows={[...rows].reverse()}
+            rowKey={(row) => row.day}
+            rowName={(row) => dayLabel(row.day, "long")}
+            columns={[
+              { key: "day", header: "Day", cell: (row) => dayLabel(row.day, "long") },
+              { key: "total", header: "Requests", width: "w-24", align: "right", cell: (row) => row.total },
+              ...AI_FEATURES.map((feature) => ({ key: feature, header: FEATURE_LABELS[feature], from: "details" as const, cell: (row: UsageDayRow) => row.byFeature[feature] })),
+            ]}
+            details="button"
+          />}
         />
         <section aria-labelledby={featureTitleId} className="min-w-0">
           <h3 id={featureTitleId} className="type-canopy-label m-0">By feature</h3>
