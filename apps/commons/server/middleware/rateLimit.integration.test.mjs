@@ -54,6 +54,8 @@ test("address limits keep a bucket per address", async () => {
 
 test("a caller gets through again once the window has passed", async () => {
   const guard = createRateLimitGuard({ routeKey: route("reset"), limit: 1, windowSeconds: 1 });
+  // Both calls must land in one window: start just after a new one begins.
+  await wait(1020 - (Date.now() % 1000));
   await guard("maya", "req-1");
   await quietly(() => assert.rejects(guard("maya", "req-2"), tooMany));
   // A sliding window counts the previous window too: two windows clear it.
