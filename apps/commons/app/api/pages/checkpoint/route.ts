@@ -11,6 +11,7 @@ import { derivePage } from "../../../../server/pages/derive";
 import { requirePage } from "../../../../server/pages/page.access";
 import { keepSessionVersion } from "../../../../server/pages/sweep";
 import { sameOrigin } from "../../../../server/realtime/same-origin";
+import { runAsViewer } from "../../../../server/two-step/requirement";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -33,7 +34,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     await limit(user.id, `checkpoint-${parsed.data.pageId}`);
     // Readers end nothing; the derive and version are for editors' work.
-    const page = await requirePage(prisma, user.id, parsed.data.pageId, "read");
+    const page = await runAsViewer(user, () => requirePage(prisma, user.id, parsed.data.pageId, "read"));
     if (page.viewer.canEdit) {
       await withLiveChanges(async () => {
         await derivePage(page.id);

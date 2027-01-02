@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   sidebarOpen: true,
   mobileNavOpen: true,
   workspaceDenied: false,
+  twoStep: false,
   pathname: "/workspace/workspace-1",
   search: "",
   shared: undefined as undefined | { workspace: { id: string; name: string } },
@@ -31,7 +32,7 @@ vi.mock("@/hooks/useWorkspace", () => ({
     isFetchingNextPage: false,
     fetchNextPage: vi.fn(),
   }),
-  useWorkspaceDetail: () => ({ data: { name: "Open Atlas" }, error: mocks.workspaceDenied ? { data: { code: "FORBIDDEN" } } : null }),
+  useWorkspaceDetail: () => ({ data: { name: "Open Atlas" }, error: mocks.twoStep ? { data: { code: "FORBIDDEN", twoStep: { workspaceId: "workspace-1", name: "Open Atlas" } } } : mocks.workspaceDenied ? { data: { code: "FORBIDDEN" } } : null }),
 }));
 vi.mock("@/stores/ui.store", () => ({
   useUiStore: (select: (state: {
@@ -55,6 +56,7 @@ vi.mock("@/components/common/SmoothScroll", () => ({ SmoothScroll: () => null })
 vi.mock("@/components/presence/PresenceProvider", () => ({ PresenceProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock("@/components/workspace/WorkspaceNavigation", () => ({ WorkspaceNavigation: ({ workspaceId, guest }: { workspaceId?: string; guest?: boolean }) => <nav data-workspace-id={workspaceId ?? ""}>{guest ? "Guest links" : "Workspace links"}</nav> }));
 
+vi.mock("@/components/two-step/TwoStepGate", () => ({ TwoStepGate: ({ workspaceName, onSettingUp }: { workspaceName: string; onSettingUp: (on: boolean) => void }) => <div>{workspaceName} requires two-step<button type="button" onClick={() => onSettingUp(true)}>Set up</button><button type="button" onClick={() => onSettingUp(false)}>Open</button></div> }));
 vi.mock("@/components/settings/PreferencesSync", () => ({ PreferencesSync: () => null }));
 vi.mock("@/components/pwa/ServiceWorkerRegistrar", () => ({ ServiceWorkerRegistrar: () => null }));
 
@@ -70,6 +72,7 @@ describe("WorkspaceAppShell mobile navigation", () => {
     }));
     mocks.closeMobileNav.mockReset();
     mocks.workspaceDenied = false;
+    mocks.twoStep = false;
     mocks.pathname = "/workspace/workspace-1";
     mocks.search = "";
     mocks.shared = undefined;
@@ -180,5 +183,24 @@ describe("WorkspaceAppShell mobile navigation", () => {
     for (const nav of screen.getAllByText("Workspace links")) {
       expect(nav.getAttribute("data-workspace-id")).toBe("");
     }
+  });
+
+  // H7 FR-82.
+  it("shows the set-up in place of a workspace that requires two-step, until its codes are saved", () => {
+    mocks.twoStep = true;
+    const page = <WorkspaceAppShell><p>Workspace content</p></WorkspaceAppShell>;
+    const { rerender } = render(page);
+    expect(screen.getByText("Open Atlas requires two-step")).toBeTruthy();
+    expect(screen.queryByText("Workspace content")).toBeNull();
+    expect(screen.queryByText(/no longer have access/)).toBeNull();
+    expect(screen.getByRole("navigation", { name: "Breadcrumb", hidden: true }).textContent).toBe("Home / Open Atlas");
+    // Nothing else in the shell asks about the workspace.
+    for (const links of screen.getAllByText("Workspace links")) expect(links.getAttribute("data-workspace-id")).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Set up", hidden: true }));
+    mocks.twoStep = false;
+    rerender(<WorkspaceAppShell><p>Workspace content</p></WorkspaceAppShell>);
+    expect(screen.queryByText("Workspace content")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open", hidden: true }));
+    expect(screen.getByText("Workspace content")).toBeTruthy();
   });
 });

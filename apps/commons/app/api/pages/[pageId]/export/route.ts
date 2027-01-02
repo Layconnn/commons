@@ -6,6 +6,7 @@ import { resolveAuthenticatedUser, resolveRequestId } from "../../../../../serve
 import { createRateLimitGuard } from "../../../../../server/middleware/rateLimit";
 import { captureError } from "../../../../../server/observability/sentry";
 import { pageExportService } from "../../../../../server/services/page-export.service";
+import { runAsViewer } from "../../../../../server/two-step/requirement";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -43,9 +44,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ page
   }
   try {
     await limit(user.id, resolveRequestId(request.headers));
-    const file = format.data === "csv"
-      ? await pageExportService.csv(user.id, pageId)
-      : await pageExportService.markdown(user.id, pageId, { origin: url.origin });
+    const file = await runAsViewer(user, () => (format.data === "csv"
+      ? pageExportService.csv(user.id, pageId)
+      : pageExportService.markdown(user.id, pageId, { origin: url.origin })));
     return new Response(file.body, {
       status: 200,
       headers: {

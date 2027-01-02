@@ -6,6 +6,7 @@ import { withLiveChanges } from "../../../../server/live/publish";
 import { resolveAuthenticatedUser, resolveRequestId } from "../../../../server/middleware/auth";
 import { createRateLimitGuard } from "../../../../server/middleware/rateLimit";
 import { notificationService } from "../../../../server/services/notification.service";
+import { runAsViewer } from "../../../../server/two-step/requirement";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,7 @@ export async function POST(request: Request): Promise<Response> {
   const requestId = resolveRequestId(request.headers);
   try {
     await openedRateLimit(user.id, requestId);
-    await withLiveChanges(() => notificationService.markAsRead(user.id, { notificationId: parsed.data.notificationId }, { requestId }));
+    await runAsViewer(user, () => withLiveChanges(() => notificationService.markAsRead(user.id, { notificationId: parsed.data.notificationId }, { requestId })));
     return json(200, { status: "ok" });
   } catch (error) {
     if (error instanceof AppError && error.code === "NOT_FOUND") return json(404, { status: "not_found" });

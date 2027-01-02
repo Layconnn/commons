@@ -7,7 +7,7 @@ import type {
   SavedViewPage,
 } from "@repo/validators/saved-view";
 import { SAVED_VIEWS_MAX } from "@repo/validators/saved-view";
-import type { WorkspaceRole } from "../../app/generated/prisma/client";
+import { Prisma, type WorkspaceRole } from "../../app/generated/prisma/client";
 
 import { parseFilters, pagePath, serializeFilters } from "../../lib/decision-filters";
 import { prisma } from "../db/prisma";
@@ -16,6 +16,7 @@ import type { Tx } from "./decision-record";
 import { requireWorkspaceAction } from "./workspace.access";
 import { WORKSPACE_ACTIONS, canChangeSavedView, canPerformWorkspaceAction } from "./workspace.permissions";
 import { fullMemberWhere } from "../enterprise/membership";
+import { notHeldSql } from "../two-step/context";
 
 // Saved views (signature depth FRD, F13, FR-37, FR-38): a member keeps the
 // pages and filters they return to, listed in the sidebar under the
@@ -41,7 +42,7 @@ type ViewRow = { id: string; name: string; page: SavedViewPage; query: string };
 async function lockMember(tx: Tx, workspaceId: string, userId: string): Promise<WorkspaceRole> {
   const rows = await tx.$queryRaw<Array<{ role: WorkspaceRole }>>`
     SELECT "role" FROM "WorkspaceMember" -- membership: full
-    WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId} AND "role" <> 'GUEST'
+    WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId} AND "role" <> 'GUEST' AND ${notHeldSql(userId, Prisma.sql`"workspaceId"`)}
     FOR UPDATE
   `;
   const role = rows[0]?.role;

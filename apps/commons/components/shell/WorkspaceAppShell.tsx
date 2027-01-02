@@ -22,6 +22,7 @@ import { pageName, ShellBreadcrumb } from "@/components/shell/ShellBreadcrumb";
 import { TopBarSlotProvider, useTopBarSlot } from "@/components/shell/TopBarActions";
 import { isMacPlatform } from "@/components/command/commandItems";
 import { NotificationDropdown } from "@/components/notification/NotificationDropdown";
+import { TwoStepGate } from "@/components/two-step/TwoStepGate";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { useAuth } from "@/hooks/useAuth";
 import { SmoothScroll } from "@/components/common/SmoothScroll";
@@ -133,7 +134,17 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const workspacesQuery = useWorkspaceSwitcherList(Boolean(user));
   const workspaceDetail = useWorkspaceDetail(workspaceId ?? "", Boolean(user && workspaceId));
-  const denied = ["FORBIDDEN", "UNAUTHORIZED", "NOT_FOUND"].includes(workspaceDetail.error?.data?.code ?? "");
+  // The workspace requires two-step sign-in and this person has none (H7
+  // FR-82). Its own answer counts; before that, the list they came from.
+  const refusedForTwoStep = workspaceDetail.error?.data?.twoStep ?? null;
+  const listed = workspacesQuery.data?.pages.flatMap((page) => page.items).find((item) => item.workspaceId === workspaceId);
+  const needsTwoStep = Boolean(workspaceId) && (refusedForTwoStep?.workspaceId === workspaceId || (!workspaceDetail.data && !workspaceDetail.error && Boolean(listed?.twoStepNeeded)));
+  // Setting it up opens the workspace at once; the page for it stays until
+  // its recovery codes are saved.
+  const [settingUp, setSettingUp] = useState<{ id: string; name: string } | null>(null);
+  const held = needsTwoStep ? { id: workspaceId!, name: refusedForTwoStep?.name ?? listed?.name ?? "This workspace" }
+    : settingUp && settingUp.id === workspaceId ? settingUp : null;
+  const denied = !held && ["FORBIDDEN", "UNAUTHORIZED", "NOT_FOUND"].includes(workspaceDetail.error?.data?.code ?? "");
   // The workspace is closed to a guest except for what is shared with them
   // (H7 FR-20), so a refusal is asked about once more before it is one.
   const shared = useSharedWithMe(workspaceId, Boolean(user && denied));
@@ -147,11 +158,11 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (isGuest && offLimits && workspaceId) router.replace(`/workspace/${workspaceId}/shared`);
   }, [isGuest, offLimits, workspaceId, router]);
-  const visibleWorkspaceId = workspaceUnavailable ? undefined : workspaceId;
+  const visibleWorkspaceId = workspaceUnavailable || held ? undefined : workspaceId;
   const workspaces = (workspacesQuery.data?.pages.flatMap((page) => page.items) ?? [])
     .filter((item) => !workspaceUnavailable || item.workspaceId !== workspaceId);
   const selectedWorkspace = workspaces.find((item) => item.workspaceId === visibleWorkspaceId);
-  const workspaceName = selectedWorkspace?.name ?? (workspaceUnavailable ? undefined : isGuest ? shared.data?.workspace.name : workspaceDetail.data?.name);
+  const workspaceName = held?.name ?? selectedWorkspace?.name ?? (workspaceUnavailable ? undefined : isGuest ? shared.data?.workspace.name : workspaceDetail.data?.name);
   // The workspace this page last showed, so losing access while here (a live
   // update, FR-16) is said plainly above the page.
   const [known, setKnown] = useState<{ id: string; name: string } | null>(null);
@@ -300,7 +311,7 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
             </span>
           </div>
           <div className="flex min-h-[81px] flex-wrap items-center justify-between gap-x-6 gap-y-2.5 border-b border-border bg-canvas px-5 py-[18px] min-[801px]:sticky min-[801px]:top-0 min-[801px]:z-20 min-[801px]:px-12">
-            <ShellBreadcrumb pathname={pathname} workspaceId={visibleWorkspaceId} workspaceName={contextName} guest={isGuest} />
+            <ShellBreadcrumb pathname={pathname} workspaceId={visibleWorkspaceId} workspaceName={contextName} guest={isGuest} held={Boolean(held)} />
             <LiveStatusNote />
             <div ref={slotRef} className="flex min-w-0 flex-wrap items-center gap-2 empty:hidden min-[801px]:ml-auto min-[801px]:justify-end" />
           </div>
@@ -314,7 +325,9 @@ export function WorkspaceAppShell({ children }: { children: React.ReactNode }) {
             </div>
           ) : null}
           <GuestDirectoryProvider workspaceId={visibleWorkspaceId} viewerIsGuest={isGuest}>
-            <TopBarSlotProvider slot={slot}>{offLimits ? <LoadingState label="Loading…" /> : children}</TopBarSlotProvider>
+            <TopBarSlotProvider slot={slot}>{held
+              ? <TwoStepGate key={held.id} workspaceId={held.id} workspaceName={held.name} onSettingUp={(on) => setSettingUp(on ? held : null)} />
+              : offLimits ? <LoadingState label="Loading…" /> : children}</TopBarSlotProvider>
           </GuestDirectoryProvider>
         </main>
         <CommandPalette />

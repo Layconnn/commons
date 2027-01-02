@@ -24,6 +24,8 @@ import { AppError } from "../errors/app-error";
 import { emitLive } from "../live/publish";
 import { captureError } from "../observability/sentry";
 import { activityActorLabel } from "./activity.service";
+import { isHeld as isWorkspaceHeld } from "../two-step/context";
+import { heldPairs } from "../two-step/requirement";
 
 // Web push (real time TDD, Background work; FRD F14, FR-58 to FR-63).
 //
@@ -326,12 +328,21 @@ export function buildPayload(row: PushableNotification, context: PayloadContext,
 
 async function badgeCounts(userIds: string[]): Promise<Map<string, number>> {
   if (!userIds.length) return new Map();
-  const groups = await prisma.notification.groupBy({
-    by: ["recipientUserId"],
-    where: { recipientUserId: { in: userIds }, readAt: null, type: { in: BADGE_KINDS } },
-    _count: { _all: true },
-  });
-  return new Map(groups.map((group) => [group.recipientUserId, group._count._all]));
+  const [groups, waiting] = await Promise.all([
+    prisma.notification.groupBy({
+      by: ["recipientUserId", "workspaceId"],
+      where: { recipientUserId: { in: userIds }, readAt: null, type: { in: BADGE_KINDS } },
+      _count: { _all: true },
+    }),
+    heldPairs(userIds),
+  ]);
+  const counts = new Map<string, number>();
+  for (const { recipientUserId, workspaceId, _count } of groups) {
+    // Not what waits for their two-step sign-in (H7 FR-84).
+    if (waiting.has(recipientUserId, workspaceId) || isWorkspaceHeld(workspaceId, recipientUserId)) continue;
+    counts.set(recipientUserId, (counts.get(recipientUserId) ?? 0) + _count._all);
+  }
+  return counts;
 }
 
 // ---------------------------------------------------------------------------
@@ -471,18 +482,20 @@ export const pushService = {
       if (!subscriptions.length) return;
       const withDevices = new Set(subscriptions.map((subscription) => subscription.userId));
 
-      const [preferences, visible] = await Promise.all([
+      const [preferences, visible, waiting] = await Promise.all([
         prisma.userPreference.findMany({
           where: { userId: { in: [...withDevices] } },
           select: { userId: true, pushPreviews: true, dndUntil: true, timeZone: true, quietStart: true, quietEnd: true },
         }),
         visibleUsers([...withDevices]),
+        heldPairs([...withDevices]),
       ]);
       const preferenceOf = new Map(preferences.map((preference) => [preference.userId, preference]));
 
       const due: PushableNotification[] = [];
       for (const row of pushable) {
         const userId = row.recipientUserId;
+        if (waiting.has(userId, row.workspaceId)) continue;
         if (!withDevices.has(userId) || visible.has(userId) || isHeld(preferenceOf.get(userId), now)) continue;
         if (row.conversationId && !(await claimCollapse(userId, row.conversationId))) continue;
         due.push(row);

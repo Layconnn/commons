@@ -4,6 +4,7 @@ import { AppError } from "../../../../server/errors/app-error";
 import { resolveAuthenticatedUser, resolveRequestId } from "../../../../server/middleware/auth";
 import { createRateLimitGuard } from "../../../../server/middleware/rateLimit";
 import { attachmentService } from "../../../../server/services/files/attachment.service";
+import { runAsViewer } from "../../../../server/two-step/requirement";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
   try {
     await downloadRateLimit(user.id, resolveRequestId(request.headers));
-    const url = await attachmentService.downloadUrl(user.id, id, { download: new URL(request.url).searchParams.get("download") === "1" });
+    const url = await runAsViewer(user, () => attachmentService.downloadUrl(user.id, id, { download: new URL(request.url).searchParams.get("download") === "1" }));
     return new Response(null, { status: 302, headers: { location: url, "cache-control": "no-store", "referrer-policy": "no-referrer" } });
   } catch (error) {
     if (error instanceof AppError && error.code === "NOT_FOUND") return plain(404, "This file does not exist, or you no longer have access to it.");

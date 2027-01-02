@@ -20,6 +20,7 @@ import { GuestsTabLink } from "@/components/guests/GuestsTabLink";
 import { MemberTeams } from "@/components/teams/MemberTeams";
 import { InviteLinks } from "@/components/workspace/InviteLinks";
 import { MessageButton } from "@/components/direct/MessageButton";
+import { NoTwoStep } from "@/components/two-step/NoTwoStep";
 import { useAuth } from "@/hooks/useAuth";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
@@ -153,6 +154,9 @@ export function WorkspaceMembersPanel({
       setActionError(
         errorCode(error) === "FORBIDDEN"
           ? "You no longer have permission for this action."
+          // The next owner has no two-step where it is required (FR-86).
+          : kind === "transfer" && errorCode(error) === "CONFLICT" && error instanceof Error
+          ? error.message
           : "Could not complete this change. Please try again.",
       );
       void members.refetch();
@@ -352,7 +356,7 @@ export function WorkspaceMembersPanel({
                       {/* H3 slots (member presence): real-time rows replace their own placeholder with one line. */}
                       <PresenceDot workspaceId={workspaceId} userId={member.userId} label={identity.label} className="-ml-[1.4375rem] translate-y-3 sm:-ml-[1.6875rem]" />
                       {/* /H3 slots */}
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-44 flex-1 sm:min-w-0">
                         <p className="wrap-anywhere text-sm font-medium leading-5 text-text-primary">
                           {identity.label}
                           {member.userId === user?.id ? (
@@ -371,6 +375,7 @@ export function WorkspaceMembersPanel({
                         {/* H7 slots (member teams): enterprise rows fill their own component's body. */}
                         <MemberTeams workspaceId={workspaceId} userId={member.userId} />
                         {/* /H7 slots */}
+                        <NoTwoStep workspaceId={workspaceId} userId={member.userId} viewerRole={workspace.data?.viewerRole} />
                         <p className="mt-0.5 text-xs text-text-muted">
                           Joined{" "}
                           <time
