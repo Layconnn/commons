@@ -132,11 +132,33 @@ export function Composer({ workspaceId, conversationId, kind, label, disabled = 
       onSubmit={(event) => { event.preventDefault(); submit(); }}
       noValidate
       aria-label={`Message ${label}`}
-      className="canopy-field-frame min-w-0 rounded-sm border border-control-border bg-surface px-3 pb-2.5 pt-2.5 sm:px-[18px]"
+      className="canopy-field-frame min-w-0 rounded-sm border border-control-border bg-surface"
     >
-      {replyTo && store ? <ReplyingTo message={replyTo} onCancel={() => { store.setReplyTo(null); focusField(); }} /> : null}
+      {replyTo && store ? <div className="px-[18px] pt-3.5"><ReplyingTo message={replyTo} onCancel={() => { store.setReplyTo(null); focusField(); }} /></div> : null}
       <label htmlFor={fieldId} className="sr-only">Message {label}</label>
-      <AttachmentComposer uploader={uploader} disabled={busy}>
+      <AttachmentComposer uploader={uploader} disabled={busy} actions={<>
+          <p id={`${fieldId}-hint`} className="m-0 text-xs text-text-muted">
+            {left <= MESSAGE_MAX - COUNT_FROM ? <span className={left < 0 ? "text-danger" : ""}>{left.toLocaleString("en-US")} characters left · </span> : null}
+            <span className="max-sm:hidden">Enter to send · Shift+Enter for a new line · @ to mention</span>
+          </p>
+          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
+            {/* H3 slots (composer): real-time rows replace their own placeholder with one line. */}
+            {guest ? null : <>
+            <PollButton workspaceId={workspaceId} conversationId={conversationId} disabled={disabled} />
+            <SendLaterButton workspaceId={workspaceId} target={{ conversationId }} body={body} disabled={disabled} onScheduled={clear} />
+            <SlashMenu workspaceId={workspaceId} place={kind === "PUBLIC_CHANNEL" || kind === "PRIVATE_CHANNEL" ? "channel" : "direct"} conversationId={conversationId} text={body} onReplace={setBody} onRan={clear} />
+            </>}
+            {/* /H3 slots */}
+            <button
+              type="submit"
+              disabled={busy || (!body.trim() && !uploader.attachmentIds.length)}
+              aria-label="Send message"
+              title="Send (Enter)"
+              className="inline-flex size-10 pointer-coarse:size-11 items-center justify-center rounded-sm bg-brand-action text-on-brand-action transition-colors hover:bg-brand-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-45"
+            ><ArrowUp size={17} aria-hidden="true" /></button>
+          </div>
+      </>}>
+        <div className="px-[18px] pt-3.5">
         <MarkdownField>
           <MentionTextarea
             workspaceId={workspaceId}
@@ -152,30 +174,9 @@ export function Composer({ workspaceId, conversationId, kind, label, disabled = 
             className="canopy-inset block max-h-[40vh] min-h-12 w-full resize-none border-0 bg-transparent px-0 py-1.5 text-base leading-6 text-text-primary placeholder:text-text-muted disabled:opacity-60"
           />
         </MarkdownField>
-      </AttachmentComposer>
-      {problem ? <p role="alert" className="m-0 mt-1 text-sm text-danger">{problem}</p> : null}
-      <div className="mt-1.5 flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
-        <p id={`${fieldId}-hint`} className="m-0 text-xs text-text-muted">
-          {left <= MESSAGE_MAX - COUNT_FROM ? <span className={left < 0 ? "text-danger" : ""}>{left.toLocaleString("en-US")} characters left · </span> : null}
-          <span className="max-sm:hidden">Enter to send · Shift+Enter for a new line · @ to mention</span>
-        </p>
-        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
-          {/* H3 slots (composer): real-time rows replace their own placeholder with one line. */}
-          {guest ? null : <>
-          <PollButton workspaceId={workspaceId} conversationId={conversationId} disabled={disabled} />
-          <SendLaterButton workspaceId={workspaceId} target={{ conversationId }} body={body} disabled={disabled} onScheduled={clear} />
-          <SlashMenu workspaceId={workspaceId} place={kind === "PUBLIC_CHANNEL" || kind === "PRIVATE_CHANNEL" ? "channel" : "direct"} conversationId={conversationId} text={body} onReplace={setBody} onRan={clear} />
-          </>}
-          {/* /H3 slots */}
-          <button
-            type="submit"
-            disabled={busy || (!body.trim() && !uploader.attachmentIds.length)}
-            aria-label="Send message"
-            title="Send (Enter)"
-            className="inline-flex size-10 pointer-coarse:size-11 items-center justify-center rounded-sm bg-brand-action text-on-brand-action transition-colors hover:bg-brand-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-45"
-          ><ArrowUp size={17} aria-hidden="true" /></button>
         </div>
-      </div>
+      </AttachmentComposer>
+      {problem ? <p role="alert" className="m-0 px-[18px] pb-3 text-sm text-danger">{problem}</p> : null}
     </form>
   </div>;
 }

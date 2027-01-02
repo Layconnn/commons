@@ -444,7 +444,7 @@ select:not([multiple]):not([size]) {
   }
 
   .type-code {
-    font-family: var(--font-courier-prime), "Courier New", monospace;
+    font-family: var(--font-mono);
     font-size: 0.9375rem;
     line-height: 1.5;
   }

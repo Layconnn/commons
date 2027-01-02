@@ -62,8 +62,8 @@ export function AttachmentComposer({ uploader, disabled = false, actions, childr
       </div>}
       <input ref={inputRef} type="file" multiple accept={ACCEPT} hidden tabIndex={-1} aria-hidden="true" onChange={(event) => { uploader.add(filesFrom(event.target.files)); event.target.value = ""; }} />
       <p id={statusId} role="status" className="sr-only">{uploadingCount ? `Uploading ${uploadingCount} ${uploadingCount === 1 ? "file" : "files"}` : ""}</p>
-      {uploader.notice ? <p role="alert" className="mt-2 text-sm text-danger">{uploader.notice}</p> : null}
-      {uploader.items.length ? <ul aria-label="Attached files" className="mt-2 grid gap-2 sm:grid-cols-2">
+      {uploader.notice ? <p role="alert" className={`mt-2 text-sm text-danger ${actions ? "px-[18px]" : ""}`}>{uploader.notice}</p> : null}
+      {uploader.items.length ? <ul aria-label="Attached files" className={`mt-2 grid gap-2 sm:grid-cols-2 ${actions ? "px-[18px]" : ""}`}>
         {uploader.items.map((item) => {
           const isImage = item.contentType.startsWith("image/");
           return <li key={item.localId} className="flex min-w-0 items-center gap-3 rounded-sm border border-border-subtle bg-surface-subtle p-2">
@@ -76,7 +76,7 @@ export function AttachmentComposer({ uploader, disabled = false, actions, childr
               {item.status === "error"
                 ? <span className="flex items-center gap-1 text-xs text-danger"><AlertCircle size={12} aria-hidden="true" />{item.error}</span>
                 : item.status === "uploading"
-                  ? <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-surface-active" role="progressbar" aria-label={`Uploading ${item.fileName}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(item.progress * 100)}>
+                  ? <span className="mt-1 block h-1.5 overflow-hidden rounded-sm bg-surface-active" role="progressbar" aria-label={`Uploading ${item.fileName}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(item.progress * 100)}>
                     <span className="block h-full bg-brand-link transition-[width] motion-reduce:transition-none" style={{ width: `${Math.round(item.progress * 100)}%` }} />
                   </span>
                   : <span className="text-xs text-text-muted">{allowedFileType(item.fileName)?.kind ?? "File"} · {formatBytes(item.size)}</span>}
