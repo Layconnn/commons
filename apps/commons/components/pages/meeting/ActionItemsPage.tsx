@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import type { ActionItem } from "@repo/validators/meeting";
-import { ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useWorkspaceList } from "@/hooks/useWorkspace";
 import { EMPTY_COPY } from "@/lib/pages/labels";
@@ -67,10 +67,7 @@ export function ActionItemsPage() {
     <div className="mt-6 space-y-8">
       {list.isLoading ? <LoadingState label="Loading your action items…" /> : null}
       {list.error && !list.data ? <ErrorState title="Could not load your action items" description={meetingError(list.error, "Please try again in a moment.") ?? undefined} onRetry={() => void list.refetch()} retrying={list.isFetching} /> : null}
-      {list.data && !open.length && !done.length ? <div className="border-y border-border py-10">
-        <h2 className="type-section-title m-0">All clear</h2>
-        <p className="m-0 mt-2 max-w-[60ch] text-text-secondary">{EMPTY_COPY.actionItems}</p>
-      </div> : null}
+      {list.data && !open.length && !done.length ? <EmptyState title="All clear" description={EMPTY_COPY.actionItems} /> : null}
       {GROUPS.map((group) => {
         const rows = open.filter((item) => dueState(item.dueOn, today) === group.state);
         return rows.length ? section(`action-items-${group.state}`, group.title, rows) : null;

@@ -105,6 +105,15 @@ test("sweep shots", async ({ browser }) => {
     ["automations", `${base}/automations?rule=${follow.id}`], ["automation-form", `${base}/automations`, (page) => page.getByRole("button", { name: "New rule" }).first().click()], ["health", `${base}/decisions/health`], ["timeline", `${base}/decisions/timeline`], ["graph", `${base}/decisions/graph`],
     ["why", `/why?q=${encodeURIComponent(pull)}`], ["github", `${base}/settings/github`], ["data", `${base}/settings/data`],
   ];
+  const items = async (page: Page, rows: [string, number | null, boolean][]) => {
+    await prisma.pageTask.deleteMany({ where: { assigneeId: maya.id } });
+    for (const [i, [text, due, checked]] of rows.entries()) await prisma.pageTask.create({ data: { workspaceId: ws.id, pageId: guide.id, blockId: `t${i}`, text, assigneeId: maya.id, dueOn: due === null ? null : dayAt(due), checked, checkedAt: checked ? at(-1) : null } });
+    await page.reload(); await page.getByText(rows.length ? rows[0]![0] : "All clear").first().waitFor({ timeout: 10_000 });
+  };
+  screens.unshift(
+    ["action-items-empty", "/action-items", (page) => items(page, [])],
+    ["action-items", "/action-items", (page) => items(page, [["Ask Sam to check the Redis restart steps before Friday", -2, false], ["Update the on-call guide", 0, false], ["Write the login moving plan for the team", 6, false], ["Tidy the old deploy notes", null, false]])],
+  );
   const page = maya.page;
   for (const [w, height] of SIZES) {
     await page.setViewportSize({ width: w, height });
