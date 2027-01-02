@@ -110,6 +110,11 @@ test("sweep shots", async ({ browser }) => {
     for (const [i, [text, due, checked]] of rows.entries()) await prisma.pageTask.create({ data: { workspaceId: ws.id, pageId: guide.id, blockId: `t${i}`, text, assigneeId: maya.id, dueOn: due === null ? null : dayAt(due), checked, checkedAt: checked ? at(-1) : null } });
     await page.reload(); await page.getByText(rows.length ? rows[0]![0] : "All clear").first().waitFor({ timeout: 10_000 });
   };
+  for (const [name, handle, people] of [["Infrastructure", "infrastructure", [maya, sam, ines]], ["On-call", "on-call", [sam, ines]]] as const) {
+    const team = await prisma.team.create({ data: { workspaceId: ws.id, name, handle, description: "Keeps the services up and the runbooks true.", ...by } });
+    await prisma.teamMember.createMany({ data: people.map((person, i) => ({ teamId: team.id, workspaceId: ws.id, userId: person.id, isLead: i === 0, addedById: maya.id })) });
+  }
+  screens.push(["teams", `${base}/teams`], ["team", `${base}/teams/infrastructure`]);
   screens.unshift(
     ["action-items-empty", "/action-items", (page) => items(page, [])],
     ["action-items", "/action-items", (page) => items(page, [["Ask Sam to check the Redis restart steps before Friday", -2, false], ["Update the on-call guide", 0, false], ["Write the login moving plan for the team", 6, false], ["Tidy the old deploy notes", null, false]])],

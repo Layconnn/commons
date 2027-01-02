@@ -97,7 +97,7 @@ function Past({ workspaceId, cycles, timeZone }: { workspaceId: string; cycles: 
           </tr></thead>
           <tbody>{cycles.map((cycle) => <tr key={cycle.id} className={tableClasses.row}>
             <th scope="row" className={`${tableClasses.td} !pl-0 text-left font-normal`}>
-              <Link href={`/workspace/${workspaceId}/cycles/${cycle.number}`} className="font-medium text-text-primary underline-offset-4 hover:text-brand-link hover:underline">{cycleName(cycle.number)}</Link>
+              <Link href={`/workspace/${workspaceId}/cycles/${cycle.number}`} className="whitespace-nowrap font-medium text-text-primary underline-offset-4 hover:text-brand-link hover:underline">{cycleName(cycle.number)}</Link>
               <span className="mt-0.5 block text-xs text-text-muted sm:hidden">{cycleDates(cycle.startsAt, cycle.endsAt, timeZone)}</span>
             </th>
             <td className={`${tableClasses.td} hidden text-text-secondary sm:table-cell`}>{cycleDates(cycle.startsAt, cycle.endsAt, timeZone)}</td>

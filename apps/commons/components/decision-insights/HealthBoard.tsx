@@ -20,7 +20,7 @@ export function MeasureCard({ workspaceId, measure, count }: { workspaceId: stri
   >
     <span className="flex items-baseline justify-between gap-3">
       <span className="text-base font-semibold text-text-primary">{measure.label}</span>
-      {needs ? <span className="shrink-0 rounded-sm bg-attention-soft px-2 py-0.5 text-xs font-semibold text-attention-text">Needs attention</span> : <span className="text-xs text-text-muted">In order</span>}
+      {needs ? <span className="shrink-0 rounded-sm bg-attention-soft px-2 py-0.5 text-xs font-semibold text-attention-text">Needs attention</span> : <span className="shrink-0 text-xs text-text-muted">In order</span>}
     </span>
     <span className={`mt-3 font-serif text-[2.75rem] leading-none tabular-nums ${needs ? "text-text-primary" : "text-text-muted"}`}>{count}</span>
     <span className="mt-2 flex-1 text-text-secondary">{measure.description}</span>
