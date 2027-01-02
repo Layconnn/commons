@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signInAgain, signUp, waitUntilLive } from "../helpers/live";
+import { chooseRowAction } from "../helpers/rowActions";
 
 // Real time, row 7 (H3 TDD, test plan; FRD F11, F12, FR-41 to FR-47, FR-66,
 // NFR-5): Maya schedules a reply with Send later; her second device's
@@ -56,11 +57,13 @@ test("send later: scheduled from the reply form, listed live on a second device,
   await expect(composer.getByRole("textbox").first()).toHaveValue("");
 
   // The second device lists it without a reload (FR-42, live updates).
-  const pending = mayaPhone.page.getByRole("list", { name: "Scheduled messages" });
+  const pending = mayaPhone.page.getByRole("table", { name: "Scheduled messages" });
   await expectLive(mayaPhone.page, async () => {
     await expect(pending.getByText("Changelog is drafted; I'll post the link at standup.")).toBeVisible({ timeout: LIVE_WITHIN });
   });
-  await expect(pending.getByRole("link", { name: "Release checklist" })).toHaveAttribute("href", path);
+  await mayaPhone.page.getByRole("button", { name: /^Actions for Changelog is drafted/ }).click();
+  await expect(mayaPhone.page.getByRole("menuitem", { name: "Open Release checklist" })).toHaveAttribute("href", path);
+  await mayaPhone.page.keyboard.press("Escape");
   expect(await mayaPhone.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   // Its time comes: the sweep posts it (or Send now, without the run secret).
@@ -68,7 +71,8 @@ test("send later: scheduled from the reply form, listed live on a second device,
   await prisma.scheduledMessage.update({ where: { id: item.id }, data: { sendAt: new Date(Date.now() - 1_000) } });
   if (!(await runSweep(maya.page))) {
     await maya.page.goto("/scheduled");
-    await maya.page.getByRole("button", { name: "Send now: the message to Release checklist" }).click();
+    await chooseRowAction(maya.page, "Changelog is drafted; I'll post the link at standup.", "Send now");
+    await maya.page.getByRole("dialog", { name: "Send this message now?" }).getByRole("button", { name: "Send now" }).click();
   }
 
   // Sam sees the reply arrive, as Maya's; Maya's list empties, live.
@@ -108,7 +112,7 @@ test("reminders: Remind me on a discussion, listed live, then due in Needs you u
   await confirmation.getByRole("button", { name: "Done", exact: true }).click();
   await expect(confirmation).toBeHidden();
 
-  const upcoming = samPhone.page.getByRole("list", { name: "Upcoming reminders" });
+  const upcoming = samPhone.page.getByRole("table", { name: "Upcoming reminders" });
   await expectLive(samPhone.page, async () => {
     await expect(upcoming.getByText("Ask legal about the renewal terms")).toBeVisible({ timeout: LIVE_WITHIN });
   });
@@ -130,7 +134,7 @@ test("reminders: Remind me on a discussion, listed live, then due in Needs you u
   const needs = sam.page.getByRole("list", { name: "Needs you" });
   await expect(needs.getByText("Ask legal about the renewal terms")).toBeVisible({ timeout: 15_000 });
   await expectLive(samPhone.page, async () => {
-    await expect(samPhone.page.getByRole("list", { name: "Due reminders" }).getByText("Ask legal about the renewal terms")).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(samPhone.page.getByRole("table", { name: "Due reminders" }).getByText("Ask legal about the renewal terms")).toBeVisible({ timeout: LIVE_WITHIN });
   });
   await expect(needs.getByRole("button", { name: "Snooze reminder: Ask legal about the renewal terms" })).toBeVisible();
   await needs.getByRole("button", { name: "Mark reminder done: Ask legal about the renewal terms" }).click();

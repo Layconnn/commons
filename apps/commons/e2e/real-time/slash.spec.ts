@@ -68,7 +68,7 @@ test("slash commands: the menu, /decide live on another member's list, /remind l
   await field.press("Enter");
   await expect(composer.getByRole("status").filter({ hasText: /^Reminder set for / })).toBeVisible();
   await expectLive(mayaPhone.page, async () => {
-    await expect(mayaPhone.page.getByRole("list", { name: "Upcoming reminders" }).getByText("check the changelog")).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(mayaPhone.page.getByRole("table", { name: "Upcoming reminders" }).getByText("check the changelog")).toBeVisible({ timeout: LIVE_WITHIN });
   });
 
   // Refusals keep the text and explain (FR-55).

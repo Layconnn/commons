@@ -768,7 +768,7 @@ test("enterprise screens meet WCAG 2.2 AA in light and dark: teams, permissions,
     { path: "/settings/api-tokens", heading: "API tokens", dialog: { open: button("New token"), name: "New token" } },
   ];
   const guestScreens: Screen[] = [
-    { path: `${base}/shared`, heading: "Shared with you", shows: (page) => page.getByRole("region", { name: "Channels" }).getByRole("link") },
+    { path: `${base}/shared`, heading: "Shared with you", shows: (page) => page.getByRole("region", { name: "Channels" }).getByRole("link").first() },
     { path: `${base}/c/${channel.id}`, shows: (page) => page.getByRole("textbox", { name: `Message #${channel.name}`, exact: true }) },
     { path: `${base}/pages/${kit.id}`, heading: "Press kit" },
     { path: `${base}/decisions/${decision.id}`, heading: "Which vendor?" },

@@ -39,8 +39,8 @@ test("a saved view shows in the member's other tab, live, and reopens the page a
   await maya.page.goto(`${decisions}?status=DECIDED`);
   const rail = maya.page.getByRole("navigation", { name: "Decision list" });
   await expect(rail.getByRole("region", { name: "Decision filters" }).getByLabel("Status", { exact: true })).toHaveValue("DECIDED");
-  await expect(rail.getByRole("link", { name: /Offer a free plan/ })).toBeVisible();
-  await expect(rail.getByRole("link", { name: /Raise the team price/ })).toHaveCount(0);
+  await expect(rail.getByRole("link", { name: "Offer a free plan", exact: true })).toBeVisible();
+  await expect(rail.getByRole("link", { name: "Raise the team price", exact: true })).toHaveCount(0);
 
   await rail.getByRole("button", { name: "Save view" }).click();
   const dialog = maya.page.getByRole("dialog", { name: "Save view" });

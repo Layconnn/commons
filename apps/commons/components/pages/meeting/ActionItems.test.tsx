@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { ChakraProvider } from "@chakra-ui/react";
+import { cleanup, fireEvent, render as draw, screen, within } from "@testing-library/react";
 
 import type { ActionItem } from "@repo/validators/meeting";
 
@@ -11,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   followUps: [] as unknown[],
   mineInput: [] as boolean[],
   done: vi.fn(),
+  convert: vi.fn(),
 }));
 
 vi.mock("./useMeeting", () => ({
@@ -23,14 +25,17 @@ vi.mock("./useMeeting", () => ({
   meetingError: (error: unknown, fallback: string) => (error ? fallback : null),
 }));
 vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceList: () => ({ data: { items: [{ workspaceId: "w1", name: "Platform" }, { workspaceId: "w2", name: "Marketing" }] } }) }));
-// Converting to tasks (H5 row 4) has its own tests (components/work/delivery).
-vi.mock("@/components/work/delivery/ConvertToTask", () => ({ ConvertToTask: () => null }));
+vi.mock("@/components/work/delivery/useDelivery", () => ({ deliveryError: () => null, useDeliveryActions: () => ({ convertActionItems: { mutate: mocks.convert, isPending: false, error: null } }) }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
+import { chooseRowAction } from "@/components/ui/rowMenu.testing";
+import { uiSystem } from "@/lib/ui-system";
 import { ActionItemsPage } from "./ActionItemsPage";
 import { DecisionFollowUps } from "./DecisionFollowUps";
 import { TaskNeedActions } from "./TaskNeedActions";
 
+vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+const render = (ui: React.ReactElement) => draw(ui, { wrapper: ({ children }) => <ChakraProvider value={uiSystem}>{children}</ChakraProvider> });
 const now = new Date();
 const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 const days = (count: number) => new Date(today.getTime() + count * 86_400_000);
@@ -45,7 +50,7 @@ describe("ActionItemsPage", () => {
   beforeEach(() => { mocks.mine = []; mocks.mineInput = []; });
   afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
-  it("groups open items by when they are due, links each to its line, and ticks from here", () => {
+  it("groups open items by when they are due, links each to its line, and marks done and converts from here", async () => {
     mocks.mine = [
       action({ id: "a", text: "Overdue thing", dueOn: days(-2) }),
       action({ id: "b", text: "Today thing", dueOn: today }),
@@ -55,11 +60,16 @@ describe("ActionItemsPage", () => {
     render(<ActionItemsPage />);
     expect(screen.getByRole("heading", { level: 1, name: "My action items" })).toBeTruthy();
     expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["Overdue · 1", "Today · 1", "Upcoming · 1", "No due date · 1"]);
-    const overdue = screen.getByRole("list", { name: "Overdue" });
-    expect(within(overdue).getByRole("link", { name: "Launch sync" }).getAttribute("href")).toBe("/workspace/w1/pages/cpage1#b-t1");
-    expect(within(screen.getByRole("list", { name: "Upcoming" })).getByText("Marketing")).toBeTruthy();
-    fireEvent.click(within(overdue).getByRole("checkbox", { name: "Done: Overdue thing" }));
+    const overdue = screen.getByRole("table", { name: "Overdue" });
+    expect(within(overdue).getByRole("link", { name: "Overdue thing" }).getAttribute("href")).toBe("/workspace/w1/pages/cpage1#b-t1");
+    expect(within(screen.getByRole("table", { name: "Upcoming" })).getByText("Marketing")).toBeTruthy();
+    fireEvent.click(within(overdue).getByRole("button", { name: "Mark done: Overdue thing" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark as done" }));
     expect(mocks.done.mock.calls[0]![0]).toEqual({ taskId: "a", done: true });
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await chooseRowAction("Later thing", "Convert to task");
+    fireEvent.click(screen.getByRole("button", { name: "Convert" }));
+    expect(mocks.convert.mock.calls[0]![0]).toEqual({ workspaceId: "w2", pageId: "cpage1", blockIds: ["t1"], all: false });
   });
 
   it("shows the empty state, and asks for done items with Done too", () => {

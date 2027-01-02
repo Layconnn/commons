@@ -2,26 +2,23 @@
 
 import { useState } from "react";
 
-import type { ActionItem } from "@repo/validators/meeting";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { useListNotice } from "@/components/common/useListNotice";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useWorkspaceList } from "@/hooks/useWorkspace";
 import { EMPTY_COPY } from "@/lib/pages/labels";
 import { dueState, localToday, type DueState } from "@/lib/pages/meeting";
-import { ConvertToTask } from "@/components/work/delivery/ConvertToTask";
-
-import { ActionItemRow } from "./ActionItemRow";
+import { ActionItemsTable, type Item } from "./ActionItemsTable";
 import { meetingError, useMyActionItems } from "./useMeeting";
 
 // My action items (knowledge FRD, F14 step 5; FR-69): every open to-do with
 // the member's @name in a page they can read, across their workspaces,
 // grouped by when it is due (overdue, today, upcoming, undated), each with
-// Done, its owner chip, its due date and a link to its line in the page.
+// a menu, its due date and a link to its line in the page.
 // "Done too" adds the ticked ones. Opening the list counts as seeing new
 // items, so they leave "Needs you" unless due. Live: page.tasks (personal)
 // refreshes it in every tab when an item is assigned, ticked or changed.
 
-type Item = Omit<ActionItem, "dueOn" | "checkedAt"> & { dueOn: Date | string | null; checkedAt: Date | string | null };
 type Show = "open" | "all";
 
 const GROUPS: { state: DueState; title: string }[] = [
@@ -34,6 +31,7 @@ const GROUPS: { state: DueState; title: string }[] = [
 export function ActionItemsPage() {
   const [show, setShow] = useState<Show>("open");
   const list = useMyActionItems(show === "all");
+  const { say, copyAction, notice } = useListNotice();
   const workspaces = useWorkspaceList();
   const names = new Map((workspaces.data?.items ?? []).map((workspace) => [workspace.workspaceId, workspace.name]));
   const today = localToday();
@@ -43,16 +41,7 @@ export function ActionItemsPage() {
 
   const section = (id: string, title: string, rows: Item[]) => <section key={id} aria-labelledby={id}>
     <h2 id={id} className="type-card-title m-0 mb-2">{title} · {rows.length}</h2>
-    <ul aria-label={title} className="canopy-rise m-0 list-none border-y border-border p-0">
-      {rows.map((item) => <li key={item.id} className="canopy-row border-t border-border-subtle py-4 first:border-t-0">
-        <ActionItemRow item={item} page today={today}>
-          {names.size > 1 && names.get(item.workspaceId) ? <p className="m-0 mt-1 text-xs text-text-muted">{names.get(item.workspaceId)}</p> : null}
-          {/* H5 slots (action item): work rows fill their own component's body. */}
-          {item.checked && !item.task ? null : <ConvertToTask workspaceId={item.workspaceId} pageId={item.pageId} blockId={item.blockId} task={item.task} privatePage={item.privatePage} />}
-          {/* /H5 slots */}
-        </ActionItemRow>
-      </li>)}
-    </ul>
+    <div className="canopy-rise"><ActionItemsTable label={title} items={rows} names={names} today={today} say={say} copyAction={copyAction} /></div>
   </section>;
 
   return <div className="w-full min-w-0 max-w-none pb-12">
@@ -62,7 +51,7 @@ export function ActionItemsPage() {
         <h1 className="type-canopy-title text-[2.125rem] sm:text-[2.875rem]">My action items</h1>
         <SegmentedControl<Show> label="Which action items" value={show} onChange={setShow} options={[{ value: "open", label: "Open", count: open.length }, { value: "all", label: "Done too" }]} />
       </div>
-      <p className="m-0 mt-4 max-w-[64ch] text-text-secondary">To-dos with your @name in pages you can read, in every workspace. Ticking one here ticks it in its page for everyone.</p>
+      <p className="m-0 mt-4 max-w-[64ch] text-text-secondary">To-dos with your @name in pages you can read, in every workspace. Marking one done here ticks it in its page for everyone.</p>
     </header>
     <div className="mt-6 space-y-8">
       {list.isLoading ? <LoadingState label="Loading your action items…" /> : null}
@@ -74,5 +63,6 @@ export function ActionItemsPage() {
       })}
       {done.length ? section("action-items-done", "Done", done) : null}
     </div>
+    {notice}
   </div>;
 }

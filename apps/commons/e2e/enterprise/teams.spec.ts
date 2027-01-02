@@ -84,7 +84,7 @@ test("a person added to a team joins its private channel live, @team is a mentio
     await expect(maya.page.locator(".mention", { hasText: "@platform-crew" })).toBeVisible({ timeout: LIVE_WITHIN });
   });
   await maya.page.getByRole("button", { name: /Show people$/ }).click();
-  await expect(maya.page.getByRole("list", { name: "People in this channel" })).toContainText("via @platform-crew");
+  await expect(maya.page.getByRole("table", { name: "People in this channel" })).toContainText("via @platform-crew");
   await maya.page.keyboard.press("Escape");
 
   // A decision the team owns shows on its page, which Sam has open on a phone.

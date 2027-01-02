@@ -154,7 +154,7 @@ test.describe("live lists and the overview", () => {
     }
     await sam.page.goto(`${base}/discussions`);
     await waitUntilLive(sam.page);
-    const list = sam.page.getByRole("list", { name: "Discussions" });
+    const list = sam.page.getByRole("table", { name: "Discussions" });
     const reading = list.getByText("Older question 5", { exact: true });
     await reading.scrollIntoViewIfNeeded();
     const before = (await reading.boundingBox())!.y;
@@ -187,7 +187,7 @@ test.describe("live lists and the overview", () => {
     });
     await sam.page.goto(`${base}/decisions`);
     await waitUntilLive(sam.page);
-    const row = sam.page.getByRole("link", { name: /Adopt Playwright/ });
+    const row = sam.page.getByRole("row", { name: /Adopt Playwright/ });
     await expect(row).toContainText("Proposal");
 
     await maya.page.goto(`${base}/decisions/${decision.id}`);

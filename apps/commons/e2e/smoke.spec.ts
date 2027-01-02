@@ -157,12 +157,12 @@ test("a new user registers, records a decision from a discussion and signs out",
     const narrow = page.viewportSize()!;
     await page.setViewportSize({ width: 1680, height: narrow.height });
     const rail = page.getByRole("navigation", { name: "Decision list" });
-    await expect(rail.getByRole("link", { name: question })).toHaveAttribute("aria-current", "page");
+    await expect(rail.getByRole("link", { name: question, exact: true })).toHaveAttribute("aria-current", "page");
     // Narrower, the record has the room and links back to the list.
     await page.setViewportSize(narrow);
     await expect(rail).toBeHidden();
     await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Decisions" }).click();
-    await expect(rail.getByRole("region", { name: /^Proposals/ }).getByRole("link", { name: question })).toBeVisible();
+    await expect(rail.getByRole("region", { name: /^Proposals/ }).getByRole("link", { name: question, exact: true })).toBeVisible();
   });
 
   await test.step("jump with the command palette", async () => {

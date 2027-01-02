@@ -6,6 +6,7 @@ import { signInCurator, turnOnTwoStep } from "../helpers/curator";
 import { db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
 import { motionSettled } from "../helpers/motion";
 import { emptyRegister } from "../helpers/register";
+import { chooseRowAction } from "../helpers/rowActions";
 
 // The curator's screen (Public Premises FR-17 to FR-28, NFR-1, NFR-9): who gets
 // in, and two open tabs, one wide and one a phone, that follow each other while
@@ -93,15 +94,15 @@ test("drafts are imported, read and published one by one by keyboard, and the ot
   // Importing publishes nothing; the phone hears of it by itself.
   await wide.page.getByRole("button", { name: "Import drafts" }).click();
   await expect(wide.page.getByRole("status").filter({ hasText: "Nothing was published." })).toBeVisible();
-  const ready = phone.page.getByRole("list", { name: "Ready to read" });
-  await expectLive(phone.page, async () => { await expect(ready.getByRole("button", { name: /Redis is BSD licensed/ })).toBeVisible({ timeout: LIVE_WITHIN }); });
+  const ready = phone.page.getByRole("table", { name: "Ready to read" });
+  await expectLive(phone.page, async () => { await expect(ready.getByRole("button", { name: "Redis is BSD licensed", exact: true })).toBeVisible({ timeout: LIVE_WITHIN }); });
   expect(await prisma.premise.count({ where: { status: "PUBLISHED" } })).toBe(0);
 
   // Keyboard only: open the fact, read it, publish it.
-  const redis = wide.page.getByRole("button", { name: /Redis is BSD licensed/ });
+  const redis = wide.page.getByRole("button", { name: "Redis is BSD licensed", exact: true });
   await redis.focus();
   await wide.page.keyboard.press("Enter");
-  const panel = wide.page.getByRole("region", { name: /Redis is BSD licensed/ });
+  const panel = wide.page.getByRole("dialog", { name: "Redis is BSD licensed" });
   await expect(panel.getByText("Starting with Redis 7.4", { exact: false })).toBeVisible();
   await expect(panel.getByRole("link", { name: /Open the source/ })).toHaveAttribute("href", /^https:\/\/redis\.io\//);
   expect(await noSideScroll(wide.page)).toBe(true);
@@ -114,14 +115,15 @@ test("drafts are imported, read and published one by one by keyboard, and the ot
   await wide.page.keyboard.press("Enter");
   await expect(wide.page.getByRole("status").filter({ hasText: "P-0031 is published." })).toBeVisible();
   // The keyboard is on the next fact, still closed.
-  await expect(wide.page.locator(":focus")).toHaveAttribute("aria-expanded", "false");
-  await expectLive(phone.page, async () => { await expect(phone.page.getByRole("list", { name: "Published facts" }).getByText("Redis is BSD licensed")).toBeVisible({ timeout: LIVE_WITHIN }); });
+  await expect(panel).toHaveCount(0);
+  await expect(wide.page.locator(":focus")).toHaveAttribute("id", /^draft-/);
+  await expectLive(phone.page, async () => { await expect(phone.page.getByRole("table", { name: "Published facts" }).getByText("Redis is BSD licensed")).toBeVisible({ timeout: LIVE_WITHIN }); });
   expect(await prisma.premise.findMany({ where: { status: "PUBLISHED" }, select: { number: true } })).toEqual([{ number: 31 }]);
 
   // Still true: there is no button for it while nobody would be watching.
-  const waiting = phone.page.getByRole("list", { name: "Waiting for daily checks" });
-  await waiting.getByRole("button", { name: /Node 24 gets security fixes/ }).click();
-  await expect(waiting.getByText("It can be published when the daily checks start.", { exact: false })).toBeVisible();
+  const waiting = phone.page.getByRole("table", { name: "Waiting for daily checks" });
+  await waiting.getByRole("button", { name: "Node 24 gets security fixes", exact: true }).click();
+  await expect(phone.page.getByRole("dialog").getByText("It can be published when the daily checks start.", { exact: false })).toBeVisible();
   await expect(phone.page.getByRole("button", { name: /^Publish/ })).toHaveCount(0);
   expect(await noSideScroll(phone.page)).toBe(true);
   await expectAccessible(phone.page);
@@ -138,12 +140,12 @@ test("an answer is changed by hand and undone, and the other tab follows", async
   await phone.page.setViewportSize(PHONE);
   for (const { page } of [wide, phone]) {
     await page.goto("/premises/curate");
-    await expect(page.getByRole("list", { name: "Published facts" })).toBeVisible();
+    await expect(page.getByRole("table", { name: "Published facts" })).toBeVisible();
     await waitUntilLive(page);
   }
-  const facts = wide.page.getByRole("list", { name: "Published facts" });
+  const facts = wide.page.getByRole("table", { name: "Published facts" });
 
-  await phone.page.getByRole("button", { name: /^Change the answer/ }).click();
+  await chooseRowAction(phone.page, "Node 24 gets security fixes", "Change answer");
   const dialog = phone.page.getByRole("dialog", { name: /^Change the answer/ });
   await expect(dialog.getByText("No decision rests on this yet.", { exact: false })).toBeVisible();
   await expectAccessible(phone.page);
@@ -157,9 +159,10 @@ test("an answer is changed by hand and undone, and the other tab follows", async
   for (const { page } of [wide, phone]) expect(await noSideScroll(page)).toBe(true);
   await expectAccessible(wide.page);
 
-  await wide.page.getByRole("button", { name: /^Undo/ }).click();
+  await chooseRowAction(wide.page, "Node 24 gets security fixes", "Undo the last change");
+  await wide.page.getByRole("dialog").getByRole("button", { name: "Undo the change" }).click();
   await expect(facts.getByText("Still true")).toBeVisible();
-  await expectLive(phone.page, async () => { await expect(phone.page.getByRole("list", { name: "Published facts" }).getByText("Still true")).toBeVisible({ timeout: LIVE_WITHIN }); });
+  await expectLive(phone.page, async () => { await expect(phone.page.getByRole("row", { name: /^Node 24 gets security fixes/ })).toContainText("Still true", { timeout: LIVE_WITHIN }); });
   expect((await prisma.premise.findUniqueOrThrow({ where: { number: HELD } })).answer).toBe("HOLDS");
 
   // A finding, as a daily check will leave it: both answers stay in reach on a small phone (FR-19).

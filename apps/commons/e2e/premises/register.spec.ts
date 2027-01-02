@@ -207,7 +207,7 @@ test("an open page follows a change without a reload, for a visitor without an a
   await page.getByRole("searchbox").fill("half a wor");
 
   await curator.goto("/premises/curate");
-  await curator.getByRole("button", { name: /Terraform is open source/ }).click();
+  await curator.getByRole("button", { name: "Terraform is open source", exact: true }).click();
   await curator.getByRole("button", { name: "Publish P-0018" }).click();
   await expect(curator.getByRole("status").filter({ hasText: "P-0018 is published." })).toBeVisible();
 

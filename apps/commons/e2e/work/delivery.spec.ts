@@ -119,8 +119,14 @@ test("a converted action item ticked in My action items delivers its decision on
   await sam.page.goto("/action-items");
   await waitUntilLive(sam.page);
   await expect(sam.page.getByRole("heading", { level: 1, name: "My action items" })).toBeVisible();
-  await sam.page.getByRole("button", { name: "Convert to task" }).click();
-  await expect(sam.page.getByRole("link", { name: /^Task [A-Z][A-Z0-9]{1,4}-1$/ })).toBeVisible({ timeout: 15_000 });
+  const menu = sam.page.getByRole("button", { name: /^Actions for .*book the venue/ });
+  await menu.click();
+  await sam.page.getByRole("menuitem", { name: "Convert to task" }).click();
+  await sam.page.getByRole("dialog", { name: "Convert to a task?" }).getByRole("button", { name: "Convert" }).click();
+  await expect(sam.page.getByRole("dialog")).toHaveCount(0, { timeout: 15_000 });
+  await menu.click();
+  await expect(sam.page.getByRole("menuitem", { name: /^Open task [A-Z][A-Z0-9]{1,4}-1$/ })).toBeVisible({ timeout: 15_000 });
+  await sam.page.keyboard.press("Escape");
 
   // Ada's Delivery shows the new open task without a reload.
   await expectLive(ada.page, async () => {
@@ -128,7 +134,9 @@ test("a converted action item ticked in My action items delivers its decision on
   });
 
   // Sam ticks it: the task closes, and Ada sees the decision Delivered.
-  await sam.page.getByRole("checkbox", { name: /Done: .*book the venue/ }).check();
+  await menu.click();
+  await sam.page.getByRole("menuitem", { name: "Mark done" }).click();
+  await sam.page.getByRole("button", { name: "Mark as done" }).click();
   await expectLive(ada.page, async () => {
     await expect(delivery.getByText(/^Delivered on /)).toBeVisible({ timeout: LIVE_WITHIN });
     await expect(delivery.getByText("1 of 1 done")).toBeVisible();

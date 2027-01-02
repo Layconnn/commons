@@ -200,6 +200,8 @@ a `DataTable` (`components/ui/DataTable.tsx`). Cards are never list items. Talk
 - The first column is the item's name (`RowTitle`) and takes the space that is left.
   The others have a `width`, and a `from`: how wide the list, not the window, must be
   to show them. On a phone that leaves the name, perhaps a state, and the menu.
+  A fact that never needs a column takes `from: "details"`: it is only in "View details".
+- A name that opens its item is a `RowLink` inside the `RowTitle`.
 - Each row ends with its most used action as a button (`button`) and a menu
   (`actions`) with everything a person may do to it. Below 672 px only the menu stays.
   Destructive actions come last. Leave out what this person may not do.
@@ -207,6 +209,12 @@ a `DataTable` (`components/ui/DataTable.tsx`). Cards are never list items. Talk
   when it needs them, and a button that says what it does. Going somewhere or copying
   a link needs none. Never `window.confirm`, and never a field inside the row.
 - A list in groups is one table a group, with `hideHeader` after the first.
+- "Copy link" and what a list says after an action come from `useListNotice`; "Save for
+  later" and its dialog from `useSaveAction` (both in `components/common`). A page, a
+  decision and a discussion have their whole menu in `usePageRows`, `useDecisionRows` and
+  `DiscussionTable`: use those wherever they are listed.
+- A public list (the register of premises) is a plain server-rendered table with the same
+  one-line rows. Its actions are links, so it works without JavaScript.
 - Tests use `chooseRowAction`: `components/ui/rowMenu.testing.ts` in component tests,
   `e2e/helpers/rowActions.ts` in the browser.
 

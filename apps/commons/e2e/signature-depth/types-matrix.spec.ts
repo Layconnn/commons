@@ -55,7 +55,7 @@ test("a typed decision with a matrix and details updates live for another member
     await expect(matrix.getByRole("row").nth(1)).toContainText("Chosen");
     // The list joins the record on wide screens; the record has the room below them.
     await maya.page.setViewportSize({ width: 1680, height: 900 });
-    await expect(maya.page.getByRole("navigation", { name: "Decision list" }).getByRole("link", { name: question })).toContainText("ADR");
+    await expect(maya.page.getByRole("navigation", { name: "Decision list" }).getByRole("row").filter({ hasText: question })).toContainText("ADR");
   });
 
   await test.step("details changed by a steward appear live for another member, at phone width", async () => {
