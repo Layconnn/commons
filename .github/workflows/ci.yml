@@ -289,14 +289,6 @@ jobs:
         env:
           NODE_ENV: production
           FILES_LOCAL_DIR: ${{ runner.temp }}/commons-files
-      - name: Upload the pictures (temporary)
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: tables-pages-shots-${{ matrix.shard }}
-          path: apps/commons/test-results-shots
-          if-no-files-found: ignore
-          retention-days: 3
       - name: Upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@v7

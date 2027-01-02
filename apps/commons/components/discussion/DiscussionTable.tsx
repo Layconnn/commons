@@ -56,7 +56,7 @@ export function DiscussionTable({ workspaceId, label, discussions, canManage }: 
       columns={[
         { key: "title", header: "Discussion", cell: (item) => {
           const author = resolveUserIdentity(item.author);
-          return <RowTitle icon={<UserAvatar name={author.avatarName} photo={author.photo} className="size-8" />}><RowLink href={href(item)}>{item.title}</RowLink></RowTitle>;
+          return <RowTitle icon={<UserAvatar name={author.avatarName} photo={author.photo} className="size-6 @min-[30rem]:size-8" />}><RowLink href={href(item)}>{item.title}</RowLink></RowTitle>;
         } },
         { key: "decision", header: "Decision", width: "w-24 @min-[30rem]:w-28", cell: (item) => item.decision ? <DecisionStatus status={item.decision.status} /> : "None yet" },
         { key: "replies", header: "Replies", width: "w-20", from: "md", align: "right", cell: (item) => item.replies },
