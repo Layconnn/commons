@@ -1,8 +1,10 @@
 "use client";
 
+import { ArrowUpRight, FileText } from "lucide-react";
 import Link from "next/link";
 
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { DataTable, RowTitle } from "@/components/ui/DataTable";
 import { formatBytes } from "@/hooks/useAttachments";
 import { trpc } from "@/lib/trpc/api-client";
 import { STORAGE_WARNING_SHARE } from "@repo/validators/files";
@@ -57,18 +59,20 @@ export function WorkspaceStorage({ workspaceId }: { workspaceId: string }) {
 
     <div className={card}>
       <h3 className="m-0 font-serif text-lg leading-snug text-text-primary">Largest files</h3>
-      {largest.length ? <ol aria-label="Largest files" className="m-0 mt-3 list-none p-0">
-        {largest.map((file) => <li key={file.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 border-t border-border py-3 first:border-t-0 first:pt-0">
-          <span className="min-w-0 flex-1 basis-56 truncate text-sm font-semibold text-text-primary" title={file.fileName}>{file.fileName}</span>
-          <span className="text-sm text-text-primary tabular-nums">{formatBytes(file.size)}</span>
-          <span className="w-full text-xs text-text-muted">
-            {file.place
-              ? <>{PLACE[file.place.kind]} <Link href={file.place.href} className="text-brand-link underline underline-offset-2 hover:decoration-2">{file.place.title}</Link> · </>
-              : null}
-            {file.uploader} · {dateOf(file.uploadedAt)}
-          </span>
-        </li>)}
-      </ol> : <p className="m-0 mt-2 text-sm text-text-muted">No files yet. Files attached to discussions, replies and decisions count here.</p>}
+      {largest.length ? <div className="mt-3"><DataTable
+        label="Largest files"
+        rows={largest}
+        rowKey={(file) => file.id}
+        rowName={(file) => file.fileName}
+        columns={[
+          { key: "file", header: "File", cell: (file) => <RowTitle icon={<FileText size={17} aria-hidden="true" />}>{file.fileName}</RowTitle> },
+          { key: "size", header: "Size", width: "w-24", cell: (file) => formatBytes(file.size) },
+          { key: "place", header: "Attached to", width: "w-56", from: "md", cell: (file) => file.place ? <>{PLACE[file.place.kind]} <Link href={file.place.href} className="text-brand-link underline underline-offset-2 hover:decoration-2">{file.place.title}</Link></> : null },
+          { key: "by", header: "Added by", width: "w-32", from: "lg", cell: (file) => file.uploader },
+          { key: "date", header: "Added", width: "w-32", from: "lg", cell: (file) => dateOf(file.uploadedAt) },
+        ]}
+        button={(file) => file.place ? { key: "open", label: `Open ${file.place.kind}`, icon: ArrowUpRight, href: file.place.href } : null}
+      /></div> : <p className="m-0 mt-2 text-sm text-text-muted">No files yet. Files attached to discussions, replies and decisions count here.</p>}
     </div>
   </div>;
 }

@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { chooseRowAction, openRowMenu, renderUi as render } from "@/components/ui/rowMenu.testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CapabilityExplain, CapabilityRow, PermissionsMatrix } from "@repo/validators/enterprise";
@@ -69,7 +70,8 @@ const answers = (userId: string, role: CapabilityExplain["role"]): CapabilityExp
     { capability: "VIEW_AUDIT_LOG", allowed: false, teamOwnOnly: [], reasons: [{ kind: "none" }] },
   ],
 });
-const row = (name: string) => screen.getByRole("rowheader", { name: new RegExp(`^${name}`) }).closest("tr")!;
+const row = (name: string) => within(screen.getByRole("table", { name: "Permissions" })).getByRole("rowheader", { name }).closest("tr")!;
+const grantRow = (name: string) => within(screen.getByRole("table", { name: "Grants" })).getByRole("rowheader", { name }).closest("tr")!;
 
 describe("PermissionsPage (H7 FR-15, FR-16, FR-19)", () => {
   beforeEach(() => {
@@ -81,27 +83,34 @@ describe("PermissionsPage (H7 FR-15, FR-16, FR-19)", () => {
 
   it("lets the owner choose allowed lowest roles only, and says it applied", () => {
     render(<PermissionsPage workspaceId="w1" />);
-    const select = screen.getByRole("combobox", { name: "Lowest role for “Finalize decisions”" });
+    fireEvent.click(screen.getByRole("button", { name: "Change role: “Finalize decisions”" }));
+    const dialog = screen.getByRole("dialog", { name: "Lowest role for “Finalize decisions”" });
+    const select = within(dialog).getByRole("combobox", { name: "Lowest role" });
     expect(within(select).getAllByRole("option").map((item) => item.textContent)).toEqual(["Members and above", "Admins and the owner", "Owner only"]);
     fireEvent.change(select, { target: { value: "MEMBER" } });
+    expect(mocks.setLowestRole).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Change role" }));
     expect(mocks.setLowestRole).toHaveBeenCalledWith({ workspaceId: "w1", capability: "FINALIZE_DECISION", lowestRole: "MEMBER" });
     expect(screen.getByText("Permissions updated. Changes apply now.")).toBeTruthy();
   });
 
-  it("shows grants with their limits, and removes one", () => {
+  it("shows grants with their limits, and removes one", async () => {
     render(<PermissionsPage workspaceId="w1" />);
-    const grants = within(row("Finalize decisions")).getByRole("list", { name: "Granted “Finalize decisions”" });
-    expect(within(grants).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["@platform · own decisions · archived, not applied", "Ada Lovelace"]);
-    fireEvent.click(within(grants).getByRole("button", { name: "Remove “Finalize decisions” from Ada Lovelace" }));
+    expect(row("Finalize decisions").textContent).toContain("@platform, Ada Lovelace");
+    expect(grantRow("@platform").textContent).toContain("Finalize decisionsown decisions · archived, not applied");
+    await chooseRowAction("“Finalize decisions” for Ada Lovelace", "Remove grant");
+    const dialog = await screen.findByRole("dialog", { name: "Remove “Finalize decisions” for Ada Lovelace?" });
+    expect(mocks.removeGrant).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove grant" }));
     expect(mocks.removeGrant).toHaveBeenCalledWith({ grantId: "g2" });
-    expect(within(row("Create channels")).getByText("By role only")).toBeTruthy();
-    expect(within(row("Create channels")).queryByRole("button")).toBeNull();
+    expect(row("Create channels").textContent).toContain("By role only");
+    expect(within(await openRowMenu("“Create channels”")).queryByRole("menuitem", { name: "Add grant" })).toBeNull();
   });
 
-  it("grants finalize to a team for its own decisions", () => {
+  it("grants finalize to a team for its own decisions", async () => {
     render(<PermissionsPage workspaceId="w1" />);
-    fireEvent.click(screen.getByRole("button", { name: "Add grant for “Finalize decisions”" }));
-    const dialog = screen.getByRole("dialog", { name: "Grant “Finalize decisions”" });
+    await chooseRowAction("“Finalize decisions”", "Add grant");
+    const dialog = await screen.findByRole("dialog", { name: "Grant “Finalize decisions”" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Grant permission" }));
     expect(within(dialog).getByRole("alert").textContent).toBe("Choose a team.");
     expect(mocks.addGrant).not.toHaveBeenCalled();
@@ -111,10 +120,10 @@ describe("PermissionsPage (H7 FR-15, FR-16, FR-19)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("grants a people-only permission to a person, leaving out the owner and current holders", () => {
+  it("grants a people-only permission to a person, leaving out the owner and current holders", async () => {
     render(<PermissionsPage workspaceId="w1" />);
-    fireEvent.click(screen.getByRole("button", { name: "Add grant for “View the audit log”" }));
-    const dialog = screen.getByRole("dialog");
+    await chooseRowAction("“View the audit log”", "Add grant");
+    const dialog = await screen.findByRole("dialog");
     expect(within(dialog).queryByRole("radio")).toBeNull();
     const person = within(dialog).getByRole("combobox", { name: "Person" });
     expect(within(person).getAllByRole("option").map((item) => item.textContent)).toEqual(["Choose a person", "Ada Lovelace", "sam"]);
@@ -127,8 +136,9 @@ describe("PermissionsPage (H7 FR-15, FR-16, FR-19)", () => {
     mocks.role = "MEMBER"; mocks.matrix = matrix(false, granted);
     render(<PermissionsPage workspaceId="w1" />);
     expect(screen.queryByRole("combobox")).toBeNull();
-    expect(screen.queryByRole("button")).toBeNull();
-    expect(within(row("Finalize decisions")).getByText("Admins and the owner")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^(Change role|Remove grant)/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "View details: “Finalize decisions”" })).toBeTruthy();
+    expect(within(row("Finalize decisions")).getAllByText("Admins and the owner")[0]).toBeTruthy();
     expect(screen.getByText(/Only the workspace owner can change permissions/)).toBeTruthy();
     expect(screen.getByRole("heading", { name: "What you can do" })).toBeTruthy();
   });
@@ -143,16 +153,14 @@ describe("PermissionsPage (H7 FR-15, FR-16, FR-19)", () => {
   it("repeats the server's reason when a change is refused", () => {
     mocks.failure = { message: "Choose Members or Admins.", data: { code: "BAD_REQUEST" } };
     render(<PermissionsPage workspaceId="w1" />);
-    expect(screen.getByRole("alert").textContent).toBe("Choose Members or Admins.");
+    fireEvent.click(screen.getByRole("button", { name: "Change role: “Finalize decisions”" }));
+    expect(within(screen.getByRole("dialog")).getByRole("alert").textContent).toBe("Choose Members or Admins.");
   });
 
-  it("opens Your permissions in Settings on request", () => {
+  it("shows your own permissions in their dialog", () => {
     mocks.mine = answers("u-olu", "OWNER");
-    render(<YourPermissions workspaceId="w1" workspaceName="Acme" />);
-    const button = screen.getByRole("button", { name: "Your permissions in Acme" });
-    expect(screen.queryByRole("list")).toBeNull();
-    fireEvent.click(button);
-    expect(button.getAttribute("aria-expanded")).toBe("true");
+    render(<YourPermissions workspaceId="w1" workspaceName="Acme" onClose={vi.fn()} />);
+    expect(screen.getByRole("dialog", { name: "Your permissions in Acme" })).toBeTruthy();
     expect(within(screen.getByRole("list", { name: "Your permissions in Acme" })).getByText("Owner role")).toBeTruthy();
   });
 

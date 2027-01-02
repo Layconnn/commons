@@ -1,27 +1,31 @@
 "use client";
 
-import { CheckCircle2, ClipboardList, Gavel, LoaderCircle } from "lucide-react";
-import Link from "next/link";
+import { ArrowUpRight, CheckCircle2, ClipboardList, Gavel, Link2, LoaderCircle, Scale } from "lucide-react";
 import { useId, useState } from "react";
 
 import type { DecisionLine, MeetingItems } from "@repo/validators/meeting";
 import type { PageMeta } from "@repo/validators/page";
+import { ActionModal } from "@/components/common/ActionModal";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
-import { DecisionStatus } from "@/components/decision/decisionUI";
 import { SidePanelFrame } from "@/components/pages/SidePanel";
+import { DialogLayer } from "@/components/scheduling/DialogLayer";
 import { Button } from "@/components/ui/Button";
+import { DataTable, RowTitle } from "@/components/ui/DataTable";
+import { SelectField } from "@/components/work/RowFields";
+import { useCopyLink } from "@/components/work/useCopyLink";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
 import { EMPTY_COPY, privateProposeWarning } from "@/lib/pages/labels";
 import { ConvertToTask } from "@/components/work/delivery/ConvertToTask";
 
-import { ActionItemRow } from "./ActionItemRow";
+import { actionItemName, useActionItemMenu } from "./ActionItemActions";
+import { ActionItemTable, type ActionItemEntry } from "./ActionItemTable";
 import { meetingError, useMeetingActions, useMeetingItems } from "./useMeeting";
 
 // "From these notes" (knowledge FRD, F14; FR-65 to FR-68): decision lines to
 // propose, one at a time or all at once (each line once, even when pressed
 // twice), optionally asking the attendees to review; and action items with
 // their owner, due date, done state and "Follow-up for" a decision from this
-// page. Docked on the right at 1280 px and wider, a bottom sheet below
+// page. Both are tables: a line has its menu, and each change its dialog. Docked on the right at 1280 px and wider, a bottom sheet below
 // (SidePanelFrame). Live: page.content refreshes it for every reader (a new
 // line, a tick, a proposal and its embed); decision kinds refresh statuses.
 export type MeetingPanelProps = { page: PageMeta; open: boolean; onClose: () => void };
@@ -51,7 +55,8 @@ function MeetingBody({ page }: { page: PageMeta }) {
       <p className="m-0 text-sm text-text-secondary">{EMPTY_COPY.meeting}</p>
     </div>;
   }
-  return <div className="flex min-w-0 flex-col gap-6">
+  // Escape in a row's menu (a portal) closes the menu, not the panel.
+  return <div className="flex min-w-0 flex-col gap-6" onKeyDown={(event) => { if (!event.currentTarget.contains(event.target as Node)) event.stopPropagation(); }}>
     {data.decisionLines.length ? <DecisionLines page={page} data={data} /> : null}
     {data.actionItems.length ? <ActionItems page={page} data={data} /> : null}
   </div>;
@@ -63,6 +68,9 @@ function DecisionLines({ page, data }: { page: PageMeta; data: MeetingItems }) {
   const [askReview, setAskReview] = useState(false);
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState<string[]>([]);
+  const [proposing, setProposing] = useState<DecisionLine | null>(null);
+  const { copyLink, notice: linkNotice } = useCopyLink();
+  const decisionHref = (id: string) => `/workspace/${page.workspaceId}/decisions/${id}`;
   const headingId = useId();
   const reviewId = useId();
   const open = data.decisionLines.filter((line) => !line.proposedDecisionId);
@@ -70,7 +78,7 @@ function DecisionLines({ page, data }: { page: PageMeta; data: MeetingItems }) {
   const error = meetingError(propose.error, "Those lines could not be proposed. Please try again.");
   const proposingAll = propose.isPending && pending.length > 1;
 
-  const run = (blockIds: string[]) => {
+  const run = (blockIds: string[], onDone?: () => void) => {
     setNotice("");
     setPending(blockIds);
     propose.mutate(
@@ -78,6 +86,7 @@ function DecisionLines({ page, data }: { page: PageMeta; data: MeetingItems }) {
       {
         onSuccess: (result) => {
           const made = result.created.length;
+          onDone?.();
           setNotice(made ? `Proposed ${plural(made, "decision", "decisions")}.` : "Already proposed.");
         },
         onSettled: () => setPending([]),
@@ -96,11 +105,32 @@ function DecisionLines({ page, data }: { page: PageMeta; data: MeetingItems }) {
     {page.access === "PRIVATE" && open.length ? <p className="m-0 rounded-lg border-l-2 border-attention bg-surface-subtle px-3 py-2 text-xs leading-5 text-text-secondary">
       {privateProposeWarning(workspace.data?.name ?? "this workspace")}
     </p> : null}
-    <ul aria-label="Decision lines" className="m-0 flex list-none flex-col gap-2 p-0">
-      {data.decisionLines.map((line) => <li key={line.blockId}>
-        <LineRow line={line} workspaceId={page.workspaceId} busy={propose.isPending} pending={propose.isPending && pending.length === 1 && pending[0] === line.blockId} onPropose={() => run([line.blockId])} />
-      </li>)}
-    </ul>
+    <DataTable
+      label="Decision lines"
+      hideHeader
+      rows={data.decisionLines}
+      rowKey={(line) => line.blockId}
+      rowName={(line) => line.question}
+      columns={[
+        { key: "line", header: "Decision", cell: (line) => <RowTitle icon={<Gavel size={14} aria-hidden="true" className="text-text-muted" />}>{line.question}</RowTitle> },
+        { key: "state", header: "State", width: "w-24", cell: (line) => line.proposedDecisionId ? "Proposed" : "Not proposed" },
+      ]}
+      actions={(line) => line.proposedDecisionId
+        ? [
+          { key: "open", label: "Open decision", icon: ArrowUpRight, href: decisionHref(line.proposedDecisionId) },
+          { key: "copy", label: "Copy link", icon: Link2, onSelect: () => void copyLink(decisionHref(line.proposedDecisionId!)) },
+        ]
+        : [{ key: "propose", label: "Propose", icon: Gavel, disabled: propose.isPending, onSelect: () => { propose.reset(); setProposing(line); } }]}
+    />
+    {linkNotice}
+    {proposing ? <DialogLayer><ActionModal title="Propose this decision?" description={<>“{proposing.question}” becomes a proposed decision, and its line in the page links to it.</>}
+      confirmLabel="Propose" busyLabel="Proposing…" busy={propose.isPending} error={error} onClose={() => setProposing(null)} onConfirm={() => run([proposing.blockId], () => setProposing(null))}>
+      {page.access === "PRIVATE" ? <p className="m-0 text-sm leading-6 text-text-secondary">{privateProposeWarning(workspace.data?.name ?? "this workspace")}</p> : null}
+      {attendees.length ? <label className="mt-3 flex min-h-6 items-start gap-2 text-sm text-text-primary">
+        <input type="checkbox" checked={askReview} disabled={propose.isPending} onChange={(event) => setAskReview(event.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--color-brand-link)]" />
+        <span>Ask {attendees.map((attendee) => attendee.label).join(", ")} to review</span>
+      </label> : null}
+    </ActionModal></DialogLayer> : null}
     {open.length ? <div className="flex flex-col gap-1">
       <label htmlFor={reviewId} className="flex min-h-6 items-start gap-2 text-sm text-text-primary">
         <input id={reviewId} type="checkbox" checked={askReview} disabled={!attendees.length || propose.isPending} onChange={(event) => setAskReview(event.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--color-brand-link)]" />
@@ -110,73 +140,40 @@ function DecisionLines({ page, data }: { page: PageMeta; data: MeetingItems }) {
         {attendees.length ? attendees.map((attendee) => attendee.label).join(", ") : "Mention people under Attendees to ask them."}
       </p>
     </div> : null}
-    {error ? <p role="alert" className="m-0 text-xs text-danger">{error}</p> : null}
+    {error && !proposing ? <p role="alert" className="m-0 text-xs text-danger">{error}</p> : null}
     <p role="status" className={notice ? "m-0 flex items-center gap-1.5 text-xs font-medium text-success" : "sr-only"}>
       {notice ? <CheckCircle2 size={13} aria-hidden="true" /> : null}{notice}
     </p>
   </section>;
 }
 
-function LineRow({ line, workspaceId, busy, pending, onPropose }: { line: DecisionLine; workspaceId: string; busy: boolean; pending: boolean; onPropose: () => void }) {
-  return <div className="flex min-w-0 items-start gap-2.5 border-t border-border py-3.5">
-    <Gavel size={14} aria-hidden="true" className="mt-1 shrink-0 text-brand-link" />
-    <div className="min-w-0 flex-1">
-      <p className="m-0 wrap-anywhere text-sm leading-6 text-text-primary">{line.question}</p>
-      {line.proposedDecisionId ? <Link href={`/workspace/${workspaceId}/decisions/${line.proposedDecisionId}`} className="mt-0.5 inline-flex min-h-6 items-center text-xs font-medium text-brand-link underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">
-        Proposed · Open decision
-      </Link> : null}
-    </div>
-    {line.proposedDecisionId ? null : <Button size="sm" variant="secondary" disabled={busy} onClick={onPropose} aria-label={`Propose: ${line.question}`}>
-      {pending ? "Proposing…" : "Propose"}
-    </Button>}
-  </div>;
-}
-
 function ActionItems({ page, data }: { page: PageMeta; data: MeetingItems }) {
   const headingId = useId();
+  const menu = useActionItemMenu();
+  const [following, setFollowing] = useState<ActionItemEntry | null>(null);
   const open = data.actionItems.filter((item) => !item.checked).length;
+  const canFollow = page.viewer.canEdit && data.decisions.length > 0;
   return <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
     <h3 id={headingId} className="type-card-title m-0">Action items · {open} open</h3>
     {/* H5 slots (action items header): work rows fill their own component's body. */}
     {data.actionItems.some((item) => !item.checked && !item.task) ? <ConvertToTask workspaceId={page.workspaceId} pageId={page.id} all privatePage={page.access === "PRIVATE"} /> : null}
     {/* /H5 slots */}
-    <ul aria-label="Action items" className="m-0 flex list-none flex-col gap-3 p-0">
-      {data.actionItems.map((item) => <li key={item.id} className="border-t border-border-subtle pt-3 first:border-t-0 first:pt-0">
-        <ActionItemRow item={item}>
-          <FollowUpFor page={page} item={item} decisions={data.decisions} />
-          {/* H5 slots (action item): work rows fill their own component's body. */}
-          {item.checked && !item.task ? null : <ConvertToTask workspaceId={page.workspaceId} pageId={page.id} blockId={item.blockId} task={item.task} privatePage={page.access === "PRIVATE"} />}
-          {/* /H5 slots */}
-        </ActionItemRow>
-      </li>)}
-    </ul>
+    <ActionItemTable label="Action items" showOwner hideHeader menu={menu}
+      items={data.actionItems.map((item) => ({ ...item, privatePage: page.access === "PRIVATE" }))}
+      more={(item) => canFollow ? [{ key: "follow", label: "Change follow-up", icon: Scale, onSelect: () => setFollowing(item) }] : []} />
+    <DialogLayer>
+      {menu.dialogs}
+      {following ? <FollowUpDialog page={page} item={following} decisions={data.decisions} onClose={() => setFollowing(null)} /> : null}
+    </DialogLayer>
   </section>;
 }
 
-function FollowUpFor({ page, item, decisions }: { page: PageMeta; item: MeetingItems["actionItems"][number]; decisions: MeetingItems["decisions"] }) {
+function FollowUpDialog({ page, item, decisions, onClose }: { page: PageMeta; item: ActionItemEntry; decisions: MeetingItems["decisions"]; onClose: () => void }) {
   const { setFollowUp } = useMeetingActions(page.id);
-  const fieldId = useId();
-  const error = meetingError(setFollowUp.error, "The follow-up could not be saved. Please try again.");
-  if (!page.viewer.canEdit || !decisions.length) {
-    if (!item.decision) return null;
-    return <p className="m-0 mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-text-secondary">
-      Follow-up for <Link href={`/workspace/${page.workspaceId}/decisions/${item.decision.id}`} className="min-w-0 truncate font-medium text-brand-link underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{item.decision.question}</Link>
-      <DecisionStatus status={item.decision.status} />
-    </p>;
-  }
-  const value = setFollowUp.isPending ? (setFollowUp.variables?.decisionId ?? "") : (item.decision?.id ?? "");
-  return <div className="mt-2 flex min-w-0 flex-col gap-1">
-    <label htmlFor={fieldId} className="text-xs font-medium text-text-secondary">Follow-up for</label>
-    <select
-      id={fieldId}
-      value={value}
-      disabled={setFollowUp.isPending}
-      onChange={(event) => setFollowUp.mutate({ pageId: page.id, blockId: item.blockId, decisionId: event.target.value || null })}
-      className="min-h-9 w-full min-w-0 rounded-lg border border-control-border bg-surface pl-2.5 text-sm text-text-primary !outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-60"
-    >
-      <option value="">None</option>
-      {decisions.map((decision) => <option key={decision.id} value={decision.id}>{decision.question}</option>)}
-    </select>
-    {error ? <p role="alert" className="m-0 text-xs text-danger">{error}</p> : null}
-  </div>;
+  const [decisionId, setDecisionId] = useState(item.decision?.id ?? "");
+  return <ActionModal title="Change follow-up" description={actionItemName(item)} confirmLabel="Save" busy={setFollowUp.isPending}
+    error={meetingError(setFollowUp.error, "The follow-up could not be saved. Please try again.")} onClose={onClose}
+    onConfirm={() => setFollowUp.mutate({ pageId: page.id, blockId: item.blockId, decisionId: decisionId || null }, { onSuccess: onClose })}>
+    <SelectField label="Follow-up for" value={decisionId} onChange={setDecisionId} options={[{ value: "", label: "None" }, ...decisions.map((decision) => ({ value: decision.id, label: decision.question }))]} />
+  </ActionModal>;
 }

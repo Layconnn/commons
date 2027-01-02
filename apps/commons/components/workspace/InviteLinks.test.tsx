@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { chooseRowAction, renderUi as render } from "@/components/ui/rowMenu.testing";
 
 const mocks = vi.hoisted(() => ({
   items: [] as unknown[],
@@ -12,7 +13,7 @@ vi.mock("@/hooks/useInvites", () => ({
   useInvites: () => ({
     list: { data: { items: mocks.items }, isLoading: false, error: null, isFetching: false, refetch: vi.fn() },
     create: { mutate: mocks.create, isPending: false, error: mocks.createError, reset: vi.fn() },
-    revoke: { mutate: mocks.revoke, isPending: false, error: null },
+    revoke: { mutate: mocks.revoke, reset: vi.fn(), isPending: false, error: null },
   }),
 }));
 
@@ -60,7 +61,7 @@ describe("InviteLinks", () => {
     expect((screen.getByRole("button", { name: "Create link" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("lists links with uses and when they end, and revokes after confirming", () => {
+  it("lists links with uses and when they end, and revokes after confirming", async () => {
     mocks.items = [
       invite({ id: "i1", name: "Design team", maxUses: 5, uses: 3 }),
       invite({ id: "i2", role: "ADMIN", uses: 2 }),
@@ -68,18 +69,17 @@ describe("InviteLinks", () => {
       invite({ id: "i4", status: "USED_UP", maxUses: 1, uses: 1 }),
     ];
     render(<InviteLinks workspaceId="w1" />);
-    const rows = within(screen.getByRole("list", { name: "Invite links" })).getAllByRole("listitem");
+    const rows = within(screen.getByRole("table", { name: "Invite links" })).getAllByRole("row").slice(1);
     expect(rows[0]!.textContent).toContain("Design team");
     expect(rows[0]!.textContent).toContain("3 of 5 joined");
     expect(rows[1]!.textContent).toContain("Admin");
     expect(rows[1]!.textContent).toContain("2 joined");
     expect(rows[2]!.textContent).toContain("Expired");
     expect(rows[3]!.textContent).toContain("Used up");
-    expect(within(rows[2]!).queryByRole("button", { name: /Revoke/ })).toBeNull();
-
-    fireEvent.click(within(rows[0]!).getByRole("button", { name: "Revoke Design team" }));
+    await chooseRowAction("Design team", "Revoke link");
+    const dialog = await screen.findByRole("dialog", { name: "Revoke Design team?" });
     expect(mocks.revoke).not.toHaveBeenCalled();
-    fireEvent.click(within(rows[0]!).getByRole("button", { name: "Revoke link" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Revoke link" }));
     expect(mocks.revoke).toHaveBeenCalledWith({ workspaceId: "w1", inviteId: "i1" }, expect.anything());
   });
 });

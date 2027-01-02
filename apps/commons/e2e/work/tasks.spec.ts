@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { chooseRowAction } from "../helpers/rowActions";
 
 // Tasks, row 2 (H5 TDD, test plan; FRD F1, F2, FR-1, FR-2, FR-5, FR-6,
 // FR-8, FR-78, NFR-6): Ada presses C on the Tasks page and creates a task
@@ -43,7 +44,7 @@ test("tasks: created with C in one tab, listed, rescheduled and closed live in t
   await expect(ada.page.getByRole("status").filter({ hasText: `${key} created` })).toBeVisible();
 
   // Sam's list shows it without a reload (FR-78).
-  const samRow = sam.page.getByRole("listitem", { name: `${key}: Add the search index` });
+  const samRow = sam.page.getByRole("row", { name: `${key}: Add the search index` });
   await expectLive(sam.page, async () => {
     await expect(samRow).toBeVisible({ timeout: LIVE_WITHIN });
   });
@@ -53,18 +54,26 @@ test("tasks: created with C in one tab, listed, rescheduled and closed live in t
   await sam.page.goto("/my-tasks");
   await waitUntilLive(sam.page);
   await expect(sam.page.getByRole("heading", { level: 1, name: "My tasks" })).toBeVisible();
-  await expect(sam.page.getByRole("list", { name: "No date" }).getByRole("link", { name: new RegExp(`${key}.*Add the search index`) })).toBeVisible({ timeout: 15_000 });
+  await expect(sam.page.getByRole("table", { name: "No date" }).getByRole("link", { name: "Add the search index", exact: true })).toBeVisible({ timeout: 15_000 });
   expect(await noHorizontalScroll(sam.page)).toBe(true);
 
   // FR-6: Ada focuses the row and presses D; the due date changes without opening the task.
-  const adaRow = ada.page.getByRole("listitem", { name: `${key}: Add the search index` });
+  const adaRow = ada.page.getByRole("row", { name: `${key}: Add the search index` });
   await adaRow.focus();
   await ada.page.keyboard.press("d");
   await ada.page.getByRole("listbox", { name: `Due date of ${key}: No due date` }).getByRole("option", { name: "Today", exact: true }).click();
   await expect(adaRow.getByRole("button", { name: new RegExp(`Due date of ${key}: Today`) })).toBeVisible();
   await expectLive(sam.page, async () => {
-    await expect(sam.page.getByRole("list", { name: "Today" }).getByRole("link", { name: new RegExp(key) })).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(sam.page.getByRole("table", { name: "Today" }).getByRole("link", { name: "Add the search index", exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
   });
+
+  // The row's menu has the same changes, each in its dialog.
+  await chooseRowAction(ada.page, `${key} Add the search index`, "Change priority");
+  const priority = ada.page.getByRole("dialog", { name: "Change priority" });
+  await priority.getByRole("combobox", { name: "Priority", exact: true }).selectOption({ label: "High" });
+  await priority.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(priority).toHaveCount(0);
+  await expect.poll(async () => (await (await db()).task.findFirstOrThrow({ where: { workspaceId: workspace.id, number: 1 }, select: { priority: true } })).priority).toBe("HIGH");
 
   // FR-8: Sam ticks it Done; it leaves My tasks and Ada's list shows it Done.
   await sam.page.getByRole("checkbox", { name: `Done: ${key} Add the search index` }).check();

@@ -49,7 +49,7 @@ vi.mock("@/hooks/useComment", () => ({
   },
   useCommentActions: () => ({
     update: { mutateAsync: mocks.update, isPending: false, get error() { return mocks.updateError; }, reset: () => { mocks.updateError = null; } },
-    remove: { mutate: mocks.remove, isPending: false, get error() { return mocks.removeError; } },
+    remove: { mutate: mocks.remove, reset: vi.fn(), isPending: false, get error() { return mocks.removeError; } },
   }),
 }));
 vi.mock("@/components/comment/CreateCommentForm", () => ({
@@ -307,7 +307,6 @@ describe("CommentList", () => {
 
   it("confirms deletion and keeps the original comment on edit cancel", async () => {
     const user = userEvent.setup();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
     render(view([root], { id: "user-1", canAct: true, canManageOthers: false }));
     const trigger = screen.getByRole("button", { name: "Actions for comment by Maya Chen" });
     await user.click(trigger);
@@ -320,16 +319,17 @@ describe("CommentList", () => {
 
     await user.click(screen.getByRole("button", { name: "Actions for comment by Maya Chen" }));
     await user.click(await screen.findByRole("menuitem", { name: "Delete comment" }));
+    await user.click(within(await screen.findByRole("dialog", { name: "Delete this comment?" })).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(mocks.remove).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Actions for comment by Maya Chen" }));
     await user.click(await screen.findByRole("menuitem", { name: "Delete comment" }));
-    await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith({ commentId: root.id }));
-    confirm.mockRestore();
+    await user.click(within(await screen.findByRole("dialog", { name: "Delete this comment?" })).getByRole("button", { name: "Delete comment" }));
+    expect(mocks.remove).toHaveBeenCalledWith({ commentId: root.id }, expect.anything());
   });
 
   it("supports keyboard activation for reply, edit, and delete confirmation", async () => {
     const user = userEvent.setup();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     render(view([root], { id: "user-1", canAct: true, canManageOthers: false }));
 
     const replyButton = screen.getByRole("button", { name: "Reply" });
@@ -361,9 +361,12 @@ describe("CommentList", () => {
     await waitFor(() => expect(screen.getByRole("menu").contains(document.activeElement)).toBe(true));
     for (let step = 0; step < 5 && !deleteItem.hasAttribute("data-highlighted"); step += 1) await user.keyboard("{ArrowDown}");
     await user.keyboard("{Enter}");
-    await waitFor(() => expect(confirm).toHaveBeenCalledOnce());
+    // It starts on Cancel, so a stray Enter deletes nothing.
+    const dialog = await screen.findByRole("dialog", { name: "Delete this comment?" });
+    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" })));
+    await user.keyboard("{Enter}");
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(mocks.remove).not.toHaveBeenCalled();
-    confirm.mockRestore();
   });
 
   it("validates an edit and preserves the draft after an update failure", async () => {

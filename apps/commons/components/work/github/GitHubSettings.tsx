@@ -12,7 +12,7 @@ import { PageIntro } from "@/components/ui/PageIntro";
 import { githubError, useGitHubConnection, useGitHubConnectionActions } from "@/hooks/useGitHub";
 import { EMPTY_COPY, ERROR_COPY } from "@/lib/work/labels";
 
-import { ConnectionCard } from "./ConnectionCard";
+import { ConnectionTables } from "./ConnectionTables";
 
 // Workspace settings, GitHub (work FRD, F12, FR-47 to FR-49, FR-59): not set
 // up, Connect GitHub (managers), the connections with their repositories,
@@ -111,10 +111,10 @@ export function GitHubSettings({ workspaceId }: GitHubSettingsProps) {
       {failure ? <p role="alert" className="m-0 mb-5 rounded-sm border-l-2 border-attention bg-attention-soft px-3 py-2 text-sm text-attention-text">{failure}</p> : null}
       {ticket && data?.canManage ? <section aria-labelledby="github-choose-title" className="mb-6 border-t border-border pt-6">
         <h2 id="github-choose-title" className="type-card-title m-0">Which installation should this workspace use?</h2>
-        {choices.length ? <ul className="mt-3 space-y-2">
-          {choices.map((choice) => <li key={choice.i}>
-            <a href={`/api/github/setup?hop=1&ticket=${encodeURIComponent(ticket)}&pick=${choice.i}`} className="flex min-h-11 items-center justify-between gap-3 rounded-sm border border-border px-3 py-2 text-sm hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
-              <span className="min-w-0 font-medium text-text-primary wrap-anywhere">{choice.l}</span>
+        {choices.length ? <ul className="m-0 mt-3 list-none border-b border-border p-0">
+          {choices.map((choice) => <li key={choice.i} className="border-t border-border">
+            <a href={`/api/github/setup?hop=1&ticket=${encodeURIComponent(ticket)}&pick=${choice.i}`} className="flex h-14 items-center justify-between gap-3 px-1 text-sm hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring">
+              <span className="min-w-0 truncate font-semibold text-text-primary">{choice.l}</span>
               <span className="shrink-0 text-xs text-text-muted">{choice.t === "Organization" ? "Organization" : "Personal account"}</span>
             </a>
           </li>)}
@@ -131,9 +131,7 @@ export function GitHubSettings({ workspaceId }: GitHubSettingsProps) {
       <div className="mb-6 empty:hidden"><GitHubTemplatesOffer workspaceId={workspaceId} /></div>
       {data ? <section aria-labelledby="github-connections-title" className={data.configured ? "" : "mt-8"}>
         <h2 id="github-connections-title" className="type-section-title m-0">{data.connections.length ? `Connections · ${data.connections.length}` : "Connections"}</h2>
-        {data.connections.length ? <div className="mt-3 space-y-4">
-          {data.connections.map((item) => <ConnectionCard key={item.id} workspaceId={workspaceId} connection={item} canManage={data.canManage} />)}
-        </div> : <p className="m-0 mt-2 max-w-[62ch] text-sm leading-6 text-text-secondary">
+        {data.connections.length ? <div className="mt-3"><ConnectionTables workspaceId={workspaceId} connections={data.connections} canManage={data.canManage} /></div> : <p className="m-0 mt-2 max-w-[62ch] text-sm leading-6 text-text-secondary">
           {data.configured
             ? data.canManage ? "No GitHub account is connected yet. Connect GitHub to install the Commons app on an account or organization and choose its repositories." : "No GitHub account is connected yet. Only admins and the owner can connect GitHub."
             : "No GitHub account is connected."}

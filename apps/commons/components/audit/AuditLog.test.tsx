@@ -1,4 +1,5 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { chooseRowAction, openRowMenu, renderUi as render } from "@/components/ui/rowMenu.testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AuditEntry, AuditPage } from "@repo/validators/enterprise";
@@ -65,29 +66,35 @@ describe("the audit log", () => {
   it("lists who, when, how and what, with the role at the time or now, and the item linked", () => {
     show();
     const table = screen.getByRole("table", { name: "Audit log, newest first" });
-    expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Time", "Who", "How", "What happened", "Details"]);
+    expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["What happened", "When", "Role", "How", "Changes", "Actions"]);
     const [, finalized, webhook] = within(table).getAllByRole("row");
     expect(finalized!.textContent).toContain("Member now");
-    expect(finalized!.textContent).toContain("@architecture");
-    expect(finalized!.textContent).toContain("Finalized Which database?");
+    expect(finalized!.textContent).toContain("Ada Lovelace finalized Which database?");
     expect(within(finalized!).getByRole("link", { name: "Which database?" }).getAttribute("href")).toBe("/workspace/w1/decisions/d1");
-    expect(within(finalized!).queryByRole("button")).toBeNull();
     expect(webhook!.textContent).toContain("Admin");
     expect(webhook!.textContent).not.toContain("now");
     expect(webhook!.textContent).toContain("API · ci-bot");
     expect(within(webhook!).queryByRole("link")).toBeNull();
   });
 
-  it("opens an admin event's changed values, address and device", () => {
+  it("opens an entry's details: the person's teams, and an admin event's changed values, address and device", () => {
     show();
-    const button = screen.getByRole("button", { name: "Details" });
-    expect(button.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(button);
-    expect(button.getAttribute("aria-expanded")).toBe("true");
-    const details = document.getElementById(button.getAttribute("aria-controls")!)!;
+    fireEvent.click(screen.getByRole("button", { name: "View details: Ada Lovelace added the webhook endpoint Deploys" }));
+    const details = screen.getByRole("dialog");
+    expect(details.textContent).toContain("Admin · @architecture");
     expect(details.textContent).toContain("Urlhttps://hooks.example.com");
     expect(details.textContent).toContain("IP address203.0.113.9");
     expect(details.textContent).toContain("DeviceNot recorded");
+  });
+
+  it("opens the item, or shows only that person, from a row's menu", async () => {
+    show();
+    const menu = await openRowMenu("Ada Lovelace finalized Which database?");
+    expect(within(menu).getByRole("menuitem", { name: "Open item" }).getAttribute("href")).toBe("/workspace/w1/decisions/d1");
+    fireEvent.keyDown(menu, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    await chooseRowAction("Ada Lovelace added the webhook endpoint Deploys", "Show only this person");
+    await waitFor(() => expect(mocks.replace).toHaveBeenLastCalledWith(`/workspace/w1/settings/audit?people=${person}`, { scroll: false }));
   });
 
   it("names guests with where they are from, people who left, and the system", () => {
@@ -99,10 +106,11 @@ describe("the audit log", () => {
     show();
     const rows = screen.getAllByRole("row").slice(1).map((row) => row.textContent);
     expect(rows[0]).toContain("Guest");
-    expect(rows[0]).toContain("partner.example");
     expect(rows[1]).toContain("No longer a member");
     expect(rows[2]).not.toContain("No longer a member");
     expect(rows[2]).toContain("System");
+    fireEvent.click(screen.getAllByRole("button", { name: /^View details: Gus/ })[0]!);
+    expect(screen.getByRole("dialog").textContent).toContain("Guest now · partner.example");
   });
 
   it("keeps new entries out of the list until asked, then shows and announces them (FR-31)", async () => {

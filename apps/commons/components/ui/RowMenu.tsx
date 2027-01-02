@@ -26,7 +26,7 @@ export type RowAction = {
 
 // Runs after the menu has closed and handed focus back to its button, so the
 // dialog it opens keeps the focus, and returns it to that button when done.
-function afterMenu(run: () => void) {
+export function afterMenu(run: () => void) {
   requestAnimationFrame(() => requestAnimationFrame(run));
 }
 
@@ -66,13 +66,13 @@ export function RowMenu({ name, actions, className = "", tabIndex }: {
 }
 
 // The action people use most, beside the menu. Its name includes the item's,
-// so a list of buttons read aloud makes sense.
+// so a list of buttons read aloud makes sense. In a narrow list it is its icon.
 export function RowButton({ name, action, className = "" }: { name: string; action: RowAction; className?: string }) {
   const Icon = action.icon;
-  const look = buttonClasses({ size: "sm", className: `whitespace-nowrap ${action.danger ? "!text-danger" : ""} ${className}` });
-  const inside = <><Icon size={15} aria-hidden="true" />{action.label}</>;
-  if (action.href && action.file) return <a href={action.href} aria-label={`${action.label}: ${name}`} className={look}>{inside}</a>;
+  const look = buttonClasses({ size: "sm", className: `whitespace-nowrap @max-[42rem]:!size-9 @max-[42rem]:!p-0 pointer-coarse:@max-[42rem]:!size-11 ${action.danger ? "!text-danger" : ""} ${className}` });
+  const inside = <><Icon size={15} aria-hidden="true" /><span className="hidden @min-[42rem]:inline">{action.label}</span></>;
+  if (action.href && action.file) return <a href={action.href} aria-label={`${action.label}: ${name}`} title={action.label} className={look}>{inside}</a>;
   return action.href
-    ? <Link href={action.href} aria-label={`${action.label}: ${name}`} className={look} {...(action.external ? { target: "_blank", rel: "noreferrer" } : {})}>{inside}</Link>
-    : <button type="button" aria-label={`${action.label}: ${name}`} disabled={action.disabled} onClick={action.onSelect} className={look}>{inside}</button>;
+    ? <Link href={action.href} aria-label={`${action.label}: ${name}`} title={action.label} className={look} {...(action.external ? { target: "_blank", rel: "noreferrer" } : {})}>{inside}</Link>
+    : <button type="button" aria-label={`${action.label}: ${name}`} title={action.label} disabled={action.disabled} onClick={action.onSelect} className={look}>{inside}</button>;
 }

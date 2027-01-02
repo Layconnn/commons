@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { ChakraProvider } from "@chakra-ui/react";
 
 import type { ActionItem, MeetingItems } from "@repo/validators/meeting";
 import type { PageMeta } from "@repo/validators/page";
+import { chooseRowAction, openRowMenu } from "@/components/ui/rowMenu.testing";
+import { uiSystem } from "@/lib/ui-system";
 
 // The meeting panel and its header button (knowledge FRD, F14; FR-65 to FR-68).
 
@@ -16,7 +19,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("./useMeeting", () => ({
   useMeetingItems: () => ({ data: mocks.items, isLoading: false, error: null, isFetching: false, refetch: vi.fn() }),
   useMeetingActions: () => ({
-    propose: { mutate: mocks.propose, isPending: false, error: null },
+    propose: { mutate: mocks.propose, reset: vi.fn(), isPending: false, error: null },
     setFollowUp: { mutate: mocks.setFollowUp, isPending: false, error: null, variables: undefined },
   }),
   useTaskDone: () => ({ mutate: mocks.done, isPending: false, error: null, variables: undefined }),
@@ -25,6 +28,8 @@ vi.mock("./useMeeting", () => ({
 vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => ({ data: { name: "Platform" } }) }));
 // Converting to tasks (H5 row 4) has its own tests (components/work/delivery).
 vi.mock("@/components/work/delivery/ConvertToTask", () => ({ ConvertToTask: () => null }));
+vi.mock("@/components/work/delivery/useDelivery", () => ({ useDeliveryActions: () => ({ convertActionItems: { mutate: vi.fn(), isPending: false, error: null } }), deliveryError: () => null }));
+vi.mock("@/lib/trpc/api-client", () => ({ trpc: { useUtils: () => ({ task: { mine: { invalidate: vi.fn() } } }) } }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
 import { PagePanelContext, type PagePanel } from "@/components/pages/SidePanel";
@@ -58,16 +63,22 @@ const items = (overrides: Partial<MeetingItems> = {}): MeetingItems => ({
   ...overrides,
 });
 
+const wrap = (node: React.ReactNode) => render(<ChakraProvider value={uiSystem}>{node}</ChakraProvider>);
+
 describe("MeetingPanel", () => {
-  beforeEach(() => { mocks.items = items(); });
+  beforeEach(() => {
+    mocks.items = items();
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  });
   afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
-  it("lists decision lines with Propose, the proposed one linked, and proposes all open lines once with one key", () => {
-    render(<MeetingPanel page={page()} open onClose={() => undefined} />);
-    const lines = screen.getByRole("list", { name: "Decision lines" });
-    expect(within(lines).getAllByRole("listitem")).toHaveLength(3);
-    expect(within(lines).getByRole("link", { name: "Proposed · Open decision" }).getAttribute("href")).toBe("/workspace/cws0000000000000000000001/decisions/cdec0000000000000000000001");
-    expect(within(lines).queryByRole("button", { name: "Propose: Weekly demos" })).toBeNull();
+  it("lists decision lines with Propose, the proposed one linked, and proposes all open lines once with one key", async () => {
+    wrap(<MeetingPanel page={page()} open onClose={() => undefined} />);
+    const lines = screen.getByRole("table", { name: "Decision lines" });
+    expect(within(lines).getAllByRole("rowheader")).toHaveLength(3);
+    const menu = within(await openRowMenu("Weekly demos"));
+    expect(menu.getByRole("menuitem", { name: "Open decision" }).getAttribute("href")).toBe("/workspace/cws0000000000000000000001/decisions/cdec0000000000000000000001");
+    expect(menu.queryByRole("menuitem", { name: "Propose" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Propose all (2)" }));
     expect(mocks.propose).toHaveBeenCalledTimes(1);
@@ -76,45 +87,51 @@ describe("MeetingPanel", () => {
     expect(input.idempotencyKey.length).toBeGreaterThanOrEqual(8);
   });
 
-  it("asks the attendees to review when the box is ticked", () => {
-    render(<MeetingPanel page={page()} open onClose={() => undefined} />);
+  it("asks the attendees to review when the box is ticked", async () => {
+    wrap(<MeetingPanel page={page()} open onClose={() => undefined} />);
     expect(screen.getByText("Sam, Lee")).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox", { name: "Ask attendees to review" }));
-    fireEvent.click(screen.getByRole("button", { name: "Propose: Book the hall" }));
+    await chooseRowAction("Book the hall", "Propose");
+    const dialog = await screen.findByRole("dialog", { name: "Propose this decision?" });
+    expect((within(dialog).getByRole("checkbox", { name: "Ask Sam, Lee to review" }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Propose" }));
     expect(mocks.propose.mock.calls[0]![0]).toMatchObject({ blockIds: ["b1"], reviewerIds: ["u2", "u3"] });
   });
 
-  it("shows action items with owner or No owner, Done, and Follow-up for a decision from this page", () => {
-    render(<MeetingPanel page={page()} open onClose={() => undefined} />);
-    const list = screen.getByRole("list", { name: "Action items" });
+  it("shows action items with owner or No owner, Done, and Follow-up for a decision from this page", async () => {
+    wrap(<MeetingPanel page={page()} open onClose={() => undefined} />);
+    const list = screen.getByRole("table", { name: "Action items" });
     expect(within(list).getByText("Sam")).toBeTruthy();
     expect(within(list).getByText("No owner")).toBeTruthy();
     fireEvent.click(within(list).getByRole("checkbox", { name: "Done: Write the brief" }));
     expect(mocks.done.mock.calls[0]![0]).toEqual({ taskId: "ctask000000000000000000002", done: true });
-    const [select] = within(list).getAllByRole("combobox", { name: "Follow-up for" });
-    fireEvent.change(select!, { target: { value: "cdec0000000000000000000001" } });
-    expect(mocks.setFollowUp).toHaveBeenCalledWith({ pageId: "cpage00000000000000000001", blockId: "t1", decisionId: "cdec0000000000000000000001" });
+    await chooseRowAction("@Sam book the venue", "Change follow-up");
+    const dialog = await screen.findByRole("dialog", { name: "Change follow-up" });
+    fireEvent.change(within(dialog).getByRole("combobox", { name: "Follow-up for" }), { target: { value: "cdec0000000000000000000001" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(mocks.setFollowUp.mock.calls[0]![0]).toEqual({ pageId: "cpage00000000000000000001", blockId: "t1", decisionId: "cdec0000000000000000000001" });
   });
 
-  it("readers see the follow-up as a link and cannot change it; a former member reads Former owner", () => {
+  it("readers see the follow-up as a link and cannot change it; a former member reads Former owner", async () => {
     mocks.items = items({ actionItems: [action({ decision: { id: "cdec0000000000000000000001", question: "Weekly demos", status: "DECIDED" }, assignee: { id: "u9", label: "Kim", member: false }, can: { tick: false } })] });
-    render(<MeetingPanel page={page({ viewer: { ...viewer, canEdit: false } })} open onClose={() => undefined} />);
-    expect(screen.queryByRole("combobox", { name: "Follow-up for" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Weekly demos" })).toBeTruthy();
+    wrap(<MeetingPanel page={page({ viewer: { ...viewer, canEdit: false } })} open onClose={() => undefined} />);
+    const menu = within(await openRowMenu("@Sam book the venue"));
+    expect(menu.queryByRole("menuitem", { name: "Change follow-up" })).toBeNull();
+    expect(menu.getByRole("menuitem", { name: "Open decision" }).getAttribute("href")).toContain("/decisions/cdec0000000000000000000001");
     expect(screen.getByText("Former owner")).toBeTruthy();
     expect((screen.getByRole("checkbox", { name: "Done: @Sam book the venue" }) as HTMLInputElement).disabled).toBe(true);
   });
 
   it("warns that a proposal from a private page is visible to the workspace", () => {
-    render(<MeetingPanel page={page({ access: "PRIVATE" })} open onClose={() => undefined} />);
+    wrap(<MeetingPanel page={page({ access: "PRIVATE" })} open onClose={() => undefined} />);
     expect(screen.getByText("This decision and the quote will be visible to everyone in Platform.")).toBeTruthy();
   });
 
   it("says how to start when nothing is found, and renders nothing when closed", () => {
     mocks.items = items({ decisionLines: [], actionItems: [] });
-    const { rerender } = render(<MeetingPanel page={page()} open onClose={() => undefined} />);
+    const { rerender } = wrap(<MeetingPanel page={page()} open onClose={() => undefined} />);
     expect(screen.getByText(/No decision lines or action items found/)).toBeTruthy();
-    rerender(<MeetingPanel page={page()} open={false} onClose={() => undefined} />);
+    rerender(<ChakraProvider value={uiSystem}><MeetingPanel page={page()} open={false} onClose={() => undefined} /></ChakraProvider>);
     expect(screen.queryByText(/No decision lines/)).toBeNull();
   });
 });

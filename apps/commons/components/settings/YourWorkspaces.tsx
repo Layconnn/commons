@@ -1,12 +1,13 @@
 "use client";
 
-import Link from "next/link";
+import { ArrowUpRight, Bell, Crown, LogOut, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 
+import { ActionModal } from "@/components/common/ActionModal";
 import { LEVELS } from "@/components/settings/NotificationPreferences";
 import { YourPermissions } from "@/components/permissions/YourPermissions";
-import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
+import { DataTable, RowLink, RowTitle } from "@/components/ui/DataTable";
 import { useWorkspaceSwitcherList } from "@/hooks/useWorkspace";
 import { trpc } from "@/lib/trpc/api-client";
 import { workspaceInitials } from "@/lib/workspace-identity";
@@ -22,9 +23,12 @@ export function YourWorkspaces({ titleId }: { titleId: string }) {
   const workspaces = useWorkspaceSwitcherList();
   const levels = trpc.preferences.notificationLevels.useQuery();
   const leave = trpc.workspace.leave.useMutation();
-  const [confirming, setConfirming] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<{ kind: "permissions" | "leave"; id: string } | null>(null);
+  const close = () => setDialog(null);
+  const open = (kind: "permissions" | "leave", id: string) => { setLeft(null); leave.reset(); setDialog({ kind, id }); };
   const [left, setLeft] = useState<string | null>(null);
   const list = workspaces.data?.pages.flatMap((page) => page.items) ?? [];
+  const current = list.find((item) => item.workspaceId === dialog?.id);
   const levelOf = (workspaceId: string) => {
     const level = levels.data?.find((row) => row.workspaceId === workspaceId)?.level ?? "ALL";
     return LEVELS.find((item) => item.level === level)?.label ?? "Everything";
@@ -33,7 +37,7 @@ export function YourWorkspaces({ titleId }: { titleId: string }) {
   const confirmLeave = (workspaceId: string, name: string) => {
     leave.mutate({ workspaceId }, {
       onSuccess: async () => {
-        setConfirming(null);
+        close();
         setLeft(`You left ${name}.`);
         await Promise.all([utils.workspace.listForUser.invalidate(), utils.preferences.get.invalidate(), utils.preferences.notificationLevels.invalidate()]);
       },
@@ -49,42 +53,37 @@ export function YourWorkspaces({ titleId }: { titleId: string }) {
 
   return <section aria-labelledby={titleId} className="mt-7">
     <h2 id={titleId} className="type-card-title m-0 mb-2.5">Your workspaces</h2>
-    {list.length ? <ul aria-label="Your workspaces" className="m-0 list-none border-y border-border p-0">
-      {list.map((item) => {
-        const isOwner = item.role === "OWNER";
-        const open = confirming === item.workspaceId;
-        return <li key={item.workspaceId} className="border-t border-border py-4 first:border-t-0">
-          <div className="flex flex-wrap items-center gap-4">
-            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-sm border border-border font-serif text-lg text-text-primary">{workspaceInitials(item.name)}</span>
-            <div className="min-w-0 flex-1">
-              <p className="m-0 flex flex-wrap items-center gap-2 text-sm font-semibold text-text-primary">
-                <Link href={`/workspace/${item.workspaceId}`} className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{item.name}</Link>
-                <StatusPill tone={isOwner ? "decided" : "neutral"} className="!py-px">{ROLE[item.role]}</StatusPill>
-                {item.twoStepNeeded ? <StatusPill tone="attention">Needs two-step</StatusPill> : null}
-              </p>
-              <p className="m-0 mt-0.5 text-xs text-text-muted">
-                Notifications: <Link href="/settings/notifications/workspaces" className="text-brand-link underline underline-offset-2 hover:decoration-2">{levelOf(item.workspaceId)}</Link>
-              </p>
-            </div>
-            {!open ? <Button size="sm" variant="secondary" disabled={isOwner || leave.isPending}
-              aria-label={`Leave ${item.name}`} aria-describedby={isOwner ? `owner-${item.workspaceId}` : undefined}
-              onClick={() => { setLeft(null); leave.reset(); setConfirming(item.workspaceId); }}>Leave</Button> : null}
-          </div>
-          {isOwner ? <p id={`owner-${item.workspaceId}`} className="m-0 mt-2 text-xs text-text-muted sm:pl-14">
-            You own this workspace. To leave, first <Link href={`/workspace/${item.workspaceId}/members`} className="text-brand-link underline underline-offset-2 hover:decoration-2">transfer ownership</Link> to another member.
-          </p> : null}
-          {/* H7 slots (your workspaces): row 3 fills YourPermissions's body. */}
-          {item.guest || item.twoStepNeeded ? null : <YourPermissions workspaceId={item.workspaceId} workspaceName={item.name} />}
-          {/* /H7 slots */}
-          {open ? <div role="group" aria-label={`Confirm leaving ${item.name}`} className="mt-3 flex flex-wrap items-center gap-3 border-l-[3px] border-attention bg-surface-subtle px-4 py-3">
-            <p className="m-0 min-w-0 flex-1 basis-64 text-sm text-text-primary">Leave {item.name}? You’ll lose access to its discussions and decisions, and open review requests to you are withdrawn. An admin can add you back.</p>
-            <Button size="sm" variant="ghost" onClick={() => setConfirming(null)}>Cancel</Button>
-            <Button size="sm" variant="danger" disabled={leave.isPending} onClick={() => confirmLeave(item.workspaceId, item.name)}>{leave.isPending ? "Leaving..." : "Leave workspace"}</Button>
-          </div> : null}
-        </li>;
-      })}
-    </ul> : <p className="m-0 border-t border-border pt-5 text-sm text-text-muted">{workspaces.isLoading ? "Loading your workspaces…" : "You’re not in any workspaces yet."}</p>}
-    {problem ? <p role="alert" className={`mt-4 ${notice} border-danger bg-surface-subtle text-danger`}>{problem}</p> : null}
+    {list.length ? <>
+      <DataTable
+        label="Your workspaces"
+        rows={list}
+        rowKey={(item) => item.workspaceId}
+        rowName={(item) => item.name}
+        columns={[
+          { key: "workspace", header: "Workspace", cell: (item) => <span className="flex min-w-0 items-center gap-2">
+            <RowTitle icon={<span aria-hidden="true" className="grid size-8 place-items-center rounded-sm border border-border font-serif text-sm text-text-primary">{workspaceInitials(item.name)}</span>}>
+              <RowLink href={`/workspace/${item.workspaceId}`}>{item.name}</RowLink>
+            </RowTitle>
+            {item.twoStepNeeded ? <StatusPill tone="attention" className="shrink-0 whitespace-nowrap">Needs two-step</StatusPill> : null}
+          </span> },
+          { key: "role", header: "Your role", width: "w-24", from: "sm", cell: (item) => ROLE[item.role] },
+          { key: "level", header: "Notifications", width: "w-52", from: "lg", cell: (item) => levelOf(item.workspaceId) },
+        ]}
+        button={(item) => ({ key: "open", label: "Open", icon: ArrowUpRight, href: `/workspace/${item.workspaceId}` })}
+        actions={(item) => [
+          // Guests hold no permissions, and two-step comes before anything else.
+          ...(item.guest || item.twoStepNeeded ? [] : [{ key: "permissions", label: "Your permissions", icon: ShieldCheck, onSelect: () => open("permissions", item.workspaceId) }]),
+          { key: "level", label: "Change notifications", icon: Bell, href: "/settings/notifications/workspaces" },
+          item.role === "OWNER"
+            ? { key: "transfer", label: "Transfer ownership", icon: Crown, href: `/workspace/${item.workspaceId}/members` }
+            : { key: "leave", label: "Leave workspace", icon: LogOut, danger: true, onSelect: () => open("leave", item.workspaceId) },
+        ]}
+      />
+      {list.some((item) => item.role === "OWNER") ? <p className="m-0 mt-2.5 text-xs leading-5 text-text-muted">To leave a workspace you own, transfer its ownership to another member first.</p> : null}
+    </> : <p className="m-0 border-t border-border pt-5 text-sm text-text-muted">{workspaces.isLoading ? "Loading your workspaces…" : "You’re not in any workspaces yet."}</p>}
+    {current && dialog?.kind === "permissions" ? <YourPermissions workspaceId={current.workspaceId} workspaceName={current.name} onClose={close} /> : null}
+    {current && dialog?.kind === "leave" ? <ActionModal title={`Leave ${current.name}?`} description="You’ll lose access to its discussions and decisions, and open review requests to you are withdrawn. An admin can add you back." confirmLabel="Leave workspace" busyLabel="Leaving…" danger
+      busy={leave.isPending} error={problem} onClose={close} onConfirm={() => confirmLeave(current.workspaceId, current.name)} /> : null}
     {left ? <p role="status" className={`mt-4 ${notice} border-success bg-callout text-text-primary`}>{left}</p> : null}
   </section>;
 }

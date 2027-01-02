@@ -75,14 +75,17 @@ test("data: a shorter retention warns other managers live, and an export is buil
   await expect(amy.page.getByRole("combobox", { name: "Keep messages" })).toHaveCount(0);
   await amy.page.getByRole("button", { name: "Start export", exact: true }).click();
   await expect(amy.page.getByText("Preparing your export. We'll notify you when it's ready.")).toBeVisible();
-  const exports = (page: Page) => page.getByRole("list", { name: "Exports", exact: true });
-  await expect(exports(olu.page).getByText("by Amy")).toBeVisible({ timeout: LIVE_WITHIN });
+  const exports = (page: Page) => page.getByRole("table", { name: "Exports", exact: true });
+  await expect(exports(olu.page).getByRole("row")).toHaveCount(2, { timeout: LIVE_WITHIN });
+  await exports(olu.page).getByRole("button", { name: /^View details/ }).click();
+  await expect(olu.page.getByRole("dialog").getByText("Amy", { exact: true })).toBeVisible();
+  await olu.page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
 
   await expectLive(amy.page, async () => {
     await runSweep(olu.page);
-    for (const page of [olu.page, amy.page]) await expect(exports(page).getByRole("link", { name: /^Download the export from/ })).toBeVisible({ timeout: LIVE_WITHIN });
+    for (const page of [olu.page, amy.page]) await expect(exports(page).getByRole("link", { name: /^Download: Export from/ })).toBeVisible({ timeout: LIVE_WITHIN });
   });
-  const [download] = await Promise.all([amy.page.waitForEvent("download"), exports(amy.page).getByRole("link", { name: /^Download the export from/ }).click()]);
+  const [download] = await Promise.all([amy.page.waitForEvent("download"), exports(amy.page).getByRole("link", { name: /^Download: Export from/ }).click()]);
   expect(download.suggestedFilename()).toMatch(/-export-\d{4}-\d{2}-\d{2}\.zip$/);
   const files = unzipSync(new Uint8Array(await readFile(await download.path())));
   expect(Object.keys(files)).toEqual(expect.arrayContaining(["README.md", "workspace.json", "decisions/decisions.csv", "channels/plans.jsonl", "audit.csv"]));

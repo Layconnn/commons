@@ -1,10 +1,11 @@
 "use client";
 
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
 import type { AutomationRunView } from "@repo/validators/automation";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
-import { StatusPill, TableFrame, tableClasses, type StatusTone } from "@/components/ui/Canopy";
+import { DataTable } from "@/components/ui/DataTable";
 import { EMPTY_COPY, TRIGGER_LABELS } from "@/lib/work/labels";
 import { trpc } from "@/lib/trpc/api-client";
 
@@ -15,7 +16,6 @@ import { trpc } from "@/lib/trpc/api-client";
 // the log is open.
 
 export const OUTCOME_LABELS: Record<AutomationRunView["outcome"], string> = { DONE: "Done", SKIPPED: "Skipped", FAILED: "Failed" };
-const OUTCOME_TONES: Record<AutomationRunView["outcome"], StatusTone> = { DONE: "decided", SKIPPED: "neutral", FAILED: "attention" };
 const KEY = /^[A-Z][A-Z0-9]{1,4}-\d+$/;
 
 const timeFormat = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -35,34 +35,21 @@ export function RuleLog({ workspaceId, automationId, ruleName }: { workspaceId: 
 
   return <div className="flex min-w-0 flex-col gap-2">
     <p className="m-0 text-xs text-text-muted">{list.length === 100 ? "The last 100 runs" : `${list.length} ${list.length === 1 ? "run" : "runs"}`} in the last 30 days.</p>
-    <div className="border-y border-border">
-      <TableFrame label={`Runs of ${ruleName}`}>
-        <table className={`${tableClasses.table} min-w-[36rem]`}>
-          <caption className="sr-only">Runs of {ruleName}, newest first</caption>
-          <thead>
-            <tr>
-              <th scope="col" className={tableClasses.th}>Time</th>
-              <th scope="col" className={tableClasses.th}>Event</th>
-              <th scope="col" className={tableClasses.th}>Subject</th>
-              <th scope="col" className={tableClasses.th}>Outcome</th>
-              <th scope="col" className={tableClasses.th}>Reason</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((run) => <tr key={run.id} className={tableClasses.row}>
-              <td className={`${tableClasses.td} whitespace-nowrap text-text-secondary`}><time dateTime={new Date(run.at).toISOString()}>{timeFormat.format(new Date(run.at))}</time></td>
-              <td className={`${tableClasses.td} text-text-secondary`}>{sentence(TRIGGER_LABELS[run.trigger])}</td>
-              <td className={`${tableClasses.td} whitespace-nowrap font-medium`}>
-                {KEY.test(run.subjectLabel)
-                  ? <Link href={`/workspace/${workspaceId}/tasks/${run.subjectLabel}`} className="text-text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{run.subjectLabel}</Link>
-                  : <span className="text-text-primary">{run.subjectLabel}</span>}
-              </td>
-              <td className={tableClasses.td}><StatusPill tone={OUTCOME_TONES[run.outcome]}>{OUTCOME_LABELS[run.outcome]}</StatusPill></td>
-              <td className={`${tableClasses.td} min-w-[12rem] break-words text-text-secondary`}>{run.detail ?? "—"}</td>
-            </tr>)}
-          </tbody>
-        </table>
-      </TableFrame>
-    </div>
+    <DataTable
+      label={`Runs of ${ruleName}`}
+      rows={list}
+      rowKey={(run) => run.id}
+      rowName={(run) => `${run.subjectLabel}, ${timeFormat.format(new Date(run.at))}`}
+      button={(run) => (KEY.test(run.subjectLabel) ? { key: "task", label: "Open task", icon: ArrowUpRight, href: `/workspace/${workspaceId}/tasks/${run.subjectLabel}` } : null)}
+      columns={[
+        { key: "subject", header: "Subject", cell: (run) => KEY.test(run.subjectLabel)
+          ? <Link href={`/workspace/${workspaceId}/tasks/${run.subjectLabel}`} className="font-semibold underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring">{run.subjectLabel}</Link>
+          : run.subjectLabel },
+        { key: "outcome", header: "Outcome", width: "w-24", from: "sm", cell: (run) => <span className={run.outcome === "FAILED" ? "font-semibold text-attention-text" : ""}>{OUTCOME_LABELS[run.outcome]}</span> },
+        { key: "time", header: "Time", width: "w-32", from: "sm", cell: (run) => <time dateTime={new Date(run.at).toISOString()}>{timeFormat.format(new Date(run.at))}</time> },
+        { key: "reason", header: "Reason", width: "w-56", from: "lg", cell: (run) => run.detail ?? "None given" },
+        { key: "event", header: "Event", from: "details", cell: (run) => sentence(TRIGGER_LABELS[run.trigger]) },
+      ]}
+    />
   </div>;
 }

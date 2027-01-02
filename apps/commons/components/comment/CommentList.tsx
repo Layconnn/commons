@@ -10,6 +10,7 @@ import type { inferRouterOutputs } from "@trpc/server";
 import { updateCommentInputSchema, type UpdateCommentInput } from "@repo/validators/comment";
 import { commentActionError } from "@/components/comment/commentErrors";
 import { CreateCommentForm } from "@/components/comment/CreateCommentForm";
+import { ActionModal } from "@/components/common/ActionModal";
 import { MentionTextarea } from "@/components/common/MentionTextarea";
 import { MarkdownField } from "@/components/common/MarkdownField";
 import { Markdown } from "@/components/common/Markdown";
@@ -34,6 +35,7 @@ import type { AppRouter } from "@/server/api/root";
 import { resolveUserIdentity } from "@/lib/user-identity";
 import { floatPanelClasses, menuItemClasses } from "@/components/ui/overlay";
 import { Button } from "@/components/ui/Button";
+import { afterMenu } from "@/components/ui/RowMenu";
 import { StatusPill } from "@/components/ui/Canopy";
 import { PromoteMenuItem } from "@/components/comment/PromoteToDecision";
 import { CommentSignals, QuestionMenuItems, showComment } from "@/components/comment/QuestionControls";
@@ -103,6 +105,7 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, place, onAc
   const [replying, setReplying] = useState(false);
   const [openedReplyForm, setOpenedReplyForm] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [postedReply, setPostedReply] = useState(false);
   const articleRef = useRef<HTMLElement>(null);
   const replyButtonRef = useRef<HTMLButtonElement>(null);
@@ -282,7 +285,7 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, place, onAc
               </>
             )}
             {!editing && editError ? <p role="alert" className="mt-2 text-sm text-danger">{editError}</p> : null}
-            {deleteError ? <p role="alert" className="mt-2 text-sm text-danger">{deleteError}</p> : null}
+            {deleteError && !deleting ? <p role="alert" className="mt-2 text-sm text-danger">{deleteError}</p> : null}
             {postedReply ? <p role="status" className="mt-2 text-sm font-semibold text-success">Reply posted in this thread.</p> : null}
           </div>
           {/* Every member who can act may promote a reply (signature depth FR-1); editing and deleting stay with its author or a manager. */}
@@ -310,7 +313,7 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, place, onAc
                     <Menu.Item value="edit" onSelect={() => { update.reset(); form.reset({ commentId: comment.id, body: comment.body }); uploader.reset(comment.attachments); setEditProblem(null); setEditing(true); requestAnimationFrame(() => setFocus("body")); }} unstyled className={`${menuItemClasses} cursor-pointer`}>
                       <Pencil size={15} aria-hidden="true" /> Edit comment
                     </Menu.Item>
-                    <Menu.Item value="delete" onSelect={() => { if (window.confirm("Delete this comment and its replies?")) remove.mutate({ commentId: comment.id }); }} unstyled className={`${menuItemClasses} cursor-pointer !text-danger`}>
+                    <Menu.Item value="delete" onSelect={() => afterMenu(() => { remove.reset(); setDeleting(true); })} unstyled className={`${menuItemClasses} cursor-pointer !text-danger`}>
                       <Trash2 size={15} aria-hidden="true" /> Delete comment
                     </Menu.Item>
                     </> : null}
@@ -322,6 +325,7 @@ function CommentThread({ comment, discussionId, workspaceId, viewer, place, onAc
         </div>
       </article>
 
+      {deleting ? <ActionModal danger title="Delete this comment?" description="Its replies are deleted too. This cannot be undone." confirmLabel="Delete comment" busyLabel="Deleting…" busy={remove.isPending} error={deleteError} onConfirm={() => remove.mutate({ commentId: comment.id }, { onSuccess: () => setDeleting(false) })} onClose={() => setDeleting(false)} /> : null}
       {proposals.map((item) => <ProposalCard key={item.decisionId} workspaceId={workspaceId} decision={{ id: item.decisionId, question: item.question }} fromMessage />)}
 
       {showReplyBranch ? (

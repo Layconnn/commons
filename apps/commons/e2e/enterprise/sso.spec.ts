@@ -76,9 +76,11 @@ test("single sign-on: configure, test, turn on, sign in as a new person, and req
   await waitUntilLive(second.page);
   await olu.page.getByLabel("Add a domain", { exact: true }).fill(domain);
   await olu.page.getByRole("button", { name: "Add domain", exact: true }).click();
-  const row = (page: Page) => page.getByRole("list", { name: "Domains", exact: true }).getByRole("listitem").filter({ hasText: domain });
+  const row = (page: Page) => page.getByRole("table", { name: "Domains", exact: true }).getByRole("row").filter({ hasText: domain });
   await expect(row(olu.page).getByText("Waiting for DNS")).toBeVisible();
-  await expect(row(olu.page).getByLabel("Record name", { exact: true })).toHaveValue(`_commons-verify.${domain}`);
+  const verify = olu.page.getByRole("dialog", { name: `Verify ${domain}` });
+  await expect(verify.getByLabel("Record name", { exact: true })).toHaveValue(`_commons-verify.${domain}`);
+  await verify.getByRole("button", { name: "Cancel", exact: true }).click();
   await expectLive(second.page, async () => { await expect(row(second.page).getByText("Waiting for DNS")).toBeVisible({ timeout: LIVE_WITHIN }); });
 
   // DNS belongs to the real world: the record is found here in the database

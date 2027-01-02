@@ -14,6 +14,7 @@ import { CreateCommentForm } from "@/components/comment/CreateCommentForm";
 import { discussionActionError } from "@/components/discussion/discussionErrors";
 import { EditedButton } from "@/components/discussion/EditHistory";
 import { useCommentList } from "@/hooks/useComment";
+import { ActionModal } from "@/components/common/ActionModal";
 import { MentionTextarea } from "@/components/common/MentionTextarea";
 import { MarkdownField } from "@/components/common/MarkdownField";
 import { Markdown } from "@/components/common/Markdown";
@@ -39,6 +40,7 @@ import { DiscussionContext } from "@/components/discussion/DiscussionContext";
 import { TopBarActions } from "@/components/shell/TopBarActions";
 import { Button } from "@/components/ui/Button";
 import { floatPanelClasses, menuItemClasses } from "@/components/ui/overlay";
+import { afterMenu } from "@/components/ui/RowMenu";
 import { KeptDraft } from "@/components/live/KeptDraft";
 import { draftKey } from "@/lib/live/drafts";
 import { PromoteSelectionBar, usePromotionSource } from "@/components/comment/PromoteToDecision";
@@ -86,6 +88,7 @@ export default function DiscussionDetailPage() {
   const questions = useDiscussionQuestions(workspaceId, discussionId, Boolean(discussion.data && !discussionDenied && !workspaceMismatch));
   const comments = useCommentList(discussionId, undefined, Boolean(discussion.data && !discussionDenied && !workspaceMismatch && discussion.error?.data?.code !== "NOT_FOUND"));
   const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [proposing, setProposing] = useState(false);
   const proposeButtonRef = useRef<HTMLButtonElement>(null);
   const [threadAccessDenied, setThreadAccessDenied] = useState(false);
@@ -170,12 +173,11 @@ export default function DiscussionDetailPage() {
     if (!open && promotion) router.replace(`/workspace/${workspaceId}/discussions/${discussionId}`, { scroll: false });
   };
   const onDelete = async () => {
-    if (!window.confirm("Delete this discussion and its comments?")) return;
     try {
       await remove.mutateAsync({ discussionId });
       router.replace(`/workspace/${workspaceId}/discussions`);
     } catch {
-      // Keep the discussion visible with a safe error below the header.
+      // The dialog stays open and says what went wrong.
     }
   };
 
@@ -216,6 +218,7 @@ export default function DiscussionDetailPage() {
 
   return (
     <div className="min-w-0">
+      {deleting ? <ActionModal danger title="Delete this discussion?" description="Its comments are deleted too. This cannot be undone." confirmLabel="Delete discussion" busyLabel="Deleting…" busy={remove.isPending} error={removeError} onConfirm={() => void onDelete()} onClose={() => setDeleting(false)} /> : null}
       {canAct ? <TopBarActions>
         {/* On phones Save and Follow sit under the title, so the bar fits. */}
         <span className="hidden items-center gap-[22px] sm:flex">
@@ -232,7 +235,7 @@ export default function DiscussionDetailPage() {
             </Menu.Trigger>
             <Portal><Menu.Positioner className="z-50"><Menu.Content unstyled className={`${floatPanelClasses} min-w-48 p-1`}>
               <Menu.Item value="edit" onSelect={openEdit} unstyled className={`${menuItemClasses} cursor-pointer`}><Pencil size={15} aria-hidden="true" /> Edit discussion</Menu.Item>
-              <Menu.Item value="delete" onSelect={() => void onDelete()} unstyled className={`${menuItemClasses} cursor-pointer !text-danger`}><Trash2 size={15} aria-hidden="true" /> Delete discussion</Menu.Item>
+              <Menu.Item value="delete" onSelect={() => afterMenu(() => { remove.reset(); setDeleting(true); })} unstyled className={`${menuItemClasses} cursor-pointer !text-danger`}><Trash2 size={15} aria-hidden="true" /> Delete discussion</Menu.Item>
             </Menu.Content></Menu.Positioner></Portal>
           </Menu.Root>
         ) : null}
@@ -290,7 +293,7 @@ export default function DiscussionDetailPage() {
               </>
             )}
             {!editing && updateError ? <p role="alert" className="mt-4 text-sm text-danger">{updateError}</p> : null}
-            {removeError ? <p role="alert" className="mt-4 text-sm text-danger">{removeError}</p> : null}
+            {removeError && !deleting ? <p role="alert" className="mt-4 text-sm text-danger">{removeError}</p> : null}
             {discussion.error && discussion.data ? <p role="alert" className="mt-4 text-sm text-danger">This discussion could not be refreshed.</p> : null}
           </article>
 

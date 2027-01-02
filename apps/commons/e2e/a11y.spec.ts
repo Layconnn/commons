@@ -7,6 +7,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { db, sharedWorkspace, signUp, type Member } from "./helpers/live";
 import { motionSettled } from "./helpers/motion";
+import { chooseRowAction } from "./helpers/rowActions";
 
 // Every signed-in page passes axe's WCAG 2.2 AA rules in light and dark
 // (dashboard redesign, #177). Runs against the production build like the
@@ -382,7 +383,7 @@ test("team screens meet WCAG 2.2 AA in light and dark", async ({ browser }) => {
     await expect(page.getByRole("dialog", { name: "New team" })).toBeVisible();
     report(`${colorScheme} new team`, await auditHere(page));
     await page.keyboard.press("Escape");
-    report(`${colorScheme} team`, await audit(page, `${base}/platform`, () => expect(page.getByRole("list", { name: "Team members" })).toBeVisible({ timeout: 15_000 })));
+    report(`${colorScheme} team`, await audit(page, `${base}/platform`, () => expect(page.getByRole("table", { name: "Team members" })).toBeVisible({ timeout: 15_000 })));
     for (const tab of ["Decisions", "Channels"]) {
       await page.getByRole("tab", { name: tab, exact: true }).click();
       await page.waitForTimeout(500);
@@ -439,7 +440,7 @@ test("work screens meet WCAG 2.2 AA in light and dark", async ({ browser }) => {
   };
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-    report(colorScheme, "tasks list", await audit(page, `${base}/tasks`, () => expect(page.getByRole("listitem", { name: "AXE-1: Add the search index" })).toBeVisible({ timeout: 15_000 })));
+    report(colorScheme, "tasks list", await audit(page, `${base}/tasks`, () => expect(page.getByRole("row", { name: "AXE-1: Add the search index" })).toBeVisible({ timeout: 15_000 })));
     // The task form, opened with C.
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press("c");
@@ -451,6 +452,11 @@ test("work screens meet WCAG 2.2 AA in light and dark", async ({ browser }) => {
     report(colorScheme, "my tasks", await audit(page, "/my-tasks", heading("My tasks")));
     report(colorScheme, "decision delivery", await audit(page, `${base}/decisions/${decision.id}`, () => expect(page.getByRole("region", { name: "Delivery" })).toBeVisible({ timeout: 15_000 })));
     report(colorScheme, "projects", await audit(page, `${base}/projects`, heading("Projects")));
+    // A row's dialog, from its menu.
+    await chooseRowAction(page, "Search launch", "Change status");
+    await expect(page.getByRole("dialog", { name: "Change status" }).getByRole("combobox", { name: "Status" })).toBeVisible();
+    report(colorScheme, "project status dialog", await auditHere(page));
+    await page.keyboard.press("Escape");
     report(colorScheme, "project", await audit(page, `${base}/projects/${project.id}`, heading("Search launch")));
     await page.getByRole("button", { name: /^Tasks/ }).click();
     await expect(page.getByRole("region", { name: /board, grouped by status/ })).toBeVisible();
@@ -509,7 +515,7 @@ test("a keyboard-only flow creates a task, moves it on the board and changes its
 
   // The list: S on the focused row, down twice to Done, Enter.
   await page.goto(tasks);
-  const row = page.getByRole("listitem", { name: "KEY-1: Keyboard only" });
+  const row = page.getByRole("row", { name: "KEY-1: Keyboard only" });
   await expect(row).toBeVisible({ timeout: 15_000 });
   await row.focus();
   await page.keyboard.press("s");
@@ -755,14 +761,14 @@ test("enterprise screens meet WCAG 2.2 AA in light and dark: teams, permissions,
     { path: `${base}/teams`, heading: "Teams", shows: text("Architecture"), dialog: { open: button("New team"), name: "New team" } },
     { path: `${base}/teams/architecture`, heading: "Architecture", shows: text("Owns how the parts fit together.") },
     { path: `${settings}/teams`, heading: "Teams", shows: text("Architecture") },
-    { path: `${settings}/permissions`, heading: "Permissions", shows: (page) => page.getByRole("list", { name: "Granted “Finalize decisions”" }), dialog: { open: button("Add grant for “Finalize decisions”"), name: "Grant “Finalize decisions”" } },
+    { path: `${settings}/permissions`, heading: "Permissions", shows: (page) => page.getByRole("table", { name: "Grants", exact: true }), dialog: { open: button("Change role: “Finalize decisions”"), name: "Lowest role for “Finalize decisions”" } },
     { path: `${settings}/guests`, heading: "Guests", shows: button("Actions for Gus"), dialog: { open: button("Invite a guest"), name: "Invite a guest" } },
     { path: `${settings}/audit`, heading: "Audit log", shows: (page) => page.getByRole("table", { name: "Audit log, newest first" }) },
     { path: `${settings}/api`, heading: "API", shows: text("Reports"), dialog: { open: button("New workspace token"), name: "New workspace token" } },
-    { path: `${settings}/webhooks`, heading: "Webhooks", shows: (page) => page.getByRole("list", { name: "Webhook endpoints" }), dialog: { open: button("Add endpoint"), name: "Add an endpoint" } },
-    { path: `${settings}/webhooks/${endpoint.id}`, heading: "Webhooks", shows: (page) => page.getByRole("button", { name: "decision.finalized details", exact: true }) },
-    { path: `${settings}/imports`, heading: "Imports", shows: (page) => page.getByRole("list", { name: "Past imports" }), dialog: { open: button("New import"), name: "New import" } },
-    { path: `${settings}/sso`, heading: "Domains and SSO", shows: (page) => page.getByRole("button", { name: /^Verify next-/ }) },
+    { path: `${settings}/webhooks`, heading: "Webhooks", shows: (page) => page.getByRole("table", { name: "Webhook endpoints" }), dialog: { open: button("Add endpoint"), name: "Add an endpoint" } },
+    { path: `${settings}/webhooks/${endpoint.id}`, heading: "Webhooks", shows: (page) => page.getByRole("button", { name: "View details: decision.finalized", exact: true }) },
+    { path: `${settings}/imports`, heading: "Imports", shows: (page) => page.getByRole("table", { name: "Past imports" }), dialog: { open: button("New import"), name: "New import" } },
+    { path: `${settings}/sso`, heading: "Domains and SSO", shows: (page) => page.getByRole("button", { name: /^Verify: next-/ }) },
     { path: `${settings}/scim`, heading: "SCIM", shows: button("Copy base URL"), dialog: { open: button("New token"), name: "New SCIM token" } },
     { path: `${settings}/data`, heading: "Data", shows: (page) => page.getByRole("heading", { level: 3, name: "Message retention" }) },
     { path: "/settings/api-tokens", heading: "API tokens", dialog: { open: button("New token"), name: "New token" } },
@@ -828,7 +834,12 @@ test("a keyboard-only flow creates a team, grants it a capability and exports th
   await expect(page.getByRole("heading", { level: 1, name: "Architecture" })).toBeVisible({ timeout: 15_000 });
 
   await page.goto(`${base}/settings/permissions`);
-  await tabTo(page.getByRole("button", { name: "Add grant for “Finalize decisions”", exact: true }));
+  await tabTo(page.getByRole("button", { name: "Actions for “Finalize decisions”", exact: true }));
+  await press("Enter");
+  // The menu takes the focus; the arrows move through it.
+  const adding = page.getByRole("menuitem", { name: "Add grant", exact: true });
+  await expect(adding).toBeVisible();
+  for (let step = 0; step < 5 && !(await adding.evaluate((element) => element === document.activeElement || element.hasAttribute("data-highlighted"))); step += 1) await press("ArrowDown");
   await press("Enter");
   const granting = page.getByRole("dialog", { name: "Grant “Finalize decisions”" });
   const team = granting.getByRole("combobox", { name: "Team", exact: true });
@@ -839,7 +850,7 @@ test("a keyboard-only flow creates a team, grants it a capability and exports th
   await tabTo(granting.getByRole("button", { name: "Grant permission", exact: true }));
   await press("Enter");
   await expect(granting).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.getByRole("list", { name: "Granted “Finalize decisions”" })).toContainText("@architecture");
+  await expect(page.getByRole("table", { name: "Grants", exact: true })).toContainText("@architecture");
 
   await page.goto(`${base}/settings/audit`);
   await expect(page.getByRole("table", { name: "Audit log, newest first" })).toBeVisible({ timeout: 20_000 });
