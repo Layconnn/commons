@@ -7,7 +7,7 @@ import { uiSystem } from "@/lib/ui-system";
 // For component tests of a list (components/ui/DataTable.tsx). Needs the
 // ChakraProvider with uiSystem around what it renders: `renderUi` adds it.
 
-const Provider = ({ children }: { children: ReactNode }) => createElement(ChakraProvider, { value: uiSystem }, children);
+const Provider = ({ children }: { children: ReactNode }) => createElement(ChakraProvider, { value: uiSystem, children });
 
 /** Testing Library's render, inside the provider the menus need. */
 export const renderUi = (ui: ReactElement) => render(ui, { wrapper: Provider });
