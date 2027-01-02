@@ -66,7 +66,7 @@ describe("the audit log", () => {
   it("lists who, when, how and what, with the role at the time or now, and the item linked", () => {
     show();
     const table = screen.getByRole("table", { name: "Audit log, newest first" });
-    expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["What happened", "When", "Role", "How", "Actions"]);
+    expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["What happened", "When", "Role", "How", "Changes", "Actions"]);
     const [, finalized, webhook] = within(table).getAllByRole("row");
     expect(finalized!.textContent).toContain("Member now");
     expect(finalized!.textContent).toContain("Ada Lovelace finalized Which database?");

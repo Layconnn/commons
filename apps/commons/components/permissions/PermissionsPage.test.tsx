@@ -138,7 +138,7 @@ describe("PermissionsPage (H7 FR-15, FR-16, FR-19)", () => {
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.queryByRole("button", { name: /^(Change role|Remove grant)/ })).toBeNull();
     expect(screen.getByRole("button", { name: "View details: “Finalize decisions”" })).toBeTruthy();
-    expect(within(row("Finalize decisions")).getByText("Admins and the owner")).toBeTruthy();
+    expect(within(row("Finalize decisions")).getAllByText("Admins and the owner")[0]).toBeTruthy();
     expect(screen.getByText(/Only the workspace owner can change permissions/)).toBeTruthy();
     expect(screen.getByRole("heading", { name: "What you can do" })).toBeTruthy();
   });

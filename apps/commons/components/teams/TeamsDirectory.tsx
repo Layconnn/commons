@@ -1,7 +1,6 @@
 "use client";
 
 import { Archive, ArchiveRestore, ArrowUpRight, Pencil, Plus, Search } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
@@ -11,7 +10,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateN
 import { AvatarStack } from "@/components/ui/AvatarStack";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
-import { DataTable, RowTitle } from "@/components/ui/DataTable";
+import { DataTable, RowLink, RowTitle } from "@/components/ui/DataTable";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { teamError, useTeamActions, useTeams } from "@/hooks/useTeams";
@@ -77,7 +76,7 @@ export function TeamsDirectory({ workspaceId }: { workspaceId: string }) {
         rowKey={(team) => team.id}
         rowName={(team) => team.name}
         columns={[
-          { key: "team", header: "Team", cell: (team) => <RowTitle note={`@${team.handle}`}><Link href={path(team)} className="underline-offset-4 hover:underline">{team.name}</Link></RowTitle> },
+          { key: "team", header: "Team", cell: (team) => <RowTitle note={`@${team.handle}`}><RowLink href={path(team)}>{team.name}</RowLink></RowTitle> },
           { key: "handle", header: "Handle", from: "details", cell: (team) => `@${team.handle}` },
           { key: "mine", header: "Yours", quiet: true, width: "w-28", from: "sm", cell: (team) => team.mine ? <StatusPill tone="neutral">Your team</StatusPill> : null, detail: (team) => team.mine ? "You are in this team" : "You are not in this team" },
           { key: "description", header: "About", width: "w-72", from: "xl", cell: (team) => team.description },

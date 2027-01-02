@@ -113,7 +113,7 @@ describe("WorkspaceMembersPanel", () => {
     const table = screen.getByRole("table", { name: "Members" });
     expect(within(table).getAllByRole("row")).toHaveLength(3);
     expect(within(table).getByText("Maya Chen")).toBeTruthy();
-    expect(within(table).getByText("@maya")).toBeTruthy();
+    expect(within(table).getAllByText("@maya")).not.toHaveLength(0);
     expect(within(table).queryByRole("combobox")).toBeNull();
     expect(await menuOf("Maya Chen")).toEqual(["Message", "View details", "Change role", "Transfer ownership", "Remove member"]);
     expect(await menuOf("owner")).toEqual(["View details"]);

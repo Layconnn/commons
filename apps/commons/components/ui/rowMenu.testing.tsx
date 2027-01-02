@@ -1,5 +1,5 @@
 import { ChakraProvider } from "@chakra-ui/react";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 
 import { uiSystem } from "@/lib/ui-system";
@@ -22,4 +22,6 @@ export async function openRowMenu(name: string) {
 export async function chooseRowAction(name: string, action: string) {
   fireEvent.click(within(await openRowMenu(name)).getByRole("menuitem", { name: action }));
   await waitFor(() => { if (screen.queryByRole("menu")) throw new Error("The menu is still open."); });
+  // The action runs two frames after the menu has closed (RowMenu).
+  await act(() => new Promise((done) => { setTimeout(done, 50); }));
 }

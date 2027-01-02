@@ -51,7 +51,8 @@ describe("DataTable", () => {
     render(<Plans onRemove={onRemove} />);
     fireEvent.click(within(await openMenu("Launch plan")).getByRole("menuitem", { name: "Remove" }));
     const dialog = await screen.findByRole("dialog", { name: "Remove Launch plan?" });
-    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    // A destructive action starts on Cancel, so a stray Enter does nothing.
+    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" })));
     expect(onRemove).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Remove plan" }));
     expect(onRemove).toHaveBeenCalledTimes(1);

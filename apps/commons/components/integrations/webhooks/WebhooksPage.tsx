@@ -1,13 +1,12 @@
 "use client";
 
 import { ArrowUpRight, KeyRound, Pencil, Plus, Power, Send, Trash2, Webhook } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 
 import type { WebhookEndpointView, WebhookSecretResult } from "@repo/validators/enterprise";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { Button } from "@/components/ui/Button";
-import { DataTable, RowTitle } from "@/components/ui/DataTable";
+import { DataTable, RowLink, RowTitle } from "@/components/ui/DataTable";
 import { useWebhooks } from "@/hooks/useWebhooks";
 import { ENDPOINTS_PER_WORKSPACE } from "@/lib/enterprise/limits";
 import { endpointHost, eventsSummary } from "@/lib/enterprise/webhook-labels";
@@ -54,7 +53,7 @@ export function WebhooksPage({ workspaceId }: { workspaceId: string }) {
         rowKey={(endpoint) => endpoint.id}
         rowName={nameOf}
         columns={[
-          { key: "endpoint", header: "Endpoint", cell: (endpoint) => <RowTitle icon={<Webhook size={16} aria-hidden="true" />}><Link href={path(endpoint)} className="underline-offset-4 hover:underline">{nameOf(endpoint)}</Link></RowTitle> },
+          { key: "endpoint", header: "Endpoint", cell: (endpoint) => <RowTitle icon={<Webhook size={16} aria-hidden="true" />}><RowLink href={path(endpoint)}>{nameOf(endpoint)}</RowLink></RowTitle> },
           { key: "status", header: "Status", width: "w-24", cell: (endpoint) => <EndpointStatusPill status={endpoint.status} /> },
           { key: "address", header: "Address", width: "w-60", from: "lg", cell: (endpoint) => <span className="font-mono text-xs">{endpoint.url}</span> },
           { key: "events", header: "Events", width: "w-28", from: "md", cell: (endpoint) => eventsSummary(endpoint.events), detail: (endpoint) => endpoint.events.join(", ") || "All events" },

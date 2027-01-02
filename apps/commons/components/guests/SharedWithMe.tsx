@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { DecisionStatus } from "@/components/decision/decisionUI";
 import { CountBadge } from "@/components/ui/Canopy";
-import { DataTable, RowTitle } from "@/components/ui/DataTable";
+import { DataTable, RowLink, RowTitle } from "@/components/ui/DataTable";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { useSharedWithMe } from "@/hooks/useGuests";
 
@@ -70,7 +70,7 @@ function Group({ id, title, about, items }: { id: string; title: string; about: 
       rowKey={(item) => item.key}
       rowName={(item) => item.title}
       columns={[
-        { key: "name", header: "Name", cell: (item) => <RowTitle icon={item.icon}><Link href={item.href} className="underline-offset-4 hover:underline">{item.title}</Link></RowTitle> },
+        { key: "name", header: "Name", cell: (item) => <RowTitle icon={item.icon}><RowLink href={item.href}>{item.title}</RowLink></RowTitle> },
         { key: "about", header: about, width: "w-40", cell: (item) => item.aside },
       ]}
       details={false}

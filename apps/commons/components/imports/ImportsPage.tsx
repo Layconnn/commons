@@ -74,7 +74,7 @@ export function ImportsPage({ workspaceId }: { workspaceId: string }) {
           { key: "made", header: "Made", width: "w-48", from: "lg", cell: (job) => job.status === "RUNNING" ? `${countsText(job.created)} of ${countsText(job.expected)}` : countsText(job.created) },
           { key: "date", header: "Date", width: "w-28", from: "md", cell: (job) => <time dateTime={new Date(job.createdAt).toISOString()}>{importDay(job.createdAt)}</time> },
           { key: "by", header: "By", width: "w-32", from: "xl", cell: (job) => job.createdBy.label },
-          { key: "undone", header: "Undone", from: "details", cell: (job) => job.undoneAt ? <time dateTime={new Date(job.undoneAt).toISOString()}>{importDay(job.undoneAt)}</time> : "No" },
+          { key: "undone", header: "Undone on", from: "details", cell: (job) => job.undoneAt ? <time dateTime={new Date(job.undoneAt).toISOString()}>{importDay(job.undoneAt)}</time> : "No" },
           { key: "notes", header: "Notes", from: "details", cell: (job) => job.warnings.length ? notesLabel(job) : "None" },
         ]}
         details="button"

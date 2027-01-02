@@ -1,14 +1,13 @@
 "use client";
 
 import { ArrowUpRight, Bell, Crown, LogOut, ShieldCheck } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 
 import { ActionModal } from "@/components/common/ActionModal";
 import { LEVELS } from "@/components/settings/NotificationPreferences";
 import { YourPermissions } from "@/components/permissions/YourPermissions";
 import { StatusPill } from "@/components/ui/Canopy";
-import { DataTable, RowTitle } from "@/components/ui/DataTable";
+import { DataTable, RowLink, RowTitle } from "@/components/ui/DataTable";
 import { useWorkspaceSwitcherList } from "@/hooks/useWorkspace";
 import { trpc } from "@/lib/trpc/api-client";
 import { workspaceInitials } from "@/lib/workspace-identity";
@@ -63,7 +62,7 @@ export function YourWorkspaces({ titleId }: { titleId: string }) {
         columns={[
           { key: "workspace", header: "Workspace", cell: (item) => <span className="flex min-w-0 items-center gap-2">
             <RowTitle icon={<span aria-hidden="true" className="grid size-8 place-items-center rounded-sm border border-border font-serif text-sm text-text-primary">{workspaceInitials(item.name)}</span>}>
-              <Link href={`/workspace/${item.workspaceId}`} className="underline-offset-4 hover:underline">{item.name}</Link>
+              <RowLink href={`/workspace/${item.workspaceId}`}>{item.name}</RowLink>
             </RowTitle>
             {item.twoStepNeeded ? <StatusPill tone="attention" className="shrink-0 whitespace-nowrap">Needs two-step</StatusPill> : null}
           </span> },

@@ -67,7 +67,7 @@ test("audit log: a role change reaches an admin's open log as a new event, and i
   await expect(invite).not.toContainText("now");
   await invite.getByRole("button", { name: /^View details: / }).click();
   const details = amy.page.getByRole("dialog");
-  await expect(details.getByText("Owner now")).toBeVisible();
+  await expect(details.getByText("Owner", { exact: true })).toBeVisible();
   await expect(details.getByText("IP address")).toBeVisible();
   await details.getByRole("button", { name: "Close", exact: true }).click();
 

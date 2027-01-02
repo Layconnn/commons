@@ -97,7 +97,7 @@ test("workspace", async ({ browser }) => {
   await prisma.workspaceInvite.create({ data: { workspaceId: ws.id, createdById: maya.id, tokenHash: randomUUID(), role: "GUEST", email: "nina.vendor@example.test", guestGrants: [{ kind: "CHANNEL", targetId: channel.id, access: "PARTICIPATE" }], guestExpiresAt: ahead(30), maxUses: 1, expiresAt: ahead(7) } });
   const makeTeam = async (name: string, handle: string, description: string, people: string[], lead?: string) => { const t = await prisma.team.create({ data: { workspaceId: ws.id, name, handle, description, createdById: maya.id, createdByLabel: "Maya Okafor" } }); await prisma.teamMember.createMany({ data: people.map((userId) => ({ teamId: t.id, workspaceId: ws.id, userId, isLead: userId === lead })) }); return t; };
   const infra = await makeTeam("Infrastructure", "infrastructure", "Queues, sessions and the database.", [maya.id, sam.id], sam.id);
-  await makeTeam("Design systems, accessibility and everything people see first", "design-systems-accessibility", "How Commons looks and reads.", [lee.id, maya.id], lee.id);
+  await makeTeam("Design systems, accessibility and all that people see first", "design-systems-accessibility", "How Commons looks and reads.", [lee.id, maya.id], lee.id);
   await makeTeam("Support", "support", "The first answer to every question.", [sam.id]);
   await prisma.decision.update({ where: { id: decided.id }, data: { teamId: infra.id } });
   await prisma.workspaceDomain.create({ data: { workspaceId: ws.id, domain: `d${ws.id.slice(-8)}.example.test`, token: randomUUID(), verifiedAt: new Date(), lastCheckedAt: new Date(), checkUntil: ahead(1) } }).catch((error: Error) => { log.seed = error.message.slice(-300); });
@@ -127,7 +127,7 @@ test("workspace", async ({ browser }) => {
   const lee2 = "Wilhelmina Oluwaseun Featherstonehaugh-Montgomery of the Platform Team";
   await act(maya.page, "members", `${base}/members`, lee2, "Change role");
   await act(maya.page, "members-remove", `${base}/members`, lee2, "Remove member");
-  await act(maya.page, "teams", `${base}/teams`, "Design systems, accessibility and everything people see first", "Archive team");
+  await act(maya.page, "teams", `${base}/teams`, "Design systems, accessibility and all that people see first", "Archive team");
   await act(maya.page, "permissions", `${s}/permissions`, "“Finalize decisions”", "Change role");
   await act(maya.page, "webhooks", `${s}/webhooks`, "Posts decisions to the status page", "Rotate secret");
   await act(maya.page, "imports", `${s}/imports`, "notes.zip", "View details");

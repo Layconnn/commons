@@ -12,7 +12,7 @@ import { ActionModal } from "@/components/common/ActionModal";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { Button } from "@/components/ui/Button";
 import { StatusPill, type StatusTone } from "@/components/ui/Canopy";
-import { DataTable, RowTitle } from "@/components/ui/DataTable";
+import { DataTable, RowLink, RowTitle } from "@/components/ui/DataTable";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useSidebarChannels } from "@/hooks/useChannels";
@@ -63,7 +63,7 @@ function Owned({ team, kind }: { team: TeamView; kind: "decisions" | "tasks" }) 
       rowKey={(item) => item.id}
       rowName={(item) => item.title}
       columns={[
-        { key: "title", header: kind === "decisions" ? "Decision" : "Task", cell: (item) => <RowTitle icon={<Icon size={15} aria-hidden="true" />}><Link href={item.href} className="underline-offset-4 hover:underline">{item.title}</Link></RowTitle> },
+        { key: "title", header: kind === "decisions" ? "Decision" : "Task", cell: (item) => <RowTitle icon={<Icon size={15} aria-hidden="true" />}><RowLink href={item.href}>{item.title}</RowLink></RowTitle> },
         { key: "ref", header: "Number", width: "w-24", from: "md", cell: (item) => item.ref },
         { key: "status", header: "Status", width: "w-32", cell: (item) => <OwnedStatus item={item} /> },
         { key: "updated", header: "Updated", width: "w-32", from: "lg", cell: (item) => timeAgo(item.updatedAt) },
@@ -105,7 +105,7 @@ function Channels({ team }: { team: TeamView }) {
       rowKey={(channel) => channel.id}
       rowName={(channel) => `#${channel.name}`}
       columns={[
-        { key: "channel", header: "Channel", cell: (channel) => <RowTitle icon={channel.kind === "PRIVATE_CHANNEL" ? <Lock size={14} aria-hidden="true" /> : <Hash size={14} aria-hidden="true" />}><Link href={`/workspace/${workspaceId}/c/${channel.id}`} className="underline-offset-4 hover:underline">{channel.name}</Link></RowTitle> },
+        { key: "channel", header: "Channel", cell: (channel) => <RowTitle icon={channel.kind === "PRIVATE_CHANNEL" ? <Lock size={14} aria-hidden="true" /> : <Hash size={14} aria-hidden="true" />}><RowLink href={`/workspace/${workspaceId}/c/${channel.id}`}>{channel.name}</RowLink></RowTitle> },
         { key: "kind", header: "Open to", width: "w-28", from: "sm", cell: (channel) => channel.kind === "PRIVATE_CHANNEL" ? "Private" : "Everyone" },
       ]}
       button={(channel) => ({ key: "open", label: "Open", icon: ArrowUpRight, href: `/workspace/${workspaceId}/c/${channel.id}` })}

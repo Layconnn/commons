@@ -120,7 +120,9 @@ test("a new user registers, records a decision from a discussion and signs out",
     await page.goto(`${new URL(discussionUrl).pathname.split("/discussions/")[0]}/settings`);
     const largest = page.getByRole("table", { name: "Largest files" });
     await expect(largest.getByText("screen.png")).toBeVisible();
-    await expect(largest.getByRole("link", { name: "Open reply: screen.png" })).toHaveAttribute("href", /#comment-/);
+    await page.getByRole("button", { name: "Actions for screen.png", exact: true }).click();
+    await expect(page.getByRole("menuitem", { name: "Open reply" })).toHaveAttribute("href", /#comment-/);
+    await page.keyboard.press("Escape");
     await expect(page.getByRole("list", { name: "Storage by kind of file" }).getByText("1 file")).toBeVisible();
     await page.goto(discussionUrl);
   });
