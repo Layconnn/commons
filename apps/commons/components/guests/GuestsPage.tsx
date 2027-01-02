@@ -6,7 +6,6 @@ import { useState } from "react";
 import type { GuestView, PendingGuestInviteView } from "@repo/validators/enterprise";
 import { timeAgo } from "@/components/activity/RecentActivity";
 import { ActionModal } from "@/components/common/ActionModal";
-import { Modal } from "@/components/common/Modal";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/Button";
@@ -121,41 +120,26 @@ function PendingInvites({ workspaceId, pending }: { workspaceId: string; pending
 
 type DialogProps = { workspaceId: string; guest: GuestView; onClose: () => void };
 
-function Actions({ onClose, pending, children }: { onClose: () => void; pending: boolean; children: React.ReactNode }) {
-  return <div className="mt-5 flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end"><Button variant="ghost" onClick={onClose} disabled={pending}>Cancel</Button>{children}</div>;
-}
-
 function EndDateDialog({ workspaceId, guest, onClose }: DialogProps) {
   const { setExpiry } = useGuestActions(workspaceId);
   const [day, setDay] = useState(guest.expiresAt ? dayOf(new Date(guest.expiresAt)) : "");
   const error = guestError(setExpiry.error, "Could not change the end date. Please try again.");
-  return <Modal title={`How long ${guest.label} stays`} onClose={onClose} busy={setExpiry.isPending}>
+  return <ActionModal title={`How long ${guest.label} stays`} confirmLabel="Save" busy={setExpiry.isPending} error={error} onClose={onClose}
+    onConfirm={() => setExpiry.mutate({ workspaceId, userId: guest.userId, expiresAt: day ? endOfDay(day) : null }, { onSuccess: onClose })}>
     <EndDateField value={day} onChange={setDay} disabled={setExpiry.isPending} />
-    {error ? <p role="alert" className="mt-3 text-sm text-danger">{error}</p> : null}
-    <Actions onClose={onClose} pending={setExpiry.isPending}>
-      <Button variant="primary" disabled={setExpiry.isPending} onClick={() => setExpiry.mutate({ workspaceId, userId: guest.userId, expiresAt: day ? endOfDay(day) : null }, { onSuccess: onClose })}>{setExpiry.isPending ? "Saving..." : "Save"}</Button>
-    </Actions>
-  </Modal>;
+  </ActionModal>;
 }
 
 function PromoteDialog({ workspaceId, guest, onClose }: DialogProps) {
   const { promote } = useGuestActions(workspaceId);
-  const error = guestError(promote.error, "Could not make them a member. Please try again.");
-  return <Modal title={`Make ${guest.label} a member?`} description="They will see everything members see: every public channel, page, discussion and decision. Their end date goes away." onClose={onClose} busy={promote.isPending} initialFocus="[data-confirm]">
-    {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
-    <Actions onClose={onClose} pending={promote.isPending}>
-      <Button data-confirm="" variant="primary" disabled={promote.isPending} onClick={() => promote.mutate({ workspaceId, userId: guest.userId }, { onSuccess: onClose })}>{promote.isPending ? "Saving..." : "Make member"}</Button>
-    </Actions>
-  </Modal>;
+  return <ActionModal title={`Make ${guest.label} a member?`} description="They will see everything members see: every public channel, page, discussion and decision. Their end date goes away."
+    confirmLabel="Make member" busy={promote.isPending} error={guestError(promote.error, "Could not make them a member. Please try again.")} onClose={onClose}
+    onConfirm={() => promote.mutate({ workspaceId, userId: guest.userId }, { onSuccess: onClose })} />;
 }
 
 function RemoveDialog({ workspaceId, guest, onClose }: DialogProps) {
   const { remove } = useGuestActions(workspaceId);
-  const error = guestError(remove.error, "Could not remove them. Please try again.");
-  return <Modal title={`Remove ${guest.label}?`} description="They lose access at once. What they wrote stays, under their name." onClose={onClose} busy={remove.isPending} initialFocus="[data-confirm]">
-    {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
-    <Actions onClose={onClose} pending={remove.isPending}>
-      <Button data-confirm="" variant="danger" disabled={remove.isPending} onClick={() => remove.mutate({ workspaceId, userId: guest.userId }, { onSuccess: onClose })}>{remove.isPending ? "Removing..." : "Remove guest"}</Button>
-    </Actions>
-  </Modal>;
+  return <ActionModal danger title={`Remove ${guest.label}?`} description="They lose access at once. What they wrote stays, under their name."
+    confirmLabel="Remove guest" busyLabel="Removing…" busy={remove.isPending} error={guestError(remove.error, "Could not remove them. Please try again.")} onClose={onClose}
+    onConfirm={() => remove.mutate({ workspaceId, userId: guest.userId }, { onSuccess: onClose })} />;
 }
