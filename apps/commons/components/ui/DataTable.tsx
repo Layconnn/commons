@@ -36,7 +36,7 @@ export type DataColumn<Row> = {
 };
 
 const shown: Record<ColumnFrom, string> = {
-  sm: "hidden @min-[30rem]:table-cell",
+  sm: "hidden @min-[29rem]:table-cell",
   md: "hidden @min-[42rem]:table-cell",
   lg: "hidden @min-[56rem]:table-cell",
   xl: "hidden @min-[70rem]:table-cell",
@@ -87,10 +87,10 @@ export function DataTable<Row>({ label, columns, rows, rowKey, rowName, button, 
     <table aria-label={label} className="w-full table-fixed border-collapse border-b border-border text-sm">
       <thead>
         <tr>
-          {columns.map((column) => <th key={column.key} scope="col" className={`truncate ${hideHeader ? "p-0" : "py-2.5 pr-4"} text-xs font-semibold text-text-secondary ${column.align === "right" ? "text-right" : "text-left"} ${column.width ?? ""} ${column.from ? shown[column.from] : ""}`}>
+          {columns.map((column) => <th key={column.key} scope="col" className={`relative truncate ${hideHeader ? "p-0" : "py-2.5 pr-4"} text-xs font-semibold text-text-secondary ${column.align === "right" ? "text-right" : "text-left"} ${column.width ?? ""} ${column.from ? shown[column.from] : ""}`}>
             {column.quiet || hideHeader ? <span className="sr-only">{column.header}</span> : column.header}
           </th>)}
-          {hasMenu ? <th scope="col" className={`p-0 ${actionsWidth}`}><span className="sr-only">Actions</span></th> : null}
+          {hasMenu ? <th scope="col" className={`relative p-0 ${actionsWidth}`}><span className="sr-only">Actions</span></th> : null}
         </tr>
       </thead>
       <tbody>
@@ -109,7 +109,7 @@ export function DataTable<Row>({ label, columns, rows, rowKey, rowName, button, 
             {columns.map((column, index) => {
               const Cell = index === 0 ? "th" : "td";
               return <Cell key={column.key} {...(index === 0 ? { scope: "row" as const } : {})} className={`py-1.5 pr-4 align-middle font-normal ${column.align === "right" ? "text-right tabular-nums" : "text-left"} ${index === 0 ? "text-text-primary" : "text-text-secondary"} ${column.width ?? ""} ${column.from ? shown[column.from] : ""}`}>
-                <div onMouseEnter={showFull} className={column.plain ? "min-w-0" : "truncate"}>{column.cell(row)}</div>
+                <div onMouseEnter={showFull} className={column.plain ? "min-w-0" : "relative truncate"}>{column.cell(row)}</div>
               </Cell>;
             })}
             {hasMenu ? <td className={`py-1.5 align-middle ${actionsWidth}`}>
@@ -136,10 +136,11 @@ export function DataTable<Row>({ label, columns, rows, rowKey, rowName, button, 
 
 // A name with a small picture or icon before it, and a quieter word after it,
 // on one line. The note shows whole or not at all: with no room beside the name
-// it falls to a second line, which is cut off. For a table's first column.
+// it falls to a second line, which is cut off. An icon inside `data-wide` leaves a
+// narrow list, for a longer name. For a table's first column.
 export function RowTitle({ icon, children, note }: { icon?: ReactNode; children: ReactNode; note?: ReactNode }) {
   return <span className="flex min-w-0 items-center gap-3">
-    {icon ? <span className="grid shrink-0 place-items-center text-text-muted">{icon}</span> : null}
+    {icon ? <span className="grid shrink-0 place-items-center text-text-muted @max-[29rem]:has-[>[data-wide]]:hidden">{icon}</span> : null}
     <span data-fit="" className="flex h-6 min-w-0 flex-1 flex-wrap content-start gap-x-3 overflow-hidden leading-6">
       <span className="max-w-full truncate font-semibold">{children}</span>
       {note ? <span className="hidden max-w-full truncate text-text-muted @min-[42rem]:block">{note}</span> : null}
