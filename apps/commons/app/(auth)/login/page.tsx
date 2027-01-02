@@ -23,8 +23,8 @@ export default function LoginPage() {
       <div className="space-y-5">
         <SignedOutNotice />
         <ProviderError />
-        <ProviderButtons />
         <LoginForm />
+        <ProviderButtons />
       </div>
     </AuthLayout>
   );

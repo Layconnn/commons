@@ -83,6 +83,7 @@ export function ProviderError() {
 }
 
 // next: where to land afterwards (FR-19); defaults to this page's ?next=.
+// divider: the "or" line above the buttons, which sit under a form.
 // only and connecting: "Continue with GitHub to connect Google" (FRD F3.5).
 export function ProviderButtons({ next, divider = true, only, connecting }: { next?: string; divider?: boolean; only?: Provider[]; connecting?: Provider | "sso" }) {
   const providers = trpc.auth.providers.useQuery(undefined, { staleTime: Infinity, retry: false });
@@ -108,6 +109,13 @@ export function ProviderButtons({ next, divider = true, only, connecting }: { ne
 
   return (
     <div className="space-y-3">
+      {divider ? (
+        <div className="flex items-center gap-4 pb-1.5 text-base text-text-muted" role="separator" aria-label="or">
+          <span className="h-px flex-1 bg-border" aria-hidden="true" />
+          <span aria-hidden="true">or</span>
+          <span className="h-px flex-1 bg-border" aria-hidden="true" />
+        </div>
+      ) : null}
       {list.map((provider) => (
         <button key={provider} type="button" disabled={chosen !== null} aria-busy={chosen === provider || undefined} onClick={() => void go(provider)} className={`${buttonClass} ${STYLE[provider]}`}>
           {chosen === provider ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : provider === "google" ? <GoogleMark /> : <GitHubMark />}
@@ -116,13 +124,6 @@ export function ProviderButtons({ next, divider = true, only, connecting }: { ne
       ))}
       {chosen ? <span role="status" className="sr-only">Opening {PROVIDER_LABEL[chosen]}…</span> : null}
       {failed ? <p role="alert" className="text-base text-danger">{failed}</p> : null}
-      {divider ? (
-        <div className="flex items-center gap-4 pt-1.5 text-base text-text-muted" role="separator" aria-label="or">
-          <span className="h-px flex-1 bg-border" aria-hidden="true" />
-          <span aria-hidden="true">or</span>
-          <span className="h-px flex-1 bg-border" aria-hidden="true" />
-        </div>
-      ) : null}
     </div>
   );
 }

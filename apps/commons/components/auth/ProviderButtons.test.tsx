@@ -33,6 +33,8 @@ describe("ProviderButtons", () => {
     render(<ProviderButtons />);
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Continue with GitHub" })).toBeTruthy();
+    // The buttons sit under the email form, so "or" comes before them.
+    expect(screen.getByRole("separator", { name: "or" }).compareDocumentPosition(screen.getByRole("button", { name: "Continue with Google" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole("separator", { name: "or" })).toBeTruthy();
   });
 

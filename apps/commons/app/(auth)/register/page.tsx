@@ -22,8 +22,8 @@ export default function RegisterPage() {
     >
       <div className="space-y-5">
         <ProviderError />
-        <ProviderButtons />
         <RegisterForm />
+        <ProviderButtons />
       </div>
     </AuthLayout>
   );
