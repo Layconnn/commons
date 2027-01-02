@@ -19,7 +19,8 @@ The pipeline is `.github/workflows/ci.yml`; its jobs are described in `docs/DEVE
 |---|---|
 | Lint / typecheck | `pnpm -C apps/commons run lint`, `pnpm -C apps/commons run check-types`, same for `packages/validators` |
 | Schema drift | `pnpm -C apps/commons exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` |
-| Backend suites | `pnpm -C apps/commons run test:<suite>` |
+| Backend tests (<shard>) | the failing suite is named in the log and an annotation; run `pnpm -C apps/commons run test:<suite>`, or the whole shard with `node apps/commons/scripts/ci-backend.mjs <shard>` |
+| End-to-end tests (n/6) | `pnpm -C apps/commons run test:e2e --shard=n/6` (after `build`) |
 | Decision suites | see `docs/DEVELOPMENT.md` (needs a `_decision_test` database) |
 | Frontend | `pnpm -C apps/commons run test:frontend` |
 | Build | `pnpm -C apps/commons run build` |

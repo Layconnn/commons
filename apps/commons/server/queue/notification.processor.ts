@@ -14,6 +14,7 @@ import type {
   NotificationQueuePayload,
 } from "./notification.queue";
 import { emitLive } from "../live/publish";
+import { pushService } from "../services/push.service";
 
 // Persists one notification job. Shared by the BullMQ worker and the Vercel Queue
 // consumer; both may deliver a job more than once, so the write is an upsert on
@@ -21,6 +22,7 @@ import { emitLive } from "../live/publish";
 export async function deliverNotification(payload: NotificationJobData): Promise<void> {
   const timestamp = new Date().toISOString();
 
+  // membership: guest-aware (the planners choose who may hear; a guest is told about what was shared with them)
   const membership = await prisma.workspaceMember.findUnique({
     where: {
       workspaceId_userId: {
@@ -56,6 +58,10 @@ export async function deliverNotification(payload: NotificationJobData): Promise
       workspaceId: payload.workspaceId,
       discussionId: payload.discussionId,
       commentId: payload.commentId,
+      conversationId: payload.conversationId ?? null,
+      messageId: payload.messageId ?? null,
+      pageId: payload.pageId ?? null,
+      taskId: payload.taskId ?? null,
       type: payload.type,
       message: payload.message,
       metadata: payload.metadata ?? undefined,
@@ -98,7 +104,8 @@ export async function deliverFanout(event: NotificationEvent): Promise<number> {
   const deliveries = await planNotificationDeliveries(event);
   if (deliveries.length === 0) return 0;
 
-  const result = await prisma.notification.createMany({
+  // Only rows this job inserted come back, so a retried job pushes nothing twice.
+  const inserted = await prisma.notification.createManyAndReturn({
     data: deliveries.map((delivery) => ({
       dedupeKey: delivery.dedupeKey,
       recipientUserId: delivery.recipientUserId,
@@ -106,15 +113,23 @@ export async function deliverFanout(event: NotificationEvent): Promise<number> {
       workspaceId: delivery.workspaceId,
       discussionId: delivery.discussionId,
       commentId: delivery.commentId,
+      conversationId: delivery.conversationId ?? null,
+      messageId: delivery.messageId ?? null,
+      pageId: delivery.pageId ?? null,
+      taskId: delivery.taskId ?? null,
       type: delivery.type,
       message: delivery.message,
       metadata: delivery.metadata ?? undefined,
     })),
     skipDuplicates: true,
+    select: {
+      id: true, recipientUserId: true, workspaceId: true, type: true, message: true,
+      conversationId: true, messageId: true, discussionId: true, metadata: true,
+    },
   });
   // Each recipient's Inbox and unread count update live (live updates FR-8).
   for (const recipient of new Set(deliveries.map((delivery) => delivery.recipientUserId))) {
-    emitLive({ k: "notification.created", u: recipient, by: event.actorUserId });
+    emitLive({ k: "notification.created", u: recipient, ...(event.actorUserId ? { by: event.actorUserId } : {}) });
   }
 
   const timestamp = new Date().toISOString();
@@ -131,7 +146,9 @@ export async function deliverFanout(event: NotificationEvent): Promise<number> {
       timestamp,
     });
   }
-  return result.count;
+  // Web push to their devices (real time FR-59). Never throws.
+  await pushService.deliverForNotifications(inserted);
+  return inserted.length;
 }
 
 // Entry point for both queue drivers. "deliver" jobs come from before fan-out

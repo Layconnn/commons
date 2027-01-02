@@ -9,7 +9,7 @@ import { useDeleteWorkspace } from "@/hooks/useWorkspace";
 // Workspace settings PRD, FR-6 and FR-7: only the owner sees this, and the
 // workspace's exact name must be typed before it can be deleted.
 
-const card = "rounded-2xl border border-danger/40 bg-surface p-5 shadow-card sm:p-6";
+const card = "border-t border-danger pt-4";
 
 export function DeleteWorkspace({ workspaceId, name }: { workspaceId: string; name: string }) {
   const ids = { name: useId(), problem: useId(), hint: useId() };
@@ -34,22 +34,22 @@ export function DeleteWorkspace({ workspaceId, name }: { workspaceId: string; na
   return <div className={card}>
     <div className="flex flex-wrap items-start gap-4">
       <div className="min-w-0 flex-1 basis-72">
-        <h3 className="m-0 text-[0.9375rem] font-semibold text-text-primary">Delete this workspace</h3>
-        <p className="m-0 mt-1 max-w-[60ch] text-[0.8125rem] leading-6 text-text-muted">Its discussions, replies, decisions and files are deleted for everyone, and it can&rsquo;t be undone. Members are removed; their accounts stay.</p>
+        <h3 className="m-0 text-sm font-semibold text-text-primary">Delete this workspace</h3>
+        <p className="m-0 mt-1 max-w-[68ch] text-sm text-text-secondary">Its discussions, replies, decisions and files are deleted for everyone, and it can&rsquo;t be undone. Members are removed; their accounts stay.</p>
       </div>
       {!open ? <Button variant="secondary" onClick={() => setOpen(true)}>Delete workspace…</Button> : null}
     </div>
-    {open ? <form onSubmit={submit} noValidate aria-label="Delete this workspace" className="mt-4 space-y-3 border-t border-border-subtle pt-4">
+    {open ? <form onSubmit={submit} noValidate aria-label="Delete this workspace" className="mt-5 max-w-[40rem] space-y-3">
       <div>
-        <label htmlFor={ids.name} className="text-sm font-medium text-text-primary">Type <strong className="font-semibold">{name}</strong> to confirm</label>
+        <label htmlFor={ids.name} className="text-sm font-semibold text-text-primary">Type <strong className="font-semibold">{name}</strong> to confirm</label>
         <input id={ids.name} value={typed} onChange={(event) => { setTyped(event.target.value); remove.reset(); }} autoComplete="off" spellCheck={false}
-          className="mt-1.5 min-h-10 w-full rounded-[10px] border border-control-border bg-surface px-3 text-sm text-text-primary !outline-none"
+          className="mt-1.5 min-h-10 w-full rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary"
           aria-describedby={problem ? ids.problem : undefined} />
       </div>
-      {problem ? <p id={ids.problem} role="alert" className="m-0 rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{problem}</p> : null}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="ghost" onClick={() => { setOpen(false); setTyped(""); remove.reset(); }}>Cancel</Button>
+      {problem ? <p id={ids.problem} role="alert" className="m-0 border-l-[3px] border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{problem}</p> : null}
+      <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="danger" disabled={!matches || remove.isPending}>{remove.isPending ? "Deleting..." : "Delete workspace"}</Button>
+        <Button variant="ghost" onClick={() => { setOpen(false); setTyped(""); remove.reset(); }}>Cancel</Button>
       </div>
     </form> : null}
   </div>;

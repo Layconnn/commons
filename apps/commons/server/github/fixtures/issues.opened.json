@@ -1,0 +1,41 @@
+{
+  "action": "opened",
+  "issue": {
+    "number": 7,
+    "html_url": "https://github.com/Acme/Web/issues/7",
+    "state": "open",
+    "closed_at": null,
+    "title": "Search is slow (KEY-1)",
+    "body": "Seen on the dashboard.",
+    "user": {
+      "login": "ada-gh",
+      "id": 99,
+      "type": "User"
+    }
+  },
+  "repository": {
+    "id": 2000001,
+    "name": "web",
+    "full_name": "Acme/Web",
+    "private": true,
+    "default_branch": "main",
+    "owner": {
+      "login": "Acme",
+      "id": 5001,
+      "type": "Organization"
+    }
+  },
+  "installation": {
+    "id": 1000001,
+    "account": {
+      "login": "acme",
+      "id": 5001,
+      "type": "Organization"
+    }
+  },
+  "sender": {
+    "login": "ada-gh",
+    "id": 99,
+    "type": "User"
+  }
+}

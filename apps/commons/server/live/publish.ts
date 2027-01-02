@@ -30,7 +30,10 @@ export async function withLiveChanges<T>(work: () => Promise<T>, keep: (result: 
   return result;
 }
 
-const key = (notice: LiveNotice) => [notice.k, notice.w, notice.u, notice.d, notice.c, notice.x].join("|");
+const key = (notice: LiveNotice) => [notice.k, notice.w, notice.u, notice.d, notice.c, notice.x, notice.t, notice.p, notice.g, notice.i, notice.j, notice.s].join("|");
+
+const CHANNELS_AT_ONCE = 100;
+const REVOKES_AT_ONCE = 20;
 
 // Groups notices by channel and sends them in one request. Never throws:
 // pages still catch up when they reconnect or become visible.
@@ -50,14 +53,21 @@ export async function publishChanges(notices: LiveNotice[]) {
       forChannel.set(key(parsed.data), parsed.data);
       byChannel.set(channel, forChannel);
     }
-    // A removed member loses their live connection at once (NFR-7).
-    if (parsed.data.k === "membership.removed" && parsed.data.u) revoke.add(parsed.data.u);
+    // A removed member loses their live connection at once (NFR-7). So does
+    // someone whose two-step or whose workspace's rule changed (H7 FR-84):
+    // they connect again with the channels they may hear now.
+    if ((parsed.data.k === "membership.removed" || parsed.data.k === "twostep.changed") && parsed.data.u) revoke.add(parsed.data.u);
   }
   const batches: ChannelBatch[] = [...byChannel].map(([channel, unique]) => ({ channel, notices: [...unique.values()] }));
   try {
-    if (batches.length) await driver.publish(batches);
-    for (const userId of revoke) await driver.revokeUser(userId);
+    for (let at = 0; at < batches.length; at += CHANNELS_AT_ONCE) await driver.publish(batches.slice(at, at + CHANNELS_AT_ONCE));
   } catch (error) {
     captureError(error, { area: "live", driver: driver.name });
+  }
+  // One that fails leaves the others to end.
+  const people = [...revoke];
+  for (let at = 0; at < people.length; at += REVOKES_AT_ONCE) {
+    const ended = await Promise.allSettled(people.slice(at, at + REVOKES_AT_ONCE).map((userId) => driver.revokeUser(userId)));
+    for (const result of ended) if (result.status === "rejected") captureError(result.reason, { area: "live", driver: driver.name, step: "revoke" });
   }
 }

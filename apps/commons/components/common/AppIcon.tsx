@@ -16,11 +16,23 @@ import {
   type LucideIcon,
   Bookmark,
   Inbox,
+  KeyRound,
   LayoutGrid,
   Scale,
   Settings,
   SunMoon,
   UserRound,
+  Clock3,
+  ListChecks,
+  FolderKanban,
+  RefreshCcw,
+  CircleHelp,
+  ListTodo,
+  SquareCheckBig,
+  Zap,
+  Ellipsis,
+  UsersRound,
+  Sparkles,
 } from "lucide-react";
 
 export type AppIconName =
@@ -44,7 +56,28 @@ export type AppIconName =
   | "account"
   | "appearance"
   | "overview"
-  | "security";
+  | "security"
+  | "clock"
+  // Knowledge (H4 FR-69): My action items.
+  | "check"
+  // Work (H5 row 5): Projects.
+  | "projects"
+  // Work (H5 FR-45): Cycles.
+  | "cycles"
+  // Work (H5 FR-57): Why is this here?
+  | "why"
+  // Work (H5 FR-5, FR-8): Tasks and My tasks.
+  | "tasks"
+  | "my-tasks"
+  // Work (H5 row 9): Automations.
+  | "automations"
+  // Intelligence (H6 FR-25): Ask.
+  | "ask"
+  // Enterprise (H7 row 6): API tokens.
+  | "api"
+  // The side menu: More, and Teams beside Members.
+  | "more"
+  | "teams";
 
 const icons: Record<AppIconName, LucideIcon> = {
   home: House,
@@ -68,6 +101,18 @@ const icons: Record<AppIconName, LucideIcon> = {
   appearance: SunMoon,
   overview: LayoutGrid,
   security: ShieldCheck,
+  clock: Clock3,
+  check: ListChecks,
+  projects: FolderKanban,
+  cycles: RefreshCcw,
+  why: CircleHelp,
+  tasks: SquareCheckBig,
+  "my-tasks": ListTodo,
+  automations: Zap,
+  ask: Sparkles,
+  api: KeyRound,
+  more: Ellipsis,
+  teams: UsersRound,
 };
 
 export function AppIcon({ name, className = "size-4" }: { name: AppIconName; className?: string }) {

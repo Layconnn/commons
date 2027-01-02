@@ -15,14 +15,14 @@ import { trpc } from "@/lib/trpc/api-client";
 
 const COOLDOWN_DAYS = 30;
 const DAY = 24 * 60 * 60 * 1000;
-const field = "mt-2 min-h-10 w-full rounded-[10px] border border-control-border bg-surface px-3 text-sm text-text-primary";
-const card = "mt-7 space-y-4 rounded-2xl border border-border-subtle bg-surface p-5 shadow-card sm:p-6";
+const field = "mt-2 min-h-10 w-full rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary";
+const card = "mt-8 max-w-[40rem] space-y-4 border-t border-border pt-6";
 const longDate = (value: Date) => new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long", year: "numeric" }).format(value);
 
 function Notice({ tone, id, children }: { tone: "problem" | "done"; id?: string; children: string }) {
   return tone === "problem"
-    ? <p id={id} role="alert" className="rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{children}</p>
-    : <p id={id} role="status" className="rounded-[10px] border-l-2 border-success bg-callout px-3 py-2 text-sm text-text-primary">{children}</p>;
+    ? <p id={id} role="alert" className="border-l-[3px] border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{children}</p>
+    : <p id={id} role="status" className="border-l-[3px] border-success bg-callout px-3 py-2 text-sm text-text-primary">{children}</p>;
 }
 
 function errorText(error: { data?: { code?: string } | null; message: string } | null, fallback: string) {
@@ -35,7 +35,7 @@ function errorText(error: { data?: { code?: string } | null; message: string } |
 
 export function ProfileSettings() {
   const { user } = useAuth();
-  return <div className="min-w-0 max-w-[40rem]">
+  return <div className="min-w-0">
     <SettingsHeader title="Profile" intro="How you appear to teammates in every workspace." back={{ href: "/settings/account", label: "Your account" }} />
     {user ? <>
       <ProfilePhoto name={user.name?.trim() || user.username} photo={user.avatarKey ?? null} />
@@ -62,13 +62,13 @@ function NameForm({ current, username }: { current: string; username: string }) 
 
   return <form onSubmit={submit} noValidate className={card}>
     <div>
-      <label htmlFor={id} className="text-base font-semibold text-text-primary">Display name</label>
+      <label htmlFor={id} className="type-card-title">Display name</label>
       <input id={id} value={name} onChange={(event) => { setName(event.target.value); update.reset(); }} autoComplete="name" maxLength={80} className={field} aria-describedby={`${id}-help${problem ? ` ${id}-problem` : ""}`} />
       <p id={`${id}-help`} className="mt-1 text-xs text-text-muted">Shown on your discussions, replies and decisions. Leave it empty to show @{username}.</p>
     </div>
     {problem ? <Notice tone="problem" id={`${id}-problem`}>{problem}</Notice> : null}
     {update.isSuccess && !problem ? <Notice tone="done">{trimmed ? "Name saved." : `Name removed. Teammates see @${username}.`}</Notice> : null}
-    <div className="flex justify-end border-t border-border-subtle pt-4">
+    <div className="flex pt-1">
       <Button type="submit" variant="primary" disabled={update.isPending || tooLong || trimmed === current.trim()}>{update.isPending ? "Saving..." : "Save name"}</Button>
     </div>
   </form>;
@@ -105,11 +105,11 @@ function UsernameForm({ current, changedAt }: { current: string; changedAt: Date
 
   return <form onSubmit={submit} noValidate className={card}>
     <div>
-      <label htmlFor={id} className="text-base font-semibold text-text-primary">Username</label>
-      <div className="canopy-field-frame mt-2 flex min-h-10 items-center rounded-[10px] border border-control-border bg-surface pl-3 text-sm">
+      <label htmlFor={id} className="type-card-title">Username</label>
+      <div className="canopy-field-frame mt-2 flex min-h-10 items-center rounded-sm border border-control-border bg-surface pl-3 text-sm">
         <span aria-hidden="true" className="text-text-muted">@</span>
         <input id={id} value={username} onChange={(event) => { setUsername(event.target.value); change.reset(); }} disabled={Boolean(nextChange)} autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={60}
-          className="canopy-inset min-h-10 min-w-0 flex-1 rounded-r-[10px] bg-transparent pl-0.5 pr-3 text-text-primary disabled:cursor-not-allowed disabled:text-text-muted"
+          className="canopy-inset min-h-10 min-w-0 flex-1 rounded-r-sm bg-transparent pl-0.5 pr-3 text-text-primary disabled:cursor-not-allowed disabled:text-text-muted"
           aria-describedby={`${id}-help${status ? ` ${id}-status` : ""}`} />
       </div>
       {status ? <p id={`${id}-status`} aria-live="polite" className={`mt-1.5 flex items-center gap-1.5 text-xs font-medium ${status.tone === "ok" ? "text-success" : status.tone === "bad" ? "text-danger" : "text-text-muted"}`}>
@@ -124,7 +124,7 @@ function UsernameForm({ current, changedAt }: { current: string; changedAt: Date
     </div>
     {problem ? <Notice tone="problem">{problem}</Notice> : null}
     {change.isSuccess && !problem ? <Notice tone="done">{`Username changed to @${change.data?.username ?? current}.`}</Notice> : null}
-    <div className="flex justify-end border-t border-border-subtle pt-4">
+    <div className="flex pt-1">
       <Button type="submit" variant="primary" disabled={!result?.available || change.isPending || Boolean(nextChange)}>{change.isPending ? "Changing..." : "Change username"}</Button>
     </div>
   </form>;

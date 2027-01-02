@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   pins: [] as unknown[],
 }));
 
+vi.mock("@/components/intelligence/draft/DraftDecisionAction", () => ({ DraftDecisionAction: () => null }));
 vi.mock("@/hooks/useDiscussion", () => ({ useDiscussionContext: () => ({ data: mocks.context, error: mocks.error }) }));
 vi.mock("@/hooks/usePins", () => ({ usePinnedReplies: () => ({ data: { canPin: true, max: 3, items: mocks.pins } }) }));
 
@@ -37,15 +38,15 @@ describe("DiscussionContext", () => {
 
   it("links each decision with its status", () => {
     mocks.context = { replies: 2, people: [], morePeople: 0, decisions: [
-      { id: "x1", question: "Ship logo B", status: "DECIDED" },
-      { id: "x2", question: "Ship logo A", status: "SUPERSEDED" },
+      { id: "x1", question: "Ship logo B", status: "DECIDED", createdAt: "2026-04-01T10:00:00Z" },
+      { id: "x2", question: "Ship logo A", status: "SUPERSEDED", createdAt: "2026-03-01T10:00:00Z" },
+      { id: "x3", question: "Ship logo C", status: "PROPOSED", createdAt: "2026-04-02T10:00:00Z" },
     ] };
     render(panel());
-    const section = screen.getByRole("region", { name: "Decisions · 2" });
+    const section = screen.getByRole("region", { name: "Decisions" });
     const links = within(section).getAllByRole("link");
     expect(links[0]!.getAttribute("href")).toBe("/workspace/w1/decisions/x1");
-    expect(within(links[0]!).getByText("Decided").className).toContain("bg-status-decided");
-    expect(within(links[1]!).getByText("Replaced")).toBeTruthy();
+    expect(within(section).getAllByRole("listitem").map((row) => row.textContent)).toEqual(["Ship logo BDecided", "Ship logo AReplaced", "Ship logo CProposed on 2 April 2026"]);
   });
 
   it("lists the author and repliers with their counts", () => {
@@ -55,14 +56,14 @@ describe("DiscussionContext", () => {
       { id: "u3", name: "Lee", username: "lee", author: false, replies: 1 },
     ] };
     render(panel());
-    const section = screen.getByRole("region", { name: "People · 5" });
-    expect(within(section).getAllByRole("listitem").map((row) => row.textContent)).toEqual(["MOMaya OkaforAuthor", "SAsam2 replies", "LELee1 reply"]);
+    const section = screen.getByRole("region", { name: "People" });
+    expect(within(section).getAllByRole("listitem").map((row) => row.textContent)).toEqual(["Maya OkaforAuthor", "sam2 replies", "Lee1 reply"]);
     expect(within(section).getByText("and 2 others")).toBeTruthy();
   });
 
   it("lists the discussion's files with download links", () => {
     render(panel({ files: [{ id: "f1", fileName: "brief.pdf", size: 176 * 1024 }] }));
-    const section = screen.getByRole("region", { name: "Files · 1" });
+    const section = screen.getByRole("region", { name: "Files" });
     expect(within(section).getByRole("link", { name: "brief.pdf" }).getAttribute("href")).toBe("/api/files/f1");
     expect(section.textContent).toContain("176 KB");
   });

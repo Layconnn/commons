@@ -8,11 +8,17 @@ const mocks = vi.hoisted(() => ({
   searchQueries: [] as string[],
   searchFetching: false,
   hits: [] as unknown[],
+  channels: [] as Array<{ id: string; name: string; private: boolean; joined: boolean; archived: boolean }>,
+  people: [] as Array<{ id: string; label: string; username: string | null }>,
+  openDirect: vi.fn(),
+  aiState: "ready",
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push, replace: mocks.replace }), usePathname: () => mocks.pathname }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" }, logout: { mutateAsync: mocks.logout } }) }));
 vi.mock("@/components/theme/ThemeProvider", () => ({ useTheme: () => ({ mode: "system", setMode: mocks.setMode }) }));
+// Presence has its own tests (components/presence).
+vi.mock("@/components/presence/PresenceDot", () => ({ PresenceDot: () => null }));
 vi.mock("@/hooks/useSearch", () => ({
   useSearch: (filters: { query: string }) => {
     mocks.searchQueries.push(filters.query);
@@ -20,6 +26,11 @@ vi.mock("@/hooks/useSearch", () => ({
     return { data: enabled ? { pages: [{ items: mocks.hits, nextCursor: null }] } : undefined, isFetching: enabled && mocks.searchFetching, error: null };
   },
 }));
+vi.mock("@/hooks/useCommandDirectory", () => ({
+  useCommandDirectory: () => ({ channels: mocks.channels, people: mocks.people, openDirect: mocks.openDirect }),
+}));
+// Intelligence (H6 FR-4): the AI state decides whether Ask shows.
+vi.mock("@/components/intelligence/useAiState", () => ({ useAiState: () => ({ data: { state: mocks.aiState } }) }));
 vi.mock("@/hooks/useWorkspace", () => ({
   useWorkspaceDetail: () => ({ data: { name: "Platform", viewerRole: mocks.role }, error: null }),
   useWorkspaceSwitcherList: () => ({ data: { pages: [{ items: [
@@ -129,9 +140,9 @@ describe("CommandPalette", () => {
     fireEvent.change(combobox(), { target: { value: "z" } });
     expect(screen.getByText("No matching commands.")).toBeTruthy();
     expect(combobox().getAttribute("aria-activedescendant")).toBeNull();
-    // Longer queries always offer the full search page.
+    // Longer queries always offer the full search page, and asking Commons (H6 FR-25).
     fireEvent.change(combobox(), { target: { value: "zzzz" } });
-    expect(options()).toEqual(["See all results for “zzzz”"]);
+    expect(options()).toEqual(["Ask Commons about “zzzz”Platform", "See all results for “zzzz”"]);
   });
 
   it("opens the shortcuts sheet on ? but not while typing", () => {
@@ -262,5 +273,120 @@ describe("CommandPalette live search", () => {
     expect(options().some((label) => label?.includes("Vercel"))).toBe(false);
     act(() => { vi.advanceTimersByTime(150); });
     expect(screen.getByRole("status").textContent).toBe("Searching…");
+  });
+});
+
+describe("CommandPalette Ask (H6 FR-25)", () => {
+  const ws = "c000000000000000000000001";
+  beforeEach(() => {
+    mocks.pathname = `/workspace/${ws}/decisions`; mocks.role = "MEMBER"; mocks.aiState = "ready";
+    mocks.searchQueries = []; mocks.searchFetching = false; mocks.hits = [];
+    mocks.push.mockReset();
+    useUiStore.setState({ isCommandPaletteOpen: true, isShortcutsOpen: false });
+    window.localStorage.clear();
+  });
+  afterEach(() => { cleanup(); mocks.aiState = "ready"; });
+
+  it("offers Ask Commons…, and Ask Commons about a typed question", () => {
+    render(<Host />);
+    fireEvent.change(combobox(), { target: { value: "ask" } });
+    expect(options()).toContain("Ask Commons…Platform");
+    fireEvent.change(combobox(), { target: { value: "What did we decide about search?" } });
+    expect(options()).toContain("Ask Commons about “What did we decide about search?”Platform");
+  });
+
+  it("asks with Tab on a typed question", () => {
+    render(<Host />);
+    fireEvent.change(combobox(), { target: { value: "Why Postgres?" } });
+    fireEvent.keyDown(combobox(), { key: "Tab" });
+    expect(mocks.push).toHaveBeenCalledWith(`/workspace/${ws}/ask?q=Why+Postgres%3F`);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("does nothing on Tab for a short query, and hides Ask when the member hides AI features", () => {
+    render(<Host />);
+    fireEvent.change(combobox(), { target: { value: "ab" } });
+    fireEvent.keyDown(combobox(), { key: "Tab" });
+    expect(mocks.push).not.toHaveBeenCalled();
+    cleanup();
+    mocks.aiState = "hidden";
+    useUiStore.setState({ isCommandPaletteOpen: true });
+    render(<Host />);
+    fireEvent.change(combobox(), { target: { value: "What did we decide?" } });
+    expect(options().some((label) => label?.startsWith("Ask Commons"))).toBe(false);
+    fireEvent.keyDown(combobox(), { key: "Tab" });
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
+});
+
+describe("CommandPalette channels and people (real time FR-29)", () => {
+  const ws = "c000000000000000000000001";
+  beforeEach(() => {
+    mocks.pathname = `/workspace/${ws}/decisions`; mocks.role = "MEMBER";
+    mocks.searchQueries = []; mocks.searchFetching = false; mocks.hits = [];
+    mocks.push.mockReset();
+    mocks.channels = [
+      { id: "c000000000000000000000011", name: "design-reviews", private: false, joined: false, archived: false },
+      { id: "c000000000000000000000012", name: "general", private: false, joined: true, archived: false },
+      { id: "c000000000000000000000013", name: "leads", private: true, joined: true, archived: false },
+    ];
+    mocks.people = [{ id: "c000000000000000000000021", label: "Ada Lovelace", username: "ada" }];
+    mocks.openDirect = vi.fn();
+    useUiStore.setState({ isCommandPaletteOpen: true, isShortcutsOpen: false });
+    window.localStorage.clear();
+  });
+  afterEach(() => { cleanup(); mocks.channels = []; mocks.people = []; });
+
+  it("keeps channels and people out of the list until you type", () => {
+    render(<Host />);
+    expect(options().some((label) => label?.startsWith("#"))).toBe(false);
+    expect(options().some((label) => label?.includes("Ada Lovelace"))).toBe(false);
+  });
+
+  it("lists channels you can see, joined first, and opens one", () => {
+    render(<Host />);
+    fireEvent.change(combobox(), { target: { value: "design" } });
+    expect(options()[0]).toContain("#design-reviews");
+    expect(options()[0]).toContain("Not joined");
+    fireEvent.change(combobox(), { target: { value: "lead" } });
+    expect(options()[0]).toContain("#leads");
+    expect(options()[0]).toContain("Private");
+    fireEvent.keyDown(combobox(), { key: "Enter" });
+    expect(mocks.push).toHaveBeenCalledWith(`/workspace/${ws}/c/c000000000000000000000013`);
+  });
+
+  it("opens the direct message with a person, or its draft", async () => {
+    mocks.openDirect.mockResolvedValueOnce({ conversationId: "c000000000000000000000031", draftKey: null });
+    render(<Host />);
+    fireEvent.change(combobox(), { target: { value: "ada" } });
+    expect(options()[0]).toContain("Ada Lovelace");
+    expect(options()[0]).toContain("@ada");
+    await act(async () => { fireEvent.keyDown(combobox(), { key: "Enter" }); });
+    expect(mocks.openDirect).toHaveBeenCalledWith({ workspaceId: ws, userIds: ["c000000000000000000000021"] });
+    expect(mocks.push).toHaveBeenCalledWith(`/workspace/${ws}/c/c000000000000000000000031`);
+  });
+
+  it("says so when the conversation cannot be opened", async () => {
+    mocks.openDirect.mockRejectedValueOnce(new Error("unavailable"));
+    render(<Host />);
+    fireEvent.change(combobox(), { target: { value: "ada" } });
+    await act(async () => { fireEvent.keyDown(combobox(), { key: "Enter" }); });
+    expect(screen.getByRole("status").textContent).toBe("Could not open a conversation with Ada Lovelace. Please try again.");
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
+});
+
+describe("channel and people items", () => {
+  it("are built only inside a workspace", async () => {
+    const { channelAndPeopleItems } = await import("./commandItems");
+    expect(channelAndPeopleItems({ workspaces: [], channels: [{ id: "a", name: "x", private: false, joined: true, archived: false }] })).toEqual([]);
+    const items = channelAndPeopleItems({
+      workspace: { id: "w", name: "Platform" }, workspaces: [],
+      channels: [{ id: "b", name: "zeta", private: false, joined: false, archived: true }, { id: "a", name: "alpha", private: false, joined: true, archived: false }],
+      people: [{ id: "p", label: "Sam Okoro", username: null }],
+    });
+    expect(items.map((item) => item.label)).toEqual(["#alpha", "#zeta", "Sam Okoro"]);
+    expect(items[1]!.hint).toBe("Archived · Platform");
+    expect(items[2]).toMatchObject({ group: "People", action: "message-person", userId: "p", hint: "Platform" });
   });
 });

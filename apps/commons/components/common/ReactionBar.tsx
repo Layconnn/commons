@@ -59,7 +59,7 @@ export function ReactionBar({ workspaceId, discussionId, commentId, reactions, d
         aria-pressed={item.mine}
         aria-label={`${NAMES[item.emoji] ?? item.emoji} ${item.count}${item.mine ? ", you reacted" : ""}. ${who}`}
         title={who}
-        className={`inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60 motion-reduce:transition-none ${item.mine ? "border-brand-link bg-surface-active text-brand-link" : "border-border-subtle text-text-secondary hover:bg-surface-hover"}`}
+        className={`inline-flex min-h-8 items-center gap-1 rounded-sm border px-2 pointer-coarse:min-h-11 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60 motion-reduce:transition-none ${item.mine ? "border-brand-link bg-surface-active text-brand-link" : "border-control-border text-text-secondary hover:bg-surface-hover"}`}
       ><span aria-hidden="true" className="text-sm leading-none">{item.emoji}</span>{item.count}</button>;
     })}
     {disabled ? null : <button
@@ -69,7 +69,7 @@ export function ReactionBar({ workspaceId, discussionId, commentId, reactions, d
       aria-expanded={picking}
       aria-label="Add reaction"
       title="Add reaction"
-      className="inline-flex size-8 items-center justify-center rounded-full text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
+      className="inline-flex size-8 items-center justify-center rounded-sm pointer-coarse:size-11 text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
     ><SmilePlus size={16} aria-hidden="true" /></button>}
     {picking ? <div
       ref={pickerRef}
@@ -83,7 +83,7 @@ export function ReactionBar({ workspaceId, discussionId, commentId, reactions, d
           buttons[(index + (event.key === "ArrowRight" ? 1 : buttons.length - 1)) % buttons.length]?.focus();
         }
       }}
-      className="absolute bottom-full left-0 z-20 mb-1 flex gap-0.5 rounded-md border border-border bg-surface p-1 shadow-lg"
+      className="absolute bottom-full left-0 z-20 mb-1 flex gap-0.5 rounded-sm border border-control-border bg-surface p-1 shadow-float"
     >
       {REACTION_EMOJI.map((emoji) => {
         const mine = reactions.some((item) => item.emoji === emoji && item.mine);

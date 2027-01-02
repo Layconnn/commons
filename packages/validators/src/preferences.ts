@@ -9,7 +9,21 @@ export const START_PAGES = ["home", "default", "last"] as const;
 const workspaceId = z.string().cuid();
 
 // Notifications (settings PRD, FR-4 to FR-7).
-export const NOTIFICATION_KINDS = ["DISCUSSION_CREATED", "COMMENT_CREATED", "MENTION", "REVIEW_REQUESTED", "REVIEW_RESPONDED", "INVITE_ACCEPTED"] as const;
+export const NOTIFICATION_KINDS = [
+  "DISCUSSION_CREATED", "COMMENT_CREATED", "MENTION", "REVIEW_REQUESTED", "REVIEW_RESPONDED", "INVITE_ACCEPTED",
+  // Real time (H3 FRD, FR-65): each can be turned off like the others.
+  "DIRECT_MESSAGE", "CHANNEL_MESSAGE", "CHANNEL_ADDED", "REMINDER_DUE", "SCHEDULED_SEND_FAILED", "POLL_CLOSED",
+  // Knowledge (H4 FRD, FR-71).
+  "PAGE_MENTION", "PAGE_COMMENT", "PAGE_TASK_ASSIGNED", "PAGE_VERIFICATION_DUE",
+  // Work (H5 FRD, FR-77).
+  "TASK_ASSIGNED", "TASK_MENTION", "TASK_COMMENT", "TASK_DUE", "DECISION_DELIVERED", "AUTOMATION_NOTIFY",
+  // Intelligence (H6 FRD, FR-47).
+  "DECISION_CONFLICT",
+  // Enterprise (H7 FRD, FR-77).
+  "TEAM_ADDED", "GUEST_EXPIRING", "WEBHOOK_DISABLED", "EXPORT_READY", "IMPORT_FINISHED", "WORKSPACE_ADDED",
+  // Public Premises (FR-44).
+  "DECISION_REOPENED", "DECISION_REOPENING_CORRECTED",
+] as const;
 export const NOTIFICATION_LEVELS = ["ALL", "INVOLVED", "NONE"] as const;
 
 function isTimeZone(value: string) {
@@ -31,6 +45,9 @@ export const updatePreferencesInputSchema = z.object({
   mutedKinds: z.array(z.enum(NOTIFICATION_KINDS)).max(NOTIFICATION_KINDS.length).optional(),
   digestHour: z.number().int().min(0).max(23).optional(),
   timeZone: timeZoneSchema.optional(),
+  // Intelligence (H6 FR-4): show AI features, and "In brief" in the digest.
+  aiFeatures: z.boolean().optional(),
+  aiDigest: z.boolean().optional(),
 });
 
 export const setNotificationLevelInputSchema = z.object({

@@ -3,6 +3,7 @@ import type { NotificationKind, SetNotificationLevelInput, UpdatePreferencesInpu
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { getMembershipRole } from "./workspace.access";
+import { fullMemberWhere } from "../enterprise/membership";
 
 // Preferences that follow a person to every device (settings PRD, FR-15,
 // FR-16). A person without a saved row gets the defaults; `saved` tells the
@@ -12,11 +13,13 @@ import { getMembershipRole } from "./workspace.access";
 const DEFAULTS = {
   theme: "system", motion: "system", density: "comfortable", startPage: "home", defaultWorkspaceId: null, lastWorkspaceId: null,
   mutedKinds: [] as NotificationKind[], digestHour: 6, timeZone: "UTC",
+  // Intelligence (H6 FR-4): both on until the member turns them off.
+  aiFeatures: true, aiDigest: true,
 } as const;
 
 const select = {
   theme: true, motion: true, density: true, startPage: true, defaultWorkspaceId: true, lastWorkspaceId: true,
-  mutedKinds: true, digestHour: true, timeZone: true,
+  mutedKinds: true, digestHour: true, timeZone: true, aiFeatures: true, aiDigest: true,
 } as const;
 
 async function requireMember(workspaceId: string, userId: string) {
@@ -43,7 +46,7 @@ export const preferencesService = {
   // Each workspace with how much it may notify you (FR-5). No row is "ALL".
   async notificationLevels(userId: string) {
     const memberships = await prisma.workspaceMember.findMany({
-      where: { userId },
+      where: fullMemberWhere(undefined, userId),
       select: { workspaceId: true, workspace: { select: { name: true } }, notificationLevel: { select: { level: true } } },
       orderBy: { workspace: { name: "asc" } },
     });

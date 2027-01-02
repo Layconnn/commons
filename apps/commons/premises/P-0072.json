@@ -1,0 +1,72 @@
+{
+  "number": 72,
+  "statement": "Redis Stack gets maintenance releases",
+  "answer": "NO_LONGER",
+  "knownBy": "2027-01-01",
+  "kind": "RETIRED",
+  "notice": "Redis Stack no longer gets maintenance releases",
+  "why": "Teams run Redis Stack to get search, JSON and other modules in one image.",
+  "holdsWhen": null,
+  "ifYouReliedOnIt": "Upgrade to Redis 8, which includes the modules of Redis Stack. Read the license of Redis 8 first.",
+  "instead": "Redis now includes the Redis Stack modules, and the project tells users to upgrade to it.",
+  "history": [
+    {
+      "on": "2025-11-03",
+      "text": "Redis Stack 7.4.0-v8 is released, the newest version we found.",
+      "sourceUrl": "https://github.com/redis-stack/redis-stack/releases"
+    },
+    {
+      "on": "2025-12",
+      "text": "Maintenance releases stop.",
+      "sourceUrl": "https://hub.docker.com/r/redis/redis-stack",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://github.com/redis-stack/redis-stack",
+  "sourceName": "Redis Stack README",
+  "evidence": [
+    {
+      "type": "NOTICE",
+      "quote": "We will stop releasing maintainance releases of Redis Stack (6.2, 7.2, and 7.4) on December 2025.",
+      "url": "https://github.com/redis-stack/redis-stack"
+    },
+    {
+      "type": "NOTICE",
+      "quote": "We stopped releasing maintenance updates for Redis Stack (6.2, 7.2, and 7.4) in December 2025.",
+      "url": "https://hub.docker.com/r/redis/redis-stack"
+    }
+  ],
+  "match": {
+    "names": [
+      "redis stack"
+    ],
+    "ids": [
+      "redis-stack",
+      "redis-stack-server"
+    ]
+  },
+  "examples": {
+    "match": [
+      "Use Redis Stack for search.",
+      "The compose file runs redis/redis-stack-server:7.4.0-v7.",
+      "Redis Stack gets maintenance releases."
+    ],
+    "noMatch": [
+      "We replaced Redis Stack with Redis 8.",
+      "Use Redis 8 for search.",
+      "Our stack uses Redis for sessions."
+    ]
+  },
+  "repository": {
+    "docker": [
+      "redis/redis-stack",
+      "redis/redis-stack-server"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "verifying agent",
+    "verifiedOn": "2027-01-01"
+  }
+}

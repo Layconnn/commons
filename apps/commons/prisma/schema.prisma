@@ -17,6 +17,10 @@ enum WorkspaceRole {
   OWNER
   ADMIN
   MEMBER
+  // Enterprise (H7 FR-2, FR-20): per-item access only. getMembershipRole
+  // answers null for a guest, so every check that is not guest-aware refuses
+  // them (server/enterprise/membership.ts).
+  GUEST
 }
 
 enum NotificationType {
@@ -27,6 +31,43 @@ enum NotificationType {
   REVIEW_RESPONDED
   // Someone joined a workspace with an invite link you created (invite links PRD, FR-10).
   INVITE_ACCEPTED
+  // Signature depth (H2 FRD, FR-40): reminders, answers and dissent. In-app only.
+  REVISIT_DUE
+  OUTCOME_REVIEW_DUE
+  QUESTION_ANSWERED
+  DISSENT_ADDED
+  // Real time (H3 FRD, FR-65).
+  DIRECT_MESSAGE
+  CHANNEL_MESSAGE
+  CHANNEL_ADDED
+  REMINDER_DUE
+  SCHEDULED_SEND_FAILED
+  POLL_CLOSED
+  // Knowledge (H4 FRD, FR-71): all four count as "involves me".
+  PAGE_MENTION
+  PAGE_COMMENT
+  PAGE_TASK_ASSIGNED
+  PAGE_VERIFICATION_DUE
+  // Work (H5 FRD, FR-77): all but AUTOMATION_NOTIFY count as "involves me".
+  TASK_ASSIGNED
+  TASK_MENTION
+  TASK_COMMENT
+  TASK_DUE
+  DECISION_DELIVERED
+  AUTOMATION_NOTIFY
+  // Intelligence (H6 FRD, FR-41, FR-47): counts as "involves me".
+  DECISION_CONFLICT
+  // Enterprise (H7 FRD, FR-77): TEAM_ADDED, EXPORT_READY and IMPORT_FINISHED count as "involves me".
+  TEAM_ADDED
+  GUEST_EXPIRING
+  WEBHOOK_DISABLED
+  EXPORT_READY
+  IMPORT_FINISHED
+  // Added to a workspace by its identity provider (H7 FR-67); counts as "involves me".
+  WORKSPACE_ADDED
+  // Public Premises (FR-34, FR-40, FR-44): both count as "involves me".
+  DECISION_REOPENED
+  DECISION_REOPENING_CORRECTED
 }
 
 enum DecisionStatus {
@@ -59,6 +100,8 @@ enum DecisionReviewState {
   APPROVED
   OBJECTED
   WITHDRAWN
+  // "Disagree and commit" (H2 FRD, FR-9): counts as an approval, needs a note.
+  DISAGREE_COMMIT
 }
 
 enum DecisionRevisionAction {
@@ -67,6 +110,9 @@ enum DecisionRevisionAction {
   FINALIZE
   SUPERSEDE
   SOFT_DELETE
+  // Public Premises (FR-33, FR-36): a reason gave way; the decision was kept.
+  REOPEN
+  KEEP
 }
 
 model User {
@@ -92,7 +138,7 @@ model User {
   erasedAt                 DateTime?
   createdAt                DateTime                @default(now())
   updatedAt                DateTime                @updatedAt
-  ownedSpaces              Workspace[]
+  ownedSpaces              Workspace[]             @relation("WorkspaceOwner")
   memberships              WorkspaceMember[]
   discussions              Discussion[]
   comments                 Comment[]
@@ -122,6 +168,43 @@ model User {
   recoveryCodes            RecoveryCode[]
   discussionRevisions      DiscussionRevision[]    @relation("DiscussionRevisionEditor")
   commentRevisions         CommentRevision[]       @relation("CommentRevisionEditor")
+  decisionsOwned           Decision[]              @relation("DecisionOwner")
+  decisionDissents         DecisionDissent[]
+  decisionLinksCreated     DecisionLink[]
+  decisionRevisits         DecisionRevisit[]
+  decisionOutcomes         DecisionOutcome[]
+  questionsAsked           CommentQuestion[]
+  savedViews               SavedView[]
+  // Real time (H3).
+  messagesAuthored         Message[]               @relation("MessageAuthor")
+  scheduledMessages        ScheduledMessage[]
+  reminders                Reminder[]
+  pushSubscriptions        PushSubscription[]
+  // Knowledge (H4).
+  pagesCreated             Page[]                  @relation("PageCreator")
+  pagesOwned               Page[]                  @relation("PageOwner")
+  pageComments             PageComment[]           @relation("PageCommentAuthor")
+  // Work (H5).
+  tasksAssigned            Task[]                  @relation("TaskAssignee")
+  tasksCreated             Task[]                  @relation("TaskCreator")
+  taskComments             TaskComment[]           @relation("TaskCommentAuthor")
+  projectsLed              Project[]               @relation("ProjectLead")
+  // Intelligence (H6).
+  aiUsage                  AiUsage[]               @relation("AiUsageUser")
+  aiCache                  AiCache[]               @relation("AiCacheUser")
+  aiFeedback               AiFeedback[]            @relation("AiFeedbackUser")
+  // Enterprise (H7). managedByWorkspaceId is set when SSO or SCIM created the
+  // account (FR-61, FR-67); it is cleared when that workspace is deleted.
+  managedByWorkspaceId     String?
+  managedByWorkspace       Workspace?              @relation("ManagedAccounts", fields: [managedByWorkspaceId], references: [id], onDelete: SetNull)
+  apiTokens                ApiToken[]              @relation("ApiTokenOwner")
+  ssoIdentities            SsoIdentity[]
+  scimIdentities           ScimIdentity[]
+  auditEvents              AuditEvent[]            @relation("AuditActor")
+  // Public Premises.
+  premiseFindingsSettled   PremiseFinding[]
+  reopeningsClosed         DecisionReopening[]
+  premiseNoticesAnswered   DecisionPremiseNotice[]
 
   // The daily erasure job finds accounts past their grace period.
   @@index([closedAt])
@@ -136,7 +219,7 @@ model Workspace {
   updatedAt           DateTime                @updatedAt
   // Restrict: deleting a user must not silently delete the workspaces they own.
   // Transfer ownership or delete the workspace first.
-  owner               User                    @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  owner               User                    @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   members             WorkspaceMember[]
   discussions         Discussion[]
   comments            Comment[]
@@ -154,6 +237,70 @@ model Workspace {
   activityEvents      ActivityEvent[]
   attachments         Attachment[]
   invites             WorkspaceInvite[]
+  savedViews          SavedView[]
+  // Real time (H3 FRD, FR-9): who may create channels.
+  channelCreation     ChannelCreation         @default(MEMBERS)
+  conversations       Conversation[]
+  scheduledMessages   ScheduledMessage[]
+  reminders           Reminder[]
+  // Knowledge (H4 TDD, Data model).
+  pages               Page[]
+  // Work (H5 TDD, Data model). The task prefix is set on the first task
+  // (FR-2); old prefixes stay as aliases. decisionCounter was backfilled with
+  // the decision numbers (FR-71). Cycle settings (FR-38): 1 to 4 weeks,
+  // starting on an ISO weekday (1 = Monday) in cycleTimeZone.
+  taskPrefix          String?
+  taskPrefixAliases   String[]                @default([])
+  taskCounter         Int                     @default(0)
+  decisionCounter     Int                     @default(0)
+  cyclesEnabled       Boolean                 @default(false)
+  cycleWeeks          Int                     @default(2)
+  cycleStartDay       Int                     @default(1)
+  cycleTimeZone       String?
+  cycleRollover       Boolean                 @default(true)
+  tasks               Task[]
+  projects            Project[]
+  cycles              Cycle[]
+  githubConnections   GitHubConnection[]
+  automations         Automation[]
+  // Intelligence (H6 TDD, Data model; FR-2, FR-3). AI is off until a manager
+  // turns it on and accepts the server's current terms version
+  // ("free-2026-12" or "paid-2026-12"); a CHECK keeps the version set while on.
+  aiEnabled           Boolean                 @default(false)
+  aiTermsVersion      String?
+  aiChangedById       String?
+  aiChangedAt         DateTime?
+  aiUsage             AiUsage[]
+  aiCache             AiCache[]
+  // Enterprise (H7 TDD, Data model). Message retention: null keeps messages
+  // forever, otherwise 30, 90, 365 or 730 days, starting 7 days after a
+  // shortening change (FR-70, FR-71). Admin events are kept 365 or 730 days
+  // (FR-73). SSO can be required only while it is on (FR-62). CHECKs in the
+  // migration.
+  messageRetentionDays Int?
+  retentionStartsAt    DateTime?
+  retentionRunAt       DateTime?
+  auditRetentionDays   Int                    @default(365)
+  ssoEnabled           Boolean                @default(false)
+  ssoRequired          Boolean                @default(false)
+  // Everyone in the workspace needs two-step sign-in to open it (FR-81).
+  twoStepRequired      Boolean                @default(false)
+  teams                Team[]
+  capabilityPolicies   CapabilityPolicy[]
+  capabilityGrants     CapabilityGrant[]
+  guestGrants          GuestGrant[]
+  auditEvents          AuditEvent[]
+  apiTokens            ApiToken[]
+  apiTokenBlocks       ApiTokenBlock[]
+  webhookEndpoints     WebhookEndpoint[]
+  webhookEvents        WebhookEvent[]
+  importJobs           ImportJob[]
+  domains              WorkspaceDomain[]
+  ssoConnection        SsoConnection?
+  ssoIdentities        SsoIdentity[]
+  scimIdentities       ScimIdentity[]
+  exports              WorkspaceExport[]
+  managedAccounts      User[]                 @relation("ManagedAccounts")
   // Recommended (optional): @@index([createdAt]) for global recent-workspaces feeds.
 
   @@index([ownerId, createdAt])
@@ -183,6 +330,9 @@ model Discussion {
   // edited, and the versions those edits replaced.
   editCount   Int                  @default(0)
   revisions   DiscussionRevision[]
+  questions   CommentQuestion[]
+  // Enterprise (H7 FR-3, FR-39): how it was created; null reads as APP.
+  createdVia  ActionVia?
   // Recommended (optional): @@index([workspaceId, updatedAt]) for active-discussion sort views.
 
   @@unique([workspaceId, id])
@@ -221,6 +371,15 @@ model Comment {
   // Edit history (edit history PRD): edits made and the versions they replaced.
   editCount   Int               @default(0)
   revisions   CommentRevision[]
+  // Signature depth (H2): decisions promoted from this comment, and its
+  // question state (a side table, so this hot table stays unchanged).
+  promotedDecisions Decision[]        @relation("DecisionSourceComment")
+  question          CommentQuestion?  @relation("QuestionComment")
+  answersTo         CommentQuestion[] @relation("QuestionAnswerComment")
+  // Real time (H3 FRD, FR-40): a poll posted as this reply.
+  poll              Poll?
+  // Enterprise (H7 FR-3, FR-39): how it was created; null reads as APP.
+  createdVia        ActionVia?
   // Recommended (optional): @@index([discussionId, createdAt]) for chronological thread views.
 
   @@index([searchVector], type: Gin)
@@ -249,12 +408,33 @@ model Notification {
   workspace       Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   discussion      Discussion?      @relation(fields: [discussionId], references: [id], onDelete: SetNull)
   comment         Comment?         @relation(fields: [commentId], references: [id], onDelete: SetNull)
+  // Real time (H3): message notifications point at their conversation, so
+  // reading it marks them read (FR-65).
+  conversationId  String?
+  messageId       String?
+  conversation    Conversation?    @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  messageRef      Message?         @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  // Knowledge (H4 FR-71): page notifications open their page.
+  pageId          String?
+  page            Page?            @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  // Work (H5 FR-77): task notifications open their task.
+  taskId          String?
+  task            Task?            @relation(fields: [taskId], references: [id], onDelete: SetNull)
   // Recommended (optional): @@index([recipientUserId, createdAt]) for time-sorted analytics.
 
   @@index([recipientUserId, id(sort: Desc)])
   @@index([recipientUserId, readAt, id(sort: Desc)])
   @@index([workspaceId, recipientUserId, id(sort: Desc)])
   @@index([discussionId, recipientUserId, id(sort: Desc)])
+  @@index([recipientUserId, conversationId, readAt])
+  @@index([recipientUserId, pageId, readAt])
+  @@index([recipientUserId, taskId, readAt])
+  // Foreign keys cleared from the other side (a comment, conversation, message or page) look rows up by these.
+  @@index([commentId])
+  @@index([conversationId])
+  @@index([messageId])
+  @@index([pageId])
+  @@index([taskId])
 }
 
 model WorkspaceMember {
@@ -267,6 +447,22 @@ model WorkspaceMember {
   workspace         Workspace                   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   user              User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
   notificationLevel WorkspaceNotificationLevel?
+  // Leaving the workspace removes every conversation membership with it (H3 FR-67).
+  conversationMemberships ConversationMember[]
+  // Leaving the workspace removes the member as a page editor (H4 FR-6, FR-73).
+  pageEditorships         PageEditor[]
+  // Intelligence (H6 FR-17): visits. lastActiveAt is written at most every 5
+  // minutes; catchUpFrom is the start of "since your last visit".
+  lastActiveAt            DateTime?
+  catchUpFrom             DateTime?
+  // Enterprise (H7 FR-25): a guest's end date, who invited them and when the
+  // expiry reminder went out (CHECK: only guests have an end date).
+  guestExpiresAt          DateTime?
+  guestInvitedById        String?
+  guestExpiryNotifiedAt   DateTime?
+  teamMemberships         TeamMember[]
+  guestGrants             GuestGrant[]
+  capabilityGrants        CapabilityGrant[]
   // Recommended (optional): @@index([userId, workspaceId, role]) for permission-heavy joins.
 
   @@unique([workspaceId, userId])
@@ -316,13 +512,98 @@ model Decision {
   replacementLink       DecisionSupersession? @relation("PreviousDecision")
   predecessorLink       DecisionSupersession? @relation("ReplacementDecision")
 
-  // Full-text search vector, generated by PostgreSQL (migration 20261123_search_indexes).
+  // Signature depth (H2 TDD, Data model). Existing decisions read as GENERAL,
+  // whose template fields are the rationale, alternatives and followUp
+  // columns; other types keep their own keys in templateFields, and the
+  // service joins those values into templateText for search.
+  type                  DecisionType           @default(GENERAL)
+  templateFields        Json?
+  templateText          String?
+  // { criteria: [{ id, label, weight }], options: [{ id, label, scores }], chosenOptionId }
+  optionsMatrix         Json?
+  confidence            DecisionConfidence?
+  reversibility         DecisionReversibility?
+  ownerId               String?
+  // Dates are stored at 00:00 UTC of the chosen day.
+  revisitAt             DateTime?
+  outcomeReviewAt       DateTime?
+  // Promoted from a comment (FR-1 to FR-3): the quote is kept when the comment changes or goes.
+  sourceCommentId       String?
+  sourceQuote           String?
+  owner                 User?                  @relation("DecisionOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  sourceComment         Comment?               @relation("DecisionSourceComment", fields: [sourceCommentId], references: [id], onDelete: SetNull)
+  // Real time (H3 FR-26, FR-39, FR-49): promoted from a message (or created by
+  // /decide), or converted from a poll. sourceConversationId stays when the
+  // message goes; the record links to it only for participants.
+  sourceMessageId       String?
+  sourceConversationId  String?
+  sourcePollId          String?                @unique
+  sourceMessage         Message?               @relation("DecisionSourceMessage", fields: [sourceMessageId], references: [id], onDelete: SetNull)
+  sourcePoll            Poll?                  @relation("DecisionSourcePoll", fields: [sourcePollId], references: [id], onDelete: SetNull)
+  // Knowledge (H4 FR-30, FR-66): proposed from a page or from meeting notes;
+  // sourceQuote holds the quote and sourcePageBlockId the block it came from.
+  sourcePageId          String?
+  sourcePageBlockId     String?
+  sourcePage            Page?                  @relation("DecisionSourcePage", fields: [sourcePageId], references: [id], onDelete: SetNull)
+  // Work (H5 FR-23, FR-71). number is unique in the workspace and set on
+  // every row (backfilled in creation order; a trigger numbers inserts that
+  // do not set it); Prisma keeps it optional so earlier code compiles
+  // unchanged. deliveredAt is set while every task is Done or Canceled and
+  // at least one is Done (server/work/delivery.ts).
+  number                Int?
+  deliveredAt           DateTime?
+  tasks                 Task[]
+  projects              ProjectDecision[]
+  githubLinks           GitHubLink[]
+  // Intelligence (H6 FR-35, FR-37): proposed from an AI draft (set only with a
+  // valid draft token), and the version the last check ran on.
+  aiAssisted            Boolean                @default(false)
+  checkedVersion        Int?
+  checkedAt             DateTime?
+  checkCandidates       Int?
+  // Enterprise (H7 FR-12, FR-18, FR-39): the owning team, how the finalize
+  // was allowed ("role:ADMIN", "grant:team:<id>", "grant:person") and how the
+  // proposal was made (null reads as APP).
+  teamId                String?
+  finalizedAuthority    String?
+  createdVia            ActionVia?
+  team                  Team?                  @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  checks                DecisionCheck[]        @relation("CheckedDecision")
+  checkedAgainst        DecisionCheck[]        @relation("CheckCandidate")
+  assumptions           DecisionAssumption[]
+  dissents              DecisionDissent[]
+  linksFrom             DecisionLink[]         @relation("LinkFrom")
+  linksTo               DecisionLink[]         @relation("LinkTo")
+  revisits              DecisionRevisit[]
+  outcomes              DecisionOutcome[]
+  answeredQuestions     CommentQuestion[]      @relation("QuestionAnswerDecision")
+  guestGrants           GuestGrant[]
+  // Public Premises (FR-33): set while a reopening is open, so the decision
+  // stays DECIDED. Set with the first open one, cleared with the last.
+  reopenedAt            DateTime?
+  reopenings            DecisionReopening[]
+  premiseNotices        DecisionPremiseNotice[]
+
+  // Full-text search vector, generated by PostgreSQL (migrations 20261123_search_indexes
+  // and 20261230_signature_depth, which adds templateText at weight B).
   searchVector Unsupported("tsvector")? @default(dbgenerated())
 
   @@unique([workspaceId, id])
+  @@unique([workspaceId, number])
+  @@index([workspaceId, deliveredAt])
   @@index([searchVector], type: Gin)
   @@index([workspaceId, status, id(sort: Desc)])
   @@index([sourceWorkspaceId, sourceDiscussionId])
+  @@index([workspaceId, revisitAt])
+  @@index([workspaceId, outcomeReviewAt])
+  @@index([workspaceId, type, status])
+  @@index([workspaceId, decidedAt])
+  @@index([ownerId])
+  @@index([sourceCommentId])
+  @@index([sourceMessageId])
+  @@index([sourcePageId])
+  @@index([workspaceId, teamId])
+  @@index([workspaceId, reopenedAt])
 }
 
 model DecisionRevision {
@@ -343,6 +624,18 @@ model DecisionRevision {
   alternatives   String?
   followUp       String?
   status         DecisionStatus
+  // The signature depth fields at this revision (H2 FRD, FR-42). The owner is
+  // kept as an id and a label, so the history reads the same after they leave.
+  type            DecisionType           @default(GENERAL)
+  templateFields  Json?
+  optionsMatrix   Json?
+  confidence      DecisionConfidence?
+  reversibility   DecisionReversibility?
+  ownerId         String?
+  ownerLabel      String?
+  assumptions     Json?
+  revisitAt       DateTime?
+  outcomeReviewAt DateTime?
   createdAt      DateTime               @default(now())
   decision       Decision               @relation(fields: [decisionId], references: [id], onDelete: Cascade)
   actor          User?                  @relation("DecisionRevisionActor", fields: [actorUserId], references: [id], onDelete: SetNull)
@@ -438,7 +731,7 @@ model DigestDelivery {
   @@index([digestDate, status])
 }
 
-// A discussion, reply or decision a member saved for later (Markdown,
+// A discussion, reply, decision or page a member saved for later (Markdown,
 // reactions, follow and pin PRD, FR-16 to FR-18). Private to the member.
 // Exactly one target is set (CHECK constraint in the migration); saved items
 // are deleted with their discussion or reply, and hidden for deleted decisions.
@@ -455,17 +748,21 @@ model SavedItem {
   discussion   Discussion? @relation(fields: [discussionId], references: [id], onDelete: Cascade)
   comment      Comment?    @relation(fields: [commentId], references: [id], onDelete: Cascade)
   decision     Decision?   @relation(fields: [workspaceId, decisionId], references: [workspaceId, id], onDelete: Cascade)
+  // Knowledge (H4 FR-11): a saved page.
+  pageId       String?
+  page         Page?       @relation(fields: [pageId], references: [id], onDelete: Cascade)
 
   @@unique([userId, discussionId])
   @@unique([userId, commentId])
   @@unique([userId, decisionId])
+  @@unique([userId, pageId])
   @@index([userId, createdAt(sort: Desc)])
   @@index([userId, workspaceId])
 }
 
-// An emoji reaction on a discussion or a reply (Markdown PRD, FR-6 to FR-8).
-// Exactly one of discussionId and commentId is set (CHECK constraint in the
-// migration); reactions are deleted with their discussion or reply.
+// An emoji reaction on a discussion, a reply or a message (Markdown PRD, FR-6
+// to FR-8; H3 FR-20). Exactly one of discussionId, commentId and messageId is
+// set (CHECK constraint in the migration); reactions go with their subject.
 model Reaction {
   id           String      @id @default(cuid())
   workspaceId  String
@@ -478,9 +775,12 @@ model Reaction {
   discussion   Discussion? @relation(fields: [discussionId], references: [id], onDelete: Cascade)
   comment      Comment?    @relation(fields: [commentId], references: [id], onDelete: Cascade)
   user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messageId    String?
+  message      Message?    @relation(fields: [messageId], references: [id], onDelete: Cascade)
 
   @@unique([discussionId, userId, emoji])
   @@unique([commentId, userId, emoji])
+  @@unique([messageId, userId, emoji])
   @@index([workspaceId, discussionId])
   @@index([commentId])
 }
@@ -527,6 +827,66 @@ enum ActivityKind {
   DECISION_REVIEW_RULE_CHANGED
   COMMENT_PINNED
   COMMENT_UNPINNED
+  // Signature depth (H2 FRD, FR-39).
+  DECISION_PROMOTED_FROM_COMMENT
+  QUESTION_ASKED
+  QUESTION_ANSWERED
+  QUESTION_REOPENED
+  DECISION_DISSENT_RECORDED
+  DECISION_DISSENT_EDITED
+  DECISION_DISSENT_WITHDRAWN
+  DECISION_LINKED
+  DECISION_UNLINKED
+  DECISION_REVISITED
+  DECISION_OUTCOME_REVIEWED
+  DECISION_DETAILS_CHANGED
+  // Real time (H3 FRD, FR-64): public channels and non-private polls only.
+  CHANNEL_CREATED
+  CHANNEL_UPDATED
+  CHANNEL_ARCHIVED
+  CHANNEL_UNARCHIVED
+  POLL_CREATED
+  POLL_CLOSED
+  POLL_CONVERTED
+  DECISION_PROMOTED_FROM_MESSAGE
+  // Knowledge (H4 FRD, FR-70): never for private pages, never per edit.
+  PAGE_CREATED
+  PAGE_ARCHIVED
+  PAGE_RESTORED
+  PAGE_VERIFIED
+  PAGE_VERSION_NAMED
+  DATABASE_CREATED
+  DECISION_PROPOSED_FROM_PAGE
+  // Work (H5 FRD, FR-76): never per field edit; summaries carry titles, keys
+  // and numbers, never descriptions.
+  TASK_CREATED
+  TASK_COMPLETED
+  TASK_DELETED
+  PROJECT_CREATED
+  PROJECT_UPDATED
+  CYCLE_STARTED
+  CYCLE_COMPLETED
+  DECISION_DELIVERED
+  GITHUB_CONNECTED
+  GITHUB_DISCONNECTED
+  AUTOMATION_CREATED
+  AUTOMATION_DISABLED
+  // Intelligence (H6 FRD, FR-49): the workspace switch only; AI use is never activity.
+  AI_ENABLED
+  AI_DISABLED
+  // Enterprise (H7 FRD, FR-78): teams and imports. Guests reuse MEMBER_ADDED
+  // and MEMBER_REMOVED with role GUEST; tokens, webhooks, SSO, SCIM,
+  // retention and exports are admin events (AuditEvent), never activity.
+  TEAM_CREATED
+  TEAM_UPDATED
+  TEAM_ARCHIVED
+  TEAM_RESTORED
+  TEAM_MEMBERS_CHANGED
+  IMPORT_COMPLETED
+  IMPORT_UNDONE
+  // Public Premises (FR-33, FR-36): reopened by Commons (no actor), kept by a person.
+  DECISION_REOPENED
+  DECISION_KEPT
 }
 
 enum ActivitySubjectType {
@@ -535,6 +895,22 @@ enum ActivitySubjectType {
   DISCUSSION
   COMMENT
   DECISION
+  // A comment marked as a question; subjectId is the comment's id.
+  QUESTION
+  // Real time (H3): a public channel (a Conversation) and a poll.
+  CHANNEL
+  POLL
+  // Knowledge (H4): a page (databases and rows are pages too).
+  PAGE
+  // Work (H5): a task, a project, a cycle, a GitHub connection and a rule.
+  TASK
+  PROJECT
+  CYCLE
+  INTEGRATION
+  AUTOMATION
+  // Enterprise (H7): a team and an import job.
+  TEAM
+  IMPORT
 }
 
 // Append-only record of what happened in a workspace, written in the same
@@ -551,12 +927,23 @@ model ActivityEvent {
   // A small snapshot such as a title or roles; never full bodies.
   summary     Json?
   createdAt   DateTime            @default(now())
+  // Enterprise (H7 FR-3): how the action was made, from the actor context
+  // (server/enterprise/actor-context.ts); null on rows written before H7
+  // (read as APP). viaRef is the token, import or rule id; viaLabel its name.
+  via         ActionVia?
+  viaRef      String?
+  viaLabel    String?
   workspace   Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   actor       User?               @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
 
   @@index([workspaceId, createdAt(sort: Desc), id(sort: Desc)])
   @@index([subjectType, subjectId])
   @@index([actorUserId])
+  // The audit log filters by person (H7 FR-28).
+  @@index([workspaceId, actorUserId, createdAt(sort: Desc)])
+  // The audit log searches the words in summary with a trigram index on an
+  // expression, ActivityEvent_words_idx (20270107_audit_search), which Prisma
+  // cannot express.
 }
 
 enum AttachmentStatus {
@@ -566,7 +953,7 @@ enum AttachmentStatus {
 
 // A file uploaded to storage (file uploads PRD). PENDING from the moment an
 // upload URL is issued until a post claims it; then ATTACHED to exactly one
-// discussion, reply or decision (CHECK constraints in the migration). Deleting
+// discussion, reply, decision, message or page (CHECK constraints in the migration). Deleting
 // a row, directly or by cascade, records its key in DeletedFile (a trigger),
 // and the daily clean-up deletes the object from storage.
 model Attachment {
@@ -590,12 +977,19 @@ model Attachment {
   discussion   Discussion?      @relation(fields: [workspaceId, discussionId], references: [workspaceId, id], onDelete: Cascade)
   comment      Comment?         @relation(fields: [commentId], references: [id], onDelete: Cascade)
   decision     Decision?        @relation(fields: [workspaceId, decisionId], references: [workspaceId, id], onDelete: Cascade)
+  messageId    String?
+  message      Message?         @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  // Knowledge (H4 FR-19): images and files in a page; purged with it.
+  pageId       String?
+  page         Page?            @relation(fields: [pageId], references: [id], onDelete: Cascade)
 
   @@index([workspaceId, status])
   @@index([status, createdAt])
   @@index([discussionId, position])
   @@index([commentId, position])
   @@index([decisionId, position])
+  @@index([messageId, position])
+  @@index([pageId])
 }
 
 // Storage objects whose Attachment row is gone, waiting for the clean-up job
@@ -623,6 +1017,12 @@ model WorkspaceInvite {
   expiresAt   DateTime
   revokedAt   DateTime?
   createdAt   DateTime             @default(now())
+  // Enterprise (H7 FR-21): a guest invite (role GUEST, single use) carries
+  // the address it was sent to, the grants applied on join
+  // ([{ kind, targetId, access }]) and the guest's end date.
+  email          String?
+  guestGrants    Json?
+  guestExpiresAt DateTime?
   workspace   Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   createdBy   User?                @relation(fields: [createdById], references: [id], onDelete: SetNull)
   joins       WorkspaceInviteUse[]
@@ -700,6 +1100,23 @@ model UserPreference {
   // The daily digest arrives at this hour in this time zone (FR-6).
   digestHour         Int                @default(6)
   timeZone           String             @default("UTC")
+  // Real time (H3 FR-31, FR-32, FR-60, FR-61): status, do not disturb, "set
+  // yourself as away", push previews and quiet hours (minutes after midnight
+  // in timeZone; both set or both null, CHECK in migration 20261231_real_time).
+  statusEmoji        String?
+  statusText         String?
+  statusExpiresAt    DateTime?
+  dndUntil           DateTime?
+  setAway            Boolean            @default(false)
+  pushPreviews       Boolean            @default(true)
+  quietStart         Int?
+  quietEnd           Int?
+  // Work (H5 FR-20): suggestions dismissed with "Not now", such as
+  // "followups:<decisionId>"; the latest 200 are kept.
+  dismissedKeys      String[]           @default([])
+  // Intelligence (H6 FR-4): show AI features, and "In brief" in the digest.
+  aiFeatures         Boolean            @default(true)
+  aiDigest           Boolean            @default(true)
   updatedAt          DateTime           @updatedAt
   user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   defaultWorkspace   Workspace?         @relation("PreferenceDefaultWorkspace", fields: [defaultWorkspaceId], references: [id], onDelete: SetNull)
@@ -736,6 +1153,8 @@ model UserSession {
   country    String?
   // How the session was signed in (Google and GitHub sign-in FRD, FR-22).
   signInMethod SignInMethod?
+  // Enterprise (H7 FR-68): the workspace whose SSO signed this session in.
+  ssoWorkspaceId String?
   createdAt  DateTime  @default(now())
   lastSeenAt DateTime  @default(now())
   endedAt    DateTime?
@@ -765,6 +1184,8 @@ enum SecurityEventKind {
   PROVIDER_CONNECTED
   PROVIDER_DISCONNECTED
   PASSWORD_ADDED
+  // Enterprise (H7 FR-61): single sign-on connected to the account.
+  SSO_LINKED
 }
 
 // Single-use codes for when the authenticator is lost (settings PRD, FR-12).
@@ -805,6 +1226,8 @@ enum SignInMethod {
   PASSWORD
   GOOGLE
   GITHUB
+  // Enterprise (H7 FR-59 to FR-61): a workspace's OpenID Connect connection.
+  SSO
 }
 
 // A provider identity connected to an account (FRD FR-11, FR-12). Identity
@@ -822,4 +1245,2240 @@ model OAuthAccount {
 
   @@unique([provider, providerUserId])
   @@unique([userId, provider])
+}
+
+// ---------------------------------------------------------------------------
+// Signature depth (H2 TDD, Data model; migration 20261230_signature_depth).
+// Hand-written CHECK constraints in the migration: a link never points at its
+// own decision, a dissent body is 10 to 2,000 characters, and a "disagree and
+// commit" review needs a note like an objection.
+// ---------------------------------------------------------------------------
+
+enum DecisionType {
+  GENERAL
+  ADR
+  RFC
+  PRODUCT
+  POLICY
+  INCIDENT
+}
+
+enum DecisionConfidence {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum DecisionReversibility {
+  EASY
+  COSTLY
+  ONE_WAY
+}
+
+enum AssumptionState {
+  HOLDING
+  FAILED
+}
+
+enum DecisionLinkType {
+  DEPENDS_ON
+  CONFLICTS_WITH
+  RELATES_TO
+}
+
+enum OutcomeResult {
+  WORKED
+  PARTLY
+  DID_NOT_WORK
+  TOO_EARLY
+}
+
+enum SavedViewPage {
+  DECISIONS
+  TIMELINE
+  GRAPH
+  DISCUSSIONS
+  // Work (H5 FR-7).
+  TASKS
+}
+
+// What a decision rests on (FR-21): up to 10, checked at each revisit.
+model DecisionAssumption {
+  id          String          @id @default(cuid())
+  workspaceId String
+  decisionId  String
+  position    Int
+  text        String
+  state       AssumptionState @default(HOLDING)
+  note        String?
+  checkedAt   DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  decision    Decision        @relation(fields: [workspaceId, decisionId], references: [workspaceId, id], onDelete: Cascade)
+  // Public Premises (FR-29 to FR-31): a linked reason's state follows its
+  // premise. acknowledgedAt: relied on anyway, or kept. failedByChangeId: the
+  // PremiseChange that failed it, so a correction can find it. A CHECK keeps
+  // both null while the reason holds, so whoever sets HOLDING clears them.
+  premiseId        String?
+  acknowledgedAt   DateTime?
+  failedByChangeId String?
+  premise          Premise?   @relation(fields: [premiseId], references: [id], onDelete: Restrict)
+
+  @@unique([decisionId, premiseId])
+  @@index([workspaceId, state])
+  @@index([decisionId, position])
+  @@index([premiseId, state])
+}
+
+// One dissent note per member on a finalized or superseded decision (FR-11,
+// FR-12). Erasure keeps the text and shows the author as "Former member".
+model DecisionDissent {
+  id          String                    @id @default(cuid())
+  workspaceId String
+  decisionId  String
+  authorId    String?
+  authorLabel String
+  body        String
+  editCount   Int                       @default(0)
+  withdrawnAt DateTime?
+  createdAt   DateTime                  @default(now())
+  updatedAt   DateTime                  @updatedAt
+  decision    Decision                  @relation(fields: [workspaceId, decisionId], references: [workspaceId, id], onDelete: Cascade)
+  author      User?                     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  revisions   DecisionDissentRevision[]
+
+  @@unique([decisionId, authorId])
+  @@index([workspaceId])
+  @@index([authorId])
+}
+
+// The text a dissent edit replaced (FR-12).
+model DecisionDissentRevision {
+  id        String          @id @default(cuid())
+  dissentId String
+  body      String
+  createdAt DateTime        @default(now())
+  dissent   DecisionDissent @relation(fields: [dissentId], references: [id], onDelete: Cascade)
+
+  @@index([dissentId, createdAt])
+}
+
+// A directed link between two decisions of one workspace (FR-29). Replaces
+// stays supersession (DecisionSupersession).
+model DecisionLink {
+  id             String           @id @default(cuid())
+  workspaceId    String
+  fromId         String
+  toId           String
+  type           DecisionLinkType
+  createdById    String?
+  createdByLabel String
+  createdAt      DateTime         @default(now())
+  from           Decision         @relation("LinkFrom", fields: [workspaceId, fromId], references: [workspaceId, id], onDelete: Cascade)
+  to             Decision         @relation("LinkTo", fields: [workspaceId, toId], references: [workspaceId, id], onDelete: Cascade)
+  createdBy      User?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([fromId, toId, type])
+  @@index([workspaceId])
+  @@index([toId])
+}
+
+// A recorded revisit (FR-24): the choice and the assumptions as marked.
+model DecisionRevisit {
+  id          String    @id @default(cuid())
+  workspaceId String
+  decisionId  String
+  actorId     String?
+  actorLabel  String
+  // The revisit date this answered, and the next one (if any).
+  dueAt       DateTime?
+  nextAt      DateTime?
+  // KEEP_NEXT | KEEP_DONE | SUPERSEDE
+  choice      String
+  // [{ id, text, state, note }] at the time of the revisit.
+  assumptions Json
+  createdAt   DateTime  @default(now())
+  decision    Decision  @relation(fields: [workspaceId, decisionId], references: [workspaceId, id], onDelete: Cascade)
+  actor       User?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([decisionId, createdAt])
+}
+
+// A recorded outcome review (FR-28). Earlier reviews stay listed.
+model DecisionOutcome {
+  id          String        @id @default(cuid())
+  workspaceId String
+  decisionId  String
+  actorId     String?
+  actorLabel  String
+  result      OutcomeResult
+  learning    String?
+  // KEEP | REVISIT | SUPERSEDE
+  nextStep    String
+  nextAt      DateTime?
+  createdAt   DateTime      @default(now())
+  decision    Decision      @relation(fields: [workspaceId, decisionId], references: [workspaceId, id], onDelete: Cascade)
+  actor       User?         @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([decisionId, createdAt])
+}
+
+// A comment marked as a question (FR-4 to FR-8): one row per question, so
+// comments stay unchanged. Answered by a reply or by a decision.
+model CommentQuestion {
+  id               String     @id @default(cuid())
+  workspaceId      String
+  discussionId     String
+  commentId        String     @unique
+  askerId          String?
+  answeredAt       DateTime?
+  answerCommentId  String?
+  answerDecisionId String?
+  createdAt        DateTime   @default(now())
+  discussion       Discussion @relation(fields: [workspaceId, discussionId], references: [workspaceId, id], onDelete: Cascade)
+  comment          Comment    @relation("QuestionComment", fields: [commentId], references: [id], onDelete: Cascade)
+  asker            User?      @relation(fields: [askerId], references: [id], onDelete: SetNull)
+  answerComment    Comment?   @relation("QuestionAnswerComment", fields: [answerCommentId], references: [id], onDelete: SetNull)
+  answerDecision   Decision?  @relation("QuestionAnswerDecision", fields: [answerDecisionId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, answeredAt])
+  @@index([discussionId, answeredAt])
+  @@index([askerId])
+}
+
+// A member's saved filters for a page (FR-37, FR-38). Personal; the query is
+// serialized by lib/decision-filters.ts and re-parsed on read.
+model SavedView {
+  id          String        @id @default(cuid())
+  userId      String
+  workspaceId String
+  name        String
+  page        SavedViewPage
+  query       String
+  position    Int
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([userId, workspaceId, position])
+}
+
+// ---------------------------------------------------------------------------
+// Real time (H3 TDD, Data model; migration 20261231_real_time). One
+// conversation model covers channels, direct and group messages. Hand-written
+// SQL in the migration: CHECKs on names, keys, lengths and targets, one
+// #general per workspace, the message search vector, partial indexes for the
+// due runner, and the #general backfill.
+// ---------------------------------------------------------------------------
+
+enum ConversationKind {
+  PUBLIC_CHANNEL
+  PRIVATE_CHANNEL
+  DIRECT
+  GROUP
+}
+
+enum ConversationNotifyLevel {
+  ALL
+  MENTIONS
+  NOTHING
+}
+
+enum MessageKind {
+  USER
+  ME
+  SYSTEM
+  POLL
+  DECISION
+}
+
+enum ChannelCreation {
+  MEMBERS
+  MANAGERS
+}
+
+enum ScheduledStatus {
+  PENDING
+  SENT
+  CANCELLED
+  FAILED
+}
+
+enum ReminderStatus {
+  PENDING
+  FIRED
+  DONE
+  CANCELLED
+}
+
+// A channel (public or private), a direct message (one or two people) or a
+// group message (3 to 9 people). Channels have a lower-case name; direct and
+// group messages a dmKey (participant ids sorted and joined by ",").
+model Conversation {
+  id             String               @id @default(cuid())
+  workspaceId    String
+  kind           ConversationKind
+  name           String?
+  topic          String?
+  description    String?
+  isGeneral      Boolean              @default(false)
+  dmKey          String?
+  memberCount    Int                  @default(0)
+  createdById    String?
+  createdByLabel String
+  archivedAt     DateTime?
+  archivedById   String?
+  lastMessageAt  DateTime?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  workspace      Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  members        ConversationMember[]
+  messages       Message[]
+  polls          Poll[]
+  scheduled      ScheduledMessage[]
+  notifications  Notification[]
+  // Enterprise (H7 FR-11, FR-22): teams added to the channel, guest grants.
+  teams          ConversationTeam[]
+  guestGrants    GuestGrant[]
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, name])
+  @@unique([workspaceId, dmKey])
+  @@index([workspaceId, kind, archivedAt])
+}
+
+// A participant. Unread state is the read point; notifyLevel null means
+// MENTIONS for channels and ALL for direct and group messages (FR-25).
+model ConversationMember {
+  conversationId String
+  workspaceId    String
+  userId         String
+  joinedAt       DateTime                 @default(now())
+  lastReadAt     DateTime                 @default(now())
+  notifyLevel    ConversationNotifyLevel?
+  // "Close" in the sidebar; cleared by a newer message (FR-14).
+  hiddenAt       DateTime?
+  // Enterprise (H7 FR-11): joined only through this team (partial index in the migration).
+  viaTeamId      String?
+  conversation   Conversation             @relation(fields: [workspaceId, conversationId], references: [workspaceId, id], onDelete: Cascade)
+  // Leaving the workspace removes every conversation membership with it (FR-67).
+  membership     WorkspaceMember          @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId, workspaceId])
+}
+
+// A message. SYSTEM lines render from metadata, so names stay current; body is
+// "" once deleted. createdAt uses clock_timestamp() so several messages written
+// in one transaction keep their order; ties break on id.
+model Message {
+  id                 String            @id @default(cuid())
+  workspaceId        String
+  conversationId     String
+  authorId           String?
+  authorLabel        String
+  kind               MessageKind       @default(USER)
+  body               String
+  // SYSTEM: { action, userIds?, name?, topic?, discussionId? }; DECISION: { decisionId }
+  metadata           Json?
+  replyToId          String?
+  clientNonce        String?
+  scheduledMessageId String?           @unique
+  editCount          Int               @default(0)
+  editedAt           DateTime?
+  deletedAt          DateTime?
+  deletedById        String?
+  createdAt          DateTime          @default(dbgenerated("clock_timestamp()"))
+  updatedAt          DateTime          @updatedAt
+  conversation       Conversation      @relation(fields: [workspaceId, conversationId], references: [workspaceId, id], onDelete: Cascade)
+  author             User?             @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  replyTo            Message?          @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies            Message[]         @relation("MessageReplies")
+  revisions          MessageRevision[]
+  mentions           MessageMention[]
+  reactions          Reaction[]
+  attachments        Attachment[]
+  poll               Poll?
+  promotedDecisions  Decision[]        @relation("DecisionSourceMessage")
+  notifications      Notification[]
+  // Full-text search vector, generated by PostgreSQL (migration 20261231_real_time).
+  searchVector       Unsupported("tsvector")? @default(dbgenerated())
+
+  @@unique([workspaceId, id])
+  @@unique([authorId, clientNonce])
+  @@index([conversationId, createdAt(sort: Desc), id(sort: Desc)])
+  // Deleting a message clears replyToId on its replies; without this every delete scans Message.
+  @@index([replyToId])
+  @@index([searchVector], type: Gin)
+}
+
+// The text an edit replaced (FR-18). Deleted with the message's text (FR-19).
+model MessageRevision {
+  id        String   @id @default(cuid())
+  messageId String
+  body      String
+  editorId  String?
+  createdAt DateTime @default(now())
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId, createdAt])
+}
+
+// Who a message mentions (FR-23, FR-24), with @channel and @here expanded at
+// send. createdAt is the message's, so mention counts read the read point.
+model MessageMention {
+  messageId      String
+  conversationId String
+  userId         String
+  createdAt      DateTime @default(now())
+  message        Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+  @@index([userId, conversationId, createdAt])
+}
+
+// A poll posted as a message or as a discussion reply (FR-35 to FR-40).
+model Poll {
+  id             String        @id @default(cuid())
+  workspaceId    String
+  conversationId String?
+  messageId      String?       @unique
+  discussionId   String?
+  commentId      String?       @unique
+  question       String
+  multiple       Boolean       @default(false)
+  anonymous      Boolean       @default(false)
+  closesAt       DateTime?
+  closedAt       DateTime?
+  closedById     String?
+  closedByLabel  String?
+  createdById    String?
+  createdByLabel String
+  // The closesAt QStash was armed for.
+  armedFor       DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  message        Message?      @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  comment        Comment?      @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  options        PollOption[]
+  votes          PollVote[]
+  convertedTo    Decision?     @relation("DecisionSourcePoll")
+
+  @@index([workspaceId])
+}
+
+model PollOption {
+  id       String     @id @default(cuid())
+  pollId   String
+  position Int
+  label    String
+  poll     Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes    PollVote[]
+
+  @@unique([pollId, position])
+}
+
+// userId is null after erasure, and never returned for anonymous polls (FR-37).
+model PollVote {
+  id        String     @id @default(cuid())
+  pollId    String
+  optionId  String
+  userId    String?
+  createdAt DateTime   @default(now())
+  poll      Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  option    PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  @@unique([optionId, userId])
+  @@index([pollId, userId])
+}
+
+// A message to send later (FR-41 to FR-44), to a conversation or as a
+// discussion reply. discussionId has no foreign key: a deleted discussion
+// fails the send with DELETED instead of losing the text.
+model ScheduledMessage {
+  id              String          @id @default(cuid())
+  workspaceId     String
+  authorId        String
+  conversationId  String?
+  discussionId    String?
+  parentCommentId String?
+  body            String
+  sendAt          DateTime
+  timeZone        String
+  status          ScheduledStatus @default(PENDING)
+  // LEFT, REMOVED, ARCHIVED, DELETED, NO_ACCESS
+  failureReason   String?
+  sentMessageId   String?
+  sentCommentId   String?
+  armedFor        DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  workspace       Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  author          User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  conversation    Conversation?   @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([status, sendAt])
+  @@index([authorId, status, sendAt])
+}
+
+// A personal reminder (FR-45 to FR-47), about one item or free-standing with a
+// note. Item ids carry no foreign keys: a reminder about a deleted item still
+// fires ("You no longer have access to this item.").
+model Reminder {
+  id           String         @id @default(cuid())
+  workspaceId  String
+  userId       String
+  note         String?
+  remindAt     DateTime
+  status       ReminderStatus @default(PENDING)
+  messageId    String?
+  commentId    String?
+  discussionId String?
+  decisionId   String?
+  firedAt      DateTime?
+  doneAt       DateTime?
+  snoozeCount  Int            @default(0)
+  armedFor     DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  workspace    Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, remindAt])
+  @@index([userId, status, remindAt])
+}
+
+// A browser's web push subscription (FR-58). The endpoint is a capability URL.
+model PushSubscription {
+  id            String    @id @default(cuid())
+  userId        String
+  endpoint      String    @unique
+  p256dh        String
+  auth          String
+  // "Chrome on Windows"
+  deviceLabel   String
+  createdAt     DateTime  @default(now())
+  lastSuccessAt DateTime?
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Knowledge (H4 TDD, Data model). One additive migration, 20270101_knowledge.
+// ---------------------------------------------------------------------------
+
+enum PageKind {
+  DOC
+  DATABASE
+}
+
+enum PageAccess {
+  // Every member reads and edits.
+  WORKSPACE
+  // Every member reads and comments; the owner, page editors and managers edit.
+  LOCKED
+  // Only the creator.
+  PRIVATE
+}
+
+enum PageRefKind {
+  PAGE_LINK
+  DECISION_EMBED
+  DECISION_LINK
+  DISCUSSION_LINK
+  MENTION
+}
+
+enum PageVersionKind {
+  AUTO
+  NAMED
+  BEFORE_RESTORE
+  RESTORE
+}
+
+enum DatabaseViewType {
+  TABLE
+  BOARD
+}
+
+// A page (FR-1 to FR-12): a document in a workspace tree. A database is a page
+// of kind DATABASE with a property schema; its rows are pages with databaseId
+// set (and no parent). Content is a Yjs document: docState is the compacted
+// snapshot and PageUpdate the log after it; contentJson, plainText and the
+// projections (PageReference, PageTask) are derived from it on the server
+// (server/pages/derive.ts). CHECK constraints in the migration keep titles,
+// text, kinds, templates and verification consistent.
+model Page {
+  id                      String              @id @default(cuid())
+  workspaceId             String
+  kind                    PageKind            @default(DOC)
+  // null: top level (or a database row)
+  parentId                String?
+  // Set on database rows; parentId is then null.
+  databaseId              String?
+  // Fractional index among siblings (or rows), lib/pages/order.ts.
+  position                String
+  title                   String              @default("")
+  // One emoji, or none.
+  icon                    String?
+  access                  PageAccess          @default(WORKSPACE)
+  createdById             String?
+  createdByLabel          String
+  ownerId                 String?
+  // Templates (FR-23 to FR-26): a built-in key ("proposal") or a template page id.
+  isTemplate              Boolean             @default(false)
+  templateDescription     String?
+  fromTemplate            String?
+  // Document (TDD, Document store): the compacted Yjs state and the seqs
+  // folded into it, accepted, and reflected in the derived fields.
+  docState                Bytes?
+  docSeq                  Int                 @default(0)
+  lastSeq                 Int                 @default(0)
+  derivedSeq              Int                 @default(0)
+  derivedAt               DateTime?
+  contentJson             Json?
+  plainText               String              @default("")
+  wordCount               Int                 @default(0)
+  // Authors since the last version.
+  pendingEditorIds        String[]            @default([])
+  lastVersionAt           DateTime?
+  lastEditedAt            DateTime?
+  lastEditedById          String?
+  lastEditedLabel         String?
+  // Databases (FR-44 to FR-51): { properties: [{ id, name, type, options?, format? }] }
+  // on a DATABASE, { [propertyId]: value } on its rows.
+  dbSchema                Json?
+  properties              Json?
+  // Verification (FR-59 to FR-63); dates at 00:00 UTC of the chosen day, as in H2.
+  verifiedAt              DateTime?
+  verifiedById            String?
+  verifiedByLabel         String?
+  verifiedUntil           DateTime?
+  // The verifiedUntil a due notification was sent for.
+  verificationNotifiedFor DateTime?
+  editorsSinceVerified    String[]            @default([])
+  // Trash (FR-8, FR-9): archiveRootId is the page the member trashed; restore
+  // brings back its whole subtree.
+  archivedAt              DateTime?
+  archivedById            String?
+  archiveRootId           String?
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @updatedAt
+  workspace               Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  parent                  Page?               @relation("PageTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children                Page[]              @relation("PageTree")
+  database                Page?               @relation("DatabaseRows", fields: [databaseId], references: [id], onDelete: Cascade)
+  rows                    Page[]              @relation("DatabaseRows")
+  createdBy               User?               @relation("PageCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  owner                   User?               @relation("PageOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  updates                 PageUpdate[]
+  versions                PageVersion[]
+  editors                 PageEditor[]
+  references              PageReference[]     @relation("ReferenceFrom")
+  referencedBy            PageReference[]     @relation("ReferenceToPage")
+  tasks                   PageTask[]
+  threads                 PageCommentThread[]
+  views                   DatabaseView[]
+  sourcedDecisions        Decision[]          @relation("DecisionSourcePage")
+  attachments             Attachment[]
+  savedItems              SavedItem[]
+  notifications           Notification[]
+  // Enterprise (H7 FR-22, FR-54): guest grants, and the import that created it
+  // (partial index in the migration).
+  guestGrants             GuestGrant[]
+  importJobId             String?
+  // Full-text search (FR-12): title at weight A, text at weight B, generated by PostgreSQL.
+  searchVector            Unsupported("tsvector")? @default(dbgenerated())
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, parentId, position])
+  @@index([databaseId, position])
+  @@index([workspaceId, lastEditedAt(sort: Desc)])
+  @@index([createdById, access])
+  @@index([ownerId])
+  @@index([searchVector], type: Gin)
+}
+
+// One Yjs update in a page's log (TDD, Document store). The row lock on Page
+// orders seqs; a repeated nonce (a retried batch) returns the stored seq.
+model PageUpdate {
+  id        BigInt   @id @default(autoincrement())
+  pageId    String
+  seq       Int
+  update    Bytes
+  // null for system edits and after erasure
+  userId    String?
+  nonce     String
+  createdAt DateTime @default(now())
+  page      Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, seq])
+  @@unique([pageId, nonce])
+}
+
+// A member allowed to edit a Locked page (FR-6).
+model PageEditor {
+  pageId      String
+  workspaceId String
+  userId      String
+  addedById   String?
+  createdAt   DateTime        @default(now())
+  page        Page            @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  // Leaving the workspace removes the editor rows with it (FR-6, FR-73).
+  membership  WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@id([pageId, userId])
+  @@index([userId])
+}
+
+// A link, embed or mention in a page's content (FR-27, FR-33), derived from
+// the document. Exactly one target column is set, matching its kind (CHECK).
+model PageReference {
+  id                 String      @id @default(cuid())
+  workspaceId        String
+  // The page whose content holds the reference.
+  pageId             String
+  blockId            String
+  kind               PageRefKind
+  // "<kind>:<id>", for uniqueness
+  targetKey          String
+  targetPageId       String?
+  targetDecisionId   String?
+  targetDiscussionId String?
+  targetUserId       String?
+  // The block's text, first 140 characters.
+  snippet            String
+  createdAt          DateTime    @default(now())
+  page               Page        @relation("ReferenceFrom", fields: [pageId], references: [id], onDelete: Cascade)
+  targetPage         Page?       @relation("ReferenceToPage", fields: [targetPageId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, blockId, targetKey])
+  @@index([targetPageId])
+  @@index([targetDecisionId])
+  @@index([targetUserId])
+}
+
+// A to-do block (FR-67 to FR-69), derived from the document: its owner is the
+// first member mentioned, its due date the first date chip.
+model PageTask {
+  id                 String    @id @default(cuid())
+  workspaceId        String
+  pageId             String
+  blockId            String
+  // Up to 500, mentions and chips as text.
+  text               String
+  assigneeId         String?
+  // 00:00 UTC of the day
+  dueOn              DateTime?
+  checked            Boolean   @default(false)
+  checkedAt          DateTime?
+  // "Follow-up for" (the taskItem's decisionId attribute).
+  decisionId         String?
+  // Who PAGE_TASK_ASSIGNED was last sent to.
+  notifiedAssigneeId String?
+  // The assignee opened the page or My action items since assignment.
+  seenAt             DateTime?
+  // Work (H5 FR-26): the task it was converted to, mirrored as the taskItem's
+  // taskId attribute in the page content.
+  taskId             String?   @unique
+  task               Task?     @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  page               Page      @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, blockId])
+  @@index([assigneeId, checked, dueOn])
+  @@index([decisionId])
+}
+
+// A comment thread on a range or a block (FR-34 to FR-38), anchored with Yjs
+// relative positions and its quote, so comments never change the document.
+model PageCommentThread {
+  id              String        @id @default(cuid())
+  workspaceId     String
+  pageId          String
+  blockId         String?
+  // Up to 300.
+  quote           String
+  // base64 Yjs RelativePosition
+  anchorStart     String?
+  anchorEnd       String?
+  resolvedAt      DateTime?
+  resolvedById    String?
+  resolvedByLabel String?
+  createdById     String?
+  createdByLabel  String
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  page            Page          @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  comments        PageComment[]
+
+  @@index([pageId, resolvedAt])
+}
+
+model PageComment {
+  id          String            @id @default(cuid())
+  threadId    String
+  workspaceId String
+  authorId    String?
+  authorLabel String
+  // 1 to 4,000 Markdown; "" once deleted.
+  body        String
+  editedAt    DateTime?
+  deletedAt   DateTime?
+  createdAt   DateTime          @default(now())
+  thread      PageCommentThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  author      User?             @relation("PageCommentAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([threadId, createdAt])
+  @@index([authorId])
+}
+
+// A kept state of a page (FR-39 to FR-43): state is gzip of the Yjs state.
+model PageVersion {
+  id             String          @id @default(cuid())
+  workspaceId    String
+  pageId         String
+  kind           PageVersionKind
+  // NAMED: 1 to 80
+  name           String?
+  // The page's lastSeq when kept.
+  seq            Int
+  title          String
+  state          Bytes
+  // Authors since the previous version.
+  editorIds      String[]
+  editorLabels   String[]
+  createdById    String?
+  createdByLabel String
+  createdAt      DateTime        @default(now())
+  page           Page            @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([pageId, createdAt(sort: Desc)])
+}
+
+// A shared view of a database (FR-48 to FR-50).
+model DatabaseView {
+  id          String           @id @default(cuid())
+  workspaceId String
+  databaseId  String
+  // 1 to 60
+  name        String
+  type        DatabaseViewType @default(TABLE)
+  // [{ propertyId, op, value }]
+  filters     Json             @default("[]")
+  // [{ propertyId, direction }]
+  sorts       Json             @default("[]")
+  // BOARD: property id
+  groupBy     String?
+  hidden      String[]         @default([])
+  cardProps   String[]         @default([])
+  position    String
+  createdById String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  database    Page             @relation(fields: [databaseId], references: [id], onDelete: Cascade)
+
+  @@index([databaseId, position])
+}
+
+// ---------------------------------------------------------------------------
+// Work (H5 TDD, Data model): tasks, projects, cycles, GitHub links and rules.
+// CHECKs, partial indexes, the search vectors and the decision number trigger
+// are hand-written in migration 20270102_work.
+// ---------------------------------------------------------------------------
+
+enum TaskStatus {
+  BACKLOG
+  TODO
+  IN_PROGRESS
+  IN_REVIEW
+  DONE
+  CANCELED
+}
+
+enum TaskPriority {
+  NONE
+  URGENT
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum TaskSourceKind {
+  FOLLOW_UP
+  ACTION_ITEM
+  MESSAGE
+  COMMENT
+}
+
+enum ProjectStatus {
+  PLANNED
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELED
+}
+
+enum GitHubLinkKind {
+  PULL_REQUEST
+  ISSUE
+  COMMIT
+}
+
+enum GitHubLinkState {
+  OPEN
+  DRAFT
+  MERGED
+  CLOSED
+  UNKNOWN
+}
+
+enum GitHubLinkOrigin {
+  WEBHOOK
+  MANUAL
+}
+
+enum WorkEventKind {
+  TASK_CREATED
+  TASK_STATUS_CHANGED
+  TASK_ASSIGNED
+  TASK_OVERDUE
+  DECISION_FINALIZED
+  DECISION_DELIVERED
+  DECISION_SUPERSEDED
+  PR_OPENED
+  PR_READY
+  PR_MERGED
+  PR_CLOSED
+  CYCLE_ENDED
+  // Internal: a pull request's links changed (why comments); not a rule trigger.
+  LINKS_CHANGED
+}
+
+enum AutomationRunOutcome {
+  DONE
+  SKIPPED
+  FAILED
+}
+
+// A unit of work in a workspace (FR-1 to FR-4). The key is the workspace's
+// prefix and number; numbers are never reused (FR-2). position is a
+// fractional key across the workspace, so a manual move changes one row
+// (FR-37). History is a TaskEvent per change; a status change also writes a
+// work event (FR-4). Title 1 to 200, description up to 20,000, estimate in
+// 1, 2, 3, 5, 8 and the source columns matching sourceKind are CHECKs; one
+// task per action item is a partial unique index.
+model Task {
+  id                   String          @id @default(cuid())
+  workspaceId          String
+  number               Int
+  title                String
+  // Markdown, up to 20,000.
+  description          String          @default("")
+  status               TaskStatus      @default(TODO)
+  priority             TaskPriority    @default(NONE)
+  estimate             Int?
+  position             String
+  assigneeId           String?
+  createdById          String?
+  createdByLabel       String
+  // Created by an automation (FR-65).
+  createdByRuleId      String?
+  // 00:00 UTC of the day.
+  dueOn                DateTime?
+  // The dueOn a TASK_DUE was sent for (FR-11).
+  dueNotifiedFor       DateTime?
+  // The dueOn a TASK_OVERDUE work event was written for (FR-63).
+  overdueEventFor      DateTime?
+  decisionId           String?
+  projectId            String?
+  cycleId              String?
+  // Where it came from (FR-19, FR-26, FR-28); the quote is up to 300.
+  sourceKind           TaskSourceKind?
+  sourceQuote          String?
+  sourcePageId         String?
+  sourcePageBlockId    String?
+  sourceMessageId      String?
+  sourceConversationId String?
+  sourceCommentId      String?
+  // Follow-up creation and conversions return the existing task (NFR-11).
+  idempotencyKey       String?         @unique
+  startedAt            DateTime?
+  completedAt          DateTime?
+  canceledAt           DateTime?
+  addedToCycleAt       DateTime?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  workspace            Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  assignee             User?           @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdBy            User?           @relation("TaskCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  decision             Decision?       @relation(fields: [decisionId], references: [id], onDelete: SetNull)
+  project              Project?        @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  cycle                Cycle?          @relation(fields: [cycleId], references: [id], onDelete: SetNull)
+  comments             TaskComment[]
+  events               TaskEvent[]
+  githubLinks          GitHubLink[]
+  notifications        Notification[]
+  pageTask             PageTask?
+  // Enterprise (H7 FR-12, FR-54): the owning team, and the import that
+  // created it (partial index in the migration).
+  teamId               String?
+  importJobId          String?
+  team                 Team?           @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
+  // Title at weight A, description at weight B ('simple', as elsewhere).
+  searchVector Unsupported("tsvector")? @default(dbgenerated())
+
+  @@unique([workspaceId, number])
+  @@unique([workspaceId, id])
+  @@index([workspaceId, status, position])
+  @@index([assigneeId, status, dueOn])
+  @@index([decisionId, status])
+  @@index([projectId, status])
+  @@index([cycleId, status])
+  @@index([sourcePageId, sourcePageBlockId])
+  @@index([createdById])
+  @@index([searchVector], type: Gin)
+  @@index([workspaceId, teamId])
+}
+
+// A comment on a task (FR-15): 1 to 4,000 characters of Markdown, "" once
+// deleted (CHECK up to 4,000).
+model TaskComment {
+  id           String    @id @default(cuid())
+  workspaceId  String
+  taskId       String
+  authorId     String?
+  authorLabel  String
+  // Added by a rule (FR-65).
+  authorRuleId String?
+  body         String
+  editedAt     DateTime?
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  task         Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author       User?     @relation("TaskCommentAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([taskId, createdAt])
+  @@index([authorId])
+}
+
+// One line of a task's history (FR-3, FR-16); never edited. field is one of
+// created, title, description, status, priority, assignee, due, estimate,
+// decision, project, cycle, carried_over, link_added, link_removed,
+// link_state, unassigned_left. actorLabel is a member's name, "Commons
+// automation · <rule>", "GitHub" or "Commons".
+model TaskEvent {
+  id          String   @id @default(cuid())
+  workspaceId String
+  taskId      String
+  actorId     String?
+  actorLabel  String
+  ruleId      String?
+  field       String
+  fromValue   Json?
+  toValue     Json?
+  createdAt   DateTime @default(now())
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
+  @@index([actorId])
+}
+
+// A group of tasks toward one or more decisions (FR-29 to FR-33). Name 1 to
+// 80 and description up to 10,000 are CHECKs.
+model Project {
+  id             String            @id @default(cuid())
+  workspaceId    String
+  name           String
+  icon           String?
+  // Markdown, up to 10,000.
+  description    String            @default("")
+  status         ProjectStatus     @default(PLANNED)
+  leadId         String?
+  targetDate     DateTime?
+  startedAt      DateTime?
+  completedAt    DateTime?
+  createdById    String?
+  createdByLabel String
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  workspace      Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  lead           User?             @relation("ProjectLead", fields: [leadId], references: [id], onDelete: SetNull)
+  tasks          Task[]
+  decisions      ProjectDecision[]
+
+  // Name at weight A, description at weight B.
+  searchVector Unsupported("tsvector")? @default(dbgenerated())
+
+  @@index([workspaceId, status])
+  @@index([leadId])
+  @@index([searchVector], type: Gin)
+}
+
+// The decisions a project serves (FR-29): up to 10.
+model ProjectDecision {
+  projectId   String
+  decisionId  String
+  workspaceId String
+  createdAt   DateTime @default(now())
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  decision    Decision @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, decisionId])
+  @@index([decisionId])
+}
+
+// A time box created, started and completed by the work sweep (FR-38 to
+// FR-46). startsAt is 00:00 in the workspace's cycle time zone on the start
+// day; endsAt is exclusive. report is the frozen CycleReport at completion.
+model Cycle {
+  id           String          @id @default(cuid())
+  workspaceId  String
+  number       Int
+  startsAt     DateTime
+  endsAt       DateTime
+  startedAt    DateTime?
+  completedAt  DateTime?
+  scopeAtStart Int?
+  report       Json?
+  createdAt    DateTime        @default(now())
+  workspace    Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  tasks        Task[]
+  snapshots    CycleSnapshot[]
+
+  @@unique([workspaceId, number])
+  @@index([workspaceId, startsAt])
+}
+
+// One day of a cycle (FR-42); day is 00:00 UTC of the zone's calendar day.
+model CycleSnapshot {
+  cycleId            String
+  day                DateTime
+  scope              Int
+  started            Int
+  done               Int
+  decisionsDelivered Int
+  cycle              Cycle    @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+
+  @@id([cycleId, day])
+}
+
+// A GitHub App installation (FR-48, FR-49). Tokens are never stored (NFR-3).
+model GitHubInstallation {
+  id             String             @id @default(cuid())
+  installationId BigInt             @unique
+  accountLogin   String
+  // User | Organization
+  accountType    String
+  suspendedAt    DateTime?
+  createdAt      DateTime           @default(now())
+  connections    GitHubConnection[]
+  repositories   GitHubRepository[]
+}
+
+// An installation connected to a workspace (FR-48), with the pull request
+// comment setting (FR-59) and the last ADR publish target (FR-75).
+model GitHubConnection {
+  id               String             @id @default(cuid())
+  workspaceId      String
+  installationRef  String
+  connectedById    String?
+  connectedByLabel String
+  whyComments      Boolean            @default(false)
+  adrRepoId        BigInt?
+  adrPath          String             @default("docs/adr")
+  adrPullUrl       String?
+  adrPublishedAt   DateTime?
+  createdAt        DateTime           @default(now())
+  workspace        Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  installation     GitHubInstallation @relation(fields: [installationRef], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, installationRef])
+  @@index([installationRef])
+}
+
+// A repository an installation can reach (FR-49); fullName is lower-cased.
+model GitHubRepository {
+  id               String             @id @default(cuid())
+  installationRef  String
+  repoId           BigInt             @unique
+  fullName         String
+  isPrivate        Boolean
+  defaultBranch    String?
+  canWriteContents Boolean            @default(false)
+  removedAt        DateTime?
+  installation     GitHubInstallation @relation(fields: [installationRef], references: [id], onDelete: Cascade)
+
+  @@index([installationRef])
+  @@index([fullName])
+}
+
+// A pull request, issue or commit linked to a task or a decision (FR-51 to
+// FR-53, FR-60). Exactly one of taskId and decisionId, and the number (pull
+// requests and issues) or the SHA (commits), are CHECKs; uniqueness per item
+// is enforced by partial unique indexes as well, since number and sha are
+// null on the other kinds. Bodies are never stored (NFR-3).
+model GitHubLink {
+  id              String           @id @default(cuid())
+  workspaceId     String
+  taskId          String?
+  decisionId      String?
+  kind            GitHubLinkKind
+  origin          GitHubLinkOrigin
+  // Lower-cased owner/name.
+  repoFullName    String
+  number          Int?
+  // 40 hex when known; manual short SHAs are kept as given.
+  sha             String?
+  mergeSha        String?
+  url             String
+  // Up to 256.
+  title           String?
+  state           GitHubLinkState  @default(UNKNOWN)
+  reviewRequested Boolean          @default(false)
+  closing         Boolean          @default(false)
+  branch          String?
+  authorLogin     String?
+  authorGitHubId  BigInt?
+  mergedAt        DateTime?
+  closedAt        DateTime?
+  // The App's comment on this pull request (one per pull request per
+  // workspace, kept on the first link row; FR-59).
+  whyCommentId    BigInt?
+  whyCommentAt    DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  task            Task?            @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  decision        Decision?        @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, kind, repoFullName, number, sha])
+  @@unique([decisionId, kind, repoFullName, number, sha])
+  @@index([workspaceId, repoFullName, number])
+  @@index([sha])
+  @@index([mergeSha])
+}
+
+// Webhook deliveries already processed (FR-50, NFR-11), kept for 7 days.
+model GitHubDelivery {
+  // X-GitHub-Delivery
+  id         String   @id
+  event      String
+  receivedAt DateTime @default(now())
+
+  @@index([receivedAt])
+}
+
+// A rule (FR-61 to FR-70): one trigger, up to 5 conditions and up to 5
+// actions, as validated JSON (packages/validators/src/automation.ts). Off
+// until turned on; turned off after 5 failures in a row. Name 1 to 80 is a
+// CHECK.
+model Automation {
+  id             String          @id @default(cuid())
+  workspaceId    String
+  name           String
+  enabled        Boolean         @default(false)
+  trigger        WorkEventKind
+  // RuleCondition[]
+  conditions     Json            @default("[]")
+  // RuleAction[]
+  actions        Json
+  position       String
+  createdById    String?
+  createdByLabel String
+  failureStreak  Int             @default(0)
+  lastRunAt      DateTime?
+  lastError      String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  workspace      Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  runs           AutomationRun[]
+
+  @@index([workspaceId, trigger, enabled])
+}
+
+// One rule run for one subject of one work event (FR-66, FR-68): unique, so
+// a repeated processing finds it and skips. Kept for 30 days.
+model AutomationRun {
+  id           String               @id @default(cuid())
+  automationId String
+  workspaceId  String
+  eventId      BigInt
+  // "COM-42", "Decision 7", "Cycle 6"
+  subjectLabel String
+  outcome      AutomationRunOutcome
+  // Up to 300.
+  detail       String?
+  actionCount  Int                  @default(0)
+  createdAt    DateTime             @default(now())
+  automation   Automation           @relation(fields: [automationId], references: [id], onDelete: Cascade)
+
+  @@unique([automationId, eventId, subjectLabel])
+  @@index([automationId, createdAt(sort: Desc)])
+  @@index([workspaceId, createdAt])
+}
+
+// The work-event outbox (TDD, Design overview): written in the transaction of
+// the change a rule can react to, processed after commit by
+// processWorkEvents (server/work/events.ts) and by the work sweep. Kept for
+// 30 days after processing.
+model WorkEvent {
+  id          BigInt        @id @default(autoincrement())
+  workspaceId String
+  kind        WorkEventKind
+  // Subjects for task and pull request triggers.
+  taskIds     String[]      @default([])
+  decisionId  String?
+  cycleId     String?
+  linkId      String?
+  actorId     String?
+  // Set when a rule caused it (FR-67).
+  ruleId      String?
+  depth       Int           @default(0)
+  // Small: { from, to, closing, repo, prNumber, authorGitHubId }.
+  payload     Json          @default("{}")
+  attempts    Int           @default(0)
+  processedAt DateTime?
+  createdAt   DateTime      @default(now())
+
+  @@index([workspaceId, id])
+}
+
+// ─── Intelligence (H6 TDD, Data model) ───────────────────────────────────────
+
+enum AiFeature {
+  CATCH_UP
+  ASK
+  DRAFT
+  CHECK
+  DIGEST
+}
+
+enum AiOutcome {
+  OK
+  NOT_FOUND
+  CACHED
+  LIMITED
+  BUSY
+  UNAVAILABLE
+  INVALID
+  ERROR
+}
+
+enum AiRating {
+  HELPFUL
+  NOT_HELPFUL
+}
+
+enum AiFeedbackReason {
+  WRONG
+  MISSING_SOURCE
+  NOT_USEFUL
+  OTHER
+}
+
+enum DecisionCheckVerdict {
+  DUPLICATE
+  CONTRADICTS
+  RELATED
+  UNRELATED
+}
+
+// One row per AI request (FR-7): made, refused, cached or failed. Never a
+// question, prompt, source text or output. userId is null for the digest
+// brief and after erasure. Pruned after 90 days (server/ai/cache.ts pruneAi).
+model AiUsage {
+  id           BigInt       @id @default(autoincrement())
+  workspaceId  String
+  userId       String?
+  feature      AiFeature
+  model        String
+  inputTokens  Int          @default(0)
+  outputTokens Int          @default(0)
+  sourceCount  Int          @default(0)
+  outcome      AiOutcome
+  latencyMs    Int          @default(0)
+  createdAt    DateTime     @default(now())
+  workspace    Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user         User?        @relation("AiUsageUser", fields: [userId], references: [id], onDelete: SetNull)
+  feedback     AiFeedback[]
+
+  @@index([workspaceId, createdAt])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+// Validated model output (FR-16), keyed by a hash of the feature, the viewer
+// (or "shared"), the scope, the normalized input and the source refs with
+// their update times. Citations are stored as source ids and re-checked for
+// readability whenever the output is shown again.
+model AiCache {
+  id          String    @id @default(cuid())
+  key         String    @unique
+  workspaceId String
+  // null: shared by design (the digest brief, checks on decisions).
+  userId      String?
+  feature     AiFeature
+  output      Json
+  // SourceRef[]: { id, type, refId, updatedAt, title, href }
+  sources     Json
+  sourceHash  String
+  usageId     BigInt?
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User?     @relation("AiCacheUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, feature])
+  @@index([userId, workspaceId])
+  @@index([expiresAt])
+}
+
+// Helpful / Not helpful on one AI output (FR-9), at most once per member and
+// output (changeable). Never text.
+model AiFeedback {
+  id          String            @id @default(cuid())
+  usageId     BigInt
+  userId      String?
+  workspaceId String
+  feature     AiFeature
+  rating      AiRating
+  reason      AiFeedbackReason?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  usage       AiUsage           @relation(fields: [usageId], references: [id], onDelete: Cascade)
+  user        User?             @relation("AiFeedbackUser", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([usageId, userId])
+  @@index([workspaceId, createdAt])
+}
+
+// A duplicate or contradiction check of one decision version against one
+// candidate (FR-37 to FR-41). reason quotes both decisions, which every
+// member can read. CHECKs in migration 20270103_intelligence: the two
+// decisions differ and reason is at most 240 characters.
+model DecisionCheck {
+  id               String               @id @default(cuid())
+  workspaceId      String
+  decisionId       String
+  candidateId      String
+  verdict          DecisionCheckVerdict
+  reason           String
+  // Source ids resolved to { decisionId } pairs.
+  citations        Json
+  decisionVersion  Int
+  candidateVersion Int
+  acknowledgedAt   DateTime?
+  acknowledgedById String?
+  dismissedAt      DateTime?
+  dismissedById    String?
+  notifiedAt       DateTime?
+  usageId          BigInt?
+  createdAt        DateTime             @default(now())
+  decision         Decision             @relation("CheckedDecision", fields: [decisionId], references: [id], onDelete: Cascade)
+  candidate        Decision             @relation("CheckCandidate", fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@unique([decisionId, candidateId])
+  @@index([candidateId])
+  @@index([workspaceId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Enterprise (H7 TDD, Data model). One additive migration, 20270104_enterprise.
+// CHECKs, partial unique indexes and partial indexes are in the migration
+// because Prisma cannot express them. With no policy rows, teams, guests,
+// tokens, endpoints or connections nothing behaves differently (NFR-1).
+// ---------------------------------------------------------------------------
+
+// The thirteen capabilities (FRD, Capabilities; lib/enterprise/capabilities.ts).
+enum Capability {
+  CREATE_DISCUSSION
+  PROPOSE_DECISION
+  FINALIZE_DECISION
+  CREATE_CHANNEL
+  CREATE_PAGE
+  INVITE_MEMBERS
+  INVITE_GUESTS
+  MANAGE_TEAMS
+  USE_API
+  VIEW_AUDIT_LOG
+  MANAGE_INTEGRATIONS
+  IMPORT_DATA
+  EXPORT_WORKSPACE
+}
+
+// A capability's lowest role; NOBODY only for USE_API (FR-15).
+enum CapabilityRole {
+  MEMBER
+  ADMIN
+  OWNER
+  NOBODY
+}
+
+// TEAM_OWN: a FINALIZE_DECISION team grant for the team's own decisions only (FR-16).
+enum GrantScope {
+  ALL
+  TEAM_OWN
+}
+
+enum GuestGrantKind {
+  CHANNEL
+  PAGE
+  DECISION
+}
+
+// Channel: PARTICIPATE; page: READ or COMMENT; decision: PARTICIPATE (FR-20).
+enum GuestAccess {
+  READ
+  COMMENT
+  PARTICIPATE
+}
+
+// How an action was made (FR-3).
+enum ActionVia {
+  APP
+  API
+  SCIM
+  IMPORT
+  AUTOMATION
+  SYSTEM
+}
+
+enum AuditActorType {
+  USER
+  API_TOKEN
+  SCIM
+  SYSTEM
+}
+
+// The audit log's admin areas (FRD, Admin events).
+enum AuditArea {
+  ACCESS
+  INTEGRATIONS
+  SECURITY
+  DATA
+}
+
+enum AuditAction {
+  POLICY_CHANGED
+  CAPABILITY_GRANTED
+  CAPABILITY_REVOKED
+  INVITE_CREATED
+  INVITE_REVOKED
+  GUEST_INVITED
+  GUEST_GRANT_ADDED
+  GUEST_GRANT_REMOVED
+  GUEST_EXTENDED
+  GUEST_PROMOTED
+  GUEST_REMOVED
+  API_TOKEN_CREATED
+  API_TOKEN_REVOKED
+  WEBHOOK_CREATED
+  WEBHOOK_UPDATED
+  WEBHOOK_DELETED
+  WEBHOOK_SECRET_ROTATED
+  WEBHOOK_DISABLED
+  IMPORT_STARTED
+  IMPORT_UNDONE
+  DOMAIN_ADDED
+  DOMAIN_VERIFIED
+  DOMAIN_REMOVED
+  SSO_CONFIGURED
+  SSO_TESTED
+  SSO_ENABLED
+  SSO_DISABLED
+  SSO_ENFORCED
+  SSO_SIGN_IN
+  SSO_SIGN_IN_FAILED
+  SCIM_TOKEN_CREATED
+  SCIM_TOKEN_REVOKED
+  SCIM_USER_CREATED
+  SCIM_USER_UPDATED
+  SCIM_USER_DEACTIVATED
+  SCIM_USER_REACTIVATED
+  TWO_STEP_REQUIRED
+  TWO_STEP_NOT_REQUIRED
+  RETENTION_CHANGED
+  RETENTION_RUN
+  WORKSPACE_EXPORTED
+  AUDIT_EXPORTED
+}
+
+enum ApiTokenKind {
+  PERSONAL
+  WORKSPACE
+  SCIM
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  DELIVERED
+  FAILED
+}
+
+enum ImportKind {
+  MARKDOWN
+  CSV_DATABASE
+  CSV_TASKS
+  NOTION
+}
+
+enum ImportStatus {
+  RUNNING
+  COMPLETED
+  CANCELLED
+  UNDONE
+}
+
+enum ExportKind {
+  WORKSPACE
+  AUDIT
+}
+
+enum ExportStatus {
+  QUEUED
+  BUILDING
+  READY
+  FAILED
+  EXPIRED
+}
+
+// A named group of full members (FR-7 to FR-13). Archived, never deleted;
+// CHECKs on the name (1 to 60) and the handle (2 to 30 of a-z 0-9 - _).
+model Team {
+  id             String             @id @default(cuid())
+  workspaceId    String
+  name           String
+  // Lower-case, unique among the workspace's teams.
+  handle         String
+  description    String?
+  archivedAt     DateTime?
+  createdById    String?
+  createdByLabel String
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  workspace      Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  members        TeamMember[]
+  conversations  ConversationTeam[]
+  grants         CapabilityGrant[]
+  decisions      Decision[]
+  tasks          Task[]
+
+  @@unique([workspaceId, handle])
+  @@unique([workspaceId, id])
+  @@index([workspaceId, archivedAt])
+}
+
+// Leaving or being removed from the workspace removes the row (cascade from
+// the membership, FR-8).
+model TeamMember {
+  teamId      String
+  workspaceId String
+  userId      String
+  isLead      Boolean         @default(false)
+  addedById   String?
+  createdAt   DateTime        @default(now())
+  team        Team            @relation(fields: [workspaceId, teamId], references: [workspaceId, id], onDelete: Cascade)
+  membership  WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@id([teamId, userId])
+  @@index([workspaceId, userId])
+}
+
+// A team added to a channel (FR-11).
+model ConversationTeam {
+  conversationId String
+  teamId         String
+  workspaceId    String
+  addedById      String?
+  createdAt      DateTime     @default(now())
+  team           Team         @relation(fields: [workspaceId, teamId], references: [workspaceId, id], onDelete: Cascade)
+  conversation   Conversation @relation(fields: [workspaceId, conversationId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@id([conversationId, teamId])
+  @@index([teamId])
+}
+
+// A capability's lowest role when it differs from the default (FR-15). No
+// row: the default applies.
+model CapabilityPolicy {
+  workspaceId String
+  capability  Capability
+  lowestRole  CapabilityRole
+  updatedById String?
+  updatedAt   DateTime       @updatedAt
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, capability])
+}
+
+// A capability given to a team or a person beyond their role (FR-16).
+// CHECKs: exactly one of teamId and userId; TEAM_OWN only on a
+// FINALIZE_DECISION team grant. Partial unique indexes keep one grant per
+// target. A person's grants are deleted when they leave the workspace
+// (removeMemberCore) and when their account goes (cascade).
+model CapabilityGrant {
+  id          String     @id @default(cuid())
+  workspaceId String
+  capability  Capability
+  teamId      String?
+  userId      String?
+  scope       GrantScope @default(ALL)
+  createdById String?
+  createdAt   DateTime   @default(now())
+  workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  team        Team?      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  // Leaves with the membership, so someone who returns does not regain it.
+  membership  WorkspaceMember? @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@index([workspaceId, capability])
+  @@index([teamId])
+  @@index([workspaceId, userId])
+}
+
+// One guest's access to one channel, page or decision (FR-20 to FR-22).
+// CHECKs: exactly one target matching kind, and the access allowed per kind.
+model GuestGrant {
+  id             String          @id @default(cuid())
+  workspaceId    String
+  userId         String
+  kind           GuestGrantKind
+  conversationId String?
+  pageId         String?
+  decisionId     String?
+  access         GuestAccess
+  grantedById    String?
+  createdAt      DateTime        @default(now())
+  membership     WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+  workspace      Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  conversation   Conversation?   @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  page           Page?           @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  decision       Decision?       @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, conversationId])
+  @@unique([userId, pageId])
+  @@unique([userId, decisionId])
+  @@index([workspaceId, userId])
+  @@index([conversationId])
+  @@index([pageId])
+  @@index([decisionId])
+}
+
+// An admin event (FR-4): admin-only, append-only, written in the same
+// transaction as the change by recordAudit (server/enterprise/audit.ts).
+// details never holds secrets or bodies. Pruned past the workspace's audit
+// retention (FR-30).
+model AuditEvent {
+  id          String         @id @default(cuid())
+  workspaceId String
+  actorType   AuditActorType
+  actorUserId String?
+  actorLabel  String
+  actorRole   WorkspaceRole?
+  via         ActionVia      @default(APP)
+  viaRef      String?
+  viaLabel    String?
+  area        AuditArea
+  action      AuditAction
+  // "TEAM" | "MEMBER" | "TOKEN" | "WEBHOOK" | "DOMAIN" | "SSO" | "IMPORT" | "EXPORT" | "WORKSPACE" | ...
+  targetType  String
+  targetId    String?
+  targetLabel String?
+  details     Json?
+  ip          String?
+  device      String?
+  createdAt   DateTime       @default(now())
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  actor       User?          @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([workspaceId, action, createdAt(sort: Desc)])
+  @@index([workspaceId, actorUserId, createdAt(sort: Desc)])
+  @@index([createdAt])
+  @@index([actorUserId])
+  // The audit log searches labels (#505); needs the pg_trgm extension.
+  @@index([targetLabel(ops: raw("gin_trgm_ops"))], type: Gin)
+}
+
+// A bearer token (FR-32 to FR-34, FR-64). id is the public part of
+// "cmns_<pat|ws|scim>_<id>_<secret>"; only a SHA-256 hash of the secret is
+// kept (server/enterprise/tokens.ts). CHECK: a PERSONAL token has an owner
+// and no workspace; WORKSPACE and SCIM tokens have a workspace.
+model ApiToken {
+  id             String          @id
+  kind           ApiTokenKind
+  name           String
+  userId         String?
+  workspaceId    String?
+  allWorkspaces  Boolean         @default(false)
+  workspaceIds   String[]        @default([])
+  scopes         String[]
+  secretHash     String
+  lastFour       String
+  expiresAt      DateTime?
+  lastUsedAt     DateTime?
+  revokedAt      DateTime?
+  revokedById    String?
+  createdById    String?
+  createdByLabel String
+  createdAt      DateTime        @default(now())
+  user           User?           @relation("ApiTokenOwner", fields: [userId], references: [id], onDelete: Cascade)
+  workspace      Workspace?      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  blocks         ApiTokenBlock[]
+
+  @@index([userId, revokedAt])
+  @@index([workspaceId, kind, revokedAt])
+}
+
+// An admin revoked a member's personal token for one workspace (FR-33).
+model ApiTokenBlock {
+  tokenId     String
+  workspaceId String
+  blockedById String?
+  createdAt   DateTime  @default(now())
+  token       ApiToken  @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([tokenId, workspaceId])
+  @@index([workspaceId])
+}
+
+// A webhook receiver (FR-41 to FR-48). Secrets are sealed
+// (server/enterprise/seal.ts) and never returned after creation.
+model WebhookEndpoint {
+  id                   String            @id @default(cuid())
+  workspaceId          String
+  url                  String
+  description          String?
+  // Empty: all events.
+  events               String[]          @default([])
+  secretSealed         String
+  previousSecretSealed String?
+  previousSecretUntil  DateTime?
+  enabled              Boolean           @default(true)
+  disabledAt           DateTime?
+  // "failing" | "manual"
+  disabledReason       String?
+  failingSince         DateTime?
+  consecutiveFailures  Int               @default(0)
+  createdById          String?
+  createdByLabel       String
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+  workspace            Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deliveries           WebhookDelivery[]
+
+  @@index([workspaceId, enabled])
+}
+
+// The outbox (NFR-13): written in the same transaction as its activity event.
+model WebhookEvent {
+  // "evt_" + 24 url-safe characters (Commons-Delivery).
+  id              String            @id
+  workspaceId     String
+  type            String
+  payload         Json
+  activityEventId String?
+  createdAt       DateTime          @default(now())
+  workspace       Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deliveries      WebhookDelivery[]
+
+  @@index([workspaceId, createdAt])
+  @@index([createdAt])
+}
+
+model WebhookDelivery {
+  id             String                @id @default(cuid())
+  endpointId     String
+  eventId        String
+  status         WebhookDeliveryStatus @default(PENDING)
+  attempts       Int                   @default(0)
+  nextAttemptAt  DateTime?
+  lastStatusCode Int?
+  lastDurationMs Int?
+  // A code: "timeout" | "refused_address" | "redirect" | "tls" | "network" | "http"
+  lastError      String?
+  // { headers, body: first 512 characters }
+  lastResponse   Json?
+  deliveredAt    DateTime?
+  createdAt      DateTime              @default(now())
+  endpoint       WebhookEndpoint       @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  event          WebhookEvent          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAttemptAt])
+  @@index([endpointId, createdAt(sort: Desc)])
+  @@index([eventId])
+  @@index([createdAt])
+}
+
+// An import (FR-49 to FR-55). Items are parsed on the device and sent in batches.
+model ImportJob {
+  id             String       @id @default(cuid())
+  workspaceId    String
+  kind           ImportKind
+  // The uploaded file's name.
+  name           String
+  status         ImportStatus @default(RUNNING)
+  parentPageId   String?
+  // { pages, databases, rows, tasks }
+  expected       Json
+  created        Json         @default("{}")
+  warnings       Json         @default("[]")
+  lastBatch      Int          @default(0)
+  createdById    String?
+  createdByLabel String
+  createdAt      DateTime     @default(now())
+  completedAt    DateTime?
+  undoneAt       DateTime?
+  workspace      Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  items          ImportItem[]
+
+  @@index([workspaceId, createdAt(sort: Desc)])
+  @@index([status, createdAt])
+}
+
+// Source path to created item, for idempotent batches, link rewriting and
+// undo; pruned 8 days after completion.
+model ImportItem {
+  jobId     String
+  // Normalized path inside the upload, or "row:<n>".
+  sourceKey String
+  // "page" | "database" | "row" | "task"
+  kind      String
+  refId     String
+  createdAt DateTime  @default(now())
+  job       ImportJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@id([jobId, sourceKey])
+}
+
+// An email domain a workspace proves through DNS (FR-56). A partial unique
+// index lets one workspace at most verify a domain; CHECK on the format.
+model WorkspaceDomain {
+  id            String    @id @default(cuid())
+  workspaceId   String
+  // Lower-case, IDNA ASCII.
+  domain        String
+  token         String
+  verifiedAt    DateTime?
+  lastCheckedAt DateTime?
+  checkUntil    DateTime
+  createdAt     DateTime  @default(now())
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, domain])
+  @@index([domain])
+}
+
+// The workspace's OpenID Connect connection (FR-57); the client secret is sealed.
+model SsoConnection {
+  workspaceId        String    @id
+  issuer             String
+  clientId           String
+  clientSecretSealed String
+  jitEnabled         Boolean   @default(true)
+  testedAt           DateTime?
+  testedById         String?
+  testedEmail        String?
+  configuredById     String?
+  configuredAt       DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  workspace          Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+// An SSO identity linked to an account (FR-61), matched on issuer and subject.
+model SsoIdentity {
+  id           String    @id @default(cuid())
+  workspaceId  String
+  userId       String
+  issuer       String
+  subject      String
+  email        String
+  createdAt    DateTime  @default(now())
+  lastSignInAt DateTime?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([issuer, subject])
+  @@unique([workspaceId, userId])
+}
+
+// A SCIM User resource (FR-66 to FR-68); id is the SCIM id.
+model ScimIdentity {
+  id          String    @id @default(cuid())
+  workspaceId String
+  userId      String
+  externalId  String?
+  // The email, lower-case.
+  userName    String
+  givenName   String?
+  familyName  String?
+  displayName String?
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@unique([workspaceId, externalId])
+  @@unique([workspaceId, userName])
+  @@index([userId])
+}
+
+// A workspace or large audit export built by the sweep into file storage (FR-29, FR-74).
+model WorkspaceExport {
+  id               String       @id @default(cuid())
+  workspaceId      String
+  kind             ExportKind
+  status           ExportStatus @default(QUEUED)
+  // Audit exports: the filters.
+  filters          Json?
+  requestedById    String?
+  requestedByLabel String
+  storageKey       String?
+  sizeBytes        Int?
+  error            String?
+  expiresAt        DateTime?
+  createdAt        DateTime     @default(now())
+  completedAt      DateTime?
+  workspace        Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt(sort: Desc)])
+  @@index([status])
+}
+
+// ---------------------------------------------------------------------------
+// Public Premises (TDD, Data model). One additive migration,
+// 20270105_public_premises. CHECKs and partial unique indexes are in the
+// migration because Prisma cannot express them. Nothing here belongs to a
+// workspace except DecisionReopening and DecisionPremiseNotice.
+// ---------------------------------------------------------------------------
+
+enum PremiseStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum PremiseAnswer {
+  HOLDS
+  NO_LONGER
+}
+
+enum PremiseCheckKind {
+  REPO_LICENSE
+  END_DATE
+  NPM_DEPRECATED
+  REPO_ARCHIVED
+}
+
+enum PremiseCheckOutcome {
+  UNCHANGED
+  DIFFERENT
+  UNREADABLE
+}
+
+enum PremiseFindingStatus {
+  OPEN
+  CONFIRMED
+  REJECTED
+}
+
+enum ReopeningOutcome {
+  KEPT
+  REPLACED
+  CORRECTED
+}
+
+enum NoticeAnswer {
+  RELIED
+  NOT_ABOUT
+}
+
+// A numbered public statement with an answer. Only the curator's service
+// (server/premises/curator.service.ts) changes an answer (FR-14).
+model Premise {
+  id             String                  @id @default(cuid())
+  // Shown as P-0031. Never reused or changed (FR-1).
+  number         Int                     @unique
+  status         PremiseStatus           @default(DRAFT)
+  answer         PremiseAnswer
+  statement      String
+  // The rest of the premise file, validated on import: kind, notice, why,
+  // holdsWhen, ifYouReliedOnIt, instead, knownBy, sourceName, match,
+  // repository, evidence[], history[].
+  content        Json
+  contentHash    String
+  sourceUrl      String
+  // Only a premise that still holds is checked (FR-10).
+  checkKind      PremiseCheckKind?
+  // { repo, repoId } | { package } | { endsOn, scheduleUrl, key }
+  checkTarget    Json?
+  // What was last accepted: { path, sha, spdx } | { deprecated } | { archived }
+  baseline       Json?
+  // The day of the current answer, when a source gives it.
+  changedOn      DateTime?
+  // The last readable check.
+  lastCheckedAt  DateTime?
+  // The UTC day of the last attempt: how one sweep claims the day's check.
+  lastAttemptDay DateTime?
+  // After "Commons read it wrong" (FR-22).
+  snoozedUntil   DateTime?
+  // Off: public and linkable, but it gives no notices (FR-72).
+  matchingOn     Boolean                 @default(true)
+  publishedAt    DateTime?
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+  checks         PremiseCheck[]
+  findings       PremiseFinding[]
+  changes        PremiseChange[]
+  events         PremiseEvent[]
+  reasons        DecisionAssumption[]
+  reopenings     DecisionReopening[]
+  notices        DecisionPremiseNotice[]
+
+  @@index([status, answer, number])
+  @@index([status, lastAttemptDay])
+}
+
+// One daily reading of a source. Kept 90 days (FR-16).
+model PremiseCheck {
+  id        String              @id @default(cuid())
+  premiseId String
+  outcome   PremiseCheckOutcome
+  observed  Json?
+  // "timeout", "404", "unexpected body"
+  problem   String?
+  createdAt DateTime            @default(now())
+  premise   Premise             @relation(fields: [premiseId], references: [id], onDelete: Cascade)
+
+  @@index([premiseId, createdAt])
+  @@index([createdAt])
+}
+
+// Something a check noticed, waiting for the curator. At most one OPEN for
+// each premise: a partial unique index in the migration (FR-13).
+model PremiseFinding {
+  id           String               @id @default(cuid())
+  premiseId    String
+  status       PremiseFindingStatus @default(OPEN)
+  before       Json
+  observed     Json
+  settledAt    DateTime?
+  settledById  String?
+  // WORDING | STILL_TRUE | MISREAD
+  rejectReason String?
+  note         String?
+  createdAt    DateTime             @default(now())
+  premise      Premise              @relation(fields: [premiseId], references: [id], onDelete: Cascade)
+  settledBy    User?                @relation(fields: [settledById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([premiseId, createdAt])
+  @@index([settledById])
+}
+
+// A confirmed move of an answer. Never deleted; a wrong one is corrected in
+// the open (FR-25). Decisions reopen after fanOutAt, ten minutes later.
+model PremiseChange {
+  id               String              @id @default(cuid())
+  premiseId        String
+  // Null when a curator changed it by hand (FR-26).
+  findingId        String?             @unique
+  fromAnswer       PremiseAnswer
+  toAnswer         PremiseAnswer
+  changedOn        DateTime
+  summary          String
+  sourceUrl        String
+  confirmedById    String?
+  confirmedAt      DateTime            @default(now())
+  fanOutAt         DateTime
+  fanOutDoneAt     DateTime?
+  correctedAt      DateTime?
+  correctedById    String?
+  correction       String?
+  // The correction has its own fan-out.
+  correctionDoneAt DateTime?
+  premise          Premise             @relation(fields: [premiseId], references: [id], onDelete: Cascade)
+  reopenings       DecisionReopening[]
+
+  @@index([premiseId, confirmedAt])
+  @@index([fanOutDoneAt, fanOutAt])
+}
+
+// Everything a curator did, append only: no service updates or deletes one,
+// except that closing an account removes its id and label (FR-28).
+model PremiseEvent {
+  id         String   @id @default(cuid())
+  premiseId  String
+  // IMPORTED EDITED PUBLISHED SENT_BACK FOUND CONFIRMED REJECTED CORRECTED
+  kind       String
+  actorId    String?
+  actorLabel String
+  detail     Json
+  createdAt  DateTime @default(now())
+  premise    Premise  @relation(fields: [premiseId], references: [id], onDelete: Cascade)
+
+  @@index([premiseId, createdAt])
+}
+
+// A decided decision whose reason gave way. Open while closedAt is null.
+model DecisionReopening {
+  id              String            @id @default(cuid())
+  workspaceId     String
+  decisionId      String
+  premiseId       String
+  // Null: the premise was already false when it was imported. One such row for
+  // each decision and premise: a partial unique index in the migration.
+  premiseChangeId String?
+  // The sentence shown, kept as it was.
+  cause           String
+  openedAt        DateTime          @default(now())
+  closedAt        DateTime?
+  outcome         ReopeningOutcome?
+  closedById      String?
+  closedByLabel   String?
+  reason          String?
+  decision        Decision          @relation(fields: [workspaceId, decisionId], references: [workspaceId, id], onDelete: Cascade)
+  premise         Premise           @relation(fields: [premiseId], references: [id], onDelete: Restrict)
+  change          PremiseChange?    @relation(fields: [premiseChangeId], references: [id], onDelete: Restrict)
+  closedBy        User?             @relation(fields: [closedById], references: [id], onDelete: SetNull)
+
+  @@unique([decisionId, premiseChangeId])
+  @@index([workspaceId, closedAt])
+  @@index([decisionId, closedAt])
+  @@index([premiseId])
+  @@index([premiseChangeId])
+  @@index([closedById])
+}
+
+// A premise that a saved decision's text relies on and that is no longer true
+// (FR-58 to FR-62, FR-68). answer is null until someone answers it.
+model DecisionPremiseNotice {
+  id              String        @id @default(cuid())
+  workspaceId     String
+  decisionId      String
+  premiseId       String
+  // "reason", "question", "outcome" or a template key.
+  field           String
+  // The matched words, at most 120 characters. Never logged.
+  matched         String
+  answer          NoticeAnswer?
+  // Why it is still right to rely on it: RELIED only, 1 to 500 characters.
+  note            String?
+  answeredById    String?
+  answeredByLabel String?
+  answeredAt      DateTime?
+  createdAt       DateTime      @default(now())
+  decision        Decision      @relation(fields: [workspaceId, decisionId], references: [workspaceId, id], onDelete: Cascade)
+  premise         Premise       @relation(fields: [premiseId], references: [id], onDelete: Restrict)
+  answeredBy      User?         @relation(fields: [answeredById], references: [id], onDelete: SetNull)
+
+  @@unique([decisionId, premiseId])
+  @@index([premiseId, answer])
+  @@index([answeredById])
 }

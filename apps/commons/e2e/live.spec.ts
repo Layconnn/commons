@@ -96,9 +96,10 @@ test.describe("a live discussion", () => {
     const thread = maya.page.getByRole("list", { name: "Replies" });
     await expect(thread.getByText("Earlier point 24")).toBeAttached();
     const reading = thread.getByText("Earlier point 6:");
-    await reading.scrollIntoViewIfNeeded();
     const draft = maya.page.getByRole("region", { name: "Add your perspective" }).getByRole("textbox").first();
     await draft.fill("Half a thought about retries");
+    // She goes back up to read before finishing; the newest replies end the thread, out of sight.
+    await reading.scrollIntoViewIfNeeded();
     const before = (await reading.boundingBox())!.y;
 
     await sam.page.goto(path);
@@ -125,9 +126,9 @@ test.describe("a live discussion", () => {
     await maya.page.getByRole("region", { name: "Add your perspective" }).getByRole("textbox").first().fill("My unsent reply about retries");
 
     await sam.page.goto(path);
-    sam.page.on("dialog", (dialog) => void dialog.accept());
     await sam.page.getByRole("button", { name: "Discussion actions" }).click();
     await sam.page.getByRole("menuitem", { name: "Delete discussion" }).click();
+    await sam.page.getByRole("dialog").getByRole("button", { name: "Delete discussion" }).click();
 
     await expectLive(maya.page, async () => {
       await expect(maya.page.getByRole("alert").getByText("This discussion was deleted.")).toBeVisible({ timeout: LIVE_WITHIN });
@@ -153,7 +154,7 @@ test.describe("live lists and the overview", () => {
     }
     await sam.page.goto(`${base}/discussions`);
     await waitUntilLive(sam.page);
-    const list = sam.page.getByRole("list", { name: "Discussions" });
+    const list = sam.page.getByRole("table", { name: "Discussions" });
     const reading = list.getByText("Older question 5", { exact: true });
     await reading.scrollIntoViewIfNeeded();
     const before = (await reading.boundingBox())!.y;
@@ -186,7 +187,7 @@ test.describe("live lists and the overview", () => {
     });
     await sam.page.goto(`${base}/decisions`);
     await waitUntilLive(sam.page);
-    const row = sam.page.getByRole("link", { name: /Adopt Playwright/ });
+    const row = sam.page.getByRole("row", { name: /Adopt Playwright/ });
     await expect(row).toContainText("Proposal");
 
     await maya.page.goto(`${base}/decisions/${decision.id}`);
@@ -239,13 +240,47 @@ test.describe("a live decision page", () => {
     const { maya, sam, path } = await proposal(browser, true);
     await maya.page.goto(path);
     await waitUntilLive(maya.page);
-    await expect(maya.page.getByText("0 of 1 approved").first()).toBeVisible();
+    await expect(maya.page.getByRole("heading", { name: "Review · 0 of 1 approved" })).toBeVisible();
 
     await sam.page.goto("/workspace");
     await sam.page.getByRole("button", { name: "Approve Use Vercel Queues" }).click();
 
     await expectLive(maya.page, async () => {
-      await expect(maya.page.getByText("1 of 1 approved").first()).toBeVisible({ timeout: LIVE_WITHIN });
+      await expect(maya.page.getByRole("heading", { name: "Review · 1 of 1 approved" })).toBeVisible({ timeout: LIVE_WITHIN });
+    });
+
+    // The answer stays on Home and can change (arch redesign FR-26).
+    await expect(sam.page.getByText("You approved this")).toBeVisible();
+    await sam.page.getByRole("button", { name: "Change my answer: Use Vercel Queues" }).click();
+    await sam.page.getByRole("button", { name: "Object to Use Vercel Queues" }).click();
+    await sam.page.getByLabel("Why do you object?").fill("No way to replay a failed job");
+    await sam.page.getByRole("button", { name: "Send objection" }).click();
+    await expect(sam.page.getByText("You objected")).toBeVisible();
+    await expectLive(maya.page, async () => {
+      await expect(maya.page.locator("article").getByText("0 of 1 approved").first()).toBeVisible({ timeout: LIVE_WITHIN });
+    });
+  });
+
+  test("marking a reason as failed changes what a teammate's Home says they rely on", async ({ browser }) => {
+    const { maya, sam, path } = await proposal(browser, false);
+    const prisma = await db();
+    const id = path.split("/").at(-1)!;
+    const decision = await prisma.decision.update({ where: { id }, data: { status: "DECIDED", decidedAt: new Date(), ownerId: maya.id, revisitAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) } });
+    await prisma.decisionAssumption.create({ data: { workspaceId: decision.workspaceId, decisionId: id, position: 0, text: "The free tier covers us" } });
+    await sam.page.goto("/workspace");
+    const reasons = sam.page.getByRole("region", { name: "What we rely on" });
+    await expect(reasons.getByText("The one reason written down is marked as holding.")).toBeVisible();
+    await waitUntilLive(sam.page);
+
+    await maya.page.goto(path);
+    await maya.page.getByRole("region", { name: "Follow-through" }).getByRole("button", { name: "Revisit", exact: true }).click();
+    const revisit = maya.page.getByRole("dialog", { name: "Revisit this decision" });
+    await revisit.getByRole("group", { name: /The free tier covers us/ }).getByRole("radio", { name: "Failed" }).check();
+    await revisit.getByRole("button", { name: "6 months" }).click();
+    await revisit.getByRole("button", { name: "Record revisit" }).click();
+
+    await expectLive(sam.page, async () => {
+      await expect(reasons.getByText("The one reason written down is marked as no longer true.")).toBeVisible({ timeout: LIVE_WITHIN });
     });
   });
 
@@ -256,7 +291,8 @@ test.describe("a live decision page", () => {
     await expect(sam.page.getByRole("heading", { level: 1, name: "Use Vercel Queues" })).toBeVisible();
 
     await maya.page.goto(path);
-    await maya.page.getByRole("button", { name: "Delete proposal" }).click();
+    await maya.page.getByRole("button", { name: "More actions" }).click();
+    await maya.page.getByRole("menuitem", { name: "Delete proposal" }).click();
     await maya.page.getByRole("button", { name: "Delete", exact: true }).click();
 
     await expectLive(sam.page, async () => {
@@ -285,7 +321,7 @@ test.describe("live membership", () => {
     await (await db()).workspaceMember.update({ where: { workspaceId_userId: { workspaceId: workspace.id, userId: sam.id } }, data: { role: "ADMIN" } });
     await sam.page.goto(`${base}/members`);
     await waitUntilLive(sam.page);
-    const members = sam.page.getByRole("list", { name: "Members" });
+    const members = sam.page.getByRole("table", { name: "Members" });
     await expect(members.getByText("Lee", { exact: true })).toBeVisible();
 
     await removeMember(maya.page, base, "Lee");
@@ -339,7 +375,7 @@ test.describe("your account across tabs and devices", () => {
 
     await phone.page.goto("/settings/security/sessions");
     await phone.page.getByRole("button", { name: "Sign out all other sessions" }).click();
-    await phone.page.getByRole("group", { name: "Confirm signing out other sessions" }).or(phone.page.getByLabel("Confirm signing out other sessions")).getByRole("button", { name: "Sign out" }).click();
+    await phone.page.getByRole("dialog", { name: "Sign out the other session?" }).getByRole("button", { name: "Sign out", exact: true }).click();
 
     await expect(laptop.page).toHaveURL(/\/login\?signedOut=1$/, { timeout: LIVE_WITHIN });
     await expect(laptop.page.getByRole("status").filter({ hasText: "You were signed out on this device." })).toBeVisible();

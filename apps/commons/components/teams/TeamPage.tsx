@@ -1,0 +1,177 @@
+"use client";
+
+import { ArrowUpRight, Hash, Lock, Scale, SquareCheckBig, X } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+
+import type { TeamOwnedItem, TeamView } from "@repo/validators/enterprise";
+import type { TaskStatusValue } from "@repo/validators/task";
+import { timeAgo } from "@/components/activity/RecentActivity";
+import { ActionModal } from "@/components/common/ActionModal";
+import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { Button } from "@/components/ui/Button";
+import { StatusPill, type StatusTone } from "@/components/ui/Canopy";
+import { DataTable, RowLink, RowTitle } from "@/components/ui/DataTable";
+import { PageIntro } from "@/components/ui/PageIntro";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { useSidebarChannels } from "@/hooks/useChannels";
+import { teamError, useTeamActions, useTeams } from "@/hooks/useTeams";
+import { peopleCount } from "@/lib/enterprise/team-handles";
+import { trpc } from "@/lib/trpc/api-client";
+import { STATUS_LABELS } from "@/lib/work/labels";
+
+import { TeamDialog } from "./TeamDialog";
+import { TeamMembers } from "./TeamMembers";
+import { ArchiveTeamDialog } from "./TeamsDirectory";
+
+// A team's page (H7 F2.2, FR-9, FR-11 to FR-13): its people, the decisions and
+// open tasks it owns, and the channels it is in (only those the viewer can
+// see). Full content width. Live: team.changed, and the decision, task and
+// conversation rules (lib/live/rules.ts).
+type Tab = "members" | "decisions" | "tasks" | "channels";
+const TABS: ReadonlyArray<{ value: Tab; label: string }> = [
+  { value: "members", label: "Members" }, { value: "decisions", label: "Decisions" }, { value: "tasks", label: "Tasks" }, { value: "channels", label: "Channels" },
+];
+
+const DECISION_STATUS: Record<string, { label: string; tone: StatusTone }> = {
+  PROPOSED: { label: "Proposed", tone: "proposal" }, DECIDED: { label: "Decided", tone: "decided" }, SUPERSEDED: { label: "Replaced", tone: "replaced" },
+};
+
+function OwnedStatus({ item }: { item: TeamOwnedItem }) {
+  if (item.kind === "task") return <StatusPill tone="neutral">{STATUS_LABELS[item.status as TaskStatusValue] ?? item.status}</StatusPill>;
+  const status = DECISION_STATUS[item.status];
+  return <StatusPill tone={status?.tone ?? "neutral"}>{status?.label ?? item.status}</StatusPill>;
+}
+
+function Owned({ team, kind }: { team: TeamView; kind: "decisions" | "tasks" }) {
+  const [status, setStatus] = useState<"all" | "PROPOSED" | "DECIDED">("all");
+  const owned = trpc.team.owned.useInfiniteQuery(
+    { teamId: team.id, kind, ...(kind === "decisions" && status !== "all" ? { status } : {}) },
+    { getNextPageParam: (page) => page.nextCursor ?? undefined, placeholderData: (previous) => previous },
+  );
+  const items = owned.data?.pages.flatMap((page) => page.items) ?? [];
+  const Icon = kind === "decisions" ? Scale : SquareCheckBig;
+  return <div className="min-w-0" aria-busy={owned.isFetching || undefined}>
+    {kind === "decisions" ? <SegmentedControl label="Status" value={status} onChange={setStatus} options={[{ value: "all", label: "All" }, { value: "PROPOSED", label: "Proposed" }, { value: "DECIDED", label: "Decided" }]} className="mb-3" /> : null}
+    {owned.isLoading ? <LoadingState label={kind === "decisions" ? "Loading decisions…" : "Loading tasks…"} /> : null}
+    {owned.error ? <ErrorState title={kind === "decisions" ? "Decisions didn't load" : "Tasks didn't load"} onRetry={() => void owned.refetch()} retrying={owned.isFetching} /> : null}
+    {owned.data && !items.length ? <EmptyState title={kind === "decisions" ? "No decisions here." : "No open tasks."} description={`Choose @${team.handle} as the team on a ${kind === "decisions" ? "decision" : "task"} and it shows here.`} /> : null}
+    {items.length ? <DataTable
+      label={kind === "decisions" ? "Decisions this team owns" : "Open tasks this team owns"}
+      rows={items}
+      rowKey={(item) => item.id}
+      rowName={(item) => item.title}
+      columns={[
+        { key: "title", header: kind === "decisions" ? "Decision" : "Task", cell: (item) => <RowTitle icon={<Icon size={15} aria-hidden="true" />}><RowLink href={item.href}>{item.title}</RowLink></RowTitle> },
+        { key: "ref", header: "Number", width: "w-24", from: "md", cell: (item) => item.ref },
+        { key: "status", header: "Status", width: "w-32", cell: (item) => <OwnedStatus item={item} /> },
+        { key: "updated", header: "Updated", width: "w-32", from: "lg", cell: (item) => timeAgo(item.updatedAt) },
+      ]}
+      button={(item) => ({ key: "open", label: "Open", icon: ArrowUpRight, href: item.href })}
+    /> : null}
+    {owned.hasNextPage ? <Button className="mt-3" disabled={owned.isFetchingNextPage} onClick={() => void owned.fetchNextPage()}>{owned.isFetchingNextPage ? "Loading..." : "Show more"}</Button> : null}
+  </div>;
+}
+
+function Channels({ team }: { team: TeamView }) {
+  const id = useId();
+  const { workspaceId } = team;
+  const joined = useSidebarChannels(workspaceId);
+  const browse = trpc.channel.browse.useQuery({ workspaceId }, { staleTime: 30_000, retry: false });
+  const { addToChannel, removeFromChannel } = useTeamActions(workspaceId);
+  const [chosen, setChosen] = useState("");
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const channel = team.channels.find((item) => item.id === leaving);
+  const known = new Map([...(browse.data ?? []).map((channel) => [channel.id, channel.name] as const), ...(joined.channels ?? []).map((channel) => [channel.id, channel.name ?? ""] as const)]);
+  const options = [...known].filter(([channelId, name]) => name !== "general" && !team.channels.some((channel) => channel.id === channelId)).sort((a, b) => a[1].localeCompare(b[1]));
+  const busy = addToChannel.isPending || removeFromChannel.isPending;
+  const error = teamError(addToChannel.error, "Could not change the channels. Please try again.");
+  return <div className="min-w-0">
+    {!team.archived && options.length ? <div className="flex min-w-0 max-w-lg gap-2">
+      <label htmlFor={`${id}-channel`} className="sr-only">Channel</label>
+      <select id={`${id}-channel`} value={chosen} disabled={busy} onChange={(event) => { addToChannel.reset(); setChosen(event.target.value); }}
+        className="min-h-9 w-full min-w-0 rounded-sm border border-control-border bg-surface px-2.5 text-sm pointer-coarse:min-h-11 text-text-primary">
+        <option value="">Choose a channel</option>
+        {options.map(([channelId, name]) => <option key={channelId} value={channelId}>#{name}</option>)}
+      </select>
+      <Button disabled={!chosen || busy} onClick={() => { addToChannel.mutate({ teamId: team.id, conversationId: chosen }, { onSuccess: () => setChosen("") }); }}>{addToChannel.isPending ? "Adding..." : "Add to channel"}</Button>
+    </div> : null}
+    <p className="m-0 mt-2 text-xs leading-5 text-text-muted">The team&rsquo;s people join the channel, and people who join the team later do too. Channel creators and workspace managers can do this.</p>
+    {error ? <p role="alert" className="mt-3 text-sm text-danger">{error}</p> : null}
+    {team.channels.length ? <div className="mt-3"><DataTable
+      label="Channels this team is in"
+      rows={team.channels}
+      rowKey={(channel) => channel.id}
+      rowName={(channel) => `#${channel.name}`}
+      columns={[
+        { key: "channel", header: "Channel", cell: (channel) => <RowTitle icon={channel.kind === "PRIVATE_CHANNEL" ? <Lock size={14} aria-hidden="true" /> : <Hash size={14} aria-hidden="true" />}><RowLink href={`/workspace/${workspaceId}/c/${channel.id}`}>{channel.name}</RowLink></RowTitle> },
+        { key: "kind", header: "Open to", width: "w-28", from: "sm", cell: (channel) => channel.kind === "PRIVATE_CHANNEL" ? "Private" : "Everyone" },
+      ]}
+      button={(channel) => ({ key: "open", label: "Open", icon: ArrowUpRight, href: `/workspace/${workspaceId}/c/${channel.id}` })}
+      actions={(channel) => [{ key: "remove", label: "Remove team from channel", icon: X, danger: true, onSelect: () => { removeFromChannel.reset(); setLeaving(channel.id); } }]}
+    /></div> : <div className="mt-3"><EmptyState title="Not in any channel you can see." /></div>}
+    {channel ? <ActionModal title={`Remove ${team.name} from #${channel.name}?`} description="People who joined only through this team will leave the channel." confirmLabel="Remove team" busyLabel="Removing…" danger
+      busy={removeFromChannel.isPending} error={teamError(removeFromChannel.error, "Could not change the channels. Please try again.")} onClose={() => setLeaving(null)}
+      onConfirm={() => removeFromChannel.mutate({ teamId: team.id, conversationId: channel.id }, { onSuccess: () => setLeaving(null) })} /> : null}
+  </div>;
+}
+
+function Loaded({ team }: { team: TeamView }) {
+  const router = useRouter();
+  const id = useId();
+  const [tab, setTab] = useState<Tab>("members");
+  const [editing, setEditing] = useState(false);
+  const [archiving, setArchiving] = useState(false);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const onTabKey = (event: KeyboardEvent) => {
+    const index = TABS.findIndex((item) => item.value === tab);
+    const next = event.key === "ArrowRight" ? (index + 1) % TABS.length : event.key === "ArrowLeft" ? (index - 1 + TABS.length) % TABS.length : event.key === "Home" ? 0 : event.key === "End" ? TABS.length - 1 : -1;
+    if (next < 0) return;
+    event.preventDefault();
+    setTab(TABS[next]!.value);
+    tabRefs.current[next]?.focus();
+  };
+  return <>
+    <PageIntro
+      eyebrow={<Link href={`/workspace/${team.workspaceId}/teams`} className="text-brand-link hover:underline">Teams</Link>}
+      title={team.name}
+      meta={<><span>@{team.handle}</span><span aria-hidden="true">·</span><span>{peopleCount(team.memberCount)}</span>{team.archived ? <StatusPill tone="replaced">Archived</StatusPill> : null}</>}
+      actions={team.canManage ? <>
+        <Button onClick={() => setEditing(true)}>Edit</Button>
+        <Button onClick={() => setArchiving(true)}>{team.archived ? "Restore" : "Archive"}</Button>
+      </> : null}
+    >
+      {team.description ? <p className="m-0 mt-3 max-w-[70ch] wrap-anywhere text-text-secondary">{team.description}</p> : null}
+    </PageIntro>
+    {team.archived ? <p className="mt-4 border-l-[3px] border-callout-line bg-callout px-3 py-2 text-sm text-text-primary">This team is archived. It can&rsquo;t be mentioned or changed until it is restored.</p> : null}
+    <div role="tablist" aria-label="Team" onKeyDown={onTabKey} className="mt-4 flex gap-6 overflow-x-auto border-b border-border">
+      {TABS.map((item, index) => <button key={item.value} ref={(node) => { tabRefs.current[index] = node; }} type="button" role="tab" id={`${id}-${item.value}`}
+        aria-selected={tab === item.value} aria-controls={`${id}-panel`} tabIndex={tab === item.value ? 0 : -1} onClick={() => setTab(item.value)}
+        className={`min-h-11 shrink-0 border-b-[3px] text-sm ${tab === item.value ? "border-text-primary font-semibold text-text-primary" : "border-transparent text-text-secondary hover:border-control-border hover:text-text-primary"}`}>{item.label}</button>)}
+    </div>
+    <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`} className="min-w-0 pt-5">
+      {tab === "members" ? <TeamMembers team={team} /> : tab === "channels" ? <Channels team={team} /> : <Owned key={tab} team={team} kind={tab} />}
+    </div>
+    {archiving && team.canManage ? <ArchiveTeamDialog workspaceId={team.workspaceId} team={team} onClose={() => setArchiving(false)} /> : null}
+    {editing ? <TeamDialog workspaceId={team.workspaceId} team={team} onClose={() => setEditing(false)}
+      onSaved={(saved) => { setEditing(false); if (saved.handle !== team.handle) router.replace(`/workspace/${team.workspaceId}/teams/${saved.handle}`); }} /> : null}
+  </>;
+}
+
+export function TeamPage({ workspaceId, handle }: { workspaceId: string; handle: string }) {
+  const router = useRouter();
+  const team = trpc.team.get.useQuery({ workspaceId, handle }, { retry: false });
+  const gone = team.error?.data?.code === "NOT_FOUND" || team.error?.data?.code === "BAD_REQUEST";
+  // Someone renamed the handle while this page was open: follow the team.
+  const teamId = team.data?.id;
+  const teams = useTeams(workspaceId, { enabled: Boolean(gone && teamId) });
+  const renamed = gone && teamId ? teams.data?.find((item) => item.id === teamId && item.handle !== handle)?.handle : undefined;
+  useEffect(() => { if (renamed) router.replace(`/workspace/${workspaceId}/teams/${renamed}`); }, [renamed, router, workspaceId]);
+  return <div className="w-full min-w-0 max-w-none pb-12">
+    {team.isLoading || renamed ? <LoadingState label="Loading the team…" />
+      : gone ? <div className="space-y-3"><EmptyState title="Team not found." description="It may have a new handle, or you may not have access." /><Link href={`/workspace/${workspaceId}/teams`} className="text-sm font-medium text-brand-link underline-offset-4 hover:underline">All teams</Link></div>
+        : team.data ? <Loaded key={team.data.id} team={team.data} />
+          : <ErrorState title="The team didn't load" description="Please try again in a moment." onRetry={() => void team.refetch()} retrying={team.isFetching} />}
+  </div>;
+}

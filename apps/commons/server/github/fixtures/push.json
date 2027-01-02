@@ -1,0 +1,42 @@
+{
+  "ref": "refs/heads/main",
+  "before": "0000000000000000000000000000000000000000",
+  "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "commits": [
+    {
+      "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "message": "KEY-1 Wire the search index\n\nLonger description that is never stored.",
+      "url": "https://github.com/Acme/Web/commit/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "author": {
+        "name": "Ada",
+        "email": "ada@example.test",
+        "username": "ada-gh"
+      }
+    }
+  ],
+  "repository": {
+    "id": 2000001,
+    "name": "web",
+    "full_name": "Acme/Web",
+    "private": true,
+    "default_branch": "main",
+    "owner": {
+      "login": "Acme",
+      "id": 5001,
+      "type": "Organization"
+    }
+  },
+  "installation": {
+    "id": 1000001,
+    "account": {
+      "login": "acme",
+      "id": 5001,
+      "type": "Organization"
+    }
+  },
+  "sender": {
+    "login": "ada-gh",
+    "id": 99,
+    "type": "User"
+  }
+}

@@ -26,11 +26,15 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
   { id: "notifications", name: "Notifications", description: "What reaches your Inbox, per workspace, and the daily digest.", icon: "inbox", href: "/settings/notifications" },
   { id: "workspaces", name: "Workspaces", description: "Where Commons opens, your default workspace, and leaving one.", icon: "workspaces", href: "/settings/workspaces" },
   { id: "appearance", name: "Appearance", description: "Theme, motion and density, on every device.", icon: "appearance", href: "/settings/appearance" },
+  // H7 slots (settings categories): enterprise rows replace their own placeholder with one line.
+  { id: "api-tokens", name: "API tokens", description: "Let scripts and tools use Commons as you.", icon: "api", href: "/settings/api-tokens" },
+  // /H7 slots
 ];
 
 // Every setting, for search: matched by label, description and keywords.
 export const SETTING_ENTRIES: SettingEntry[] = [
   { label: "Account information", description: "Your name, username and email.", category: "account", href: "/settings/account", keywords: "profile name username email" },
+  { label: "Account ID", description: "The id that names your account in server settings.", category: "account", href: "/settings/account", keywords: "identifier copy user id curator" },
   { label: "Display name", description: "The name teammates see on your posts.", category: "account", href: "/settings/account/profile", keywords: "profile name rename" },
   { label: "Username", description: "Change the name teammates mention you by.", category: "account", href: "/settings/account/profile", keywords: "profile handle mention rename at" },
   { label: "Two-step sign-in", description: "A code from your phone when you sign in.", category: "security", href: "/settings/security/two-step", keywords: "2fa mfa two factor authenticator totp otp recovery codes backup verification" },
@@ -43,13 +47,21 @@ export const SETTING_ENTRIES: SettingEntry[] = [
   { label: "What notifies you", description: "Turn mentions, reviews, replies and more on or off.", category: "notifications", href: "/settings/notifications/kinds", keywords: "notifications mute inbox bell mentions replies reviews discussions" },
   { label: "Workspace notifications", description: "Everything, only what involves you, or nothing.", category: "notifications", href: "/settings/notifications/workspaces", keywords: "notifications mute quiet workspace level" },
   { label: "Digest time", description: "The hour and time zone the digest arrives.", category: "notifications", href: "/settings/notifications/digest", keywords: "email digest time hour time zone schedule" },
+  { label: "Devices and push", description: "Push notifications per device, message previews and quiet hours.", category: "notifications", href: "/settings/notifications/devices", keywords: "push notifications phone browser device quiet hours do not disturb previews install app" },
   { label: "Daily digest", description: "Turn the daily email on or off and choose its workspaces.", category: "notifications", href: "/settings/notifications/digest", keywords: "email digest unsubscribe preview workspaces" },
   { label: "Theme", description: "Light, dark or system.", category: "appearance", href: "/settings/appearance", keywords: "dark mode light mode colour color appearance" },
   { label: "Reduce motion", description: "Turn off animations on every device.", category: "appearance", href: "/settings/appearance", keywords: "motion animation accessibility transitions" },
   { label: "Density", description: "Comfortable or compact.", category: "appearance", href: "/settings/appearance", keywords: "compact comfortable spacing size text" },
+  // Intelligence (H6 FRD, F2, FR-4).
+  { label: "Show AI features", description: "Catch me up's brief, Ask, drafts and decision checks.", category: "appearance", href: "/settings/appearance", keywords: "ai artificial intelligence gemini hide assistant" },
+  { label: "AI summary in my daily digest", description: "\"In brief\" first, with links to its sources.", category: "appearance", href: "/settings/appearance", keywords: "ai in brief summary" },
   { label: "Start page", description: "Where Commons opens when you sign in.", category: "workspaces", href: "/settings/workspaces", keywords: "open home landing first page sign in" },
   { label: "Default workspace", description: "The workspace that's yours by default.", category: "workspaces", href: "/settings/workspaces", keywords: "workspace default primary" },
   { label: "Leave a workspace", description: "Stop being a member of a workspace.", category: "workspaces", href: "/settings/workspaces", keywords: "leave quit exit remove myself membership workspaces" },
+  // H7 slots (settings search): enterprise rows replace their own placeholder with one line.
+  { label: "Your permissions", description: "What you can do in each workspace, and why.", category: "workspaces", href: "/settings/workspaces", keywords: "permissions role access grant capability allowed finalize" },
+  { label: "API tokens", description: "Create, see and revoke the tokens that act as you.", category: "api-tokens", href: "/settings/api-tokens", keywords: "api token key developer script integration rest personal access revoke" },
+  // /H7 slots
 ];
 
 export function categoryOf(id: string) {

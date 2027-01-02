@@ -108,7 +108,9 @@ const savedTarget = z.object({
   discussionId: z.string().cuid().optional(),
   commentId: z.string().cuid().optional(),
   decisionId: z.string().cuid().optional(),
-}).refine((value) => [value.discussionId, value.commentId, value.decisionId].filter(Boolean).length === 1, { message: "Save one discussion, reply or decision." });
+  // A page (knowledge FRD, FR-11).
+  pageId: z.string().cuid().optional(),
+}).refine((value) => [value.discussionId, value.commentId, value.decisionId, value.pageId].filter(Boolean).length === 1, { message: "Save one discussion, reply, decision or page." });
 
 export const setSavedInputSchema = savedTarget.and(z.object({ saved: z.boolean() }));
 

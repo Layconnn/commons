@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ChakraProvider } from "@chakra-ui/react";
 import { uiSystem } from "@/lib/ui-system";
@@ -49,12 +49,26 @@ vi.mock("@/hooks/useComment", () => ({
   },
   useCommentActions: () => ({
     update: { mutateAsync: mocks.update, isPending: false, get error() { return mocks.updateError; }, reset: () => { mocks.updateError = null; } },
-    remove: { mutate: mocks.remove, isPending: false, get error() { return mocks.removeError; } },
+    remove: { mutate: mocks.remove, reset: vi.fn(), isPending: false, get error() { return mocks.removeError; } },
   }),
 }));
 vi.mock("@/components/comment/CreateCommentForm", () => ({
   CreateCommentForm: ({ onCancel, active }: { onCancel: () => void; active: boolean }) => <div data-active={active}><label>Reply draft <input /></label><button type="button" onClick={onCancel}>Cancel draft</button></div>,
 }));
+// Open questions and promotion (signature depth FR-1, FR-4 to FR-7): the
+// discussion's one question query, and the router the promote item uses.
+const questionMocks = vi.hoisted(() => ({
+  data: { questions: [] as Array<Record<string, unknown>>, promotions: [] as Array<Record<string, unknown>> },
+  mark: vi.fn(), answer: vi.fn(), reopen: vi.fn(), push: vi.fn(),
+  error: null as null | { data: { code: string }; message: string },
+}));
+vi.mock("@/hooks/useQuestions", () => ({
+  useDiscussionQuestions: () => ({ data: questionMocks.data }),
+  useQuestionActions: () => ({ mark: { mutate: questionMocks.mark }, answer: { mutate: questionMocks.answer }, reopen: { mutate: questionMocks.reopen } }),
+  useQuestionError: () => questionMocks.error,
+}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: questionMocks.push, replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
+vi.mock("@/components/teams/teamMentionItems", () => ({ useTeamMentionItems: () => [], teamMentionHint: () => "" }));
 vi.mock("@/hooks/useMentionMembers", () => ({
   useMentionMembers: () => ({ data: [], isFetching: false, isError: false, refetch: vi.fn() }),
 }));
@@ -114,6 +128,8 @@ describe("CommentList", () => {
     mocks.removeError = null;
     mocks.update.mockReset();
     mocks.remove.mockReset();
+    questionMocks.data = { questions: [], promotions: [] };
+    questionMocks.error = null;
   });
   afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
@@ -127,8 +143,6 @@ describe("CommentList", () => {
     await user.click(screen.getByRole("button", { name: "Check for replies" }));
     expect(screen.getByText(reply.body)).toBeTruthy();
     expect(screen.getByText("lina")).toBeTruthy();
-    expect(screen.getByText("LI")).toBeTruthy();
-    expect(screen.queryByText("?")).toBeNull();
   });
 
   it("names the reply target using the same username policy", async () => {
@@ -175,13 +189,42 @@ describe("CommentList", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("article", { name: "Comment by Maya Chen" })));
   });
 
+  it("reads oldest first, with the page before above, and an open proposal at its own time", async () => {
+    const user = userEvent.setup();
+    const at = (id: string, day: string) => ({ ...root, id: `c00000000000000000000000${id}`, body: `Said on ${day}`, createdAt: new Date(`2026-10-${day}T10:00:00.000Z`) });
+    const fetchNextPage = vi.fn().mockResolvedValue(undefined);
+    // Newest page first, as the query gives them.
+    const pages = query([], { data: { pages: [{ items: [at("5", "05"), at("4", "04")] }, { items: [at("3", "03")] }] }, hasNextPage: true, fetchNextPage });
+    const { container, rerender } = render(<ChakraProvider value={uiSystem}><CommentList discussionId={discussionId} workspaceId={workspaceId} viewer={{ id: "user-2", canAct: true, canManageOthers: false }} query={pages} proposals={[{ id: "d1", question: "Ship it", createdAt: "2026-10-04T12:00:00.000Z" }]} /></ChakraProvider>);
+    const order = [...container.querySelectorAll("button, article, section")].filter((item) => !item.closest("article") || item.tagName === "ARTICLE").map((item) => /Said on \d+|Show earlier replies|Ship it/.exec(item.textContent ?? "")?.[0]);
+    expect(order).toEqual(["Show earlier replies", "Said on 03", "Said on 04", "Ship it", "Said on 05"]);
+    await user.click(screen.getByRole("button", { name: "Show earlier replies" }));
+    expect(fetchNextPage).toHaveBeenCalledOnce();
+
+    // The button goes with the last page; the focus moves to the reply that was under it.
+    rerender(<ChakraProvider value={uiSystem}><CommentList discussionId={discussionId} workspaceId={workspaceId} viewer={{ id: "user-2", canAct: true, canManageOthers: false }} query={query([], { data: { pages: [...pages.data!.pages, { items: [at("2", "02")] }] } })} /></ChakraProvider>);
+    expect(screen.queryByRole("button", { name: "Show earlier replies" })).toBeNull();
+    expect(document.activeElement?.textContent).toContain("Said on 03");
+  });
+
+  it("opens at the reply a link names, once the replies are there", async () => {
+    window.location.hash = `#comment-${root.id}`;
+    try {
+      const rendered = render(<ChakraProvider value={uiSystem}><CommentList discussionId={discussionId} workspaceId={workspaceId} viewer={{ id: "user-2", canAct: true, canManageOthers: false }} query={query([], { data: undefined, isLoading: true })} /></ChakraProvider>);
+      rendered.rerender(view());
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("article", { name: "Comment by Maya Chen" })));
+    } finally {
+      window.location.hash = "";
+    }
+  });
+
   it("keeps pagination available until an initially empty page yields replies", async () => {
     const user = userEvent.setup();
     mocks.replyHasNextPage[root.id] = true;
     const rendered = render(view());
     await user.click(screen.getByRole("button", { name: "Check for replies" }));
     expect(screen.getByRole("button", { name: "Close thread" })).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Load more replies" }));
+    await user.click(screen.getByRole("button", { name: "Show earlier replies" }));
     expect(mocks.fetchNextPage).toHaveBeenCalledOnce();
 
     mocks.replies[root.id] = [reply];
@@ -244,9 +287,16 @@ describe("CommentList", () => {
     expect(screen.queryByRole("button", { name: /^(Pin|Unpin)$/ })).toBeNull();
   });
 
-  it("hides actions from a non-author member and allows author or manager actions", async () => {
+  it("offers a non-author member only Promote and allows author or manager actions", async () => {
     const user = userEvent.setup();
     const rendered = render(view());
+    await user.click(screen.getByRole("button", { name: "Actions for comment by Maya Chen" }));
+    expect(await screen.findByRole("menuitem", { name: "Promote to decision" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Edit comment" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Delete comment" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Mark as question" })).toBeNull();
+    await user.keyboard("{Escape}");
+    rendered.rerender(view([root], { id: "user-2", canAct: false, canManageOthers: false }));
     expect(screen.queryByRole("button", { name: "Actions for comment by Maya Chen" })).toBeNull();
     rendered.rerender(view([root], { id: "user-1", canAct: true, canManageOthers: false }));
     await user.click(screen.getByRole("button", { name: "Actions for comment by Maya Chen" }));
@@ -257,7 +307,6 @@ describe("CommentList", () => {
 
   it("confirms deletion and keeps the original comment on edit cancel", async () => {
     const user = userEvent.setup();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
     render(view([root], { id: "user-1", canAct: true, canManageOthers: false }));
     const trigger = screen.getByRole("button", { name: "Actions for comment by Maya Chen" });
     await user.click(trigger);
@@ -270,16 +319,17 @@ describe("CommentList", () => {
 
     await user.click(screen.getByRole("button", { name: "Actions for comment by Maya Chen" }));
     await user.click(await screen.findByRole("menuitem", { name: "Delete comment" }));
+    await user.click(within(await screen.findByRole("dialog", { name: "Delete this comment?" })).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(mocks.remove).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Actions for comment by Maya Chen" }));
     await user.click(await screen.findByRole("menuitem", { name: "Delete comment" }));
-    await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith({ commentId: root.id }));
-    confirm.mockRestore();
+    await user.click(within(await screen.findByRole("dialog", { name: "Delete this comment?" })).getByRole("button", { name: "Delete comment" }));
+    expect(mocks.remove).toHaveBeenCalledWith({ commentId: root.id }, expect.anything());
   });
 
   it("supports keyboard activation for reply, edit, and delete confirmation", async () => {
     const user = userEvent.setup();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     render(view([root], { id: "user-1", canAct: true, canManageOthers: false }));
 
     const replyButton = screen.getByRole("button", { name: "Reply" });
@@ -297,7 +347,8 @@ describe("CommentList", () => {
     const editItem = await screen.findByRole("menuitem", { name: "Edit comment" });
     // The menu handles keys only once it has taken focus; on fast machines a key sent earlier is lost.
     await waitFor(() => expect(screen.getByRole("menu").contains(document.activeElement)).toBe(true));
-    editItem.focus();
+    // Promote and Mark as question come first; arrow down to Edit.
+    for (let step = 0; step < 5 && !editItem.hasAttribute("data-highlighted"); step += 1) await user.keyboard("{ArrowDown}");
     await user.keyboard("{Enter}");
     expect(await screen.findByRole("textbox", { name: "Edit comment" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Cancel" }));
@@ -306,12 +357,16 @@ describe("CommentList", () => {
     await waitFor(() => expect(document.activeElement).toBe(restoredTrigger));
 
     await user.keyboard("{Enter}");
-    expect(await screen.findByRole("menuitem", { name: "Delete comment" })).toBeTruthy();
+    const deleteItem = await screen.findByRole("menuitem", { name: "Delete comment" });
     await waitFor(() => expect(screen.getByRole("menu").contains(document.activeElement)).toBe(true));
-    await user.keyboard("{ArrowDown}{Enter}");
-    await waitFor(() => expect(confirm).toHaveBeenCalledOnce());
+    for (let step = 0; step < 5 && !deleteItem.hasAttribute("data-highlighted"); step += 1) await user.keyboard("{ArrowDown}");
+    await user.keyboard("{Enter}");
+    // It starts on Cancel, so a stray Enter deletes nothing.
+    const dialog = await screen.findByRole("dialog", { name: "Delete this comment?" });
+    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" })));
+    await user.keyboard("{Enter}");
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(mocks.remove).not.toHaveBeenCalled();
-    confirm.mockRestore();
   });
 
   it("validates an edit and preserves the draft after an update failure", async () => {
@@ -351,7 +406,7 @@ describe("CommentList", () => {
 
   it("retries cursor pagination without losing the loaded comments", () => {
     const result = query([root], { hasNextPage: true, isFetchNextPageError: true, error: new Error("Temporary failure") });
-    render(<CommentList discussionId={discussionId} workspaceId={workspaceId} viewer={{ id: "user-2", canAct: true, canManageOthers: false }} query={result} />);
+    render(<ChakraProvider value={uiSystem}><CommentList discussionId={discussionId} workspaceId={workspaceId} viewer={{ id: "user-2", canAct: true, canManageOthers: false }} query={result} /></ChakraProvider>);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(result.fetchNextPage).toHaveBeenCalledTimes(1);
     expect(screen.getByText(/Keep the setup context here/)).toBeTruthy();
@@ -359,9 +414,88 @@ describe("CommentList", () => {
 
   it("retries a background refresh while keeping previously loaded comments", () => {
     const result = query([root], { error: new Error("Temporary failure") });
-    render(<CommentList discussionId={discussionId} workspaceId={workspaceId} viewer={{ id: "user-2", canAct: true, canManageOthers: false }} query={result} />);
+    render(<ChakraProvider value={uiSystem}><CommentList discussionId={discussionId} workspaceId={workspaceId} viewer={{ id: "user-2", canAct: true, canManageOthers: false }} query={result} /></ChakraProvider>);
     expect(screen.getByText(/Keep the setup context here/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(result.refetch).toHaveBeenCalledTimes(1);
+  });
+  it("promotes a reply to the discussion's proposal form with the reply as its source", async () => {
+    const user = userEvent.setup();
+    render(view());
+    await user.click(screen.getByRole("button", { name: "Actions for comment by Maya Chen" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Promote to decision" }));
+    expect(questionMocks.push).toHaveBeenCalledWith(`/workspace/${workspaceId}/discussions/${discussionId}?fromComment=${root.id}#decision-proposal`, { scroll: false });
+  });
+
+  it("lets the author mark a question and shows its state and the promotion on the reply", async () => {
+    const user = userEvent.setup();
+    const rendered = render(view([root], { id: "user-1", canAct: true, canManageOthers: false }));
+    await user.click(screen.getByRole("button", { name: "Actions for comment by Maya Chen" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Mark as question" }));
+    expect(questionMocks.mark).toHaveBeenCalledWith({ workspaceId, commentId: root.id });
+
+    questionMocks.data = {
+      questions: [{ commentId: root.id, askerId: "user-1", excerpt: "Keep the setup context here.", askerLabel: "Maya Chen", answer: null, answeredAt: null, canAnswer: true, canReopen: false }],
+      promotions: [{ commentId: root.id, decisionId: "c000000000000000000000009", question: "Keep setup notes in the repo", status: "PROPOSED" }],
+    };
+    rendered.rerender(view([root], { id: "user-1", canAct: true, canManageOthers: false }));
+    expect(screen.getByText("Question · Open")).toBeTruthy();
+    // While it is open, the proposal stands under the reply it came from (arch redesign FR-28).
+    const card = screen.getByRole("region", { name: "Keep setup notes in the repo" });
+    expect(card.textContent).toContain("A decision was proposed from this message");
+    expect(within(card).getByRole("link", { name: "Open the proposal" }).getAttribute("href")).toBe(`/workspace/${workspaceId}/decisions/c000000000000000000000009`);
+    expect(screen.queryByText("Promoted to a decision")).toBeNull();
+
+    // Once decided, a line on the reply names it instead.
+    questionMocks.data = { ...questionMocks.data, promotions: [{ ...questionMocks.data.promotions[0], status: "DECIDED" }] };
+    rendered.rerender(view([root], { id: "user-1", canAct: true, canManageOthers: false }));
+    expect(screen.queryByRole("region", { name: "Keep setup notes in the repo" })).toBeNull();
+    expect(screen.getByText("Promoted to a decision")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Keep setup notes in the repo" }).getAttribute("href")).toBe(`/workspace/${workspaceId}/decisions/c000000000000000000000009`);
+  });
+
+  it("says when a question's answering reply or proposal was deleted", () => {
+    const answered = { commentId: root.id, askerId: "user-1", excerpt: "Keep the setup context here.", askerLabel: "Maya Chen", answeredAt: new Date(), canAnswer: false, canReopen: false };
+    questionMocks.data = { questions: [{ ...answered, answer: { kind: "removed" } }], promotions: [] };
+    const rendered = render(view());
+    expect(screen.getByText("Question · Answered")).toBeTruthy();
+    expect(screen.getByText("The answer was deleted")).toBeTruthy();
+    questionMocks.data = { questions: [{ ...answered, answer: { kind: "decision", decision: null } }], promotions: [] };
+    rendered.rerender(view());
+    expect(screen.getByText("Answered by a decision")).toBeTruthy();
+    expect(screen.getByText("The proposal was deleted")).toBeTruthy();
+  });
+
+  it("marks a reply as the answer to the question it replies to, and says when that fails", async () => {
+    const user = userEvent.setup();
+    mocks.replies[root.id] = [reply];
+    questionMocks.data = {
+      questions: [{ commentId: root.id, askerId: "user-1", excerpt: "Keep the setup context here.", askerLabel: "Maya Chen", answer: null, answeredAt: null, canAnswer: true, canReopen: false }],
+      promotions: [],
+    };
+    const rendered = render(view([root], { id: "user-1", canAct: true, canManageOthers: false }));
+    await user.click(screen.getByRole("button", { name: "Check for replies" }));
+    await user.click(screen.getByRole("button", { name: "Actions for comment by lina" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Mark as answer" }));
+    expect(questionMocks.answer).toHaveBeenCalledWith({ workspaceId, questionCommentId: root.id, answerCommentId: reply.id });
+
+    questionMocks.error = { data: { code: "CONFLICT" }, message: "This question is already answered. Reopen it to choose another answer." };
+    rendered.rerender(view([root], { id: "user-1", canAct: true, canManageOthers: false }));
+    expect(screen.getAllByText("This question is already answered. Reopen it to choose another answer.")[0]!.getAttribute("role")).toBe("alert");
+  });
+
+  it("shows an answered question with its answer and lets the asker reopen it", async () => {
+    const user = userEvent.setup();
+    questionMocks.data = {
+      questions: [{ commentId: root.id, askerId: "user-1", excerpt: "Keep the setup context here.", askerLabel: "Maya Chen", answer: { kind: "comment", commentId: reply.id }, answeredAt: new Date(), canAnswer: false, canReopen: true }],
+      promotions: [],
+    };
+    render(view([root], { id: "user-1", canAct: true, canManageOthers: false }));
+    expect(screen.getByText("Question · Answered")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "See the answer" }).getAttribute("href")).toBe(`#comment-${reply.id}`);
+    await user.click(screen.getByRole("button", { name: "Actions for comment by Maya Chen" }));
+    expect(screen.queryByRole("menuitem", { name: "Mark as question" })).toBeNull();
+    await user.click(await screen.findByRole("menuitem", { name: "Reopen question" }));
+    expect(questionMocks.reopen).toHaveBeenCalledWith({ workspaceId, commentId: root.id });
   });
 });

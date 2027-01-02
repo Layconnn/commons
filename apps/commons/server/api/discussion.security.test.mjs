@@ -202,6 +202,14 @@ prisma.activityEvent.create = async ({ data }) => {
 };
 prisma.user.findUnique = async ({ where }) => ({ name: null, username: `user_${where.id}` });
 
+// No capability policies or grants here (H7): the defaults equal the matrix.
+const originalPolicyFindMany = prisma.capabilityPolicy.findMany;
+const originalGrantFindMany = prisma.capabilityGrant.findMany;
+prisma.capabilityPolicy.findMany = async () => [];
+prisma.capabilityGrant.findMany = async () => [];
+const originalWorkspaceFindUnique = prisma.workspace.findUnique;
+prisma.workspace.findUnique = async () => ({ channelCreation: "MEMBERS" });
+
 prisma.workspaceMember.findUnique = async ({ where }) => {
   const role = state.memberships.get(
     membershipKey(where.workspaceId_userId.workspaceId, where.workspaceId_userId.userId),
@@ -333,6 +341,9 @@ prisma.discussion.delete = async ({ where }) => {
 after(async () => {
   prisma.userPreference.findMany = originalPreferenceFindMany;
   prisma.workspaceNotificationLevel.findMany = originalLevelFindMany;
+  prisma.capabilityPolicy.findMany = originalPolicyFindMany;
+  prisma.capabilityGrant.findMany = originalGrantFindMany;
+  prisma.workspace.findUnique = originalWorkspaceFindUnique;
   prisma.$queryRaw = originalQueryRaw;
   prisma.discussion.findUniqueOrThrow = originalDiscussionFindUniqueOrThrow;
   prisma.discussionRevision.create = originalRevisionCreate;

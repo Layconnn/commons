@@ -9,9 +9,19 @@ import {
   replacementCandidatesInputSchema,
   supersedeDecisionInputSchema,
 } from "@repo/validators/decision";
+import {
+  answerNoticeInputSchema,
+  keepDecisionInputSchema,
+  linkPremiseInputSchema,
+  recheckPremisesInputSchema,
+  unlinkPremiseInputSchema,
+  type DecisionNoticeView,
+} from "@repo/validators/premise";
 
 import { execute } from "../../errors/app-error";
 import { createRateLimitGuard } from "../../middleware/rateLimit";
+import { premiseLinkService } from "../../premises/link.service";
+import { premisesNotBuiltYet } from "../../premises/writing";
 import { decisionService } from "../../services/decision.service";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
@@ -28,7 +38,7 @@ export const decisionRouter = createTRPCRouter({
     execute(() => decisionService.create(ctx.user.id, input)),
   ),
   getById: limited("decision.getById", 120).input(decisionByIdInputSchema).query(({ ctx, input }) =>
-    execute(() => decisionService.getById(ctx.user.id, input)),
+    execute(() => decisionService.getById(ctx.user.id, input, { guests: true })),
   ),
   listByWorkspace: limited("decision.listByWorkspace", 80).input(listDecisionsInputSchema).query(({ ctx, input }) =>
     execute(() => decisionService.listByWorkspace(ctx.user.id, input)),
@@ -54,4 +64,20 @@ export const decisionRouter = createTRPCRouter({
   supersede: limited("decision.supersede", 20).input(supersedeDecisionInputSchema).mutation(({ ctx, input }) =>
     execute(() => decisionService.supersede(ctx.user.id, input)),
   ),
+  // Public Premises (TDD, APIs): whoever can edit the reasons links and
+  // answers; the service checks it. The mutations return the decision's
+  // version. recheck reads the saved text and saves nothing. A8 replaces keep.
+  linkPremise: limited("decision.linkPremise", 40).input(linkPremiseInputSchema).mutation(({ ctx, input }) =>
+    execute(() => premiseLinkService.link(ctx.user.id, input)),
+  ),
+  unlinkPremise: limited("decision.linkPremise", 40).input(unlinkPremiseInputSchema).mutation(({ ctx, input }) =>
+    execute(() => premiseLinkService.unlink(ctx.user.id, input)),
+  ),
+  answerNotice: limited("decision.answerNotice", 40).input(answerNoticeInputSchema).mutation(({ ctx, input }) =>
+    execute(() => premiseLinkService.answer(ctx.user.id, input)),
+  ),
+  recheck: limited("decision.recheck", 60).input(recheckPremisesInputSchema).query(({ ctx, input }) =>
+    execute<DecisionNoticeView[]>(() => premiseLinkService.recheck(ctx.user.id, input)),
+  ),
+  keep: limited("decision.keep", 20).input(keepDecisionInputSchema).mutation(() => execute<{ version: number }>(premisesNotBuiltYet)),
 });

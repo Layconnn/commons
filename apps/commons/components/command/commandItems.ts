@@ -1,6 +1,16 @@
+import { templateItems } from "@/components/pages/templates/commands";
+import { decisionNumberItems } from "@/components/work/adr/commands";
+import { projectItems } from "@/components/work/projects/commands";
+import { taskItems } from "@/components/work/tasks/commands";
+import { whyCommandItems } from "@/components/work/why/WhyCommandItem";
+import { askCommandItems } from "@/components/intelligence/ask/askCommandItems";
+import { catchUpCommandItems } from "@/components/intelligence/catch-up/catchUpCommandItems";
+
 // Pure helpers for the command palette: building, matching and remembering items.
 
-export type CommandGroup = "Recent" | "Actions" | "Workspaces" | "Decisions" | "Discussions" | "Replies" | "Search";
+// Channels, People and Messages: real time (H3 FR-28, FR-29).
+// Tasks and Projects (H5 rows 2 and 5).
+export type CommandGroup = "Recent" | "Actions" | "Workspaces" | "Channels" | "People" | "Pages" | "Decisions" | "Tasks" | "Projects" | "Discussions" | "Replies" | "Messages" | "Search";
 
 export type CommandItem = {
   id: string;
@@ -12,13 +22,68 @@ export type CommandItem = {
   keywords?: string;
   // Navigation target; items without one run `action` instead.
   href?: string;
-  action?: "theme-light" | "theme-dark" | "theme-system" | "shortcuts" | "sign-out" | "new-workspace";
+  action?: "theme-light" | "theme-dark" | "theme-system" | "shortcuts" | "sign-out" | "new-workspace" | "message-person";
+  // People (FR-29): who "message-person" opens a conversation with, and whose presence shows.
+  userId?: string;
 };
+
+// A channel the viewer can see (FR-3, FR-29): public ones and private ones they are in.
+export type CommandChannel = { id: string; name: string; private: boolean; joined: boolean; archived: boolean };
+// A member to message (FR-29).
+export type CommandPerson = { id: string; label: string; username: string | null };
 
 export type CommandContext = {
   workspace?: { id: string; name: string; role?: "OWNER" | "ADMIN" | "MEMBER" };
   workspaces: Array<{ id: string; name: string }>;
+  channels?: CommandChannel[];
+  people?: CommandPerson[];
+  // What is typed (H5): a task key opens its task (row 2).
+  query?: string;
+  // Intelligence (H6 FR-4): the member hides AI features in this workspace.
+  aiHidden?: boolean;
 };
+
+// Channels you can see and people to message in the current workspace
+// (real time FRD, FR-29). Channels open their conversation; people open (or
+// start) the direct message with them. Joined channels come first.
+export function channelAndPeopleItems(context: CommandContext): CommandItem[] {
+  const ws = context.workspace;
+  if (!ws) return [];
+  const channels = [...(context.channels ?? [])]
+    .sort((a, b) => Number(b.joined) - Number(a.joined) || Number(a.archived) - Number(b.archived) || a.name.localeCompare(b.name));
+  return [
+    ...channels.map((channel) => ({
+      id: `channel-${channel.id}`,
+      group: "Channels" as const,
+      label: `#${channel.name}`,
+      hint: [channel.private ? "Private" : null, channel.archived ? "Archived" : channel.joined ? null : "Not joined", ws.name].filter(Boolean).join(" · "),
+      keywords: `channel ${channel.name.replace(/[-_]/g, " ")}`,
+      href: `/workspace/${ws.id}/c/${channel.id}`,
+    })),
+    ...(context.people ?? []).map((person) => ({
+      id: `person-${person.id}`,
+      group: "People" as const,
+      label: person.label,
+      hint: person.username ? `@${person.username}` : ws.name,
+      keywords: `message dm direct ${person.username ?? ""}`,
+      action: "message-person" as const,
+      userId: person.id,
+    })),
+  ];
+}
+
+// Pages (knowledge FRD, F1, FR-12): "New page" (created and opened by the
+// pages browser) and the browser itself. Pages match by title through the
+// live search results, and recently opened pages through Recent.
+export function pageItems(context: CommandContext): CommandItem[] {
+  const ws = context.workspace;
+  if (!ws) return [];
+  const base = `/workspace/${ws.id}/pages`;
+  return [
+    { id: "new-page", group: "Actions", label: "New page", hint: ws.name, keywords: "create write doc document note wiki", href: `${base}?new=1` },
+    { id: "open-pages", group: "Actions", label: "Open pages", hint: ws.name, keywords: "docs documents wiki knowledge all browse", href: base },
+  ];
+}
 
 // Actions follow the permission matrix: every member can read and start
 // discussions; only owners and admins can list members (LIST_MEMBERS).
@@ -50,6 +115,23 @@ export function buildCommands(context: CommandContext): CommandItem[] {
     { id: "shortcuts", group: "Actions", label: "Keyboard shortcuts", keywords: "keys help hotkeys", action: "shortcuts" },
     { id: "sign-out", group: "Actions", label: "Sign out", keywords: "log out logout leave", action: "sign-out" },
   );
+  // H3 slots (command items): real-time rows replace their own placeholder with one line.
+  items.push(...channelAndPeopleItems(context));
+  // /H3 slots
+  // H4 slots (command items): knowledge rows replace their own placeholder with one line.
+  items.push(...pageItems(context));
+  items.push(...templateItems(context));
+  // /H4 slots
+  // H5 slots (command items): work rows replace their own placeholder with one line.
+  items.push(...taskItems(context));
+  items.push(...projectItems(context));
+  items.push(...whyCommandItems(context));
+  items.push(...decisionNumberItems(context));
+  // /H5 slots
+  // H6 slots (command items): intelligence rows fill their own builder's body.
+  items.push(...askCommandItems(context, context.query ?? ""));
+  items.push(...catchUpCommandItems(context));
+  // /H6 slots
   for (const workspace of context.workspaces) {
     if (workspace.id === ws?.id) continue;
     items.push({ id: `workspace-${workspace.id}`, group: "Workspaces", label: workspace.name, hint: "Workspace", keywords: "go to switch", href: `/workspace/${workspace.id}` });
@@ -111,22 +193,24 @@ export function isMacPlatform(): boolean {
 
 // Live search results as palette items, grouped by type (FR-18).
 export type SearchHit = {
-  type: "DECISION" | "DISCUSSION" | "COMMENT";
+  // TASK and PROJECT (H5 rows 2 and 5) are listed by their own command items.
+  type: "DECISION" | "DISCUSSION" | "COMMENT" | "MESSAGE" | "PAGE" | "TASK" | "PROJECT";
   id: string;
   title: string;
   workspace: { id: string; name: string };
   discussionId: string | null;
+  conversationId?: string | null;
 };
 
-const RESULT_GROUP = { DECISION: "Decisions", DISCUSSION: "Discussions", COMMENT: "Replies" } as const;
-const GROUP_ORDER = ["DECISION", "DISCUSSION", "COMMENT"] as const;
+const RESULT_GROUP = { DECISION: "Decisions", TASK: "Tasks", PROJECT: "Projects", PAGE: "Pages", DISCUSSION: "Discussions", COMMENT: "Replies", MESSAGE: "Messages" } as const;
+const GROUP_ORDER = ["DECISION", "TASK", "PROJECT", "PAGE", "DISCUSSION", "COMMENT", "MESSAGE"] as const;
 
 export function searchResultItems(hits: SearchHit[], hrefOf: (hit: SearchHit) => string): CommandItem[] {
   return GROUP_ORDER.flatMap((type) =>
     hits.filter((hit) => hit.type === type).map((hit) => ({
       id: `result-${hit.type}-${hit.id}`,
       group: RESULT_GROUP[hit.type],
-      label: hit.type === "COMMENT" ? `Reply in ${hit.title}` : hit.title,
+      label: hit.type === "COMMENT" ? `Reply in ${hit.title}` : hit.type === "MESSAGE" ? `Message in ${hit.title}` : hit.title,
       hint: hit.workspace.name,
       href: hrefOf(hit),
     })),

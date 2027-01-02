@@ -18,7 +18,7 @@ import type {
 import { Prisma } from "../../app/generated/prisma/client";
 
 import { redisCache } from "../cache/redis";
-import { prisma } from "../db/prisma";
+import { prisma, prismaTx } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import {
   recordOwnershipTransfer,
@@ -27,6 +27,11 @@ import {
 } from "../observability/security-events";
 import { memberLabel, recordActivity } from "./activity.service";
 import { withdrawReviewsForMember } from "./decision-review.service";
+import { clearOwnerForMember } from "./decision-record";
+import { afterMemberLeft, ensureGeneralChannel, joinDefaultChannels } from "./conversation-membership";
+import { pagesAfterMemberLeft } from "../pages/page-membership";
+import { workAfterMemberLeft } from "../work/work-membership";
+import { deleteMemberCache } from "../ai/cache";
 import { getMembershipRole, requireWorkspaceAction } from "./workspace.access";
 import {
   WORKSPACE_ACTIONS,
@@ -38,25 +43,30 @@ import {
 } from "./workspace.permissions";
 import { toPaginatedResult, type PaginatedResult } from "../../src/common/utils/pagination";
 import { emitLive } from "../live/publish";
+import { fullMemberWhere, getAccessRole, type FullRole } from "../enterprise/membership";
+import { bumpCapabilityVersion } from "../enterprise/capabilities";
+import { queueWorkspaceExportFiles } from "../data/export-cleanup";
+import { isHeld } from "../two-step/context";
+import { requireTwoStepOfNextOwner } from "../two-step/locks";
 
 const WORKSPACE_TTL_SECONDS = 120;
 const WORKSPACE_LIST_TTL_SECONDS = 60;
 const MEMBER_LIST_TTL_SECONDS = 60;
 
 function userWorkspacesCacheKey(userId: string, cursor: string | undefined, take: number): string {
-  return `user:${userId}:workspaces:${cursor ?? "start"}:${take}`;
+  return `user:${userId}:workspaces:v2:${cursor ?? "start"}:${take}`;
 }
 
 function workspaceByIdCacheKey(workspaceId: string): string {
   return `workspace:${workspaceId}`;
 }
 
-function membersCacheKey(workspaceId: string, cursor: string | undefined, take: number): string {
-  return `workspace:${workspaceId}:members:v3:${cursor ?? "start"}:${take}`;
+function membersCacheKey(workspaceId: string, cursor: string | undefined, take: number, guests: boolean): string {
+  return `workspace:${workspaceId}:members:v4:${guests ? "guests" : "full"}:${cursor ?? "start"}:${take}`;
 }
 
 type MembershipRoleRecord = {
-  role: WorkspaceRole;
+  role: FullRole;
 };
 
 type WorkspaceOwnerState = {
@@ -132,6 +142,60 @@ export async function invalidateMembershipCaches(workspaceId: string, userId: st
   await invalidateUserWorkspaceLists(userId);
 }
 
+// What removing anyone from a workspace does, in the caller's transaction:
+// the membership row (its conversations, page editorships, teams, guest and
+// capability grants go with it by cascade), then everything that names them.
+// Shared by removal, leaving, guest removal (H7 row 4), SCIM deactivation (row
+// 10) and the sweep. actor.userId is null for SCIM and Commons itself. The
+// caller checks permission first and calls afterMemberRemoved after commit.
+export async function removeMemberCore(
+  tx: Prisma.TransactionClient,
+  workspaceId: string,
+  userId: string,
+  actor: { userId: string | null; label: string },
+  options: { previousRole: WorkspaceRole; left?: boolean; reason?: string },
+): Promise<{ label: string }> {
+  const label = await memberLabel(tx, userId);
+  // Never the owner, whatever the caller read before this transaction.
+  const { count } = await tx.workspaceMember.deleteMany({ where: { workspaceId, userId, role: { not: "OWNER" } } });
+  if (count !== 1) throw new AppError("NOT_FOUND", options.left ? "Workspace not found." : "Workspace member not found.");
+  // Open review requests and decision ownership leave with the member
+  // (decision reviews, FR-7; signature depth, FR-20).
+  await withdrawReviewsForMember(tx, workspaceId, userId, actor);
+  await clearOwnerForMember(tx, workspaceId, userId);
+  // Conversations, scheduled messages and reminders there (real time FR-67).
+  await afterMemberLeft(tx, workspaceId, userId);
+  // Pages they owned lose their owner and verification (knowledge FR-63, FR-73).
+  await pagesAfterMemberLeft(tx, workspaceId, userId);
+  // Open tasks lose them as assignee; projects lose them as lead (work FR-79).
+  await workAfterMemberLeft(tx, workspaceId, userId);
+  // Their cached AI output for the workspace goes with them (intelligence FR-48).
+  await deleteMemberCache(tx, workspaceId, userId);
+  await recordActivity(tx, {
+    workspaceId,
+    actorUserId: actor.userId,
+    actorLabel: actor.label,
+    kind: "MEMBER_REMOVED",
+    subjectType: "MEMBER",
+    subjectId: userId,
+    summary: { member: label, previousRole: options.previousRole, ...(options.left ? { left: true } : {}), ...(options.reason ? { reason: options.reason } : {}) },
+  });
+  return { label };
+}
+
+// The caches a removal leaves stale; call after removeMemberCore's transaction commits.
+export async function afterMemberRemoved(workspaceId: string, userId: string): Promise<void> {
+  await invalidateMembershipCaches(workspaceId, userId);
+  await bumpCapabilityVersion(workspaceId);
+}
+
+// A workspace that waits for the person's two-step sign-in stays in their
+// list, marked, so they can find it (H7 FR-82). Never cached: the rule and
+// their two-step count at once.
+function withTwoStepNeeded<T extends { workspaceId: string }>(userId: string, page: PaginatedResult<T>): PaginatedResult<T & { twoStepNeeded: boolean }> {
+  return { ...page, items: page.items.map((item) => ({ ...item, twoStepNeeded: isHeld(item.workspaceId, userId) })) };
+}
+
 export const workspaceService = {
   async create(userId: string, input: CreateWorkspaceInput, context: RequestContext) {
     try {
@@ -159,6 +223,8 @@ export const workspaceService = {
             role: "OWNER",
           },
         });
+        // Every workspace starts with #general (real time FR-8).
+        await ensureGeneralChannel(tx, createdWorkspace.id, userId);
 
         await enforceOwnerInvariant(createdWorkspace.id, tx as unknown as typeof prisma);
         await recordActivity(tx, {
@@ -187,12 +253,13 @@ export const workspaceService = {
   async listForUser(userId: string, input: ListWorkspacesInput, context: RequestContext) {
     const cacheKey = userWorkspacesCacheKey(userId, input.cursor, input.take);
     const cached = await redisCache.getJSON<
-      PaginatedResult<{ id: string; workspaceId: string; name: string; slug: string; role: WorkspaceRole; createdAt: Date }>
+      PaginatedResult<{ id: string; workspaceId: string; name: string; slug: string; role: WorkspaceRole; guest: boolean; createdAt: Date }>
     >(cacheKey);
     if (cached) {
-      return cached;
+      return withTwoStepNeeded(userId, cached);
     }
 
+    // Guest workspaces are listed too, marked, for the switcher (H7 FR-20).
     const rows = await prisma.workspaceMember.findMany({
       where: {
         userId,
@@ -219,6 +286,7 @@ export const workspaceService = {
       id: row.id,
       workspaceId: row.workspace.id,
       role: row.role,
+      guest: row.role === "GUEST",
       createdAt: row.createdAt,
       name: row.workspace.name,
       slug: row.workspace.slug,
@@ -227,7 +295,7 @@ export const workspaceService = {
     const paginated = toPaginatedResult(flattened, input.take);
     await redisCache.setJSON(cacheKey, paginated, WORKSPACE_LIST_TTL_SECONDS);
 
-    return paginated;
+    return withTwoStepNeeded(userId, paginated);
   },
 
   async getById(userId: string, input: GetWorkspaceByIdInput, context: RequestContext) {
@@ -329,8 +397,9 @@ export const workspaceService = {
     const members = await prisma.workspaceMember.findMany({ where: { workspaceId: input.workspaceId }, select: { userId: true } });
 
     try {
-      await prisma.workspace.delete({
-        where: { id: input.workspaceId },
+      await prisma.$transaction(async (tx) => {
+        await queueWorkspaceExportFiles(tx, input.workspaceId);
+        await tx.workspace.delete({ where: { id: input.workspaceId } });
       });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
@@ -350,18 +419,20 @@ export const workspaceService = {
   async listMembers(userId: string, input: ListWorkspaceMembersInput, context: RequestContext) {
     await requireRoleForAction(input.workspaceId, userId, WORKSPACE_ACTIONS.LIST_MEMBERS, context.requestId);
 
-    const cacheKey = membersCacheKey(input.workspaceId, input.cursor, input.take);
+    // Guests are never in the member list; the Guests page asks for them alone
+    // (H7 FR-2, FR-26), which takes INVITE_GUESTS.
+    const guests = input.guests === true;
+    if (guests) await requireRoleForAction(input.workspaceId, userId, WORKSPACE_ACTIONS.INVITE_GUESTS, context.requestId);
+    const cacheKey = membersCacheKey(input.workspaceId, input.cursor, input.take, guests);
     const cached = await redisCache.getJSON<
-      PaginatedResult<{ id: string; userId: string; role: WorkspaceRole; createdAt: Date; user: { id: string; name: string | null; username: string; avatarKey?: string | null } }>
+      PaginatedResult<{ id: string; userId: string; role: WorkspaceRole; guest: boolean; createdAt: Date; user: { id: string; name: string | null; username: string; avatarKey?: string | null } }>
     >(cacheKey);
     if (cached) {
       return cached;
     }
 
     const rows = await prisma.workspaceMember.findMany({
-      where: {
-        workspaceId: input.workspaceId,
-      },
+      where: guests ? { workspaceId: input.workspaceId, role: "GUEST" } : fullMemberWhere(input.workspaceId),
       take: input.take + 1,
       skip: input.cursor ? 1 : 0,
       cursor: input.cursor ? { id: input.cursor } : undefined,
@@ -382,7 +453,7 @@ export const workspaceService = {
       },
     });
 
-    const paginated = toPaginatedResult(rows, input.take);
+    const paginated = toPaginatedResult(rows.map((row) => ({ ...row, guest: row.role === "GUEST" })), input.take);
     await redisCache.setJSON(cacheKey, paginated, MEMBER_LIST_TTL_SECONDS);
 
     return paginated;
@@ -394,7 +465,7 @@ export const workspaceService = {
     const query = input.query.toLowerCase();
     const rows = await prisma.workspaceMember.findMany({
       where: {
-        workspaceId: input.workspaceId,
+        ...fullMemberWhere(input.workspaceId),
         userId: { not: userId },
         ...(query ? {
           user: {
@@ -424,7 +495,8 @@ export const workspaceService = {
     });
     if (!user) return { status: "unavailable" as const };
 
-    const existing = await getMembershipRole(input.workspaceId, user.id);
+    // A guest has a membership row too: they become a member from the Guests page (H7 FR-26).
+    const existing = await getAccessRole(prisma, input.workspaceId, user.id);
     if (existing) return { status: "already_member" as const };
 
     return { status: "ready" as const, user: { name: user.name, username: user.username } };
@@ -457,7 +529,7 @@ export const workspaceService = {
         timestamp: new Date().toISOString(),
       });
     }
-    assertCanAssignRoleOnAddMember(actor.role, input.role);
+    assertCanAssignRoleOnAddMember(actor.role, input.role, true);
 
     try {
       // The owner check runs in the same transaction so a violation rolls the change back.
@@ -478,6 +550,8 @@ export const workspaceService = {
           },
         });
         await enforceOwnerInvariant(input.workspaceId, tx as unknown as typeof prisma);
+        // New members join #general (real time FR-8).
+        await joinDefaultChannels(tx, input.workspaceId, input.userId);
         await recordActivity(tx, {
           workspaceId: input.workspaceId,
           actorUserId,
@@ -573,6 +647,7 @@ export const workspaceService = {
     await invalidateWorkspaceCache(input.workspaceId);
     await invalidateUserWorkspaceLists(input.userId);
     await invalidateUserWorkspaceLists(actorUserId);
+    await bumpCapabilityVersion(input.workspaceId);
     await recordWorkspacePermissionAudit({
       operation: "updateMemberRole",
       requestId: context.requestId,
@@ -603,30 +678,11 @@ export const workspaceService = {
     assertCanRemoveMember(actor.role, targetRole);
 
     await prisma.$transaction(async (tx) => {
-      const removedLabel = await memberLabel(tx, input.userId);
-      await tx.workspaceMember.delete({
-        where: {
-          workspaceId_userId: {
-            workspaceId: input.workspaceId,
-            userId: input.userId,
-          },
-        },
-      });
-      // Open review requests leave with the member (decision reviews, FR-7).
-      await withdrawReviewsForMember(tx, input.workspaceId, input.userId, { userId: actorUserId, label: await memberLabel(tx, actorUserId) });
-      await recordActivity(tx, {
-        workspaceId: input.workspaceId,
-        actorUserId,
-        kind: "MEMBER_REMOVED",
-        subjectType: "MEMBER",
-        subjectId: input.userId,
-        summary: { member: removedLabel, previousRole: targetRole },
-      });
+      await removeMemberCore(tx, input.workspaceId, input.userId, { userId: actorUserId, label: await memberLabel(tx, actorUserId) }, { previousRole: targetRole });
       await enforceOwnerInvariant(input.workspaceId, tx as unknown as typeof prisma);
     });
 
-    await invalidateWorkspaceCache(input.workspaceId);
-    await invalidateUserWorkspaceLists(input.userId);
+    await afterMemberRemoved(input.workspaceId, input.userId);
     await invalidateUserWorkspaceLists(actorUserId);
     await recordWorkspacePermissionAudit({
       operation: "removeMember",
@@ -646,7 +702,8 @@ export const workspaceService = {
   // transfers ownership first. Recorded as a removal the person made of
   // themselves, so the activity feed reads "left the workspace".
   async leave(userId: string, input: LeaveWorkspaceInput, context: RequestContext) {
-    const role = await getMembershipRole(input.workspaceId, userId);
+    // Guests leave too (H7 FR-22): their grants go with the membership.
+    const role = (await getAccessRole(prismaTx, input.workspaceId, userId))?.role ?? null;
     if (!role) {
       throw new AppError("NOT_FOUND", "Workspace not found.");
     }
@@ -656,28 +713,14 @@ export const workspaceService = {
 
     await prisma.$transaction(async (tx) => {
       const label = await memberLabel(tx, userId);
-      const { count } = await tx.workspaceMember.deleteMany({ where: { workspaceId: input.workspaceId, userId, role: { not: "OWNER" } } });
-      if (count !== 1) {
-        throw new AppError("NOT_FOUND", "Workspace not found.");
-      }
-      // Open review requests leave with the member (decision reviews, FR-7).
-      await withdrawReviewsForMember(tx, input.workspaceId, userId, { userId, label });
-      await recordActivity(tx, {
-        workspaceId: input.workspaceId,
-        actorUserId: userId,
-        kind: "MEMBER_REMOVED",
-        subjectType: "MEMBER",
-        subjectId: userId,
-        summary: { member: label, previousRole: role, left: true },
-      });
+      await removeMemberCore(tx, input.workspaceId, userId, { userId, label }, { previousRole: role, left: true });
       // Commons no longer opens on a workspace you've left.
       await tx.userPreference.updateMany({ where: { userId, defaultWorkspaceId: input.workspaceId }, data: { defaultWorkspaceId: null } });
       await tx.userPreference.updateMany({ where: { userId, lastWorkspaceId: input.workspaceId }, data: { lastWorkspaceId: null } });
     });
 
-    await invalidateWorkspaceCache(input.workspaceId);
-    await invalidateMembershipCaches(input.workspaceId, userId);
-    await invalidateUserWorkspaceLists(userId);
+    await afterMemberRemoved(input.workspaceId, userId);
+    if (role === "GUEST") emitLive({ k: "guest.changed", w: input.workspaceId, u: userId, by: userId });
     await recordWorkspacePermissionAudit({
       operation: "leave",
       requestId: context.requestId,
@@ -720,6 +763,9 @@ export const workspaceService = {
     }
 
     await prisma.$transaction(async (tx) => {
+      // An owner can always open their own workspace (H7 FR-86): while it
+      // requires two-step, the next owner needs it on.
+      await requireTwoStepOfNextOwner(tx, input.workspaceId, input.newOwnerUserId);
       await tx.workspaceMember.update({
         where: {
           workspaceId_userId: {
@@ -763,6 +809,7 @@ export const workspaceService = {
     await invalidateWorkspaceCache(input.workspaceId);
     await invalidateUserWorkspaceLists(actorUserId);
     await invalidateUserWorkspaceLists(input.newOwnerUserId);
+    await bumpCapabilityVersion(input.workspaceId);
     await recordWorkspacePermissionAudit({
       operation: "transferOwnership",
       requestId: context.requestId,

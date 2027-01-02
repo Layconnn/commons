@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   logout: vi.fn(),
   pending: false,
+  forgetPush: vi.fn(async () => undefined),
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace }) }));
@@ -12,12 +13,16 @@ vi.mock("@/hooks/useAuth", () => ({
   useAuth: () => ({ logout: { mutateAsync: mocks.logout, isPending: mocks.pending } }),
 }));
 
+vi.mock("@/lib/trpc/api-client", () => ({ trpc: { push: { unsubscribe: { useMutation: () => ({ mutateAsync: vi.fn() }) } } } }));
+vi.mock("@/lib/pwa/browser", () => ({ forgetPushOnThisDevice: mocks.forgetPush }));
+
 import { SignOutButton } from "@/components/auth/SignOutButton";
 
 describe("SignOutButton", () => {
   beforeEach(() => {
     mocks.replace.mockReset();
     mocks.logout.mockReset();
+    mocks.forgetPush.mockClear();
     mocks.pending = false;
   });
 
@@ -27,6 +32,8 @@ describe("SignOutButton", () => {
     mocks.logout.mockResolvedValue({});
     render(<SignOutButton />);
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    // This device's push stops first (real time FR-58).
+    await waitFor(() => expect(mocks.forgetPush).toHaveBeenCalledTimes(1));
 
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/login"));
     expect(screen.queryByRole("alert")).toBeNull();
@@ -48,7 +55,7 @@ describe("SignOutButton", () => {
     expect(mocks.logout).toHaveBeenCalledTimes(2);
   });
 
-  it("ignores a second click while sign-out is in flight", () => {
+  it("ignores a second click while sign-out is in flight", async () => {
     mocks.logout.mockReturnValue(new Promise(() => {}));
     render(<SignOutButton />);
     const button = screen.getByRole("button", { name: "Sign out" });
@@ -56,7 +63,8 @@ describe("SignOutButton", () => {
     fireEvent.click(button);
     fireEvent.click(button);
 
-    expect(mocks.logout).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mocks.logout).toHaveBeenCalledTimes(1));
+    expect(mocks.forgetPush).toHaveBeenCalledTimes(1);
     expect(mocks.replace).not.toHaveBeenCalled();
   });
 });

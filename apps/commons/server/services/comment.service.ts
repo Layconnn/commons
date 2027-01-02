@@ -8,7 +8,9 @@ import type {
 
 import { redis } from "../cache/redis";
 import { redisCache } from "../cache/redis";
+import type { ActionVia } from "../../app/generated/prisma/client";
 import { prisma } from "../db/prisma";
+import { currentVia } from "../enterprise/actor-context";
 import { AppError } from "../errors/app-error";
 import {
   recordCommentAudit,
@@ -64,8 +66,12 @@ type PublicComment = {
   attachments: PublicAttachment[];
   createdAt: Date;
   updatedAt: Date;
+  // How it was written (H7 FR-39); set in thread lists.
+  createdVia?: ActionVia | null;
   // Recorded edits; "Edited" shows only when this is above zero (edit history PRD, FR-3).
   editCount: number;
+  // The poll this reply carries (real time FRD, FR-40); set in thread lists.
+  pollId?: string | null;
 };
 
 type CommentWithWorkspace = PublicComment & {
@@ -87,10 +93,11 @@ function discussionCommentListKey(
   cursor: string | undefined,
   take: number,
 ): string {
-  return `discussion:${discussionId}:comments:v3:${parentCommentId ?? "root"}:${cursor ?? "start"}:${take}`;
+  return `discussion:${discussionId}:comments:v4:${parentCommentId ?? "root"}:${cursor ?? "start"}:${take}`;
 }
 
-async function invalidateCommentCaches(
+// Exported for poll replies (real time FRD, FR-40), written by the poll service.
+export async function invalidateCommentCaches(
   discussionId: string,
   commentId?: string,
 ): Promise<void> {
@@ -123,7 +130,7 @@ const requireWorkspaceAction = (
   requestId: string,
 ) => requireMemberAction(workspaceId, userId, action, requestId, recordCommentPermissionDenied);
 
-async function validateParentComment(
+export async function validateParentComment(
   discussionId: string,
   parentCommentId: string,
 ): Promise<number> {
@@ -312,6 +319,8 @@ export const commentService = {
             parentCommentId: input.parentCommentId,
             depth,
             body: input.body,
+            // How it was made (H7 FR-3, FR-39).
+            createdVia: currentVia().via,
           },
           select: {
             id: true,
@@ -488,13 +497,15 @@ export const commentService = {
             avatarKey: true,
           },
         },
+        createdVia: true,
         createdAt: true,
         updatedAt: true,
         editCount: true,
+        poll: { select: { id: true } },
       },
     });
 
-    const paginated = toPaginatedResult(rows, input.take);
+    const paginated = toPaginatedResult(rows.map(({ poll, ...row }) => ({ ...row, pollId: poll?.id ?? null })), input.take);
     await redisCache.setJSON(cacheKey, paginated, COMMENT_LIST_TTL_SECONDS);
     await recordCommentOperation({
       requestId: context.requestId,

@@ -1,22 +1,22 @@
 import { createHmac, randomUUID } from "node:crypto";
 
 import { expect, test } from "@playwright/test";
+import { chooseRowAction } from "./helpers/rowActions";
 
-// The CSRF token lives in sessionStorage, so a signed-in journey must stay in
-// one page. Each run uses a fresh user and its own client IP for rate limits.
+// Each run uses a fresh user and its own client IP for rate limits.
 const unique = () => randomUUID().replaceAll("-", "").slice(0, 10);
 
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.0.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` } });
 
 test("the landing page invites people to sign up", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Where your team’s reasoning lives." })).toBeVisible();
-  await page.getByRole("banner").getByRole("link", { name: "Get started" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "It was right at the time." })).toBeVisible();
+  await page.getByRole("banner").getByRole("link", { name: "Start a workspace" }).click();
   await expect(page).toHaveURL(/\/register$/);
   await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
 });
 
-test("the navbar pill sits under the current landing page", async ({ page }) => {
+test("the navbar marker sits under the current landing page", async ({ page }) => {
   for (const [path, name] of [["/features", "Product"], ["/decisions", "Decisions"]] as const) {
     await page.goto(path);
     const link = page.getByRole("navigation", { name: "Site" }).getByRole("link", { name });
@@ -118,9 +118,11 @@ test("a new user registers, records a decision from a discussion and signs out",
     // Workspace settings PRD, FR-3 and FR-4.
     const discussionUrl = page.url();
     await page.goto(`${new URL(discussionUrl).pathname.split("/discussions/")[0]}/settings`);
-    const largest = page.getByRole("list", { name: "Largest files" });
+    const largest = page.getByRole("table", { name: "Largest files" });
     await expect(largest.getByText("screen.png")).toBeVisible();
-    await expect(largest.getByRole("link", { name: discussionTitle })).toHaveAttribute("href", /#comment-/);
+    await page.getByRole("button", { name: "Actions for screen.png", exact: true }).click();
+    await expect(page.getByRole("menuitem", { name: "Open reply" })).toHaveAttribute("href", /#comment-/);
+    await page.keyboard.press("Escape");
     await expect(page.getByRole("list", { name: "Storage by kind of file" }).getByText("1 file")).toBeVisible();
     await page.goto(discussionUrl);
   });
@@ -145,19 +147,25 @@ test("a new user registers, records a decision from a discussion and signs out",
     await page.getByRole("button", { name: "Propose decision" }).click();
     await page.getByLabel("Decision question").fill(question);
     await page.getByLabel("Proposed outcome").fill("Use PostgreSQL");
-    await page.getByLabel("Rationale").fill("Transactions and constraints fit the workflow.");
+    // General decisions name their rationale "Why" (signature depth FRD, States and copy).
+    await page.getByLabel("Why", { exact: true }).fill("Transactions and constraints fit the workflow.");
     await page.getByRole("button", { name: "Save proposal" }).click();
     await expect(page).toHaveURL(/\/decisions\/[a-z0-9]+$/);
     await expect(page.getByRole("heading", { level: 1, name: question })).toBeVisible();
-    await expect(page.getByText("Proposal", { exact: true }).first()).toBeVisible();
+    await expect(page.locator("article").getByText("Proposal", { exact: true }).first()).toBeVisible();
   });
 
   await test.step("find it in the decision list", async () => {
-    // The grouped list sits beside the record (Decisions v2).
+    // On a wide screen the grouped list sits beside the record (Decisions v2).
+    const narrow = page.viewportSize()!;
+    await page.setViewportSize({ width: 1680, height: narrow.height });
     const rail = page.getByRole("navigation", { name: "Decision list" });
-    await expect(rail.getByRole("link", { name: question })).toHaveAttribute("aria-current", "page");
+    await expect(rail.getByRole("link", { name: question, exact: true })).toHaveAttribute("aria-current", "page");
+    // Narrower, the record has the room and links back to the list.
+    await page.setViewportSize(narrow);
+    await expect(rail).toBeHidden();
     await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Decisions" }).click();
-    await expect(rail.getByRole("region", { name: /^Proposals/ }).getByRole("link", { name: question })).toBeVisible();
+    await expect(rail.getByRole("region", { name: /^Proposals/ }).getByRole("link", { name: question, exact: true })).toBeVisible();
   });
 
   await test.step("jump with the command palette", async () => {
@@ -273,7 +281,7 @@ test("two-step sign-in asks for a code after the password", async ({ page }) => 
     await page.getByRole("button", { name: "Verify" }).click();
     await expect(page).toHaveURL(/\/workspace$/);
     await page.goto("/settings/security/log");
-    await expect(page.getByRole("list", { name: "Security events" }).getByText("Signed in with a recovery code")).toBeVisible();
+    await expect(page.getByRole("table", { name: "Security events" }).getByText("Signed in with a recovery code")).toBeVisible();
   });
 });
 
@@ -308,7 +316,7 @@ test("a person downloads their data, closes their account and reopens it by sign
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/workspace$/);
   await page.goto("/settings/security/log");
-  const log = page.getByRole("list", { name: "Security events" });
+  const log = page.getByRole("table", { name: "Security events" });
   await expect(log.getByText("Account reopened by signing in")).toBeVisible();
   await expect(log.getByText("Account closed")).toBeVisible();
   await expect(log.getByText("Downloaded your data")).toBeVisible();
@@ -355,16 +363,16 @@ test("a teammate without an account joins with an invite link", async ({ page, b
 
     // Settings PRD, FR-14: leave again from Settings → Workspaces.
     await guest.goto("/settings/workspaces");
-    await guest.getByRole("button", { name: `Leave ${workspaceName}` }).click();
-    await guest.getByRole("group", { name: `Confirm leaving ${workspaceName}` }).getByRole("button", { name: "Leave workspace" }).click();
+    await chooseRowAction(guest, workspaceName, "Leave workspace");
+    await guest.getByRole("dialog", { name: `Leave ${workspaceName}?` }).getByRole("button", { name: "Leave workspace" }).click();
     await expect(guest.getByRole("status").filter({ hasText: `You left ${workspaceName}.` })).toBeVisible();
-    await expect(guest.getByRole("list", { name: "Your workspaces" })).toHaveCount(0);
+    await expect(guest.getByRole("table", { name: "Your workspaces" })).toHaveCount(0);
     await guest.close();
   });
 
   await test.step("the owner sees the use", async () => {
     await page.reload();
-    await expect(page.getByRole("list", { name: "Invite links" }).getByText(/^1 joined/)).toBeVisible();
+    await expect(page.getByRole("table", { name: "Invite links" }).getByText(/^1 joined/)).toBeVisible();
   });
 
   await test.step("the owner renames the workspace from its settings", async () => {
@@ -379,8 +387,11 @@ test("a teammate without an account joins with an invite link", async ({ page, b
 
   await test.step("the owner can't leave, and sees who left", async () => {
     await page.goto("/settings/workspaces");
-    await expect(page.getByRole("button", { name: `Leave ${workspaceName}` })).toBeDisabled();
-    await page.getByRole("list", { name: "Your workspaces" }).getByRole("link", { name: `${workspaceName} HQ`, exact: true }).click();
+    await page.getByRole("button", { name: `Actions for ${workspaceName} HQ`, exact: true }).click();
+    await expect(page.getByRole("menuitem", { name: "Transfer ownership" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Leave workspace" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await page.getByRole("table", { name: "Your workspaces" }).getByRole("link", { name: `${workspaceName} HQ`, exact: true }).click();
     const activity = page.getByRole("list", { name: "Recent activity" }).getByRole("listitem");
     await expect(activity.filter({ hasText: `guest_${id} left the workspace` })).toBeVisible();
     await expect(activity.filter({ hasText: `renamed the workspace to ${workspaceName} HQ` })).toBeVisible();

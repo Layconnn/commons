@@ -22,6 +22,12 @@ env:
   JWT_SECRET: ci-jwt-secret-change-me-123456
   NODE_ENV: test
 
+# Every job starts at once; none waits for another except the backend shards, which
+# wait a few seconds for the shard list. The slow suites are split into parallel
+# shards, each with its own database, so the run takes about as long as its slowest
+# shard. "CI result" at the end fails if any job failed. How to add a suite to a shard:
+# apps/commons/scripts/ci-backend.mjs (backend) and the e2e matrix below.
+
 jobs:
   quality:
     name: Lint, types and schema
@@ -64,10 +70,30 @@ jobs:
       - name: Migrations match the Prisma schema
         run: pnpm -C apps/commons exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
 
-  backend-tests:
-    name: Backend tests
+  backend-plan:
+    name: Backend shards
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
+    outputs:
+      shards: ${{ steps.list.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: apps/commons
+      - name: Every backend suite belongs to exactly one shard
+        run: node apps/commons/scripts/ci-backend.mjs --check
+      - id: list
+        run: echo "shards=$(node apps/commons/scripts/ci-backend.mjs --list)" >> "$GITHUB_OUTPUT"
+
+  backend-tests:
+    name: Backend tests (${{ matrix.shard }})
+    needs: [backend-plan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.backend-plan.outputs.shards) }}
     services:
       postgres:
         image: postgres:16
@@ -110,80 +136,17 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Migrate the main test database
-        run: pnpm -C apps/commons exec prisma migrate deploy
-      - name: Create and migrate the decision test database
+      # Both databases migrate at the same time.
+      - name: Migrate the main and decision test databases
         run: |
           PGPASSWORD=postgres psql -h localhost -U postgres -d my_platform_ci -c "CREATE DATABASE my_platform_decision_test"
+          pnpm -C apps/commons exec prisma migrate deploy &
+          main=$!
           DATABASE_URL="$DECISION_TEST_DATABASE_URL" pnpm -C apps/commons exec prisma migrate deploy
-      - name: Auth and session
-        run: pnpm -C apps/commons run test:auth
-      - name: Workspace permissions and rate limits
-        run: pnpm -C apps/commons run test:workspace-security
-      - name: Discussion security
-        run: pnpm -C apps/commons run test:discussion-security
-      - name: Comment security
-        run: pnpm -C apps/commons run test:comment-security
-      - name: Notification security
-        run: pnpm -C apps/commons run test:notification-security
-      - name: API integration
-        run: pnpm -C apps/commons run test:integration
-      - name: Rate limits against Upstash's REST API
-        run: pnpm -C apps/commons run test:ratelimit-api
-      - name: Decision schema constraints (real database)
-        run: pnpm -C apps/commons run test:decision-db
-      - name: Decision API (real database, includes a multi-process race)
-        run: pnpm -C apps/commons run test:decision-api
-      - name: Activity API (real database)
-        run: pnpm -C apps/commons run test:activity-api
-      - name: Search query parsing and search API (real database)
-        run: pnpm -C apps/commons run test:search-api
-      - name: Home API (real database)
-        run: pnpm -C apps/commons run test:home-api
-      - name: Decision reviews API (real database)
-        run: pnpm -C apps/commons run test:decision-review-api
-      - name: Reactions API (real database)
-        run: pnpm -C apps/commons run test:reaction-api
-      - name: Follow and mute API (real database)
-        run: pnpm -C apps/commons run test:follow-api
-      - name: Pinned replies API (real database)
-        run: pnpm -C apps/commons run test:pin-api
-      - name: Saved items API (real database)
-        run: pnpm -C apps/commons run test:saved-api
-      - name: Daily digest (real database)
-        run: pnpm -C apps/commons run test:digest-api
-      - name: File uploads (real database)
-        run: pnpm -C apps/commons run test:files-api
-      - name: Invite links (real database)
-        run: pnpm -C apps/commons run test:invite-api
-      - name: Discussions list (real database)
-        run: pnpm -C apps/commons run test:discussion-list-api
-      - name: Edit history (real database)
-        run: pnpm -C apps/commons run test:edit-history-api
-      - name: Profile (real database)
-        run: pnpm -C apps/commons run test:profile-api
-      - name: Preferences (real database)
-        run: pnpm -C apps/commons run test:preferences-api
-      - name: Notification preferences (real database)
-        run: pnpm -C apps/commons run test:notification-preferences-api
-      - name: Sessions and security log (real database)
-        run: pnpm -C apps/commons run test:sessions-api
-      - name: Two-step sign-in (real database)
-        run: pnpm -C apps/commons run test:two-step-api
-      - name: Google and GitHub sign-in (real database)
-        run: pnpm -C apps/commons run test:oauth-api
-      - name: Leave a workspace (real database)
-        run: pnpm -C apps/commons run test:leave-workspace-api
-      - name: Your data and closing an account (real database)
-        run: pnpm -C apps/commons run test:account-api
-      - name: Changing your email (real database)
-        run: pnpm -C apps/commons run test:email-change-api
-      - name: Workspace settings (real database)
-        run: pnpm -C apps/commons run test:workspace-settings-api
-      - name: "Live updates: publishing (unit)"
-        run: pnpm -C apps/commons run test:live
-      - name: "Live updates: notices and tokens (real database)"
-        run: pnpm -C apps/commons run test:live-api
+          wait "$main"
+      - name: Suites in shard ${{ matrix.shard }}
+        run: node scripts/ci-backend.mjs "${{ matrix.shard }}"
+        working-directory: apps/commons
 
   frontend-tests:
     name: Frontend tests
@@ -200,10 +163,9 @@ jobs:
       - run: pnpm -C apps/commons run test:frontend
 
   build:
-    name: Production build and worker image
+    name: Production build
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: [quality]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -211,19 +173,46 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
+      # Restored before install, so the hash only reads source files.
+      - name: Next.js build cache
+        uses: actions/cache@v6
+        with:
+          path: apps/commons/.next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/commons/**', 'packages/**', '!**/node_modules/**', '!**/.next/**') }}
+          restore-keys: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
       - run: pnpm install --frozen-lockfile
       - name: Next.js production build
         run: pnpm -C apps/commons run build
         env:
           NODE_ENV: production
-      - name: Notification worker image
-        run: docker build -f apps/commons/Dockerfile.worker -t my-platform-notification-worker:ci .
 
-  e2e:
-    name: End-to-end smoke tests
+  worker-image:
+    name: Notification worker image
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: [quality]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      # Layers are cached between runs: install only reruns when the lockfile or schema changes.
+      - name: Build the worker image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/commons/Dockerfile.worker
+          tags: my-platform-notification-worker:ci
+          push: false
+          cache-from: type=gha,scope=notification-worker
+          cache-to: type=gha,mode=max,scope=notification-worker
+
+  e2e:
+    name: End-to-end tests (${{ matrix.shard }}/6)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Playwright splits the spec files between shards; each shard has its own database.
+        shard: [1, 2, 3, 4, 5, 6]
     services:
       postgres:
         image: postgres:16
@@ -259,6 +248,8 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/my_platform_e2e
       # Live updates over Redis pub/sub, for the two-session tests (e2e/live.spec.ts).
       LIVE_DRIVER: local
+      # A test-only run secret, so e2e/real-time/scheduling.spec.ts can call the sweep route.
+      DIGEST_RUN_SECRET: e2e-run-secret-not-a-real-one-0123456789
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -266,19 +257,35 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
+      - name: Next.js build cache
+        uses: actions/cache@v6
+        with:
+          path: apps/commons/.next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/commons/**', 'packages/**', '!**/node_modules/**', '!**/.next/**') }}
+          restore-keys: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+      - name: Playwright browser cache
+        id: browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile
       - name: Migrate the end-to-end database
         run: pnpm -C apps/commons exec prisma migrate deploy
       - name: Install Chromium
+        if: steps.browsers.outputs.cache-hit != 'true'
         run: pnpm -C apps/commons exec playwright install --with-deps chromium
+      - name: Install Chromium's system libraries
+        if: steps.browsers.outputs.cache-hit == 'true'
+        run: pnpm -C apps/commons exec playwright install-deps chromium
       # NODE_ENV=production only for these steps: on the install step it
       # would make pnpm skip dev dependencies such as Playwright.
       - name: Next.js production build
         run: pnpm -C apps/commons run build
         env:
           NODE_ENV: production
-      - name: Smoke tests
-        run: pnpm -C apps/commons run test:e2e
+      - name: Smoke tests (shard ${{ matrix.shard }} of 6)
+        run: pnpm -C apps/commons run test:e2e --shard=${{ matrix.shard }}/6
         env:
           NODE_ENV: production
           FILES_LOCAL_DIR: ${{ runner.temp }}/commons-files
@@ -286,7 +293,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             apps/commons/playwright-report
             apps/commons/test-results
@@ -312,3 +319,22 @@ jobs:
         uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  result:
+    name: CI result
+    if: always()
+    needs: [quality, backend-plan, backend-tests, frontend-tests, build, worker-image, e2e, security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for result in $RESULTS; do
+            if [ "$result" != "success" ]; then
+              echo "::error::A CI job ended with '$result'"
+              exit 1
+            fi
+          done

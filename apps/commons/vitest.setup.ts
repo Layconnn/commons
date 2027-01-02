@@ -7,3 +7,10 @@ import { afterAll } from "vitest";
 afterAll(async () => {
   for (let turn = 0; turn < 2; turn += 1) await new Promise<void>((resolve) => setImmediate(resolve));
 });
+
+// Menus and popovers place themselves with it; jsdom has none.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};

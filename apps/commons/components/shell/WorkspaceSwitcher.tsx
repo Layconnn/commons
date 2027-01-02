@@ -4,13 +4,19 @@ import Link from "next/link";
 import type { inferRouterOutputs } from "@trpc/server";
 
 import type { AppRouter } from "@/server/api/root";
+import { LogoMark } from "@/components/brand/LogoMark";
+import { GuestChip } from "@/components/common/GuestLabel";
 import { AppIcon } from "@/components/common/AppIcon";
 import { useUiStore } from "@/stores/ui.store";
-import { workspaceInitials } from "@/lib/workspace-identity";
 import { useDismissibleDetails } from "@/components/shell/useDismissibleDetails";
-import { menuItemClasses, solidPanelClasses } from "@/components/ui/overlay";
+import { menuItemClasses, overlayLabelClasses, solidPanelClasses } from "@/components/ui/overlay";
 
 type WorkspaceSummary = inferRouterOutputs<AppRouter>["workspace"]["listForUser"]["items"][number];
+
+// Opening it asks for two-step sign-in first (H7 FR-82).
+function TwoStepNeeded() {
+  return <span className="shrink-0 text-xs text-text-muted">Needs two-step</span>;
+}
 
 function targetForWorkspace(pathname: string, workspaceId: string) {
   if (pathname.includes("/members")) return `/workspace/${workspaceId}/members`;
@@ -47,7 +53,7 @@ export function WorkspaceSwitcher({
 }) {
   const { detailsRef, summaryRef } = useDismissibleDetails();
   const selected = workspaces.find((workspace) => workspace.workspaceId === currentId);
-  const label = currentWorkspace?.name ?? selected?.name ?? (currentId ? "Loading workspace..." : "Your workspaces");
+  const label = currentWorkspace?.name ?? selected?.name ?? (currentId ? "Loading workspace..." : "Workspaces");
   const setCreateWorkspaceOpen = useUiStore((state) => state.setCreateWorkspaceOpen);
   const closeMenu = () => {
     if (detailsRef.current) detailsRef.current.open = false;
@@ -62,24 +68,18 @@ export function WorkspaceSwitcher({
         // collapsed, nothing is visible, so it needs a label.
         aria-label={collapsed ? `${label}, switch workspace` : undefined}
         title={collapsed ? label : undefined}
-        className={`flex min-h-12 w-full cursor-pointer list-none items-center gap-2.5 rounded-[10px] bg-sidebar-hover text-left text-sidebar-text-strong outline-none transition-colors duration-150 ease-out hover:bg-sidebar-active focus-visible:ring-2 focus-visible:ring-sidebar-live ${collapsed ? "justify-center px-1" : "px-2"}`}
+        className={`flex min-h-12 w-full cursor-pointer list-none items-center gap-3 rounded-sm text-left text-sidebar-text-strong transition-colors duration-150 ease-out hover:bg-sidebar-hover ${collapsed ? "justify-center" : "px-3.5"}`}
       >
-        <span aria-hidden="true" className="grid size-[30px] shrink-0 place-items-center rounded-lg bg-editorial-cream text-xs font-semibold text-brand-primary">
-          {currentWorkspace?.name || selected?.name ? workspaceInitials(label) : <AppIcon name="workspaces" />}
-        </span>
+        <LogoMark width={34} />
         {!collapsed ? (
-          <>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold leading-5 text-sidebar-text-strong">{label}</span>{" "}
-              <span className="block font-mono text-[10px] uppercase leading-4 tracking-[0.08em] text-sidebar-muted">Workspace</span>
-              <span className="sr-only">, switch workspace</span>
+              <span className="block truncate font-serif text-[1.1875rem] font-semibold leading-tight">{label}</span>{" "}
+              <span className="block truncate text-[0.84375rem] leading-tight text-sidebar-text">Switch workspace</span>
             </span>
-            <AppIcon name="chevron" className="size-4 shrink-0 text-sidebar-muted transition-transform group-open:rotate-180" />
-          </>
         ) : null}
       </summary>
       <div className={`${solidPanelClasses} z-30 overflow-y-auto ${collapsed ? "absolute left-full top-0 ml-2 max-h-[calc(100dvh-5rem)] w-[min(18rem,calc(100vw-5.5rem))]" : "absolute left-0 right-0 top-full mt-2 max-h-[min(22rem,60dvh)]"}`}>
-        <p className="px-3 pb-1.5 pt-3 font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted">Switch workspace</p>
+        <p className={`${overlayLabelClasses} px-3 pb-1.5 pt-3`}>Workspaces</p>
         <div className="p-1">
           {isLoading ? (
             <div aria-label="Loading workspaces" className="space-y-2 p-3" role="status">
@@ -99,10 +99,11 @@ export function WorkspaceSwitcher({
                   href={targetForWorkspace(pathname, workspace.workspaceId)}
                   aria-current={workspace.workspaceId === currentId ? "page" : undefined}
                   onClick={closeMenu}
-                  className="flex min-h-9 items-center gap-2.5 rounded-lg px-2 text-[0.8125rem] text-text-secondary transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-text-primary focus-visible:bg-surface-hover aria-[current=page]:font-medium aria-[current=page]:text-text-primary"
+                  className="flex min-h-9 items-center gap-2.5 rounded-sm px-2.5 text-sm text-text-secondary transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-text-primary focus-visible:bg-surface-hover pointer-coarse:min-h-11 aria-[current=page]:font-semibold aria-[current=page]:text-text-primary"
                 >
-                  <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-md bg-surface-active text-[10px] font-semibold text-text-primary">{workspaceInitials(workspace.name)}</span>
                   <span className="min-w-0 flex-1 truncate">{workspace.name}</span>
+                  {workspace.guest ? <GuestChip /> : null}
+                  {workspace.twoStepNeeded ? <TwoStepNeeded /> : null}
                   {workspace.workspaceId === currentId ? <span aria-hidden="true" className="size-1.5 rounded-full bg-live" /> : null}
                 </Link>
               ))}
@@ -111,7 +112,7 @@ export function WorkspaceSwitcher({
             <p className="px-3 py-2 text-sm text-text-secondary">No workspaces yet.</p>
           )}
           {!isLoading && hasMore ? (
-            <button type="button" onClick={onLoadMore} disabled={isFetchingMore} className="flex min-h-9 w-full items-center justify-center rounded-lg px-2 text-xs font-medium text-brand-link hover:bg-surface-hover disabled:opacity-60">
+            <button type="button" onClick={onLoadMore} disabled={isFetchingMore} className="flex min-h-9 w-full items-center justify-center rounded-sm px-2 text-sm font-medium text-brand-link hover:bg-surface-hover disabled:opacity-60">
               {isFetchingMore ? "Loading more..." : "Load more workspaces"}
             </button>
           ) : null}

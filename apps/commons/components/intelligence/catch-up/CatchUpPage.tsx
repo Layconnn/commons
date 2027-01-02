@@ -1,0 +1,99 @@
+"use client";
+
+import { CheckCheck } from "lucide-react";
+import { useState } from "react";
+
+import { CATCH_UP_WINDOWS, type CatchUpWindow } from "@repo/validators/intelligence";
+
+import { ErrorState } from "@/components/common/StateNotice";
+import { sectionTitle } from "@/components/home/styles";
+import { NeedList, type NeedItem } from "@/components/home/NeedItems";
+import { IntelligenceShell } from "@/components/intelligence/IntelligenceShell";
+import { Button } from "@/components/ui/Button";
+import { useDismissNeeds } from "@/hooks/useHome";
+import { trpc } from "@/lib/trpc/api-client";
+
+import { BriefPanel, BriefSources } from "./BriefPanel";
+import { WINDOW_OPTIONS, windowLine } from "./labels";
+import { WhatChanged } from "./WhatChanged";
+
+// Catch me up (H6 FRD, F3, FR-18 to FR-24): the window and Mark as caught
+// up, what needs the member in this workspace, the brief, and What changed.
+// Everything but the brief works without AI. Live: catchUp.changes and
+// catchUp.cachedBrief follow every change they list, and catchup.changed
+// (personal) refreshes every tab of the member when they catch up.
+
+const fieldClasses = "min-h-10 min-w-0 rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary";
+
+// The chosen window is kept for the session (FR-18), per workspace.
+const storageKey = (workspaceId: string) => `catchUp:window:${workspaceId}`;
+
+function readWindow(workspaceId: string): CatchUpWindow {
+  try {
+    const stored = sessionStorage.getItem(storageKey(workspaceId));
+    return CATCH_UP_WINDOWS.includes(stored as CatchUpWindow) ? (stored as CatchUpWindow) : "visit";
+  } catch {
+    return "visit";
+  }
+}
+
+// Workspace pages render in the browser after sign-in, so storage can be read
+// while the page starts (the route keys the page by workspace).
+function useSessionWindow(workspaceId: string): [CatchUpWindow, (window: CatchUpWindow) => void] {
+  const [window, setWindow] = useState<CatchUpWindow>(() => readWindow(workspaceId));
+  const choose = (next: CatchUpWindow) => {
+    setWindow(next);
+    try { sessionStorage.setItem(storageKey(workspaceId), next); } catch { /* no storage: this tab only */ }
+  };
+  return [window, choose];
+}
+
+// FR-20: the member's Needs you items in this workspace, from Home's provider.
+function NeedsYouHere({ workspaceId, now }: { workspaceId: string; now: number }) {
+  const needs = trpc.home.needsYou.useQuery({ all: true });
+  const { dismiss } = useDismissNeeds();
+  const items = ((needs.data?.items ?? []) as NeedItem[]).filter((item) => item.workspace.id === workspaceId);
+  const done = (item: NeedItem) => { if (item.notificationId) dismiss.mutate({ notificationIds: [item.notificationId] }); };
+  // The list keeps a review just answered here, so it stays mounted when nothing else is waiting.
+  return <section aria-labelledby={items.length ? "catch-up-needs-heading" : undefined} className="@container min-w-0 pb-12 empty:hidden">
+    {items.length ? <h2 id="catch-up-needs-heading" className={sectionTitle}>Needs you · {items.length}</h2> : null}
+    <NeedList items={items} now={now} onDone={done} doneDisabled={dismiss.isPending} />
+  </section>;
+}
+
+export function CatchUpPage({ workspaceId }: { workspaceId: string }) {
+  const [window, setWindow] = useSessionWindow(workspaceId);
+  const changes = trpc.catchUp.changes.useQuery({ workspaceId, window }, { placeholderData: (previous) => previous });
+  const utils = trpc.useUtils();
+  const caughtUp = trpc.catchUp.markCaughtUp.useMutation({
+    onSuccess: () => {
+      setWindow("visit");
+      void Promise.all([utils.catchUp.changes.invalidate({ workspaceId }), utils.catchUp.cachedBrief.invalidate({ workspaceId }), utils.catchUp.homeCards.invalidate()]);
+    },
+  });
+  const data = changes.data;
+  // Relative times follow the data: each refetch is a fresh "now".
+  const now = changes.dataUpdatedAt;
+
+  const actions = <div className="flex flex-wrap items-center gap-2">
+    <label className="sr-only" htmlFor="catch-up-window">Window</label>
+    <select id="catch-up-window" value={window} onChange={(event) => setWindow(event.target.value as CatchUpWindow)} className={fieldClasses}>
+      {WINDOW_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+    </select>
+    <Button variant="secondary" disabled={caughtUp.isPending} onClick={() => caughtUp.mutate({ workspaceId })} icon={<CheckCheck size={15} aria-hidden="true" />}>
+      {caughtUp.isPending ? "Marking…" : "Mark as caught up"}
+    </Button>
+  </div>;
+
+  return <IntelligenceShell
+    title="Catch me up"
+    description={data ? <span suppressHydrationWarning>{windowLine(window, data.from, now)}</span> : "What changed since your last visit, with what needs you first."}
+    actions={actions}
+    aside={<BriefSources workspaceId={workspaceId} window={window} />}
+  >
+    {caughtUp.error ? <div className="mb-4"><ErrorState title="Could not mark as caught up" description={caughtUp.error.message} onRetry={() => caughtUp.mutate({ workspaceId })} retrying={caughtUp.isPending} /></div> : null}
+    <NeedsYouHere workspaceId={workspaceId} now={now} />
+    {data && !data.total ? null : <BriefPanel workspaceId={workspaceId} window={window} changes={data} />}
+    <WhatChanged changes={data} loading={changes.isLoading} error={Boolean(changes.error) && !data} onRetry={() => void changes.refetch()} retrying={changes.isFetching} now={now} />
+  </IntelligenceShell>;
+}

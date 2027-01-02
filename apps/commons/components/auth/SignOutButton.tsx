@@ -4,17 +4,23 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { AppIcon } from "@/components/common/AppIcon";
+import { menuItemClasses } from "@/components/ui/overlay";
+import { forgetPushOnThisDevice } from "@/lib/pwa/browser";
+import { trpc } from "@/lib/trpc/api-client";
 
 export function SignOutButton() {
   const router = useRouter();
   const { logout } = useAuth();
   const [error, setError] = useState(false);
   const submittingRef = useRef(false);
+  const unsubscribePush = trpc.push.unsubscribe.useMutation();
 
   const signOut = async () => {
     if (submittingRef.current) return;
     submittingRef.current = true;
     setError(false);
+    // Signing out on this device stops its push (real time FR-58).
+    await forgetPushOnThisDevice((endpoint) => unsubscribePush.mutateAsync({ endpoint }));
     try {
       await logout.mutateAsync({});
     } catch {
@@ -27,7 +33,7 @@ export function SignOutButton() {
 
   return (
     <>
-      <button type="button" className="flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[0.8125rem] text-text-secondary transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-60" onClick={() => void signOut()} disabled={logout.isPending}>
+      <button type="button" className={`${menuItemClasses} disabled:opacity-60`} onClick={() => void signOut()} disabled={logout.isPending}>
         <AppIcon name="logout" />
         {logout.isPending ? "Signing out..." : "Sign out"}
       </button>

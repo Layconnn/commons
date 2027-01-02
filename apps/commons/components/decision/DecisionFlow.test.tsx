@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ChakraProvider } from "@chakra-ui/react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { uiSystem } from "@/lib/ui-system";
 
 const mocks = vi.hoisted(() => ({
   workspaceId: "c000000000000000000000001",
@@ -25,6 +27,10 @@ const mocks = vi.hoisted(() => ({
     previousDecision: null as null | { id: string; question: string },
     replacementDecision: null as null | { id: string; question: string },
     supersession: null as null | { reason: string; authorizedByLabel: string; createdAt: Date },
+    // Signature depth (H2) fields; their screens have tests in DecisionTypes.test.tsx.
+    type: "GENERAL" as const, templateFields: null, optionsMatrix: null, matrix: null, confidence: null, reversibility: null,
+    ownerId: "user-1" as string | null, owner: { id: "user-1", label: "Maya" } as null | { id: string; label: string },
+    revisitAt: null, outcomeReviewAt: null, assumptions: [] as Array<{ id: string; text: string; state: "HOLDING" | "FAILED"; note: string | null }>, source: null,
   },
   replacementItems: [] as Array<{ id: string; question: string; status: "DECIDED" | "SUPERSEDED"; replacement: null | { replacementDecisionId: string; reason: string; authorizedByLabel: string; createdAt: Date } }>,
   effectiveDecisionId: null as string | null,
@@ -34,20 +40,69 @@ const mocks = vi.hoisted(() => ({
 }));
 
 // File uploads are covered in components/files; here they are switched off.
+vi.mock("@/hooks/useTeams", () => ({ useTeams: () => ({ data: [] }), useTeamById: () => null, teamError: () => null }));
 vi.mock("@/hooks/useAttachments", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/useAttachments")>()),
   useAttachmentConfig: () => ({ data: { enabled: false } }),
   useUploader: () => ({ items: [], notice: null, add: () => {}, remove: () => {}, retry: () => {}, reset: () => {}, attachmentIds: [], uploading: false, failed: false }),
 }));
+// What can be done to a decision from the list has its own test (useDecisionRows.test.tsx).
+vi.mock("@/components/decision/useDecisionRows", () => ({ useDecisionRows: () => ({ actions: () => [], dialogs: null }) }));
 vi.mock("@/components/common/SaveButton", () => ({ SaveButton: () => null }));
-vi.mock("next/navigation", () => ({ useParams: () => ({ workspaceId: mocks.workspaceId, decisionId: mocks.decisionId }), useRouter: () => ({ push: mocks.push }) }));
+// AI availability has its own tests (components/intelligence).
+vi.mock("@/components/intelligence/useAiState", () => ({ useAiState: () => ({ data: undefined }) }));
+vi.mock("next/navigation", () => ({
+  useParams: () => ({ workspaceId: mocks.workspaceId, decisionId: mocks.decisionId }),
+  useRouter: () => ({ push: mocks.push, replace: vi.fn() }),
+  useSelectedLayoutSegment: () => mocks.decisionId,
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => `/workspace/${mocks.workspaceId}/decisions/${mocks.decisionId}`,
+}));
+// The filter bar's owner list (components/decision-insights has its own tests).
+vi.mock("@/components/decision-insights/DecisionFiltersBar", () => ({ DecisionFiltersBar: () => null }));
+vi.mock("@/hooks/useDecisionDetails", () => ({
+  useDecisionDetailsActions: () => Object.fromEntries(["setOwner", "setBadges", "setDates", "setAssumptions"].map((name) => [name, { mutate: vi.fn(), isPending: false, error: null }])),
+}));
+// Linking and answering have their own tests (components/premises).
+vi.mock("@/hooks/usePremiseActions", () => ({
+  usePremiseActions: () => Object.fromEntries(["link", "unlink", "answer"].map((name) => [name, { mutate: vi.fn(), isPending: false, error: null }])),
+  usePremiseRecheck: () => ({ data: [] }),
+  usePremiseSearch: () => ({ data: undefined, error: null, isLoading: false }),
+}));
+vi.mock("@/hooks/useWorkspaceMembers", () => ({ useWorkspaceMembers: () => ({ members: { data: { pages: [{ items: [] }] }, hasNextPage: false } }) }));
+// Saved views have their own tests (components/saved-views).
+vi.mock("@/components/saved-views/SaveViewButton", () => ({ SaveViewButton: () => <button type="button">Save view</button> }));
+vi.mock("@/components/saved-views/SavedViewNotice", () => ({ SavedViewNotice: () => null }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: mocks.userId } }) }));
+// Roles as the default policy gives them (H7); the policy has its own tests in components/permissions.
+vi.mock("@/hooks/useCapabilities", () => ({ useCapabilities: () => ({ can: () => mocks.role !== "MEMBER", denies: () => false }) }));
 vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => ({ data: { name: "Open Atlas", viewerRole: mocks.role }, error: mocks.workspaceError }) }));
 // The Review section has its own tests; here it is a stub with a summary the
 // finalize dialog reads.
 vi.mock("@/components/decision/DecisionReviews", async (importOriginal) => ({ ...(await importOriginal<object>()), DecisionReviews: () => <p>Review section</p> }));
+vi.mock("@/components/decision/DecisionDissent", () => ({ DecisionDissent: () => null }));
+// Follow-through has its own tests (FollowThroughHistory.test.tsx).
+vi.mock("@/components/decision/FollowThroughHistory", () => ({ FailedAssumptionWarning: () => null, FollowThroughHistory: () => null }));
+// Links have their own tests (DecisionLinks.test.tsx).
+vi.mock("@/components/decision/DecisionLinks", () => ({ DecisionLinks: () => <p>Links section</p> }));
+// The record's Pages (H4 row 5) are tested in components/pages/decisions.
+vi.mock("@/components/pages/decisions/DecisionPagesPanel", () => ({ DecisionPagesPanel: () => null }));
+// Follow-ups from meeting notes (H4 row 11) have their own tests.
+vi.mock("@/components/pages/meeting/DecisionFollowUps", () => ({ DecisionFollowUps: () => null }));
+// Decision delivery (H5 row 4) has its own tests (components/work/delivery).
+vi.mock("@/components/work/delivery/DeliveryPanel", () => ({ DeliveryPanel: () => null }));
+vi.mock("@/components/work/delivery/FollowUpBanner", () => ({ FollowUpBanner: () => null }));
+vi.mock("@/components/work/delivery/FollowUpsDialog", () => ({ FollowUpsAction: () => null }));
+vi.mock("@/components/work/delivery/DeliveryChip", () => ({ DeliveryChip: () => null }));
+vi.mock("@/components/work/delivery/useDelivery", () => ({ useDeliveryChips: () => new Map() }));
 vi.mock("@/hooks/useDecisionReviews", () => ({
   useDecisionReviews: () => ({ data: mocks.reviews, error: null, isLoading: false }),
+}));
+// Decision checks (H6 row 6) have their own tests in components/intelligence/checks.
+vi.mock("@/components/intelligence/checks/SimilarDecisions", () => ({ SimilarDecisionsForForm: () => null }));
+vi.mock("@/components/intelligence/checks/DecisionChecks", () => ({ DecisionChecks: () => null }));
+vi.mock("@/components/intelligence/checks/useDecisionCheck", () => ({
+  useDecisionCheck: () => ({ run: async (_draft: unknown, submit: (check?: unknown) => unknown) => { await submit(undefined); }, checking: false, status: null, dialog: null }),
 }));
 vi.mock("@/hooks/useDecision", () => ({
   useDecisionList: (...args: unknown[]) => (mocks.listArgs = args, { data: { pages: [{ items: [mocks.decision] }] }, error: mocks.listError, isLoading: false, hasNextPage: mocks.listNext, isFetchingNextPage: false, isFetching: false, fetchNextPage: mocks.listNextPage, refetch: mocks.refetch }),
@@ -66,8 +121,18 @@ import { TopBarSlotProvider } from "@/components/shell/TopBarActions";
 // The record's actions sit in the shell's top bar; give the page one.
 function detail() {
   const slot = document.getElementById("top-bar") ?? Object.assign(document.body.appendChild(document.createElement("div")), { id: "top-bar" });
-  return <TopBarSlotProvider slot={slot}><DecisionDetailPage /></TopBarSlotProvider>;
+  return <ChakraProvider value={uiSystem}><TopBarSlotProvider slot={slot}><DecisionDetailPage /></TopBarSlotProvider></ChakraProvider>;
 }
+
+// Delete sits under "More" in the top bar (arch redesign FR-24).
+// The menu waits for real frames; the other tests run them at once.
+const openMore = async () => {
+  vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => window.setTimeout(() => fn(0), 0));
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+  await screen.findAllByRole("menuitem");
+};
+const inMore = (name: string) => screen.queryByRole("menuitem", { name });
 
 describe("decision frontend flow", () => {
   beforeEach(() => {
@@ -85,25 +150,25 @@ describe("decision frontend flow", () => {
 
   it("lists decisions beside the record, groups them, filters by question, and paginates", () => {
     mocks.listNext = true;
-    render(<DecisionsLayout><p>Record</p></DecisionsLayout>);
+    render(<ChakraProvider value={uiSystem}><DecisionsLayout><p>Record</p></DecisionsLayout></ChakraProvider>);
     const rail = screen.getByRole("navigation", { name: "Decision list" });
-    const link = within(rail).getByRole("link", { name: /Which stack?/ });
+    const link = within(rail).getByRole("link", { name: "Which stack?" });
     expect(link.getAttribute("aria-current")).toBe("page");
     expect(within(rail).getByRole("heading", { name: "Proposals · 1" })).toBeTruthy();
     expect(rail.textContent).toContain("1 record+ · 1 proposal");
     expect(screen.getByText("Record")).toBeTruthy();
     fireEvent.change(within(rail).getByLabelText("Filter decisions"), { target: { value: "budget" } });
-    expect(within(rail).queryByRole("link", { name: /Which stack?/ })).toBeNull();
+    expect(within(rail).queryByRole("link", { name: "Which stack?" })).toBeNull();
     expect(within(rail).getByRole("status").textContent).toContain("No loaded decision matches");
     fireEvent.change(within(rail).getByLabelText("Filter decisions"), { target: { value: "STACK" } });
-    expect(within(rail).getByRole("link", { name: /Which stack?/ })).toBeTruthy();
+    expect(within(rail).getByRole("link", { name: "Which stack?" })).toBeTruthy();
     fireEvent.click(within(rail).getByRole("button", { name: "Load more decisions" }));
     expect(mocks.listNextPage).toHaveBeenCalledTimes(1);
   });
 
   it("hides cached list content after access denial", () => {
     mocks.workspaceError = { data: { code: "FORBIDDEN" } };
-    render(<DecisionsLayout><p>Record</p></DecisionsLayout>);
+    render(<ChakraProvider value={uiSystem}><DecisionsLayout><p>Record</p></DecisionsLayout></ChakraProvider>);
     expect(screen.getByText("Decision access restricted")).toBeTruthy();
     expect(screen.queryByText("Which stack?")).toBeNull();
     expect(screen.queryByText("Record")).toBeNull();
@@ -295,44 +360,46 @@ describe("decision frontend flow", () => {
     expect(screen.getAllByRole("link", { name: "Use Rust?" }).length).toBeGreaterThan(0);
   });
 
-  it("offers deletion to the proposal author and to managers, never for linked records", () => {
+  it("offers deletion to the proposal author and to managers, never for linked records", async () => {
     const view = render(detail());
-    expect(screen.getByRole("button", { name: "Delete proposal" })).toBeTruthy();
+    await openMore();
+    expect(inMore("Delete proposal")).toBeTruthy();
     mocks.userId = "user-2";
     view.rerender(detail());
-    expect(screen.queryByRole("button", { name: "Delete proposal" })).toBeNull();
+    expect(inMore("Delete proposal")).toBeNull();
     mocks.userId = "user-1"; mocks.decision.status = "DECIDED";
     view.rerender(detail());
-    expect(screen.queryByRole("button", { name: "Delete decision" })).toBeNull();
+    expect(inMore("Delete decision")).toBeNull();
     mocks.role = "ADMIN";
     view.rerender(detail());
-    expect(screen.getByRole("button", { name: "Delete decision" })).toBeTruthy();
+    expect(inMore("Delete decision")).toBeTruthy();
     mocks.decision.previousDecision = { id: "c000000000000000000000005", question: "Earlier choice" };
     view.rerender(detail());
-    expect(screen.queryByRole("button", { name: "Delete decision" })).toBeNull();
+    expect(inMore("Delete decision")).toBeNull();
   });
 
   it("confirms deletion with the expected version and returns to the list", async () => {
     mocks.decision.version = 3;
     mocks.remove.mockResolvedValue({ id: mocks.decisionId, workspaceId: mocks.workspaceId });
     render(detail());
-    fireEvent.click(screen.getByRole("button", { name: "Delete proposal" }));
-    const dialog = screen.getByRole("alertdialog", { name: "Delete this proposal?" });
+    await openMore();
+    fireEvent.click(inMore("Delete proposal")!);
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete this proposal?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(`/workspace/${mocks.workspaceId}/decisions`));
     expect(mocks.remove).toHaveBeenCalledWith({ workspaceId: mocks.workspaceId, decisionId: mocks.decisionId, expectedVersion: 3 });
   });
 
-  it("explains a deletion conflict and closes on Escape", () => {
+  it("explains a deletion conflict and closes on Escape", async () => {
     mocks.removeError = { data: { code: "CONFLICT" } };
     render(detail());
-    const trigger = screen.getByRole("button", { name: "Delete proposal" });
-    fireEvent.click(trigger);
-    const dialog = screen.getByRole("alertdialog", { name: "Delete this proposal?" });
+    await openMore();
+    fireEvent.click(inMore("Delete proposal")!);
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete this proposal?" });
     expect(within(dialog).getByRole("alert").textContent).toContain("replacement history");
     fireEvent.keyDown(dialog, { key: "Escape" });
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Delete proposal" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "More actions" })));
   });
 
   it("asks a manager for a reason before finalizing a proposal whose review rule is not met", async () => {
@@ -353,12 +420,12 @@ describe("decision frontend flow", () => {
 
   it("puts proposals waiting for my review first, with their progress", () => {
     (mocks.decision as Record<string, unknown>).review = { rule: "ALL", needed: 2, active: 2, approved: 0, objected: 0, pending: 2, met: false, waitingForMe: true };
-    render(<DecisionsLayout><p>Record</p></DecisionsLayout>);
+    render(<ChakraProvider value={uiSystem}><DecisionsLayout><p>Record</p></DecisionsLayout></ChakraProvider>);
     const rail = screen.getByRole("navigation", { name: "Decision list" });
     const waiting = within(rail).getByRole("region", { name: "Waiting on you · 1" });
-    expect(within(waiting).getByRole("link").textContent).toContain("Maya · 0 of 2 approved");
+    expect(within(waiting).getByRole("row", { name: /Which stack/ }).textContent).toContain("0 of 2 approved");
     expect(rail.textContent).toContain("1 waiting on you");
-    expect(mocks.listArgs).toEqual([mocks.workspaceId]);
+    expect(mocks.listArgs).toEqual([mocks.workspaceId, {}]);
     delete (mocks.decision as Record<string, unknown>).review;
   });
 });

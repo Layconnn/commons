@@ -1,0 +1,176 @@
+"use client";
+
+import { BadgeCheck, Search } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useId, useRef, useState } from "react";
+
+import { PAGE_LIST_FILTERS, PAGE_LIST_SORTS, type PageListFilter, type PageListItem, type PageListSort } from "@repo/validators/page";
+import { timeAgo } from "@/components/activity/RecentActivity";
+import { EmptyState, ErrorState } from "@/components/common/StateNotice";
+import { Button } from "@/components/ui/Button";
+import { StatusPill } from "@/components/ui/Canopy";
+import { DataTable, RowLink, RowTitle } from "@/components/ui/DataTable";
+import { PageIntro } from "@/components/ui/PageIntro";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { useDebounced } from "@/hooks/useDebounced";
+import { usePageActions, usePageList } from "@/hooks/usePage";
+import { useWorkspaceDetail } from "@/hooks/useWorkspace";
+import { ACCESS_LABELS, BADGE_COPY, EMPTY_COPY, formatDay, pageTitleOrUntitled } from "@/lib/pages/labels";
+
+import { NewPageMenu } from "./NewPageMenu";
+import { pageError, pageHref } from "./pageUI";
+import { PageIcon, TrashList } from "./TrashList";
+import { usePageRows } from "./usePageRows";
+
+// The pages browser (knowledge FRD, F2, F4, FR-8 to FR-10): every page the
+// member can read, with icon, title, location, owner, last edit, access and
+// verification; filters, sort and a title filter in the address bar; 50 at
+// a time. Trash lists trashed pages with Restore and Delete forever.
+// "?new=1" (Cmd-K's New page) creates a page and opens it. Live:
+// page.changed refetches the list without reshuffling what you are reading.
+const FILTER_LABELS: Record<PageListFilter, string> = {
+  all: "All", mine: "Created by me", recent: "Recently edited", verified: "Verified", needsReview: "Needs review", templates: "Templates", trash: "Trash",
+};
+const SORT_LABELS: Record<PageListSort, string> = { lastEdited: "Last edited", title: "Title", created: "Created" };
+const EMPTY: Record<PageListFilter, { title: string; description: string }> = {
+  all: { title: "No pages yet", description: EMPTY_COPY.pages },
+  mine: { title: "You haven’t created a page", description: "Pages you create, shared or private, show here." },
+  recent: { title: "Nothing edited yet", description: "Pages show here once someone writes in them." },
+  verified: { title: "No verified pages", description: "Owners can verify a page so readers know it’s current." },
+  needsReview: { title: "Nothing needs review", description: "Pages whose verification ran out, or whose owner left, show here." },
+  templates: { title: "No workspace templates", description: "Use Save as template in a page’s menu to add one." },
+  trash: { title: "The trash is empty", description: "Pages you move to the trash stay here for 30 days." },
+};
+
+const selectClass = "min-h-9 pointer-coarse:min-h-11 rounded-sm border border-control-border bg-surface px-2.5 text-sm text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring";
+
+function Verification({ item }: { item: PageListItem }) {
+  if (item.verification?.expired) return <StatusPill tone="attention">{BADGE_COPY.needsReview}</StatusPill>;
+  if (item.verification) return <span className="inline-flex items-center gap-1.5"><BadgeCheck size={14} aria-hidden="true" className="shrink-0 text-status-decided" />Verified until {formatDay(item.verification.verifiedUntil)}</span>;
+  if (!item.owner && item.access !== "PRIVATE" && !item.databaseId) return <StatusPill tone="attention">{BADGE_COPY.needsOwner}</StatusPill>;
+  return <>Not verified</>;
+}
+
+function PageTable({ workspaceId, label, items }: { workspaceId: string; label: string; items: PageListItem[] }) {
+  const { shareAction, actions, dialogs } = usePageRows(workspaceId, items);
+  return <div className="canopy-rise">
+    <DataTable
+      label={label}
+      rows={items}
+      rowKey={(item) => item.id}
+      rowName={(item) => pageTitleOrUntitled(item.title)}
+      columns={[
+        { key: "title", header: "Title", cell: (item) => <RowTitle icon={<PageIcon item={item} />}>
+          <RowLink href={pageHref(item.workspaceId, item.id)} className={item.title.trim() ? "" : "italic text-text-secondary"}>{pageTitleOrUntitled(item.title)}</RowLink>
+        </RowTitle> },
+        { key: "location", header: "Location", width: "w-32", from: "lg", cell: (item) => item.location ?? "Top level" },
+        { key: "owner", header: "Owner", width: "w-32", from: "2xl", cell: (item) => item.owner?.label ?? "No owner" },
+        { key: "edited", header: "Last edited", width: "w-40", from: "lg", cell: (item) => item.lastEditedAt
+          ? <><time dateTime={new Date(item.lastEditedAt).toISOString()}>{timeAgo(item.lastEditedAt)}</time>{item.lastEditedLabel ? ` by ${item.lastEditedLabel}` : ""}</> : "Not edited" },
+        { key: "access", header: "Access", width: "w-28", from: "sm", cell: (item) => <StatusPill tone="neutral">{item.isTemplate ? BADGE_COPY.template : ACCESS_LABELS[item.access]}</StatusPill> },
+        { key: "verification", header: "Verification", width: "w-48", from: "xl", cell: (item) => <Verification item={item} /> },
+      ]}
+      button={shareAction}
+      actions={actions}
+    />
+    {dialogs}
+  </div>;
+}
+
+// "?new=1": create a page at once and open it (Cmd-K's New page, F1).
+function useCreateFromAddress(workspaceId: string, requested: boolean) {
+  const router = useRouter();
+  const { create } = usePageActions();
+  const started = useRef(false);
+  useEffect(() => {
+    if (!requested || started.current) return;
+    started.current = true;
+    create.mutate({ workspaceId, private: false }, {
+      onSuccess: ({ id }) => router.replace(`${pageHref(workspaceId, id)}?focus=title`),
+      onError: () => router.replace(`/workspace/${workspaceId}/pages`),
+    });
+  }, [requested, workspaceId, create, router]);
+  return create;
+}
+
+export function PagesBrowser({ workspaceId }: { workspaceId: string }) {
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchId = useId();
+  const workspace = useWorkspaceDetail(workspaceId);
+  const filter = (PAGE_LIST_FILTERS as readonly string[]).includes(params.get("filter") ?? "") ? params.get("filter") as PageListFilter : "all";
+  const sort = (PAGE_LIST_SORTS as readonly string[]).includes(params.get("sort") ?? "") ? params.get("sort") as PageListSort : "lastEdited";
+  const [text, setText] = useState(params.get("q") ?? "");
+  const query = useDebounced(text.trim(), 250);
+  const list = usePageList(workspaceId, filter, sort, query);
+  const creating = useCreateFromAddress(workspaceId, params.get("new") === "1");
+  const items = list.data?.pages.flatMap((page) => page.items) ?? [];
+
+  const update = (changes: Record<string, string | null>) => {
+    const next = new URLSearchParams(params.toString());
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value); else next.delete(key);
+    }
+    router.replace(`${pathname}${next.toString() ? `?${next}` : ""}`, { scroll: false });
+  };
+  useEffect(() => {
+    if ((params.get("q") ?? "") === query) return;
+    update({ q: query || null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query]);
+
+  const code = list.error?.data?.code;
+  const filterLabel = FILTER_LABELS[filter];
+  return <div className="w-full min-w-0 max-w-none pb-12">
+    <PageIntro
+      eyebrow={workspace.data?.name ?? "Workspace"}
+      title="Pages"
+      meta={<span>Proposals, runbooks, meeting notes and specs your team writes together.</span>}
+      actions={<NewPageMenu workspaceId={workspaceId} />}
+    />
+    {creating.isPending ? <p role="status" className="mt-4 text-sm text-text-secondary">Creating a page…</p> : null}
+    {creating.error ? <p role="alert" className="mt-4 text-sm text-danger">{pageError(creating.error, "Could not create the page. Please try again.")}</p> : null}
+
+    <div className="mt-6 flex flex-col items-start gap-3 2xl:flex-row 2xl:items-center 2xl:justify-between">
+      <SegmentedControl label="Filter pages" value={filter} onChange={(value) => update({ filter: value === "all" ? null : value })}
+        options={PAGE_LIST_FILTERS.map((value) => ({ value, label: FILTER_LABELS[value] }))} />
+      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        <div className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-sm border border-control-border bg-surface px-2.5 canopy-field-frame sm:w-64 sm:flex-none">
+          <Search size={15} aria-hidden="true" className="shrink-0 text-text-muted" />
+          <label htmlFor={searchId} className="sr-only">Filter by title</label>
+          <input id={searchId} type="search" value={text} onChange={(event) => setText(event.target.value)} placeholder="Filter by title" maxLength={200} autoComplete="off"
+            className="canopy-inset min-h-8 w-full min-w-0 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-muted" />
+        </div>
+        {filter !== "trash" && filter !== "recent" ? <label className="flex items-center gap-2 text-sm text-text-secondary">Sort
+          <select value={sort} onChange={(event) => update({ sort: event.target.value === "lastEdited" ? null : event.target.value })} className={selectClass}>
+            {PAGE_LIST_SORTS.map((value) => <option key={value} value={value}>{SORT_LABELS[value]}</option>)}
+          </select>
+        </label> : null}
+      </div>
+    </div>
+
+    <section aria-label={`${filterLabel} pages`} className="mt-5">
+      {list.isLoading && !list.data ? <div role="status" aria-label="Loading pages" className="border-y border-border">
+        {[1, 2, 3, 4].map((row) => <div key={row} aria-hidden="true" className="flex items-center gap-3 border-t border-border-subtle px-5 py-4 first:border-t-0">
+          <span className="size-7 animate-pulse rounded-lg bg-surface-active" /><span className="h-4 w-1/3 animate-pulse rounded-sm bg-surface-active" />
+        </div>)}
+      </div> : null}
+      {list.error && !list.data ? (code === "NOT_FOUND" || code === "FORBIDDEN"
+        ? <EmptyState title="Workspace not found" description="You may have left this workspace, or the link is wrong." />
+        : <ErrorState title="Could not load pages" description="Please try again in a moment." onRetry={() => void list.refetch()} retrying={list.isFetching} />) : null}
+
+      {list.data && !items.length ? <div className="border-y border-border py-10">
+        <h2 className="type-section-title m-0">{query ? `No pages match “${query}”` : EMPTY[filter].title}</h2>
+        <p className="m-0 mt-2 text-text-secondary">{query ? "Try another word from the title." : EMPTY[filter].description}</p>
+      </div> : null}
+
+      {items.length && filter === "trash" ? <TrashList workspaceId={workspaceId} items={items} /> : null}
+      {items.length && filter !== "trash" ? <>
+        <p role="status" className="mb-2 text-xs text-text-muted">{items.length}{list.hasNextPage ? "+" : ""} {items.length === 1 ? "page" : "pages"}</p>
+        <PageTable workspaceId={workspaceId} label={`${filterLabel} pages`} items={items} />
+      </> : null}
+      {list.hasNextPage ? <Button variant="secondary" className="mt-4" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>{list.isFetchingNextPage ? "Loading..." : "Load more"}</Button> : null}
+    </section>
+  </div>;
+}

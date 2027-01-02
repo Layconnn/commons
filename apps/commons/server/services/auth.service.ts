@@ -22,6 +22,7 @@ import { recordAuthFailure } from "../observability/security-events";
 import { recordSecurityEvent, recordSessionStart, sessionService, type Client } from "./session.service";
 import { accountService } from "./account.service";
 import { twoStepService } from "./two-step.service";
+import { assertSignInAllowed } from "../sso/enforcement";
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 const UNKNOWN_CLIENT: Client = { userAgent: "", device: "Unknown device", country: null };
@@ -42,14 +43,15 @@ export type AuthTokens = {
 // With two-step sign-in on, the password alone gives no session (FR-13).
 type TwoStepChallenge = { challengeToken: string };
 
-// Every way of signing in ends here: a password, or Google or GitHub (Google
-// and GitHub sign-in FRD, FR-22 and FR-23 record which).
-export async function startSession(userId: string, client: Client, kind: "ACCOUNT_CREATED" | "SIGNED_IN", method: SignInMethod = "PASSWORD"): Promise<AuthTokens> {
+// Every way of signing in ends here: a password, Google or GitHub (Google
+// and GitHub sign-in FRD, FR-22 and FR-23 record which), or a workspace's
+// single sign-on, which the session remembers (H7 FR-61, FR-68).
+export async function startSession(userId: string, client: Client, kind: "ACCOUNT_CREATED" | "SIGNED_IN", method: SignInMethod = "PASSWORD", ssoWorkspaceId: string | null = null): Promise<AuthTokens> {
   const sessionId = randomUUID();
   const sessionToken = randomUUID();
 
   await persistSession(sessionToken, userId, sessionId, SESSION_TTL_SECONDS);
-  await recordSessionStart(userId, sessionId, client, method);
+  await recordSessionStart(userId, sessionId, client, method, ssoWorkspaceId);
   await recordSecurityEvent(userId, kind, { sessionId, client, method });
   // Signing in during the 30-day grace period reopens a closed account (FR-18).
   if (kind === "SIGNED_IN") await accountService.restoreIfClosed(userId, { sessionId, client });
@@ -147,6 +149,9 @@ export const authService = {
       throw new AppError("UNAUTHORIZED", "Invalid credentials.");
     }
 
+    // H7 slot (Require SSO, row 9): refused before any session or code step.
+    await assertSignInAllowed(user.id, "PASSWORD");
+
     if (await twoStepService.isEnabled(user.id)) {
       return { challengeToken: await twoStepService.createChallenge(user.id) };
     }
@@ -157,6 +162,8 @@ export const authService = {
   // The code step of signing in (FR-13): an authenticator or recovery code.
   async verifyTwoStep(input: VerifyTwoStepInput, context: RequestContext): Promise<AuthTokens> {
     const userId = await twoStepService.completeChallenge(input.challengeToken, input.code, { client: context.client });
+    // Require SSO may have been turned on since the password (H7 FR-62).
+    await assertSignInAllowed(userId, "PASSWORD");
     return startSession(userId, context.client ?? UNKNOWN_CLIENT, "SIGNED_IN");
   },
 

@@ -1,20 +1,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 
 type Mutation = {
   mutate: ReturnType<typeof vi.fn>; reset: ReturnType<typeof vi.fn>;
   isPending: boolean; isSuccess: boolean; error: null | { data: { code: string } }; variables?: Record<string, unknown>;
 };
-const mutation = (): Mutation => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, isSuccess: false, error: null });
+// Each answer succeeds at once, unless a test says otherwise.
+const mutation = (): Mutation => ({ mutate: vi.fn((_input: unknown, options?: { onSuccess?: () => void }) => options?.onSuccess?.()), reset: vi.fn(), isPending: false, isSuccess: false, error: null });
 
 const mocks = vi.hoisted(() => ({
   respond: null as unknown as Mutation,
   create: null as unknown as Mutation,
+  viewer: undefined as undefined | { canRespond: boolean; review: { state: string } | null },
   createOptions: null as null | { onSuccess: () => void },
   invalidateComments: vi.fn(),
 }));
 
-vi.mock("@/hooks/useDecisionReviews", () => ({ useReviewActions: () => ({ respond: mocks.respond }) }));
+vi.mock("@/hooks/useDecisionReviews", () => ({
+  useReviewActions: () => ({ respond: mocks.respond }),
+  useDecisionReviews: (_workspaceId: string, _decisionId: string, enabled: boolean) => ({ data: enabled && mocks.viewer ? { viewer: mocks.viewer } : undefined }),
+}));
 vi.mock("@/lib/trpc/api-client", () => ({
   trpc: {
     useUtils: () => ({ comment: { invalidate: mocks.invalidateComments } }),
@@ -28,13 +34,13 @@ const ids = { workspaceId: "c000000000000000000000001", decisionId: "c0000000000
 const review = <ReviewActions {...ids} version={3} href="/workspace/w/decisions/d" title="Flat pricing" />;
 
 describe("ReviewActions", () => {
-  beforeEach(() => { mocks.respond = mutation(); });
+  beforeEach(() => { mocks.respond = mutation(); mocks.viewer = undefined; });
   afterEach(cleanup);
 
   it("approves the version the member saw", () => {
     render(review);
     fireEvent.click(screen.getByRole("button", { name: "Approve Flat pricing" }));
-    expect(mocks.respond.mutate).toHaveBeenCalledWith({ ...ids, expectedVersion: 3, response: "APPROVED" });
+    expect(mocks.respond.mutate).toHaveBeenCalledWith({ ...ids, expectedVersion: 3, response: "APPROVED" }, expect.anything());
   });
 
   it("asks why before sending an objection", () => {
@@ -44,9 +50,7 @@ describe("ReviewActions", () => {
     expect(send.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Why do you object?"), { target: { value: "  Too cheap for large teams  " } });
     fireEvent.click(send);
-    expect(mocks.respond.mutate).toHaveBeenCalledWith({ ...ids, expectedVersion: 3, response: "OBJECTED", note: "Too cheap for large teams" });
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.getByRole("button", { name: "Approve Flat pricing" })).toBeTruthy();
+    expect(mocks.respond.mutate).toHaveBeenCalledWith({ ...ids, expectedVersion: 3, response: "OBJECTED", note: "Too cheap for large teams" }, expect.anything());
   });
 
   it("says when the proposal changed and links to it", () => {
@@ -65,11 +69,46 @@ describe("ReviewActions", () => {
     expect(screen.getByRole("alert").textContent).toBe("Could not send your review. Please try again.");
   });
 
-  it("confirms what was sent", () => {
-    mocks.respond.isSuccess = true;
-    mocks.respond.variables = { response: "OBJECTED" };
+  it("goes back from an objection without sending it", () => {
     render(review);
-    expect(screen.getByRole("status").textContent).toBe("Objection sent");
+    fireEvent.click(screen.getByRole("button", { name: "Object to Flat pricing" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("button", { name: "Approve Flat pricing" })).toBeTruthy();
+    expect(mocks.respond.mutate).not.toHaveBeenCalled();
+  });
+
+  // As the list does: an answered review stays.
+  function Kept({ decide = false }: { decide?: boolean }) {
+    const [answered, setAnswered] = useState(false);
+    return <ReviewActions {...ids} version={3} href="/workspace/w/decisions/d" title="Flat pricing" answered={answered} onAnswered={() => setAnswered(true)} decide={decide} />;
+  }
+
+  it("says what was answered, and a second answer replaces the first (FR-26)", () => {
+    render(<Kept decide />);
+    fireEvent.click(screen.getByRole("button", { name: "Approve Flat pricing" }));
+    expect(screen.getByRole("status").textContent).toBe("You approved this");
+    expect(screen.getByRole("link", { name: "Open decision" }).getAttribute("href")).toBe("/workspace/w/decisions/d");
+    const change = screen.getByRole("button", { name: "Change my answer: Flat pricing" });
+    expect(document.activeElement).toBe(change);
+
+    fireEvent.click(change);
+    fireEvent.click(screen.getByRole("button", { name: "Keep my answer" }));
+    expect(screen.getByRole("status").textContent).toBe("You approved this");
+
+    fireEvent.click(screen.getByRole("button", { name: "Change my answer: Flat pricing" }));
+    fireEvent.click(screen.getByRole("button", { name: "Object to Flat pricing" }));
+    fireEvent.change(screen.getByLabelText("Why do you object?"), { target: { value: "Too cheap" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send objection" }));
+    expect(screen.getByRole("status").textContent).toBe("You objected");
+    expect(mocks.respond.mutate).toHaveBeenLastCalledWith({ ...ids, expectedVersion: 3, response: "OBJECTED", note: "Too cheap" }, expect.anything());
+  });
+
+  it("follows the answer on record, and offers no change once the proposal is closed", () => {
+    mocks.viewer = { canRespond: false, review: { state: "DISAGREE_COMMIT" } };
+    render(<Kept />);
+    fireEvent.click(screen.getByRole("button", { name: "Approve Flat pricing" }));
+    expect(screen.getByRole("status").textContent).toBe("You disagreed and committed");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });
 

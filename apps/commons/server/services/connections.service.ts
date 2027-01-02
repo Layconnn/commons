@@ -4,6 +4,7 @@ import type { AddPasswordInput, Provider } from "@repo/validators/auth";
 
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
+import { assertSignInAllowed } from "../sso/enforcement";
 import { isConfirmed } from "./confirm.service";
 import { recordSecurityEvent, type Client } from "./session.service";
 
@@ -53,6 +54,8 @@ export const connectionsService = {
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { passwordHash: true } });
     if (user.passwordHash) throw new AppError("CONFLICT", "Your account already has a password. Change it instead.");
     if (!(await isConfirmed(options.sessionId))) throw new AppError("FORBIDDEN", "Confirm it's you first.");
+    // A workspace may require SSO for this email's domain (H7 FR-62).
+    await assertSignInAllowed(userId, "PASSWORD");
     const passwordHash = await argon2.hash(input.password, { type: argon2.argon2id });
     const { count } = await prisma.user.updateMany({ where: { id: userId, passwordHash: null }, data: { passwordHash } });
     if (!count) throw new AppError("CONFLICT", "Your account already has a password. Change it instead.");

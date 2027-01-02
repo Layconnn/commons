@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 
 import type { SearchResultType } from "@repo/validators/search";
+import type { TaskStatusValue } from "@repo/validators/task";
 import { EmptyState, ErrorState } from "@/components/common/StateNotice";
 import { timeAgo } from "@/components/activity/RecentActivity";
 import { DecisionStatus } from "@/components/decision/decisionUI";
@@ -13,8 +14,10 @@ import { useSearch, type SearchFilters } from "@/hooks/useSearch";
 import { useStableOrder } from "@/lib/live/useLiveThread";
 import { useWorkspaceSwitcherList } from "@/hooks/useWorkspace";
 import { FileCount } from "@/components/files/FileCount";
-import { Search } from "lucide-react";
+import { BadgeCheck, Search } from "lucide-react";
 import { ContextPanel } from "@/components/ui/Canopy";
+import { StatusIcon } from "@/components/work/tasks/TaskIcons";
+import { STATUS_LABELS } from "@/lib/work/labels";
 
 // Server snippets wrap matched words in these control characters.
 const HIGHLIGHT_START = "\u0002";
@@ -24,6 +27,10 @@ const TYPES: Array<{ param: string; value: SearchResultType; label: string }> = 
   { param: "decision", value: "DECISION", label: "Decisions" },
   { param: "discussion", value: "DISCUSSION", label: "Discussions" },
   { param: "comment", value: "COMMENT", label: "Replies" },
+  { param: "message", value: "MESSAGE", label: "Messages" },
+  { param: "page", value: "PAGE", label: "Pages" },
+  // Work (H5 FR-13): tasks by key, title and description.
+  { param: "task", value: "TASK", label: "Tasks" },
 ];
 const STATUSES = [
   { param: "proposed", value: "PROPOSED", label: "Proposals" },
@@ -35,7 +42,7 @@ const SINCE = [
   { param: "month", label: "Past month", days: 30 },
   { param: "year", label: "Past year", days: 365 },
 ] as const;
-const TYPE_LABEL: Record<SearchResultType, string> = { DECISION: "Decision", DISCUSSION: "Discussion", COMMENT: "Reply" };
+const TYPE_LABEL: Record<SearchResultType, string> = { DECISION: "Decision", DISCUSSION: "Discussion", COMMENT: "Reply", MESSAGE: "Message", PAGE: "Page", TASK: "Task", PROJECT: "Project" };
 
 export type SearchResultItem = {
   type: SearchResultType;
@@ -46,8 +53,14 @@ export type SearchResultItem = {
   status: "PROPOSED" | "DECIDED" | "SUPERSEDED" | null;
   author: string;
   discussionId: string | null;
+  // Messages open in their conversation (real time FR-28).
+  conversationId?: string | null;
   files?: number;
   updatedAt: Date | string;
+  // Pages (knowledge FR-12): icon, location and the verified badge.
+  page?: { icon: string | null; location: string | null; verified: boolean } | null;
+  // Tasks (H5 FR-13): the key and status.
+  task?: { key: string; status: TaskStatusValue } | null;
 };
 
 export function Snippet({ text }: { text: string }) {
@@ -65,14 +78,26 @@ export function Snippet({ text }: { text: string }) {
   }
   if (buffer) parts.push({ text: buffer, hit });
   return <>{parts.map((part, index) => part.hit
-    ? <mark key={index} className="rounded-[3px] bg-callout px-0.5 font-medium text-text-primary ring-1 ring-callout-line">{part.text}</mark>
+    ? <mark key={index} className="rounded-sm bg-callout px-0.5 font-medium text-text-primary">{part.text}</mark>
     : <span key={index}>{part.text}</span>)}</>;
+}
+
+// A reply is titled by its discussion; a message by its conversation.
+export function resultTitle(item: Pick<SearchResultItem, "type" | "title">) {
+  if (item.type === "COMMENT") return `Reply in ${item.title}`;
+  if (item.type === "MESSAGE") return `Message in ${item.title}`;
+  return item.title;
 }
 
 export function resultHref(item: SearchResultItem) {
   const base = `/workspace/${item.workspace.id}`;
   if (item.type === "DECISION") return `${base}/decisions/${item.id}`;
   if (item.type === "DISCUSSION") return `${base}/discussions/${item.id}`;
+  if (item.type === "MESSAGE") return `${base}/c/${item.conversationId ?? ""}?m=${item.id}`;
+  if (item.type === "PAGE") return `${base}/pages/${item.id}`;
+  // Work (H5 FR-13): the task route takes an id or a key.
+  if (item.type === "TASK") return `${base}/tasks/${item.id}`;
+  if (item.type === "PROJECT") return `${base}/projects/${item.id}`;
   return `${base}/discussions/${item.discussionId ?? ""}`;
 }
 
@@ -94,8 +119,8 @@ function filtersFrom(params: URLSearchParams, userId: string | undefined): Searc
 }
 
 const chipClass = (on: boolean) =>
-  `min-h-8 rounded-full border px-3.5 text-[0.8125rem] font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-focus-ring ${on ? "border-brand-link bg-callout text-text-primary" : "border-border-subtle text-text-secondary hover:bg-surface-hover hover:text-text-primary"}`;
-const selectClass = "min-h-9 rounded-[9px] border border-control-border bg-surface px-2.5 text-[0.8125rem] text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring";
+  `min-h-9 rounded-sm border px-3 text-sm transition-colors duration-150 ease-out pointer-coarse:min-h-11 ${on ? "border-brand-action bg-brand-action font-semibold text-on-brand-action" : "border-control-border bg-surface text-text-primary hover:bg-surface-hover"}`;
+const selectClass = "min-h-10 w-full rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary";
 
 export function SearchPage() {
   const params = useSearchParams();
@@ -144,12 +169,12 @@ export function SearchPage() {
   const clear = () => update({ type: null, workspace: null, status: null, mine: null, since: null });
   return <div className="flex min-w-0 flex-col gap-8 pb-10 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:gap-0">
   <div className="min-w-0 flex-1 min-[1100px]:pr-10">
-    <header className="canopy-rise border-b border-border-subtle pb-6">
-      <p className="type-canopy-label m-0 text-xs tracking-[0.06em]">Across your workspaces</p>
-      <h1 className="type-canopy-title mt-2 text-[2.35rem] sm:text-[2.875rem]">Search</h1>
+    <header className="canopy-rise border-b border-border pb-7">
+      <p className="type-canopy-label m-0">Across your workspaces</p>
+      <h1 className="type-canopy-title mt-2 text-[2.125rem] sm:text-[2.875rem]">Search</h1>
       <form role="search" onSubmit={onSubmit} className="mt-5">
-        <label htmlFor={inputId} className="sr-only">Search decisions, discussions and replies</label>
-        <div className="flex min-h-12 items-center gap-2.5 rounded-xl border border-control-border bg-surface px-4 shadow-card canopy-field-frame">
+        <label htmlFor={inputId} className="sr-only">Search decisions, discussions, replies, messages and pages</label>
+        <div className="flex min-h-12 items-center gap-2.5 rounded-sm border border-control-border bg-surface px-4 canopy-field-frame">
           <Search size={17} aria-hidden="true" className="shrink-0 text-text-muted" />
           <input
             ref={inputRef}
@@ -158,7 +183,7 @@ export function SearchPage() {
             value={text}
             maxLength={200}
             onChange={(event) => setText(event.target.value)}
-            placeholder="Search decisions, discussions and replies: worker queue, &quot;vercel queues&quot;, -redis"
+            placeholder="Search for a word or a phrase"
             autoComplete="off"
             className="canopy-inset h-12 w-full min-w-0 bg-transparent text-base text-text-primary outline-none placeholder:text-text-muted"
           />
@@ -171,17 +196,13 @@ export function SearchPage() {
     </header>
 
     <section aria-label="Search results" className="mt-6">
-      {tooShort ? <div className="rounded-2xl border border-dashed border-border px-6 py-8 text-sm leading-6 text-text-secondary">
-        <p className="font-serif text-[1.375rem] leading-snug text-text-primary">{query ? "Keep typing: use at least two characters." : "Find anything your team has discussed or decided."}</p>
-        <ul className="mt-3 list-disc space-y-1 pl-5">
-          <li>Words all have to match; the last one can be the start of a word.</li>
-          <li>Put an exact phrase in quotes: <code className="font-mono text-xs">&quot;vercel queues&quot;</code></li>
-          <li>Leave a word out with a minus: <code className="font-mono text-xs">queue -redis</code></li>
-        </ul>
+      {tooShort ? <div className="py-2">
+        <p className="type-section-title m-0">{query ? "Keep typing: use at least two characters." : "Find anything your team has discussed or decided."}</p>
+        <p className="m-0 mt-2 max-w-[60ch] text-text-secondary">Decisions, discussions, replies, messages, pages and tasks, in every workspace you belong to.</p>
       </div> : null}
 
-      {!tooShort && search.isLoading && !search.data ? <div role="status" aria-label="Searching" className="border-t border-border-subtle">
-        {[1, 2, 3].map((row) => <div key={row} aria-hidden="true" className="space-y-2 border-b border-border-subtle py-5"><span className="block h-4 w-1/2 animate-pulse rounded-sm bg-surface-active" /><span className="block h-3 w-5/6 animate-pulse rounded-sm bg-surface-subtle" /></div>)}
+      {!tooShort && search.isLoading && !search.data ? <div role="status" aria-label="Searching" className="border-t border-border">
+        {[1, 2, 3].map((row) => <div key={row} aria-hidden="true" className="space-y-2 border-b border-border py-5"><span className="block h-4 w-1/2 animate-pulse rounded-sm bg-surface-active" /><span className="block h-3 w-5/6 animate-pulse rounded-sm bg-surface-subtle" /></div>)}
       </div> : null}
 
       {!tooShort && search.error ? <ErrorState
@@ -193,60 +214,63 @@ export function SearchPage() {
 
       {!tooShort && !search.isLoading && !search.error && !items.length ? <div className="space-y-3">
         <EmptyState title={`No results for “${query}”`} description={filtersActive ? "Try clearing the filters, or use fewer words." : "Try fewer or different words, or the start of a word."} />
-        {filtersActive ? <button type="button" onClick={() => update({ type: null, workspace: null, status: null, mine: null, since: null })} className="text-sm font-semibold text-brand-link hover:text-brand-link-hover">Clear filters</button> : null}
+        {filtersActive ? <button type="button" onClick={() => update({ type: null, workspace: null, status: null, mine: null, since: null })} className="min-h-9 font-semibold text-brand-link underline decoration-1 underline-offset-4 hover:decoration-2 pointer-coarse:min-h-11">Clear filters</button> : null}
       </div> : null}
 
       {!tooShort && items.length && !search.error ? <>
-        <p role="status" className="text-sm text-text-muted">{items.length}{search.hasNextPage ? "+" : ""} {items.length === 1 ? "result" : "results"}</p>
-        <ol className="canopy-rise mt-3 overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card">
-          {items.map((item) => <li key={`${item.type}:${item.id}`} className="canopy-row min-w-0 border-t border-border-subtle px-5 py-4 first:border-t-0 hover:bg-surface-subtle">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-text-muted">
-              <span className="font-mono text-[11px] uppercase tracking-[0.08em]">{TYPE_LABEL[item.type]}</span>
+        <p role="status" className="m-0 text-sm text-text-secondary">{items.length}{search.hasNextPage ? "+" : ""} {items.length === 1 ? "result" : "results"}</p>
+        <ol className="canopy-rise mt-3 divide-y divide-border border-y border-border">
+          {items.map((item) => <li key={`${item.type}:${item.id}`} className="canopy-row min-w-0 py-5 hover:bg-surface-hover">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-text-secondary">
+              <span className="font-semibold text-text-primary">{TYPE_LABEL[item.type]}</span>
               <span>{item.workspace.name}</span>
               {item.status ? <DecisionStatus status={item.status} /> : null}
+              {item.page?.location ? <span>in {item.page.location}</span> : null}
+              {item.task ? <><span>{item.task.key}</span><span className="inline-flex items-center gap-1"><StatusIcon status={item.task.status} size={12} />{STATUS_LABELS[item.task.status]}</span></> : null}
+              {item.page?.verified ? <span className="inline-flex items-center gap-1 rounded-sm bg-status-decided px-2 py-0.5 text-xs font-semibold text-on-status-decided"><BadgeCheck size={12} aria-hidden="true" />Verified</span> : null}
             </div>
-            <h2 className="mt-1.5 wrap-anywhere text-[0.9375rem] font-medium text-text-primary">
-              <Link href={resultHref(item)} className="underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{item.type === "COMMENT" ? `Reply in ${item.title}` : item.title}</Link>
+            <h2 className="m-0 mt-1.5 wrap-anywhere text-[1.0625rem] font-semibold leading-snug text-text-primary">
+              <Link href={resultHref(item)} className="underline-offset-4 hover:underline">{item.page?.icon ? <span aria-hidden="true" className="mr-1.5">{item.page.icon}</span> : null}{resultTitle(item)}</Link>
             </h2>
-            {item.snippet ? <p className="mt-1.5 wrap-anywhere text-sm leading-6 text-text-secondary"><Snippet text={item.snippet} /></p> : null}
-            <p className="mt-1.5 text-xs text-text-muted">{item.author} · updated <time dateTime={new Date(item.updatedAt).toISOString()}>{timeAgo(item.updatedAt)}</time>{item.files ? <> · <FileCount count={item.files} /></> : null}</p>
+            {item.snippet ? <p className="m-0 mt-1.5 max-w-[72ch] wrap-anywhere text-text-secondary"><Snippet text={item.snippet} /></p> : null}
+            <p className="m-0 mt-1.5 text-sm text-text-secondary">{item.author} · updated <time dateTime={new Date(item.updatedAt).toISOString()}>{timeAgo(item.updatedAt)}</time>{item.files ? <> · <FileCount count={item.files} /></> : null}</p>
           </li>)}
         </ol>
-        {search.hasNextPage ? <button type="button" disabled={search.isFetchingNextPage} onClick={() => void search.fetchNextPage()} className="mt-4 inline-flex min-h-9 items-center rounded-[9px] border border-border bg-surface px-3.5 text-[0.8125rem] font-medium text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60">{search.isFetchingNextPage ? "Loading..." : "More results"}</button> : null}
+        {search.hasNextPage ? <button type="button" disabled={search.isFetchingNextPage} onClick={() => void search.fetchNextPage()} className="mt-5 inline-flex min-h-10 items-center rounded-sm border border-control-border bg-surface px-4 text-sm font-semibold pointer-coarse:min-h-11 text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60">{search.isFetchingNextPage ? "Loading..." : "More results"}</button> : null}
       </> : null}
     </section>
   </div>
 
   <ContextPanel label="Search filters" className="canopy-rise">
     <section aria-labelledby="filters-heading" className="flex flex-col gap-4">
-      <h2 id="filters-heading" className="type-canopy-label m-0">Filters</h2>
-      <label className="flex flex-col gap-1.5 text-text-secondary">Workspace
+      <h2 id="filters-heading" className="type-card-title m-0">Filters</h2>
+      <label className="flex flex-col gap-1.5 font-semibold text-text-primary">Workspace
         <select value={filters.workspaceId ?? ""} onChange={(event) => update({ workspace: event.target.value || null })} className={selectClass}>
           <option value="">All workspaces</option>
           {workspaceOptions.map((workspace) => <option key={workspace.workspaceId} value={workspace.workspaceId}>{workspace.name}</option>)}
         </select>
       </label>
-      <label className="flex flex-col gap-1.5 text-text-secondary">Decision status
+      <label className="flex flex-col gap-1.5 font-semibold text-text-primary">Decision status
         <select value={STATUSES.find((s) => s.value === filters.status)?.param ?? ""} onChange={(event) => update({ status: event.target.value || null })} className={selectClass}>
           <option value="">Any</option>
           {STATUSES.map((status) => <option key={status.param} value={status.param}>{status.label}</option>)}
         </select>
       </label>
       {filters.status ? <p className="-mt-2 text-xs text-text-muted">A status filter shows decisions only.</p> : null}
-      <label className="flex flex-col gap-1.5 text-text-secondary">Updated
+      <label className="flex flex-col gap-1.5 font-semibold text-text-primary">Updated
         <select value={params.get("since") ?? ""} onChange={(event) => update({ since: event.target.value || null })} className={selectClass}>
           <option value="">Any time</option>
           {SINCE.map((since) => <option key={since.param} value={since.param}>{since.label}</option>)}
         </select>
       </label>
-      {filtersActive ? <button type="button" onClick={clear} className="self-start text-[0.8125rem] font-medium text-brand-link hover:underline">Clear filters</button> : null}
+      {filtersActive ? <button type="button" onClick={clear} className="min-h-9 self-start text-sm font-semibold text-brand-link underline decoration-1 underline-offset-4 hover:decoration-2 pointer-coarse:min-h-11">Clear filters</button> : null}
     </section>
-    <section aria-labelledby="tips-heading" className="rounded-xl border border-callout-line bg-callout px-4 py-3.5">
-      <h2 id="tips-heading" className="type-canopy-label m-0">How search reads your words</h2>
-      <ul className="mt-2 list-disc space-y-1 pl-4 leading-relaxed text-text-secondary">
+    <section aria-labelledby="tips-heading">
+      <h2 id="tips-heading" className="type-card-title m-0">How search reads your words</h2>
+      <ul className="m-0 mt-3 list-none divide-y divide-border border-t border-border p-0 text-text-secondary [&>li]:py-2.5">
         <li>Every word has to match; the last can be the start of a word.</li>
-        <li>An exact phrase goes in quotes: <code className="font-mono text-xs">&quot;vercel queues&quot;</code></li>
-        <li>Leave a word out with a minus: <code className="font-mono text-xs">queue -redis</code></li>
+        <li>An exact phrase goes in quotes: <span className="whitespace-nowrap font-semibold text-text-primary">&quot;vercel queues&quot;</span></li>
+        <li>Leave a word out with a minus: <span className="whitespace-nowrap font-semibold text-text-primary">queue -redis</span></li>
       </ul>
     </section>
   </ContextPanel>

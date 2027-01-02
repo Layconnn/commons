@@ -1,0 +1,60 @@
+{
+  "number": 85,
+  "statement": "Create React App is supported for new apps",
+  "answer": "NO_LONGER",
+  "changedOn": "2025-02-14",
+  "kind": "RETIRED",
+  "notice": "Create React App is no longer supported for new apps",
+  "why": "It was the usual way to start a React app, so many templates and guides still name it.",
+  "holdsWhen": "Existing apps keep working. The React team says it continues in maintenance mode, but has no active maintainers.",
+  "ifYouReliedOnIt": "Start new apps another way, and plan a move for existing ones.",
+  "instead": "The React team suggests a framework, or a build tool such as Vite, Parcel or RSBuild.",
+  "history": [
+    {
+      "on": "2025-02-14",
+      "text": "The React team deprecates Create React App for new apps.",
+      "sourceUrl": "https://react.dev/blog/2025/02/14/sunsetting-create-react-app",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://react.dev/blog/2025/02/14/sunsetting-create-react-app",
+  "sourceName": "React blog",
+  "evidence": [
+    {
+      "type": "DEPRECATION",
+      "quote": "Today, we’re deprecating Create React App for new apps, and encouraging existing apps to migrate to a framework",
+      "url": "https://react.dev/blog/2025/02/14/sunsetting-create-react-app"
+    }
+  ],
+  "match": {
+    "names": [
+      "create react app"
+    ],
+    "ids": [
+      "create-react-app"
+    ]
+  },
+  "examples": {
+    "match": [
+      "Start the dashboard with Create React App.",
+      "Generate the client with create-react-app.",
+      "Create React App is supported for new apps."
+    ],
+    "noMatch": [
+      "We migrated from Create React App to Vite.",
+      "Start the dashboard with Vite.",
+      "We create React components by hand."
+    ]
+  },
+  "repository": {
+    "npm": [
+      "create-react-app"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "verifying agent",
+    "verifiedOn": "2027-01-01"
+  }
+}

@@ -1,5 +1,10 @@
+import { ChakraProvider } from "@chakra-ui/react";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render as renderPlain, screen, within } from "@testing-library/react";
+import { uiSystem } from "@/lib/ui-system";
+
+const render = (view: ReactElement) => renderPlain(view, { wrapper: ({ children }) => <ChakraProvider value={uiSystem}>{children}</ChakraProvider> });
 
 const mocks = vi.hoisted(() => ({
   user: { id: "user-1" } as { id: string } | null,
@@ -15,8 +20,14 @@ vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mocks.user }) }));
 vi.mock("@/hooks/useWorkspace", () => ({
   useWorkspaceDetail: () => mocks.workspace,
 }));
+// What can be done to a discussion or a decision from a list has its own tests.
+vi.mock("@/components/decision/useDecisionRows", () => ({ useDecisionRows: () => ({ actions: () => [], dialogs: null }) }));
+vi.mock("@/components/common/useSaveAction", () => ({ useSaveAction: () => ({ saveAction: () => [], saveDialog: null }) }));
+vi.mock("@/components/scheduling/RemindMeItem", () => ({ RemindMeDialog: () => null }));
+vi.mock("@/hooks/useFollow", () => ({ useDiscussionFollow: () => ({}) }));
 vi.mock("@/hooks/useDiscussion", () => ({
   useDiscussionList: () => mocks.discussions,
+  useDiscussionActions: () => ({}),
 }));
 // The activity panel has its own tests; here it only needs an empty feed.
 vi.mock("@/hooks/useActivity", () => ({
@@ -316,11 +327,11 @@ describe("WorkspaceHome, redesigned", () => {
 
   it("shows this week's figures with a text equivalent of the chart", () => {
     ready();
-    mocks.pulse = [{ id: "c000000000000000000000001", name: "Open Atlas", role: "MEMBER", lastActivityAt: null, decisionsFinalized: 2, discussionsStarted: 3, replies: 11, activePeople: 4, openProposals: 1, daily: [0, 1, 4, 0, 2, 6, 3] }];
+    mocks.pulse = [{ id: "c000000000000000000000001", name: "Open Atlas", role: "MEMBER", lastActivityAt: null, decisionsFinalized: 2, discussionsStarted: 3, replies: 11, activePeople: 4, openProposals: 1, openQuestions: 2, daily: [0, 1, 4, 0, 2, 6, 3] }];
     render(<WorkspaceHome workspaceId="c000000000000000000000001" />);
     const week = screen.getByRole("region", { name: "This week" });
     const figures = Object.fromEntries([...week.querySelectorAll("dl > div")].map((row) => [row.querySelector("dt")!.textContent, row.querySelector("dd")!.textContent]));
-    expect(figures).toEqual({ Decided: "2", "Open proposals": "1", Discussions: "3", Replies: "11", "People active": "4" });
+    expect(figures).toEqual({ Decided: "2", "Open proposals": "1", "Open questions": "2", Discussions: "3", Replies: "11", "People active": "4" });
     expect(week.querySelector("figcaption")!.textContent).toContain("Last 24 hours: 3 events");
   });
 
@@ -329,6 +340,7 @@ describe("WorkspaceHome, redesigned", () => {
     mocks.decisions = [{ id: "d1", question: "Adopt Playwright", status: "DECIDED", createdByLabel: "Maya", updatedAt: new Date() }];
     render(<WorkspaceHome workspaceId="c000000000000000000000001" />);
     const section = screen.getByRole("region", { name: "Latest decisions" });
-    expect(section.querySelector("a[href='/workspace/c000000000000000000000001/decisions/d1']")!.textContent).toContain("DecidedAdopt Playwright");
+    expect(section.querySelector("a[href='/workspace/c000000000000000000000001/decisions/d1']")!.textContent).toBe("Adopt Playwright");
+    expect(within(section).getByRole("row", { name: /Adopt Playwright/ }).textContent).toContain("Decided");
   });
 });

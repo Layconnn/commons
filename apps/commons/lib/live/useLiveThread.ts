@@ -6,7 +6,7 @@ import { scrollPageBy } from "@/lib/motion";
 // Keeping the reader's place while a live list changes (live updates FR-14,
 // FR-15). Items carry data-live-id; the hooks find them in the container.
 
-type Anchor = { id: string; top: number } | null;
+type Anchor = { element: HTMLElement; top: number };
 
 function itemsIn(container: HTMLElement) {
   return [...container.querySelectorAll<HTMLElement>("[data-live-id]")];
@@ -21,60 +21,121 @@ function layoutTop(element: HTMLElement) {
   return top - window.scrollY;
 }
 
-// Remembers the first item visible at the top of the window and, after the
-// list re-renders, scrolls by however much that item moved, so content added
-// or removed above never moves what you are reading.
+// Where an item's own part ends: a reply holds the replies under it, and those
+// are items of their own.
+function ownBottom(element: HTMLElement) {
+  const inner = itemsIn(element).find((item) => item.offsetParent !== null);
+  return inner ? layoutTop(inner) : layoutTop(element) + element.offsetHeight;
+}
+
+// A reply box marked data-live-hold, while someone is writing in it and it is in the window.
+function writingIn() {
+  const box = document.activeElement?.closest<HTMLElement>("[data-live-hold]");
+  if (!box) return null;
+  const top = layoutTop(box);
+  return top < window.innerHeight && top + box.offsetHeight > 0 ? box : null;
+}
+
+// How many items are remembered, in case a live update takes the first away.
+const ANCHORS = 6;
+
+// Remembers the first items visible at the top of the window and, after the
+// list re-renders, scrolls by however much they moved, so content added or
+// removed above never moves what you are reading. A reply box someone is writing
+// in is what stays still instead: replies land above it. Returns `hold`, which
+// keeps one item still while something is loaded above it, and `restore`, for a
+// part of the list with data of its own to call as that data lands.
 export function useScrollAnchor(containerRef: RefObject<HTMLElement | null>, version: unknown) {
-  const anchor = useRef<Anchor>(null);
+  const anchors = useRef<Anchor[]>([]);
+  const held = useRef<HTMLElement | null>(null);
+  // The list itself appears with its first data.
+  const ready = Boolean(version);
+
+  const record = useCallback(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const still = (held.current?.isConnected ? held.current : null) ?? writingIn();
+    const elements = still ? [still] : itemsIn(container).filter((element) => element.offsetParent !== null && ownBottom(element) > 0).slice(0, ANCHORS);
+    anchors.current = elements.map((element) => ({ element, top: layoutTop(element) }));
+  }, [containerRef]);
 
   useEffect(() => {
+    if (!ready) return;
     let frame = 0;
-    const record = () => {
+    const soon = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const container = containerRef.current;
-        if (!container) return;
-        const first = itemsIn(container).find((element) => layoutTop(element) + element.offsetHeight > 0);
-        anchor.current = first ? { id: first.dataset.liveId!, top: layoutTop(first) } : null;
-      });
+      frame = requestAnimationFrame(record);
     };
-    record();
-    window.addEventListener("scroll", record, { passive: true });
+    // Nothing is kept until the reader has scrolled or is writing: a page still
+    // settling as it opens stays at its top.
+    const onFocus = () => { if (anchors.current.length || writingIn()) soon(); };
+    window.addEventListener("scroll", soon, { passive: true });
+    document.addEventListener("focusin", onFocus);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", record);
+      window.removeEventListener("scroll", soon);
+      document.removeEventListener("focusin", onFocus);
     };
-  }, [containerRef]);
+  }, [ready, record]);
 
   const restore = useCallback(() => {
-    const container = containerRef.current;
-    const saved = anchor.current;
-    if (!container || !saved) return;
-    const element = container.querySelector<HTMLElement>(`[data-live-id="${CSS.escape(saved.id)}"]`);
-    if (!element) return;
-    const moved = layoutTop(element) - saved.top;
+    // A reply box that closed is still there, hidden, and has no place.
+    const saved = anchors.current.find((anchor) => anchor.element.isConnected && anchor.element.offsetParent !== null);
+    if (!saved) return;
+    const moved = layoutTop(saved.element) - saved.top;
     if (Math.abs(moved) >= 1) scrollPageBy(moved);
-  }, [containerRef]);
+  }, []);
 
   // After the list re-renders with new data.
   useLayoutEffect(restore, [restore, version]);
 
   // And whenever the thread changes size later (an image or avatar loading,
-  // text wrapping after fonts load), which a data change alone would miss.
+  // text wrapping after fonts load), which a data change alone would miss. When
+  // only the page around it changes (a form opens above), places are read again.
   useEffect(() => {
     const container = containerRef.current;
-    if (!container || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => restore());
+    if (!ready || !container || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver((entries) => {
+      if (entries.some((entry) => entry.target === container)) restore();
+      else if (anchors.current.length) record();
+    });
     observer.observe(container);
+    observer.observe(document.body);
     return () => observer.disconnect();
-  }, [containerRef, restore]);
+  }, [containerRef, ready, record, restore]);
+
+  const hold = useCallback(async (id: string | undefined, load: () => Promise<unknown>) => {
+    const element = id ? containerRef.current?.querySelector<HTMLElement>(`[data-live-id="${CSS.escape(id)}"]`) ?? null : null;
+    held.current = element;
+    record();
+    try {
+      await load();
+    } finally {
+      // Two frames: the new items are laid out, then corrected for.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (held.current === element) held.current = null;
+        record();
+      }));
+    }
+  }, [containerRef, record]);
+
+  return { hold, restore };
+}
+
+// Calls back with a reply that was just posted, once the list shows it: the
+// list may draw a moment after the post is answered. Null if it never does.
+export function whenShown(commentId: string, then: (item: HTMLElement | null) => void, frames = 30) {
+  const item = document.getElementById(`comment-${commentId}`);
+  if (item || !frames) then(item);
+  else requestAnimationFrame(() => whenShown(commentId, then, frames - 1));
 }
 
 export type NewItem = { id: string; from: string; own: boolean };
 
 // Counts items that arrived after the first load, were not written by the
 // viewer, and are out of sight. Choosing the pill scrolls to the first;
-// seeing them clears it.
+// seeing them clears it. Items come newest first, as the queries give them: what
+// follows the last known one was loaded from further back, and is not new.
 export function useNewItems(containerRef: RefObject<HTMLElement | null>, items: NewItem[], ready: boolean, onArrive?: (arrived: NewItem[]) => void) {
   const known = useRef<Set<string> | null>(null);
   const arrive = useRef(onArrive);
@@ -87,7 +148,8 @@ export function useNewItems(containerRef: RefObject<HTMLElement | null>, items: 
       known.current = new Set(items.map((item) => item.id));
       return;
     }
-    const arrived = items.filter((item) => !known.current!.has(item.id));
+    const lastKnown = items.findLastIndex((item) => known.current!.has(item.id));
+    const arrived = items.filter((item, index) => !known.current!.has(item.id) && (lastKnown < 0 || index < lastKnown));
     for (const item of items) known.current.add(item.id);
     const fromOthers = arrived.filter((item) => !item.own);
     if (fromOthers.length) arrive.current?.(fromOthers);

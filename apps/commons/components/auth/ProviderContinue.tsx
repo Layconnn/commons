@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useForm } from "react-hook-form";
-import { ArrowRight, Check, LoaderCircle, X } from "lucide-react";
+import { ArrowRight, Check, KeyRound, LoaderCircle, X } from "lucide-react";
 
 import { AuthField } from "@/components/auth/AuthField";
 import { TwoStepCode } from "@/components/auth/LoginForm";
@@ -11,18 +11,22 @@ import { GitHubMark, GoogleMark, PROVIDER_LABEL, ProviderButtons } from "@/compo
 import { CONNECTED_KEY } from "@/components/auth/ProviderConnectedNotice";
 import { useDebounced } from "@/hooks/useDebounced";
 import { trpc } from "@/lib/trpc/api-client";
+import { storeCsrfToken } from "@/lib/trpc/csrf";
 
 // The steps after Google or GitHub that still need the person (Google and
 // GitHub sign-in FRD): Choose your username (F1, FR-3 to FR-5), You already
 // have an account (F3, FR-8, FR-9) and the two-step code (F2, FR-7). Each reads the pending step; once it has expired
 // the person starts again from sign-in (F9.6).
 
-const submitClass = "flex h-12 w-full items-center justify-center gap-2 rounded-sm bg-brand-action px-5 text-sm font-semibold text-on-brand-action transition-colors hover:bg-brand-action-hover active:bg-brand-action-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-65";
-const alertClass = "rounded-sm border border-danger/30 bg-surface-subtle px-3.5 py-3 text-sm text-danger outline-none focus-visible:ring-2 focus-visible:ring-focus-ring";
+const submitClass = "flex min-h-[54px] w-full items-center justify-center gap-2 rounded-sm bg-brand-action px-5 text-[1.0625rem] font-semibold text-on-brand-action transition-colors hover:bg-brand-action-hover active:bg-brand-action-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-65";
+const alertClass = "rounded-sm border border-danger/30 bg-surface-subtle px-4 py-3 text-base text-danger outline-none focus-visible:ring-2 focus-visible:ring-focus-ring";
 const EXPIRED = "/login?error=expired";
 const PAGE = { signup: "/register/continue", link: "/login/connect", "two-step": "/login/continue" } as const;
 
 const codeOf = (error: unknown) => (error as { data?: { code?: string } | null } | null)?.data?.code;
+
+// What is being connected: a provider, or a workspace's single sign-on (H7 FR-61).
+type Connecting = "google" | "github" | "sso";
 
 // The pending step, or a move to where the person should be instead.
 function usePending(kind: keyof typeof PAGE) {
@@ -42,8 +46,8 @@ function useSignedIn() {
   const utils = trpc.useUtils();
   const router = useRouter();
   return async (result: { csrfToken: string; next: string; connected?: string | null }) => {
+    storeCsrfToken(result.csrfToken);
     try {
-      sessionStorage.setItem("csrf_token", result.csrfToken);
       if (result.connected) sessionStorage.setItem(CONNECTED_KEY, result.connected);
     } catch { /* no storage */ }
     await utils.notification.listForUser.reset();
@@ -53,16 +57,17 @@ function useSignedIn() {
 }
 
 function Waiting() {
-  return <p role="status" className="flex items-center gap-2 text-sm text-text-secondary"><LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />Loading…</p>;
+  return <p role="status" className="flex items-center gap-2 text-base text-text-secondary"><LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />Loading…</p>;
 }
 
-function ProviderBadge({ provider }: { provider: "google" | "github" }) {
-  return <span className="inline-flex items-center gap-1.5 font-semibold text-text-primary">{provider === "google" ? <GoogleMark size={15} /> : <GitHubMark size={15} />}{PROVIDER_LABEL[provider]}</span>;
+function ProviderBadge({ provider }: { provider: Connecting }) {
+  if (provider === "sso") return <span className="inline-flex items-baseline gap-1.5 font-semibold text-text-primary [&>svg]:translate-y-0.5"><KeyRound size={15} aria-hidden="true" />single sign-on</span>;
+  return <span className="inline-flex items-baseline gap-1.5 font-semibold text-text-primary [&>svg]:translate-y-0.5">{provider === "google" ? <GoogleMark size={15} /> : <GitHubMark size={15} />}{PROVIDER_LABEL[provider]}</span>;
 }
 
 export function ChooseUsername() {
   const pending = usePending("signup");
-  if (!pending) return <Waiting />;
+  if (!pending || pending.provider === "sso") return <Waiting />;
   return <ChooseUsernameForm provider={pending.provider} email={pending.email ?? ""} suggested={pending.suggestedUsername ?? ""} photoUrl={pending.photoUrl ?? null} />;
 }
 
@@ -113,36 +118,36 @@ function ChooseUsernameForm({ provider, email, suggested, photoUrl }: { provider
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5" aria-label="Choose your username">
-      <p className="text-sm text-text-secondary">You’re signing up with <ProviderBadge provider={provider} />. Choose the username teammates will mention you by.</p>
+      <p className="text-pretty text-base text-text-secondary">You’re signing up with <ProviderBadge provider={provider} />. Choose the username teammates will mention you by.</p>
       <div className="space-y-2">
-        <label htmlFor={`${id}-email`} className="block text-sm font-semibold text-text-primary">Email</label>
+        <label htmlFor={`${id}-email`} className="block text-base font-semibold text-text-primary">Email</label>
         <input id={`${id}-email`} value={email} readOnly aria-describedby={`${id}-email-help`}
-          className="h-12 w-full cursor-default rounded-sm border border-control-border bg-surface-subtle px-3.5 text-[0.95rem] text-text-secondary !outline-none" />
-        <p id={`${id}-email-help`} className="m-0 text-xs text-text-muted">From {PROVIDER_LABEL[provider]}, verified there.</p>
+          className="h-[54px] w-full cursor-default rounded-sm border border-control-border bg-surface-subtle px-4 text-[1.0625rem] text-text-secondary" />
+        <p id={`${id}-email-help`} className="m-0 text-sm text-text-muted">From {PROVIDER_LABEL[provider]}, verified there.</p>
       </div>
       <div className="space-y-2">
-        <label htmlFor={id} className="block text-sm font-semibold text-text-primary">Username</label>
-        <div className="flex h-12 items-center rounded-sm border border-control-border bg-surface pl-3.5 transition-colors focus-within:border-focus-ring focus-within:ring-2 focus-within:ring-focus-ring/25">
+        <label htmlFor={id} className="block text-base font-semibold text-text-primary">Username</label>
+        <div className="flex h-[54px] items-center rounded-sm border border-control-border bg-surface pl-4 transition-colors focus-within:border-focus-ring focus-within:ring-2 focus-within:ring-focus-ring/25">
           <span aria-hidden="true" className="text-text-muted">@</span>
           <input id={id} value={username} onChange={(event) => { setUsername(event.target.value); setProblem(null); }} disabled={busy}
             autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={60} aria-invalid={status.tone === "bad" || undefined}
             aria-describedby={`${id}-status ${id}-help`}
-            className="h-full min-w-0 flex-1 bg-transparent pl-0.5 pr-3.5 text-[0.95rem] text-text-primary !outline-none disabled:opacity-60" />
+            className="h-full min-w-0 flex-1 bg-transparent pl-0.5 pr-4 text-[1.0625rem] text-text-primary disabled:opacity-60" />
         </div>
-        <p id={`${id}-status`} aria-live="polite" className={`m-0 flex items-center gap-1.5 text-xs font-medium ${status.tone === "ok" ? "text-success" : status.tone === "bad" ? "text-danger" : "text-text-muted"}`}>
+        <p id={`${id}-status`} aria-live="polite" className={`m-0 flex items-center gap-1.5 text-sm font-medium ${status.tone === "ok" ? "text-success" : status.tone === "bad" ? "text-danger" : "text-text-muted"}`}>
           {status.tone === "ok" ? <Check size={13} aria-hidden="true" /> : status.tone === "bad" ? <X size={13} aria-hidden="true" /> : <LoaderCircle size={13} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
           {status.text}
         </p>
-        <p id={`${id}-help`} className="m-0 text-xs leading-5 text-text-muted">3 to 30 letters, numbers and underscores. You can change it later in Settings.</p>
+        <p id={`${id}-help`} className="m-0 text-sm leading-[1.45] text-text-muted">3 to 30 letters, numbers and underscores. You can change it later in Settings.</p>
       </div>
       {showPhoto ? (
-        <label className="flex cursor-pointer items-center gap-3 rounded-sm border border-border-subtle bg-surface-subtle px-3.5 py-3">
+        <label className="flex cursor-pointer items-center gap-3 rounded-sm border border-border bg-surface-subtle px-4 py-3">
           {/* The provider's own photo host; no referrer goes with it. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={photoUrl!} alt="" width={40} height={40} referrerPolicy="no-referrer" onError={() => setPhotoFailed(true)} className="size-10 shrink-0 rounded-full object-cover" />
-          <span className="min-w-0 flex-1 text-sm">
+          <span className="min-w-0 flex-1 text-base">
             <span className="block font-semibold text-text-primary">Use this photo</span>
-            <span className="block text-xs text-text-muted">Your {PROVIDER_LABEL[provider]} photo, as your profile photo. You can change it later.</span>
+            <span className="block text-sm text-text-muted">Your {PROVIDER_LABEL[provider]} photo, as your profile photo. You can change it later.</span>
           </span>
           <input type="checkbox" checked={usePhoto} onChange={(event) => setUsePhoto(event.target.checked)} disabled={busy} className="size-4 shrink-0 accent-brand-action" />
         </label>
@@ -162,10 +167,10 @@ function ChooseUsernameForm({ provider, email, suggested, photoUrl }: { provider
 export function ConnectExisting() {
   const pending = usePending("link");
   if (!pending) return <Waiting />;
-  return <ConnectExistingForm provider={pending.provider} email={pending.email ?? ""} password={pending.linkWith?.password ?? false} others={pending.linkWith?.providers ?? []} next={pending.next ?? "/start"} />;
+  return <ConnectExistingForm provider={pending.provider} email={pending.email ?? ""} password={pending.linkWith?.password ?? false} others={pending.linkWith?.providers ?? []} workspaceName={pending.workspaceName} next={pending.next ?? "/start"} />;
 }
 
-function ConnectExistingForm({ provider, email, password, others, next }: { provider: "google" | "github"; email: string; password: boolean; others: Array<"google" | "github">; next: string }) {
+function ConnectExistingForm({ provider, email, password, others, workspaceName, next }: { provider: Connecting; email: string; password: boolean; others: Array<"google" | "github">; workspaceName?: string; next: string }) {
   const router = useRouter();
   const signedIn = useSignedIn();
   const connect = trpc.auth.connectWithPassword.useMutation();
@@ -174,7 +179,8 @@ function ConnectExistingForm({ provider, email, password, others, next }: { prov
   const [opening, setOpening] = useState(false);
   const errorRef = useRef<HTMLParagraphElement>(null);
   const busy = connect.isPending || opening;
-  const name = PROVIDER_LABEL[provider];
+  const sso = provider === "sso";
+  const name = sso ? "single sign-on" : PROVIDER_LABEL[provider];
 
   useEffect(() => { if (problem) errorRef.current?.focus(); }, [problem]);
 
@@ -195,17 +201,20 @@ function ConnectExistingForm({ provider, email, password, others, next }: { prov
       form.setValue("password", "");
       setProblem(code === "UNAUTHORIZED" ? "That password isn’t right."
         : code === "TOO_MANY_REQUESTS" ? "Too many attempts. Please wait a moment and try again."
-          : code === "CONFLICT" ? `That ${name} account is already connected to another Commons account.`
+          : code === "FORBIDDEN" && error instanceof Error ? error.message
+          : code === "CONFLICT" ? sso ? "That identity is already connected to another Commons account." : `That ${name} account is already connected to another Commons account.`
             : "We couldn't connect it. Please try again in a moment.");
     }
   };
 
   return (
     <div className="space-y-5">
-      <p className="text-sm text-text-secondary"><span className="font-semibold text-text-primary">{email}</span> already has a Commons account. To keep it safe, Commons connects <ProviderBadge provider={provider} /> only once you show it’s yours.</p>
+      {sso
+        ? <p className="text-pretty text-base text-text-secondary">You already have a Commons account with <span className="font-semibold text-text-primary">{email}</span>. Sign in the usual way once to connect <ProviderBadge provider="sso" />{workspaceName ? ` for ${workspaceName}` : ""}.</p>
+        : <p className="text-pretty text-base text-text-secondary"><span className="font-semibold text-text-primary">{email}</span> already has a Commons account. To keep it safe, Commons connects <ProviderBadge provider={provider} /> only once you show it’s yours.</p>}
       {password ? (
         <form onSubmit={submit} noValidate className="space-y-5" aria-label={`Sign in with your password to connect ${name}`}>
-          <p className="text-[0.95rem] font-semibold text-text-primary">Sign in with your password to connect {name}</p>
+          <p className="text-lg font-semibold text-text-primary">Sign in with your password to connect {name}</p>
           <input type="email" value={email} autoComplete="username" readOnly hidden />
           <AuthField id="connect-password" label="Password" type="password" autoComplete="current-password" disabled={busy}
             registration={form.register("password", { onChange: () => setProblem(null) })} />
@@ -232,7 +241,7 @@ export function ProviderTwoStep() {
   if (!pending) return <Waiting />;
   return (
     <div className="space-y-4">
-      <p className="text-sm text-text-secondary">You signed in with <ProviderBadge provider={pending.provider} />. One more step.</p>
+      <p className="text-pretty text-base text-text-secondary">{pending.provider === "sso" ? <>One more step before Commons connects <ProviderBadge provider="sso" />.</> : <>You signed in with <ProviderBadge provider={pending.provider} />. One more step.</>}</p>
       <TwoStepCode
         sendCode={async (code) => { next.current = await verify.mutateAsync({ code }); }}
         onSignedIn={() => { if (next.current) void signedIn(next.current); }}

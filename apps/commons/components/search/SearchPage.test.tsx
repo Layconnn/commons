@@ -51,7 +51,7 @@ describe("SearchPage", () => {
 
   it("starts with a focused search box and tips", () => {
     render(<SearchPage />);
-    const input = screen.getByRole("searchbox", { name: "Search decisions, discussions and replies" });
+    const input = screen.getByRole("searchbox", { name: "Search decisions, discussions, replies, messages and pages" });
     expect(document.activeElement).toBe(input);
     expect(screen.getByText("Find anything your team has discussed or decided.")).toBeTruthy();
   });
@@ -139,5 +139,18 @@ describe("Snippet and links", () => {
   it("links each result type to its page", () => {
     expect(resultHref(result({ type: "DISCUSSION", id: "d1" }) as never)).toBe(`/workspace/${ws.id}/discussions/d1`);
     expect(resultHref(result({ type: "COMMENT", discussionId: "d2" }) as never)).toBe(`/workspace/${ws.id}/discussions/d2`);
+    // Messages open in their conversation at the message (real time FR-28).
+    expect(resultHref(result({ type: "MESSAGE", id: "m1", conversationId: "t1" }) as never)).toBe(`/workspace/${ws.id}/c/t1?m=m1`);
+  });
+
+  it("shows messages with their conversation and filters by the Messages type", () => {
+    mocks.params = "q=queue";
+    mocks.items = [result({ type: "MESSAGE", id: "c000000000000000000000005", title: "#design", status: null, conversationId: "c000000000000000000000006" })];
+    render(<SearchPage />);
+    const link = screen.getByRole("link", { name: "Message in #design" });
+    expect(link.getAttribute("href")).toBe(`/workspace/${ws.id}/c/c000000000000000000000006?m=c000000000000000000000005`);
+    expect(screen.getByText("Message")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Messages" }));
+    expect(mocks.replace).toHaveBeenCalledWith("/search?q=queue&type=message", { scroll: false });
   });
 });

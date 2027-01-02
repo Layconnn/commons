@@ -67,7 +67,11 @@
   --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar-hover: var(--sidebar-hover);
   --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-text: var(--sidebar-active-text);
   --color-sidebar-field: var(--sidebar-field);
+  --color-sidebar-field-text: var(--sidebar-field-text);
+  --color-sidebar-field-line: var(--sidebar-field-line);
+  --color-sidebar-edge: var(--sidebar-edge);
   --color-sidebar-line: var(--sidebar-line);
   --color-sidebar-live: var(--sidebar-live);
   --color-attention: var(--attention);
@@ -80,6 +84,13 @@
   --color-on-status-decided: var(--on-status-decided);
   --color-status-replaced: var(--status-replaced);
   --color-on-status-replaced: var(--on-status-replaced);
+  --color-stone: var(--stone);
+  --color-plaque: var(--plaque);
+  --color-pier-broken: var(--pier-broken);
+  --color-reveal: var(--reveal);
+  --color-mint: var(--mint);
+  --color-on-mint: var(--on-mint);
+  --color-gone-on-mint: var(--gone-on-mint);
   --color-live: var(--live);
   --color-callout: var(--callout);
   --color-callout-line: var(--callout-line);
@@ -87,11 +98,43 @@
   --shadow-card: var(--shadow-card);
   --shadow-lift: var(--shadow-lift);
   --shadow-float: var(--shadow-float);
-  --font-serif: var(--font-instrument-serif);
-  --font-display: var(--font-cormorant-display);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-besley), Georgia, serif;
+  --font-display: var(--font-besley), Georgia, serif;
+  --font-sans: var(--font-libre-franklin), "Franklin Gothic Medium", Arial, sans-serif;
+  --font-mono: var(--font-courier-prime), "Courier New", monospace;
+
+  /* The two small steps of the type scale (arch redesign FRD, FR-5): 13 px is
+     the floor, also in compact density, and 15 px is for labels and controls. */
+  --text-xs: max(13px, 0.8125rem);
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45;
+
+  /* Corners are 2 px (FR-3). rounded-full stays for avatars, count badges,
+     switches and radio buttons. */
+  --radius: 2px;
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+  --radius-2xl: 2px;
+  --radius-3xl: 2px;
+  --radius-4xl: 2px;
 }
+
+/* The clear button of a search field: our cross, in the theme's text colour. */
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 1rem;
+  height: 1rem;
+  margin-left: 0.5rem;
+  cursor: pointer;
+  background: var(--color-text-secondary);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+input[type="search"]::-webkit-search-cancel-button:hover { background: var(--color-text-primary); }
 
 /* Rendered Markdown (components/common/Markdown.tsx). Built on theme tokens so
    both themes follow; headings stay below the page's own. */
@@ -111,9 +154,9 @@
 .md ul:has(> li > input[type="checkbox"]) { list-style: none; padding-left: 0.2em; }
 .md blockquote { border-left: 3px solid var(--color-border); padding-left: 0.9em; color: var(--color-text-secondary); }
 .md hr { border: 0; border-top: 1px solid var(--color-border-subtle); }
-.md :not(pre) > code { border-radius: 4px; background: var(--color-surface-active); padding: 0.1em 0.35em; font-size: 0.88em; font-family: var(--font-mono, ui-monospace, monospace); }
-.md .md-code { overflow-x: auto; border: 1px solid var(--color-border-subtle); border-radius: 6px; background: var(--color-surface-subtle); padding: 0.8em 1em; font-size: 0.86em; line-height: 1.55; white-space: pre; }
-.md .md-code code { font-family: var(--font-mono, ui-monospace, monospace); }
+.md :not(pre) > code { border-radius: 2px; background: var(--color-surface-active); padding: 0.1em 0.35em; font-size: max(13px, 0.94em); font-family: var(--font-mono); }
+.md .md-code { overflow-x: auto; border: 1px solid var(--color-border-subtle); border-radius: 2px; background: var(--color-surface-subtle); padding: 0.8em 1em; font-size: max(13px, 0.94em); line-height: 1.55; white-space: pre; }
+.md .md-code code { font-family: var(--font-mono); }
 .md .md-table { overflow-x: auto; }
 .md table { border-collapse: collapse; font-size: 0.92em; }
 .md th, .md td { border: 1px solid var(--color-border-subtle); padding: 0.4em 0.7em; text-align: left; vertical-align: top; overflow-wrap: normal; min-width: 6rem; }

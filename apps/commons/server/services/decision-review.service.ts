@@ -6,13 +6,15 @@ import type {
   WithdrawDecisionReviewInput,
 } from "@repo/validators/decision";
 import { MAX_DECISION_REVIEWERS } from "@repo/validators/decision";
-import type { ActivityKind, DecisionReviewRule, DecisionReviewState, Prisma, WorkspaceRole } from "../../app/generated/prisma/client";
+import { Prisma, type ActivityKind, type DecisionReviewRule, type DecisionReviewState, type WorkspaceRole } from "../../app/generated/prisma/client";
 
 import { prisma } from "../db/prisma";
 import { AppError } from "../errors/app-error";
 import { activityActorLabel, recordActivity } from "./activity.service";
 import { notificationService } from "./notification.service";
 import { canManageDecisions } from "./workspace.permissions";
+import { fullMemberWhere, hasFullMember } from "../enterprise/membership";
+import { notHeldSql } from "../two-step/context";
 
 // Decision reviews (decision reviews PRD): a proposal's author or a manager
 // asks members to review it; each reviewer approves or objects. A review row
@@ -29,15 +31,26 @@ export const REVIEW_EVENT_KINDS: ActivityKind[] = [
   "DECISION_REVIEW_RULE_CHANGED",
 ];
 
-const ACTIVE_STATES: DecisionReviewState[] = ["PENDING", "APPROVED", "OBJECTED"];
+const ACTIVE_STATES: DecisionReviewState[] = ["PENDING", "APPROVED", "OBJECTED", "DISAGREE_COMMIT"];
+// Answers that count toward the rule. "Disagree and commit" is an approval
+// with its reason on the record (signature depth FRD, FR-9).
+export const APPROVING_STATES: DecisionReviewState[] = ["APPROVED", "DISAGREE_COMMIT"];
 const HISTORY_LIMIT = 50;
+const RESPONSE_VERB: Record<RespondToDecisionReviewInput["response"], string> = {
+  APPROVED: "approved",
+  OBJECTED: "objected to",
+  DISAGREE_COMMIT: "disagreed with but committed to",
+};
 
 export type ReviewSummary = {
   rule: DecisionReviewRule;
   // The number of approvals the rule asks for, given the active reviewers.
   needed: number;
   active: number;
+  // Approvals, including "disagree and commit"; disagreed is the share of
+  // approved that disagreed and committed.
   approved: number;
+  disagreed: number;
   objected: number;
   pending: number;
   // True when there are no active reviewers, or the rule is satisfied.
@@ -46,13 +59,15 @@ export type ReviewSummary = {
 
 // The rule, evaluated over the reviewers still asked. "Everyone" needs every
 // active reviewer to approve; "at least N" needs N approvals, capped at the
-// number of active reviewers, and is not blocked by objections.
+// number of active reviewers, and is not blocked by objections. "Disagree and
+// commit" counts as an approval under both rules.
 export function summarizeReviews(
   decision: { reviewRule: DecisionReviewRule; requiredApprovals: number | null },
   reviews: Array<{ state: DecisionReviewState }>,
 ): ReviewSummary {
   const active = reviews.filter((review) => review.state !== "WITHDRAWN");
-  const approved = active.filter((review) => review.state === "APPROVED").length;
+  const approved = active.filter((review) => APPROVING_STATES.includes(review.state)).length;
+  const disagreed = active.filter((review) => review.state === "DISAGREE_COMMIT").length;
   const objected = active.filter((review) => review.state === "OBJECTED").length;
   const needed = decision.reviewRule === "ALL"
     ? active.length
@@ -62,6 +77,7 @@ export function summarizeReviews(
     needed,
     active: active.length,
     approved,
+    disagreed,
     objected,
     pending: active.length - approved - objected,
     met: active.length === 0 || approved >= needed,
@@ -71,8 +87,8 @@ export function summarizeReviews(
 async function requireMutationMember(tx: Tx, workspaceId: string, userId: string): Promise<WorkspaceRole> {
   // Held through commit, so a member removed meanwhile cannot commit a change.
   const rows = await tx.$queryRaw<Array<{ role: WorkspaceRole }>>`
-    SELECT "role" FROM "WorkspaceMember"
-    WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId}
+    SELECT "role" FROM "WorkspaceMember" -- membership: full
+    WHERE "workspaceId" = ${workspaceId} AND "userId" = ${userId} AND "role" <> 'GUEST' AND ${notHeldSql(userId, Prisma.sql`"workspaceId"`)}
     FOR SHARE
   `;
   if (!rows[0]) throw new AppError("NOT_FOUND", "Decision not found.");
@@ -147,7 +163,7 @@ async function applyRule(
 
 // Withdraws every open request a member has in a workspace, recorded as done
 // by the person who removed them. Called inside the removal's transaction.
-export async function withdrawReviewsForMember(tx: Tx, workspaceId: string, memberId: string, actor: { userId: string; label: string }) {
+export async function withdrawReviewsForMember(tx: Tx, workspaceId: string, memberId: string, actor: { userId: string | null; label: string }) {
   const reviews = await tx.decisionReview.findMany({
     where: { workspaceId, reviewerId: memberId, state: { in: ACTIVE_STATES }, decision: { status: "PROPOSED", deletedAt: null } },
     select: { id: true, reviewerLabel: true, decision: { select: { id: true, question: true, reviewRule: true, requiredApprovals: true } } },
@@ -175,7 +191,7 @@ export async function resetReviewsAfterEdit(
   input: { workspaceId: string; decision: { id: string; question: string; version: number }; actor: { userId: string; label: string } },
 ) {
   const answered = await tx.decisionReview.findMany({
-    where: { decisionId: input.decision.id, state: { in: ["APPROVED", "OBJECTED"] } },
+    where: { decisionId: input.decision.id, state: { in: ["APPROVED", "OBJECTED", "DISAGREE_COMMIT"] } },
     select: { id: true, reviewerId: true, reviewerLabel: true },
   });
   if (!answered.length) return [];
@@ -220,13 +236,13 @@ export async function reviewGate(
 
 export const decisionReviewService = {
   async list(userId: string, input: DecisionByIdInput) {
-    const membership = await prisma.workspaceMember.findUnique({
-      where: { workspaceId_userId: { workspaceId: input.workspaceId, userId } },
+    const membership = await prisma.workspaceMember.findFirst({
+      where: fullMemberWhere(input.workspaceId, userId),
       select: { role: true },
     });
     if (!membership) throw new AppError("NOT_FOUND", "Decision not found.");
     const decision = await prisma.decision.findFirst({
-      where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null, workspace: { members: { some: { userId } } } },
+      where: { id: input.decisionId, workspaceId: input.workspaceId, deletedAt: null, workspace: { members: hasFullMember(userId) } },
       select: { id: true, status: true, version: true, createdById: true, reviewRule: true, requiredApprovals: true },
     });
     if (!decision) throw new AppError("NOT_FOUND", "Decision not found.");
@@ -273,7 +289,7 @@ export const decisionReviewService = {
         throw new AppError("BAD_REQUEST", "The author cannot review their own proposal.");
       }
       const members = await tx.workspaceMember.findMany({
-        where: { workspaceId: input.workspaceId, userId: { in: input.reviewerIds } },
+        where: { ...fullMemberWhere(input.workspaceId), userId: { in: input.reviewerIds } },
         select: { userId: true, user: { select: { name: true, username: true } } },
       });
       if (members.length !== input.reviewerIds.length) throw new AppError("BAD_REQUEST", "Reviewers must be members of this workspace.");
@@ -394,7 +410,7 @@ export const decisionReviewService = {
       await notificationService.enqueueDecisionReview({
         actorUserId: userId, workspaceId: input.workspaceId, decisionId: input.decisionId, question: answered.question,
         type: "REVIEW_RESPONDED", recipientUserIds: [answered.authorId],
-        message: `${answered.reviewerLabel} ${input.response === "APPROVED" ? "approved" : "objected to"} “${answered.question}”.`,
+        message: `${answered.reviewerLabel} ${RESPONSE_VERB[input.response]} “${answered.question}”.`,
       });
     }
     return this.list(userId, input);

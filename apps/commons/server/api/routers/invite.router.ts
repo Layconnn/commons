@@ -4,6 +4,7 @@ import { AppError, execute } from "../../errors/app-error";
 import { createRateLimitGuard, createRateLimitGuardByKey, UNKNOWN_CLIENT } from "../../middleware/rateLimit";
 import { recordInviteLookupFailure } from "../../observability/security-events";
 import { inviteService } from "../../services/invite.service";
+import { clientOf } from "../../services/session.service";
 import { createTRPCRouter, protectedProcedure, publicProcedure } from "../trpc";
 
 function limited(routeKey: string, limit: number) {
@@ -28,13 +29,13 @@ async function recordingFailure<T>(operation: () => Promise<T>, failure: Paramet
 
 export const inviteRouter = createTRPCRouter({
   create: limited("invite.create", 20).input(createInviteInputSchema).mutation(({ ctx, input }) =>
-    execute(() => inviteService.create(ctx.user.id, input, { requestId: ctx.requestId })),
+    execute(() => inviteService.create(ctx.user.id, input, { requestId: ctx.requestId, client: { device: clientOf(ctx.headers).device, ip: ctx.ip } })),
   ),
   list: limited("invite.list", 60).input(listInvitesInputSchema).query(({ ctx, input }) =>
     execute(() => inviteService.list(ctx.user.id, input, { requestId: ctx.requestId })),
   ),
   revoke: limited("invite.revoke", 30).input(revokeInviteInputSchema).mutation(({ ctx, input }) =>
-    execute(() => inviteService.revoke(ctx.user.id, input, { requestId: ctx.requestId })),
+    execute(() => inviteService.revoke(ctx.user.id, input, { requestId: ctx.requestId, client: { device: clientOf(ctx.headers).device, ip: ctx.ip } })),
   ),
   // Public: the join page shows where a link leads before anyone signs in.
   describe: publicProcedure.input(inviteByTokenInputSchema).query(async ({ ctx, input }) => {

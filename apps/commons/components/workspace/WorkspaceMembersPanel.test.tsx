@@ -5,9 +5,11 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { ChakraProvider } from "@chakra-ui/react";
 import { uiSystem } from "@/lib/ui-system";
+import { chooseRowAction, openRowMenu } from "@/components/ui/rowMenu.testing";
 
 const mocks = vi.hoisted(() => ({
   user: { id: "user-1" },
@@ -18,8 +20,18 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   remove: vi.fn(),
   transfer: vi.fn(),
+  message: vi.fn(),
 }));
+vi.mock("@/components/two-step/NoTwoStep", () => ({ NoTwoStep: () => null }));
+vi.mock("@/components/guests/GuestsTabLink", () => ({ GuestsTabLink: () => null }));
+vi.mock("@/components/teams/MemberTeams", () => ({ MemberTeams: () => null }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mocks.user }) }));
+// Presence has its own tests (components/presence).
+vi.mock("@/components/presence/PresenceDot", () => ({ PresenceDot: () => null }));
+vi.mock("@/components/presence/StatusText", () => ({ StatusText: () => null }));
+vi.mock("@/components/direct/useDirect", () => ({ useOpenDirect: () => ({ open: mocks.message, isPending: false, error: null }), directError: () => null }));
+// Roles as the default policy gives them (H7); the policy has its own tests in components/permissions.
+vi.mock("@/hooks/useCapabilities", () => ({ useCapabilities: () => ({ can: () => false, denies: () => false }) }));
 vi.mock("@/hooks/useWorkspace", () => ({
   useWorkspaceDetail: () => mocks.workspace,
 }));
@@ -89,22 +101,51 @@ describe("WorkspaceMembersPanel", () => {
   });
   afterEach(cleanup);
 
-  it("shows real identities and owner-only role controls", () => {
+  const menuOf = async (name: string) => {
+    const items = within(await openRowMenu(name)).getAllByRole("menuitem").map((item) => item.textContent?.trim());
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    return items;
+  };
+
+  it("shows real identities in one row each, with every action the owner has", async () => {
     show();
-    expect(screen.getByText("Maya Chen")).toBeTruthy();
-    expect(screen.getByText("@maya")).toBeTruthy();
-    expect(
-      screen.getByRole("combobox", { name: "Role for Maya Chen" }),
-    ).toBeTruthy();
-    expect(
-      screen.queryByRole("combobox", { name: "Role for owner" }),
-    ).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "Actions for Maya Chen" }),
-    ).toBeTruthy();
+    const table = screen.getByRole("table", { name: "Members" });
+    expect(within(table).getAllByRole("row")).toHaveLength(3);
+    expect(within(table).getByText("Maya Chen")).toBeTruthy();
+    expect(within(table).getAllByText("@maya")).not.toHaveLength(0);
+    expect(within(table).queryByRole("combobox")).toBeNull();
+    expect(await menuOf("Maya Chen")).toEqual(["Message", "View details", "Change role", "Transfer ownership", "Remove member"]);
+    expect(await menuOf("owner")).toEqual(["View details"]);
+    // Message beside everyone but yourself (H3 FR-15).
+    const message = screen.getAllByRole("button", { name: /^Message: / });
+    expect(message.map((button) => button.getAttribute("aria-label"))).toEqual(["Message: Maya Chen"]);
+    fireEvent.click(message[0]!);
+    expect(mocks.message).toHaveBeenCalledWith(["user-2"]);
   });
 
-  it("allows an admin to manage ordinary members but not their roles or other admins", () => {
+  it("changes a role and removes a member, each in its own dialog", async () => {
+    mocks.update.mockResolvedValue({});
+    mocks.remove.mockResolvedValue({});
+    show();
+    await chooseRowAction("Maya Chen", "Change role");
+    const role = await screen.findByRole("dialog", { name: "Change Maya Chen’s role" });
+    const save = within(role).getByRole("button", { name: "Change role" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(within(role).getByRole("combobox", { name: "Role" }), { target: { value: "ADMIN" } });
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.getByText("Role updated for Maya Chen.")).toBeTruthy());
+    expect(mocks.update).toHaveBeenCalledWith({ workspaceId: "cmv43rf4h00065ohrigqlxlf1", userId: "user-2", role: "ADMIN" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    await chooseRowAction("Maya Chen", "Remove member");
+    const remove = await screen.findByRole("dialog", { name: "Remove this member?" });
+    expect(mocks.remove).not.toHaveBeenCalled();
+    fireEvent.click(within(remove).getByRole("button", { name: "Remove member" }));
+    await waitFor(() => expect(screen.getByText("Maya Chen was removed from the workspace.")).toBeTruthy());
+  });
+
+  it("allows an admin to manage ordinary members but not their roles or other admins", async () => {
     mocks.workspace = {
       ...(mocks.workspace as object),
       data: {
@@ -136,15 +177,8 @@ describe("WorkspaceMembersPanel", () => {
       },
     };
     show();
-    expect(
-      screen.queryByRole("combobox", { name: "Role for Maya Chen" }),
-    ).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "Actions for Maya Chen" }),
-    ).toBeTruthy();
-    expect(
-      screen.queryByRole("button", { name: "Actions for Other Admin" }),
-    ).toBeNull();
+    expect(await menuOf("Maya Chen")).toEqual(["Message", "View details", "Remove member"]);
+    expect(await menuOf("Other Admin")).toEqual(["Message", "View details"]);
   });
 
   it("does not expose a cached roster or management controls after access is denied", () => {
@@ -308,24 +342,18 @@ describe("WorkspaceMembersPanel", () => {
     ).toHaveBeenCalledTimes(1);
   });
 
-  it("reverts the role selection and reports a rejected role change", async () => {
+  it("keeps the dialog open and says why a role change was refused", async () => {
     mocks.update.mockRejectedValue({ data: { code: "FORBIDDEN" } });
     show();
-    fireEvent.change(
-      screen.getByRole("combobox", { name: "Role for Maya Chen" }),
-      { target: { value: "ADMIN" } },
-    );
+    await chooseRowAction("Maya Chen", "Change role");
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("combobox", { name: "Role" }), { target: { value: "ADMIN" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Change role" }));
     await waitFor(() =>
       expect(
         screen.getByText("You no longer have permission to change roles."),
       ).toBeTruthy(),
     );
-    expect(
-      (
-        screen.getByRole("combobox", {
-          name: "Role for Maya Chen",
-        }) as HTMLSelectElement
-      ).value,
-    ).toBe("MEMBER");
+    expect(within(screen.getByRole("dialog")).getByRole("alert").textContent).toBe("You no longer have permission to change roles.");
   });
 });

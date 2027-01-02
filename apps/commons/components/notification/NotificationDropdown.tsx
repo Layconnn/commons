@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { railCount, railIcon, railRow } from "@/components/shell/rail";
 import { AppIcon } from "@/components/common/AppIcon";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import {
@@ -33,14 +34,113 @@ const titles: Record<NotificationItem["type"], string> = {
   REVIEW_REQUESTED: "Review requested",
   REVIEW_RESPONDED: "Review response",
   INVITE_ACCEPTED: "Joined with your link",
+  REVISIT_DUE: "Time to revisit",
+  OUTCOME_REVIEW_DUE: "How did it go",
+  QUESTION_ANSWERED: "Question answered",
+  DISSENT_ADDED: "Dissent recorded",
+  // Real time (H3 FRD, FR-65).
+  DIRECT_MESSAGE: "Direct message",
+  CHANNEL_MESSAGE: "New messages",
+  CHANNEL_ADDED: "Added to a channel",
+  REMINDER_DUE: "Reminder",
+  SCHEDULED_SEND_FAILED: "Scheduled message not sent",
+  POLL_CLOSED: "Poll closed",
+  // Knowledge (H4 FRD, FR-71).
+  PAGE_MENTION: "Mentioned in a page",
+  PAGE_COMMENT: "Comment on a page",
+  PAGE_TASK_ASSIGNED: "Action item for you",
+  PAGE_VERIFICATION_DUE: "Page needs review",
+  // Work (H5 FRD, FR-77).
+  TASK_ASSIGNED: "Task for you",
+  TASK_MENTION: "Mentioned in a task",
+  TASK_COMMENT: "Comment on a task",
+  TASK_DUE: "Task due today",
+  DECISION_DELIVERED: "Decision delivered",
+  AUTOMATION_NOTIFY: "From an automation",
+  // Intelligence (H6 FRD, FR-41, FR-47).
+  DECISION_CONFLICT: "Possible contradiction",
+  // Enterprise (H7 FRD, FR-77).
+  TEAM_ADDED: "Added to a team",
+  GUEST_EXPIRING: "Guest access ending",
+  WEBHOOK_DISABLED: "Webhook turned off",
+  EXPORT_READY: "Export ready",
+  IMPORT_FINISHED: "Import finished",
+  WORKSPACE_ADDED: "Added to a workspace",
+  // Public Premises (FR-44): both open the decision.
+  DECISION_REOPENED: "Decision reopened",
+  DECISION_REOPENING_CORRECTED: "Reopening corrected",
 };
+
+// Where an enterprise notice opens (H7 FR-77): its Organization page, or the team.
+function enterpriseTarget(item: Pick<NotificationItem, "type"> & { workspaceId: string; metadata?: unknown }): { href: string; name: string } | null {
+  const metadata = item.metadata && typeof item.metadata === "object" && !Array.isArray(item.metadata) ? item.metadata as Record<string, unknown> : {};
+  const base = `/workspace/${item.workspaceId}`;
+  switch (item.type) {
+    case "TEAM_ADDED": return { href: typeof metadata.teamHandle === "string" ? `${base}/teams/${encodeURIComponent(metadata.teamHandle)}` : `${base}/teams`, name: "team" };
+    case "GUEST_EXPIRING": return { href: `${base}/settings/guests`, name: "guests" };
+    case "WEBHOOK_DISABLED": return { href: `${base}/settings/webhooks`, name: "webhooks" };
+    // An audit export belongs to the audit log; a workspace export to Data.
+    case "EXPORT_READY": return { href: `${base}/settings/${metadata.exportKind === "AUDIT" ? "audit" : "data"}`, name: "export" };
+    case "IMPORT_FINISHED": return { href: `${base}/settings/imports`, name: "imports" };
+    case "WORKSPACE_ADDED": return { href: base, name: "workspace" };
+    default: return null;
+  }
+}
+
+// Where a notification opens (H3 adds conversations, reminders and scheduled
+// messages; H4 pages, at the block or thread when the notification names one;
+// H5 tasks, at the comment when it names one).
+export function notificationHref(item: Pick<NotificationItem, "type" | "workspaceId" | "discussionId" | "conversationId" | "messageId" | "metadata"> & { pageId?: string | null; taskId?: string | null }): string | null {
+  const metadata = item.metadata && typeof item.metadata === "object" && !Array.isArray(item.metadata) ? item.metadata as Record<string, unknown> : {};
+  const decisionId = metadata.decisionId;
+  if (item.type === "SCHEDULED_SEND_FAILED") return "/scheduled";
+  const enterprise = enterpriseTarget(item);
+  if (enterprise) return enterprise.href;
+  if (item.taskId) {
+    const ref = typeof metadata.taskKey === "string" ? metadata.taskKey : item.taskId;
+    const comment = typeof metadata.commentId === "string" ? `#c-${encodeURIComponent(metadata.commentId)}` : "";
+    return `/workspace/${item.workspaceId}/tasks/${encodeURIComponent(ref)}${comment}`;
+  }
+
+  if (item.pageId) {
+    const thread = typeof metadata.threadId === "string" ? `?thread=${encodeURIComponent(metadata.threadId)}` : "";
+    const block = typeof metadata.blockId === "string" ? `#b-${encodeURIComponent(metadata.blockId)}` : "";
+    return `/workspace/${item.workspaceId}/pages/${item.pageId}${thread}${block}`;
+  }
+  if (item.conversationId) return `/workspace/${item.workspaceId}/c/${item.conversationId}${item.messageId ? `?m=${item.messageId}` : ""}`;
+  if (item.discussionId) return `/workspace/${item.workspaceId}/discussions/${item.discussionId}`;
+  // H6: a possible contradiction opens the new decision's Checks panel.
+  if (item.type === "DECISION_CONFLICT" && typeof decisionId === "string") return `/workspace/${item.workspaceId}/decisions/${decisionId}#checks`;
+  if (typeof decisionId === "string") return `/workspace/${item.workspaceId}/decisions/${decisionId}`;
+  // H5 row 9: a rule's notice to managers (turned off, hourly limit) opens the rule.
+  if (item.type === "AUTOMATION_NOTIFY" && typeof metadata.automationId === "string") return `/workspace/${item.workspaceId}/automations?rule=${encodeURIComponent(metadata.automationId)}`;
+  if (item.type === "INVITE_ACCEPTED") return `/workspace/${item.workspaceId}/members`;
+  if (item.type === "REMINDER_DUE") return "/scheduled/reminders";
+  return null;
+}
+
+const hasDecision = (item: { metadata?: unknown }) => Boolean(item.metadata && typeof item.metadata === "object" && typeof (item.metadata as Record<string, unknown>).decisionId === "string");
+
+function notificationTarget(item: Pick<NotificationItem, "type" | "discussionId" | "conversationId"> & { pageId?: string | null; taskId?: string | null; metadata?: unknown }): string {
+  if (item.type === "SCHEDULED_SEND_FAILED") return "scheduled messages";
+  const enterprise = enterpriseTarget({ ...item, workspaceId: "" });
+  if (enterprise) return enterprise.name;
+  if (item.taskId) return "task";
+  if (item.pageId) return "page";
+  if (item.conversationId) return "conversation";
+  if (item.discussionId) return "discussion";
+  if (item.type === "INVITE_ACCEPTED") return "members";
+  if (item.type === "REMINDER_DUE") return "reminders";
+  if (item.type === "AUTOMATION_NOTIFY" && !hasDecision(item)) return "rule";
+  return "decision";
+}
 
 function NotificationSkeleton() {
   return (
     <div
       role="status"
       aria-label="Loading notifications"
-      className="divide-y divide-border-subtle"
+      className="divide-y divide-border"
     >
       {[0, 1, 2].map((item) => (
         <div key={item} aria-hidden="true" className="flex gap-3 px-4 py-4">
@@ -68,17 +168,8 @@ function NotificationRow({
   onNavigate: (item: NotificationItem) => void;
 }) {
   const actor = item.actor ? resolveUserIdentity(item.actor) : null;
-  const decisionId = item.metadata && typeof item.metadata === "object" && !Array.isArray(item.metadata)
-    ? (item.metadata as Record<string, unknown>).decisionId
-    : undefined;
-  const href = item.discussionId
-    ? `/workspace/${item.workspaceId}/discussions/${item.discussionId}`
-    : typeof decisionId === "string"
-      ? `/workspace/${item.workspaceId}/decisions/${decisionId}`
-      : item.type === "INVITE_ACCEPTED"
-        ? `/workspace/${item.workspaceId}/members`
-        : null;
-  const target = item.discussionId ? "discussion" : item.type === "INVITE_ACCEPTED" ? "members" : "decision";
+  const href = notificationHref(item);
+  const target = notificationTarget(item);
   const date = new Date(item.createdAt);
   const formattedDate = Number.isNaN(date.valueOf())
     ? null
@@ -104,7 +195,7 @@ function NotificationRow({
     <li
       ref={rowRef}
       tabIndex={-1}
-      className={`border-b border-border-subtle transition-colors motion-reduce:transition-none ${unread ? "bg-surface-subtle/70" : "bg-surface"}`}
+      className={`border-b border-border transition-colors motion-reduce:transition-none ${unread ? "bg-surface-subtle/70" : "bg-surface"}`}
     >
       <div className="flex min-w-0 gap-3 px-4 py-3.5 hover:bg-surface-hover/70 focus-within:bg-surface-hover/70">
         <div className="pt-0.5">
@@ -121,25 +212,25 @@ function NotificationRow({
         </div>
         <div className="min-w-0 flex-1 wrap-anywhere">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-[13px] font-semibold leading-5 text-text-primary">
+            <p className="text-sm font-semibold leading-5 text-text-primary">
               {titles[item.type]}
             </p>
             {unread ? (
               <span
-                className="mt-1.5 size-1.5 shrink-0 rounded-full bg-brand-action"
+                className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-action"
                 aria-hidden="true"
               />
             ) : null}
           </div>
           {actor ? (
-            <p className="mt-0.5 text-xs font-medium text-text-secondary">
+            <p className="mt-0.5 text-sm text-text-secondary">
               {actor.label}
             </p>
           ) : null}
-          <p className="mt-1 text-[13px] leading-5 text-text-secondary">
+          <p className="mt-1 text-sm leading-[1.45] text-text-primary">
             {item.message}
           </p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-4 text-text-muted">
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
             {formattedDate ? (
               <time dateTime={date.toISOString()}>{formattedDate}</time>
             ) : null}
@@ -153,7 +244,7 @@ function NotificationRow({
                 href={href}
                 aria-label={`Open ${target} for ${titles[item.type].toLowerCase()} notification${actor ? ` from ${actor.label}` : ""}${formattedDate ? `, ${formattedDate}` : ""}`}
                 onClick={() => onNavigate(item)}
-                className="inline-flex min-h-11 items-center gap-1 rounded text-xs font-semibold text-brand-link hover:text-brand-link-hover focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-link underline decoration-1 underline-offset-4 hover:decoration-2"
               >
                 Open {target} <ArrowUpRight aria-hidden="true" size={13} />
               </Link>
@@ -164,7 +255,7 @@ function NotificationRow({
                 aria-label={`Mark ${titles[item.type].toLowerCase()} notification${actor ? ` from ${actor.label}` : ""}${formattedDate ? `, ${formattedDate}` : ""} as read`}
                 disabled={pending}
                 onClick={() => { markRequested.current = true; onMarkRead(item.id); }}
-                className="inline-flex min-h-11 items-center gap-1 rounded text-xs font-medium text-text-secondary hover:text-text-primary focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-wait disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-1 text-sm text-text-secondary underline decoration-1 underline-offset-4 hover:decoration-2 disabled:cursor-wait disabled:opacity-50"
               >
                 <Check aria-hidden="true" size={13} />
                 {pending ? "Marking..." : "Mark read"}
@@ -252,24 +343,24 @@ export function NotificationDropdown({
             type="button"
             aria-label={sidebarLabel}
             title={collapsed ? sidebarLabel : undefined}
-            className={`flex min-h-[34px] w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[0.8125rem] text-sidebar-text transition-colors duration-150 ease-out hover:bg-sidebar-hover hover:text-sidebar-text-strong focus-visible:outline-2 focus-visible:outline-sidebar-live ${collapsed ? "justify-center" : ""} ${open ? "bg-sidebar-hover text-sidebar-text-strong" : ""}`}
+            className={`${railRow({ collapsed })} relative ${open ? "bg-sidebar-hover" : ""}`}
           >
-            <AppIcon name="inbox" />
-            {!collapsed ? <span className="flex-1 truncate">Inbox</span> : null}
-            {showUnread ? <span aria-hidden="true" className={collapsed ? "absolute ml-5 -mt-5 size-2 rounded-full bg-attention" : "rounded-full bg-attention px-[7px] py-px text-[11px] font-semibold text-on-attention"}>{collapsed ? null : badgeLabel}</span> : null}
+            <AppIcon name="inbox" className={collapsed ? undefined : railIcon} />
+            {collapsed ? null : <span className="truncate">Inbox</span>}
+            {showUnread ? <span aria-hidden="true" className={collapsed ? "absolute ml-5 -mt-5 size-2 rounded-full bg-attention" : railCount}>{collapsed ? null : badgeLabel}</span> : null}
           </button>
         ) : <button
           type="button"
           aria-label={accessibleLabel}
           title={accessibleLabel}
-          className={`relative inline-flex h-10 items-center justify-center gap-2 rounded-md text-sm font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-focus-ring motion-reduce:transition-none ${compact ? "w-10" : "border border-border-subtle bg-surface px-3"}`}
+          className={`relative inline-flex items-center justify-center gap-2 rounded-sm text-sm font-medium transition-colors motion-reduce:transition-none ${compact ? "size-11 text-sidebar-text-strong hover:bg-sidebar-hover" : "h-10 border border-border bg-surface px-3 text-text-secondary hover:bg-surface-hover hover:text-text-primary"}`}
         >
           <AppIcon name="bell" className="size-[18px]" />
           {!compact ? <span>Notifications</span> : null}
           {showUnread ? (
             <span
               aria-hidden="true"
-              className="absolute -right-1 -top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-brand-action px-1 text-[10px] font-semibold leading-4 text-on-brand-action"
+              className="absolute right-0 top-0.5 grid min-h-[18px] min-w-[18px] place-items-center rounded-full bg-attention px-1 text-xs font-semibold leading-[18px] text-on-attention"
             >
               {badgeLabel}
             </span>
@@ -282,12 +373,12 @@ export function NotificationDropdown({
             unstyled
             className={`${floatPanelClasses} flex max-h-[min(34rem,calc(100dvh-4.5rem))] w-[min(26rem,calc(100vw-1rem))] max-w-[calc(100vw-1rem)] flex-col overflow-hidden`}
           >
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-glass-line px-4 py-3">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
               <div>
                 <Popover.Title className="font-serif text-[1.375rem] leading-tight text-text-primary">
                   Notifications
                 </Popover.Title>
-                <p className="mt-0.5 text-xs text-text-muted">
+                <p className="mt-0.5 text-sm text-text-secondary">
                   {feedAccessDenied
                     ? "Access changed"
                     : unread.isError
@@ -319,7 +410,7 @@ export function NotificationDropdown({
                         },
                       );
                     }}
-                    className="inline-flex min-h-11 items-center gap-1 rounded px-2 text-xs font-medium text-brand-link hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-wait disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-sm px-2 text-sm font-semibold text-brand-link hover:bg-surface-hover disabled:cursor-wait disabled:opacity-50"
                   >
                     <CheckCheck aria-hidden="true" size={14} />
                     {markAllAsRead.isPending ? "Marking..." : "Mark all read"}
@@ -342,7 +433,7 @@ export function NotificationDropdown({
             {actionError ? (
               <p
                 role="alert"
-                className="flex items-start gap-2 border-b border-border-subtle px-4 py-2 text-xs text-danger"
+                className="flex items-start gap-2 border-b border-border px-4 py-2 text-xs text-danger"
               >
                 <CircleAlert
                   aria-hidden="true"
@@ -373,7 +464,7 @@ export function NotificationDropdown({
                   <button
                     type="button"
                     onClick={() => void feed.refetch()}
-                    className="mt-2 inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand-link hover:text-brand-link-hover"
+                    className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-link underline decoration-1 underline-offset-4 hover:decoration-2"
                   >
                     <RotateCw aria-hidden="true" size={14} />
                     Try again
@@ -381,19 +472,19 @@ export function NotificationDropdown({
                 </div>
               ) : null}
               {!feed.isPending && items.length === 0 && !feed.isError ? (
-                <div role="status" className="px-6 py-10 text-center">
+                <div role="status" className="px-4 py-8">
                   <span
                     aria-hidden="true"
-                    className="mx-auto mb-3 grid size-10 place-items-center rounded-full bg-surface-subtle text-brand-link"
+                    className="mb-2.5 block text-text-secondary"
                   >
                     <AppIcon name="bell" />
                   </span>
-                  <p className="text-sm font-semibold">
+                  <p className="type-card-title m-0">
                     {showUnread
                       ? "No notifications to show"
                       : "No notifications yet"}
                   </p>
-                  <p className="mt-1 text-xs leading-5 text-text-muted">
+                  <p className="m-0 mt-1.5 text-sm text-text-secondary">
                     {showUnread
                       ? "Activity may have changed. Check again shortly."
                       : "New conversations and mentions will appear here."}
@@ -423,12 +514,12 @@ export function NotificationDropdown({
                 </p>
               ) : null}
               {feed.hasNextPage && !feedAccessDenied ? (
-                <div className="border-t border-border-subtle p-2">
+                <div className="border-t border-border p-2">
                   <button
                     type="button"
                     disabled={feed.isFetchingNextPage}
                     onClick={() => void feed.fetchNextPage()}
-                    className="min-h-11 w-full rounded text-xs font-semibold text-brand-link hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50"
+                    className="min-h-11 w-full rounded-sm text-sm font-semibold text-brand-link hover:bg-surface-hover disabled:opacity-50"
                   >
                     {feed.isFetchingNextPage
                       ? "Loading more..."

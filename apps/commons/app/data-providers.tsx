@@ -6,6 +6,7 @@ import superjson from "superjson";
 import { useMemo, useState, type ReactNode } from "react";
 
 import { trpc } from "@/lib/trpc/api-client";
+import { csrfFetch } from "@/lib/trpc/csrf";
 import { createQueryClient } from "@/lib/trpc/query-client";
 
 export function DataProviders({ children }: { children: ReactNode }) {
@@ -14,19 +15,14 @@ export function DataProviders({ children }: { children: ReactNode }) {
     () =>
       trpc.createClient({
         links: [
-          loggerLink({
-            enabled: (opts) =>
-              process.env.NODE_ENV === "development" ||
-              (opts.direction === "down" && opts.result instanceof Error),
-          }),
+          // Writes each request's input to the console, a password included, so
+          // it is for development only.
+          loggerLink({ enabled: () => process.env.NODE_ENV === "development" }),
           httpBatchLink({
             url: "/api/trpc",
             transformer: superjson,
-            headers: () => {
-              if (typeof window === "undefined") return {};
-              const csrfToken = sessionStorage.getItem("csrf_token");
-              return csrfToken ? { "x-csrf-token": csrfToken } : {};
-            },
+            // Changes carry this tab's CSRF token.
+            fetch: (input, init) => csrfFetch(input, init as RequestInit),
           }),
         ],
       }),

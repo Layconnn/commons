@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   change: { isPending: false, isSuccess: false, error: null as null | { data: { code: string } } },
   setMode: vi.fn(),
   save: vi.fn(),
-  preferences: { saved: true, theme: "system", motion: "system", density: "comfortable", startPage: "default", defaultWorkspaceId: "w2", lastWorkspaceId: null, mutedKinds: ["DISCUSSION_CREATED"], digestHour: 8, timeZone: "Africa/Lagos" } as Record<string, unknown>,
+  preferences: { saved: true, theme: "system", motion: "system", density: "comfortable", startPage: "default", defaultWorkspaceId: "w2", lastWorkspaceId: null, mutedKinds: ["DISCUSSION_CREATED"], digestHour: 8, timeZone: "Africa/Lagos", aiFeatures: true, aiDigest: true } as Record<string, unknown>,
   prefs: { data: { enabled: true, workspaces: [{ id: "w1", name: "Platform", included: true }, { id: "w2", name: "Marketing", included: false }] }, error: null } as unknown,
 }));
 
@@ -30,6 +30,7 @@ vi.mock("@/lib/trpc/api-client", () => ({
     useUtils: () => ({ preferences: { get: { setData: vi.fn() } }, auth: { me: { invalidate: vi.fn() } }, security: { connections: { invalidate: vi.fn() } } }),
     security: { addPassword: { useMutation: () => ({ mutate: mocks.addPassword, isPending: false, error: null }) } },
     auth: { changePassword: { useMutation: () => ({ ...mocks.change, mutate: mocks.mutate }) } },
+    push: { devices: { useQuery: () => ({ data: [{ id: "d1", deviceLabel: "Chrome on Windows", createdAt: new Date(), lastSuccessAt: null }, { id: "d2", deviceLabel: "Safari on iPhone", createdAt: new Date(), lastSuccessAt: null }] }) } },
     preferences: {
       get: { useQuery: () => ({ data: mocks.preferences }) },
       notificationLevels: { useQuery: () => ({ data: [{ workspaceId: "w1", name: "Platform", level: "ALL" }, { workspaceId: "w2", name: "Marketing", level: "NONE" }] }) },
@@ -54,7 +55,7 @@ describe("Settings", () => {
     render(<SettingsFrame><p>Detail</p></SettingsFrame>);
     const nav = screen.getByRole("navigation", { name: "Settings" });
     const links = within(nav).getAllByRole("link");
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/settings/account", "/settings/security", "/settings/notifications", "/settings/workspaces", "/settings/appearance"]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/settings/account", "/settings/security", "/settings/notifications", "/settings/workspaces", "/settings/appearance", "/settings/api-tokens"]);
     expect(links[0]!.getAttribute("aria-current")).toBe("page");
     expect(links[2]!.textContent).toContain("the daily digest");
     expect(screen.getByText("Detail")).toBeTruthy();
@@ -146,12 +147,18 @@ describe("Settings", () => {
     render(<NotificationSettings />);
     const row = screen.getByRole("link", { name: /Daily digest/ });
     expect(row.textContent).toContain("On · 1 of 2 workspaces · 08:00 Africa/Lagos");
-    expect(screen.getByRole("link", { name: /What notifies you/ }).textContent).toContain("5 of 6 on");
+    expect(screen.getByRole("link", { name: /What notifies you/ }).textContent).toContain("28 of 29 on");
     expect(screen.getByRole("link", { name: /Workspaces/ }).textContent).toContain("1 quieter");
     expect(row.getAttribute("href")).toBe("/settings/notifications/digest");
+    // Devices and push (real time FR-58).
+    const devices = screen.getByRole("link", { name: /Devices and push/ });
+    expect(devices.textContent).toContain("On · 2 devices");
+    expect(devices.getAttribute("href")).toBe("/settings/notifications/devices");
     cleanup();
     render(<DigestSettings />);
     expect(screen.getByText("Digest controls embedded")).toBeTruthy();
+    // H6 row 7: the "In brief" switch mirrors aiDigest.
+    expect((screen.getByRole("switch", { name: "AI summary in my daily digest" }) as HTMLInputElement).checked).toBe(true);
     expect(screen.getByRole("link", { name: /Notifications/ }).getAttribute("href")).toBe("/settings/notifications");
   });
 

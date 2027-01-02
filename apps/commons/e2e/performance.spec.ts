@@ -3,9 +3,9 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
 // Landing pages and liquid glass PRD, NFR-1: animation stays cheap. Only
-// transform and opacity animate, glass surfaces are capped, nothing runs
-// forever in the dashboard or with reduced motion, and scrolling Home does
-// not block the main thread.
+// transform and opacity animate, no surface is glass (arch redesign FRD,
+// FR-4), nothing runs forever in the dashboard or with reduced motion, and
+// scrolling Home does not block the main thread.
 
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.1.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` } });
 
@@ -33,16 +33,6 @@ function glassOnScreen(page: Page) {
   }).length);
 }
 
-// The largest backdrop blur, in pixels, among surfaces on screen.
-function strongestBlur(page: Page) {
-  return page.evaluate(() => Math.max(0, ...[...document.querySelectorAll<HTMLElement>("body *")].map((element) => {
-    const style = getComputedStyle(element);
-    const filter = style.backdropFilter || (style as CSSStyleDeclaration & { webkitBackdropFilter?: string }).webkitBackdropFilter || "";
-    const match = /blur\(([\d.]+)px\)/.exec(filter);
-    return match ? Number(match[1]) : 0;
-  })));
-}
-
 // The landing pages keep a connection or two open, so "network idle" never
 // comes; wait for the load event and a moment for animations to start.
 async function settle(page: Page) {
@@ -59,9 +49,9 @@ async function scrollThrough(page: Page) {
 }
 
 // Each landing page joins this list as it ships.
-const LANDING = ["/", "/features", "/decisions", "/security", "/changelog", "/roadmap", "/about", "/terms", "/privacy"];
+const LANDING = ["/", "/features", "/decisions", "/security", "/changelog", "/roadmap", "/about", "/terms", "/privacy", "/premises"];
 
-test("landing pages animate only transform and opacity, with a cap on glass", async ({ page }) => {
+test("landing pages animate only transform and opacity, with no glass", async ({ page }) => {
   test.setTimeout(180_000);
   for (const path of LANDING) {
     await page.goto(path);
@@ -73,7 +63,7 @@ test("landing pages animate only transform and opacity, with a cap on glass", as
     for (let y = 0; y < height; y += 450) {
       await page.evaluate((top) => scrollTo(0, top), y);
       await page.waitForTimeout(80);
-      expect(await glassOnScreen(page), `${path} at ${y}px`).toBeLessThanOrEqual(12);
+      expect(await glassOnScreen(page), `${path} at ${y}px`).toBe(0);
     }
   }
 });
@@ -101,7 +91,7 @@ test("scrolling Home blocks the main thread for under 200 ms in total", async ({
   expect(blocking).toBeLessThan(200);
 });
 
-test("the dashboard runs no endless animation and uses little glass", async ({ page }) => {
+test("the dashboard runs no endless animation and has no glass", async ({ page }) => {
   const id = randomUUID().replaceAll("-", "").slice(0, 10);
   await page.goto("/register");
   await page.getByLabel("Email").fill(`perf_${id}@example.test`);
@@ -115,11 +105,8 @@ test("the dashboard runs no endless animation and uses little glass", async ({ p
   await page.waitForTimeout(500);
   const endless = (await animations(page)).filter((animation) => animation.infinite);
   expect(endless, JSON.stringify(endless)).toEqual([]);
-  expect(await glassOnScreen(page)).toBeLessThanOrEqual(4);
-  // Quieter than the landing pages (22px): no dashboard surface blurs more
-  // than 14px, including the command palette (landing pages PRD, FR-11).
+  expect(await glassOnScreen(page)).toBe(0);
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("dialog", { name: "Command palette" })).toBeVisible();
-  expect(await strongestBlur(page)).toBeLessThanOrEqual(14);
-  expect(await glassOnScreen(page)).toBeLessThanOrEqual(4);
+  expect(await glassOnScreen(page)).toBe(0);
 });

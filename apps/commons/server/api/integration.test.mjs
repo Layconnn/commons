@@ -66,6 +66,7 @@ const originalWorkspaceMemberCreate = prisma.workspaceMember.create.bind(prisma.
 const originalWorkspaceMemberFindUnique = prisma.workspaceMember.findUnique.bind(prisma.workspaceMember);
 const originalWorkspaceMemberFindMany = prisma.workspaceMember.findMany.bind(prisma.workspaceMember);
 const originalWorkspaceMemberUpdate = prisma.workspaceMember.update.bind(prisma.workspaceMember);
+const originalWorkspaceMemberDeleteMany = prisma.workspaceMember.deleteMany.bind(prisma.workspaceMember);
 const originalWorkspaceMemberDelete = prisma.workspaceMember.delete.bind(prisma.workspaceMember);
 const originalDiscussionCreate = prisma.discussion.create.bind(prisma.discussion);
 const originalDiscussionFindUnique = prisma.discussion.findUnique.bind(prisma.discussion);
@@ -214,6 +215,29 @@ redisCache.delByPattern = async (pattern) => {
 };
 
 prisma.$transaction = async (cb) => cb(prisma);
+
+// #general and its participants (real time FR-8), kept in memory: workspaces
+// here exist only in the fakes, so the real tables would refuse the rows.
+state.generalChannels = new Map();
+const originalConversationFindFirst = prisma.conversation.findFirst;
+const originalConversationCreate = prisma.conversation.create;
+const originalConversationUpdate = prisma.conversation.update;
+const originalConversationMemberCreateMany = prisma.conversationMember.createMany;
+prisma.conversation.findFirst = async ({ where }) => state.generalChannels.get(where.workspaceId) ?? null;
+prisma.conversation.create = async ({ data }) => {
+  const general = { id: `cgeneral${String(state.generalChannels.size).padStart(17, "0")}`, members: new Set(), ...data };
+  state.generalChannels.set(data.workspaceId, general);
+  return { id: general.id };
+};
+prisma.conversation.update = async ({ where }) => ({ id: where.id });
+prisma.conversationMember.createMany = async ({ data }) => {
+  let count = 0;
+  for (const row of data) {
+    const general = state.generalChannels.get(row.workspaceId);
+    if (general && !general.members.has(row.userId)) { general.members.add(row.userId); count += 1; }
+  }
+  return { count };
+};
 
 // Changes and their activity events run in one transaction; the fake keeps the events.
 state.activityEvents = [];
@@ -384,6 +408,14 @@ prisma.workspaceMember.update = async ({ where, data, select }) => {
   return projectSelect(next, select);
 };
 
+// A removal deletes at most one membership, and never the owner's.
+prisma.workspaceMember.deleteMany = async ({ where }) => {
+  const key = membershipKey(where.workspaceId, where.userId);
+  const rec = state.workspaceMembers.get(key);
+  if (!rec || rec.role === where.role?.not) return { count: 0 };
+  state.workspaceMembers.delete(key);
+  return { count: 1 };
+};
 prisma.workspaceMember.delete = async ({ where }) => {
   const key = membershipKey(where.workspaceId_userId.workspaceId, where.workspaceId_userId.userId);
   const rec = state.workspaceMembers.get(key);
@@ -452,12 +484,18 @@ prisma.discussion.findMany = async ({ where, take, skip, cursor, select }) => {
 // Edit history (#200): the edit locks the row, reads the version it replaces
 // and keeps it as a revision.
 state.revisions = [];
+// No capability policies or grants here (H7): the defaults equal the matrix.
+const originalPolicyFindMany = prisma.capabilityPolicy.findMany;
+const originalGrantFindMany = prisma.capabilityGrant.findMany;
+prisma.capabilityPolicy.findMany = async () => [];
+prisma.capabilityGrant.findMany = async () => [];
 const originalQueryRaw = prisma.$queryRaw;
 const originalDiscussionFindUniqueOrThrow = prisma.discussion.findUniqueOrThrow;
 const originalCommentFindUniqueOrThrow = prisma.comment.findUniqueOrThrow;
 const originalDiscussionRevisionCreate = prisma.discussionRevision.create;
 const originalCommentRevisionCreate = prisma.commentRevision.create;
-prisma.$queryRaw = async () => [];
+// A transfer reads the two-step rule under a lock; this workspace has none.
+prisma.$queryRaw = async (query) => (Array.isArray(query) && query.join("?").includes('"twoStepRequired" AS required') ? [{ required: false }] : []);
 const lockedVersion = (rows, fields) => async ({ where }) => {
   const rec = rows.get(where.id);
   if (!rec) {
@@ -601,12 +639,18 @@ prisma.comment.delete = async ({ where }) => {
 after(async () => {
   prisma.userPreference.findMany = originalPreferenceFindMany;
   prisma.workspaceNotificationLevel.findMany = originalLevelFindMany;
+  prisma.capabilityPolicy.findMany = originalPolicyFindMany;
+  prisma.capabilityGrant.findMany = originalGrantFindMany;
   prisma.$queryRaw = originalQueryRaw;
   prisma.discussion.findUniqueOrThrow = originalDiscussionFindUniqueOrThrow;
   prisma.comment.findUniqueOrThrow = originalCommentFindUniqueOrThrow;
   prisma.discussionRevision.create = originalDiscussionRevisionCreate;
   prisma.commentRevision.create = originalCommentRevisionCreate;
   prisma.activityEvent.create = originalActivityEventCreate;
+  prisma.conversation.findFirst = originalConversationFindFirst;
+  prisma.conversation.create = originalConversationCreate;
+  prisma.conversation.update = originalConversationUpdate;
+  prisma.conversationMember.createMany = originalConversationMemberCreateMany;
   redis.incr = originalRedisIncr;
   redis.expire = originalRedisExpire;
   redis.get = originalRedisGet;
@@ -629,6 +673,7 @@ after(async () => {
   prisma.workspaceMember.findUnique = originalWorkspaceMemberFindUnique;
   prisma.workspaceMember.findMany = originalWorkspaceMemberFindMany;
   prisma.workspaceMember.update = originalWorkspaceMemberUpdate;
+  prisma.workspaceMember.deleteMany = originalWorkspaceMemberDeleteMany;
   prisma.workspaceMember.delete = originalWorkspaceMemberDelete;
   prisma.discussion.create = originalDiscussionCreate;
   prisma.discussion.findUnique = originalDiscussionFindUnique;

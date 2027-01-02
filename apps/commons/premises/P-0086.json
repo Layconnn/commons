@@ -1,0 +1,65 @@
+{
+  "number": 86,
+  "statement": "Ingress NGINX is maintained",
+  "answer": "NO_LONGER",
+  "knownBy": "2027-01-01",
+  "kind": "RETIRED",
+  "notice": "Ingress NGINX is no longer maintained",
+  "why": "It stands between the internet and a cluster, so a security hole in it is serious.",
+  "holdsWhen": "Running installations keep working, and the published images and charts stay available. Other controllers that use NGINX are separate projects.",
+  "ifYouReliedOnIt": "Plan a move to Gateway API or another ingress controller.",
+  "instead": "The Kubernetes project suggests Gateway API or another ingress controller.",
+  "history": [
+    {
+      "on": "2025-11-11",
+      "text": "The Kubernetes project announces that it will retire Ingress NGINX.",
+      "sourceUrl": "https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/"
+    },
+    {
+      "on": "2026-03",
+      "text": "The month in which the project said maintenance would stop.",
+      "sourceUrl": "https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/",
+  "sourceName": "Kubernetes blog",
+  "evidence": [
+    {
+      "type": "NOTICE",
+      "quote": "Best-effort maintenance will continue until March 2026. Afterward, there will be no further releases, no bugfixes, and no updates to resolve any security vulnerabilities that may be discovered.",
+      "url": "https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/"
+    }
+  ],
+  "match": {
+    "names": [
+      "ingress nginx"
+    ],
+    "ids": [
+      "ingress-nginx"
+    ]
+  },
+  "examples": {
+    "match": [
+      "Route traffic into the cluster with ingress-nginx.",
+      "Install Ingress NGINX from its Helm chart.",
+      "Ingress NGINX is maintained by the Kubernetes project."
+    ],
+    "noMatch": [
+      "We replaced ingress-nginx with Gateway API.",
+      "Use the F5 NGINX Ingress Controller.",
+      "Serve the static files with NGINX."
+    ]
+  },
+  "repository": {
+    "docker": [
+      "ingress-nginx/controller"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "verifying agent",
+    "verifiedOn": "2027-01-01"
+  }
+}

@@ -3,27 +3,33 @@
 import Link from "next/link";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 
+import { ChannelCreationSetting } from "@/components/channel/ChannelCreationSetting";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { DeleteWorkspace } from "@/components/workspace/DeleteWorkspace";
+import { OrganizationNav } from "@/components/organization/OrganizationNav";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
 import { useUpdateWorkspace, useWorkspaceDetail } from "@/hooks/useWorkspace";
+import { CycleSettings } from "@/components/work/cycles/CycleSettings";
+import { GitHubSettingsLink } from "@/components/work/github/GitHubSettingsLink";
+import { PrefixSetting } from "@/components/work/tasks/PrefixSetting";
+import { IntelligenceSettings } from "@/components/intelligence/IntelligenceSettings";
+import { RetentionBanner } from "@/components/data/RetentionBanner";
 
 // Workspace settings (workspace settings PRD, FR-1 and FR-2): every member
 // can read them; admins and the owner change the name and address.
 
-const field = "mt-1.5 min-h-10 w-full rounded-[10px] border border-control-border bg-surface px-3 text-sm text-text-primary !outline-none disabled:opacity-70";
-const card = "rounded-2xl border border-border-subtle bg-surface p-5 shadow-card sm:p-6";
-const notice = "rounded-[10px] border-l-2 px-3 py-2 text-sm";
+const field = "mt-1.5 min-h-10 w-full rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary disabled:opacity-70";
+const notice = "border-l-[3px] px-3 py-2 text-sm";
 const ROLE = { OWNER: "Owner", ADMIN: "Admin", MEMBER: "Member" } as const;
 const SLUG = /^[a-z0-9-]{3,60}$/;
 
 const dateOf = (value: Date | string) => new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long", year: "numeric" }).format(new Date(value));
 
 export function WorkspaceSection({ id, title, intro, children }: { id: string; title: string; intro?: string; children: ReactNode }) {
-  return <section aria-labelledby={id} className="mt-8">
-    <h2 id={id} className="type-canopy-label m-0">{title}</h2>
-    {intro ? <p className="m-0 mt-1.5 max-w-[60ch] text-[0.8125rem] leading-6 text-text-muted">{intro}</p> : null}
+  return <section aria-labelledby={id} className="min-w-0">
+    <h2 id={id} className="type-card-title m-0">{title}</h2>
+    {intro ? <p className="m-0 mt-1.5 max-w-[68ch] text-sm text-text-secondary">{intro}</p> : null}
     <div className="mt-3">{children}</div>
   </section>;
 }
@@ -61,19 +67,19 @@ function GeneralForm({ workspace }: { workspace: { id: string; name: string; slu
           : "Could not save. Try again."
     : null);
 
-  return <form onSubmit={submit} noValidate aria-label="Workspace name and address" className={`${card} space-y-4`}>
+  return <form onSubmit={submit} noValidate aria-label="Workspace name and address" className={"space-y-5"}>
     <div>
-      <label htmlFor={ids.name} className="text-sm font-medium text-text-primary">Name</label>
+      <label htmlFor={ids.name} className="text-sm font-semibold text-text-primary">Name</label>
       <input id={ids.name} value={name} disabled={!canEdit} maxLength={120} onChange={(event) => { setName(event.target.value); setProblem(null); setSaved(false); }}
         className={field} aria-describedby={shown ? ids.problem : undefined} />
     </div>
     <div>
-      <label htmlFor={ids.slug} className="text-sm font-medium text-text-primary">Address</label>
-      <div className="mt-1.5 flex min-w-0 items-center rounded-[10px] border border-control-border bg-surface focus-within:border-focus-ring">
-        <span aria-hidden="true" className="pl-3 font-mono text-sm text-text-muted">/</span>
+      <label htmlFor={ids.slug} className="text-sm font-semibold text-text-primary">Address</label>
+      <div className="mt-1.5 flex min-w-0 items-center rounded-sm border border-control-border bg-surface focus-within:border-focus-ring">
+        <span aria-hidden="true" className="pl-3 text-sm text-text-muted">/</span>
         <input id={ids.slug} value={slug} disabled={!canEdit} maxLength={60} autoCapitalize="off" spellCheck={false}
           onChange={(event) => { setSlug(event.target.value); setProblem(null); setSaved(false); }}
-          className="min-h-10 w-full min-w-0 rounded-[10px] bg-transparent pr-3 pl-0.5 font-mono text-sm text-text-primary !outline-none disabled:opacity-70"
+          className="min-h-10 w-full min-w-0 rounded-sm bg-transparent pr-3 pl-0.5 text-sm text-text-primary disabled:opacity-70"
           aria-describedby={[ids.hint, shown ? ids.problem : null].filter(Boolean).join(" ")} />
       </div>
       <p id={ids.hint} className="m-0 mt-1.5 text-xs text-text-muted">Lowercase letters, numbers and hyphens. Links to discussions and decisions keep working when it changes.</p>
@@ -81,8 +87,8 @@ function GeneralForm({ workspace }: { workspace: { id: string; name: string; slu
     {shown ? <p id={ids.problem} role="alert" className={`${notice} border-danger bg-surface-subtle text-danger`}>{shown}</p> : null}
     {saved && !shown ? <p role="status" className={`${notice} border-success bg-callout text-text-primary`}>Saved. Everyone in the workspace sees the change.</p> : null}
     {canEdit
-      ? <div className="flex justify-end border-t border-border-subtle pt-4"><Button type="submit" variant="primary" disabled={update.isPending || !changed}>{update.isPending ? "Saving..." : "Save changes"}</Button></div>
-      : <p className="m-0 border-t border-border-subtle pt-4 text-[0.8125rem] text-text-muted">Only admins and the owner can change the name and address.</p>}
+      ? <div className="flex pt-1"><Button type="submit" variant="primary" disabled={update.isPending || !changed}>{update.isPending ? "Saving..." : "Save changes"}</Button></div>
+      : <p className="m-0 text-xs text-text-muted">Only admins and the owner can change the name and address.</p>}
   </form>;
 }
 
@@ -95,22 +101,42 @@ export function WorkspaceSettings({ workspaceId, children }: { workspaceId: stri
   }
   const data = workspace.data;
   return <div className="w-full min-w-0 pb-10">
-    <header className="canopy-rise border-b border-border-subtle pb-7">
-      <p className="type-canopy-label m-0 text-xs tracking-[0.06em]">
-        <Link href={`/workspace/${workspaceId}`} className="wrap-anywhere font-sans normal-case tracking-normal text-brand-link hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{data.name}</Link>
+    <header className="canopy-rise border-b border-border">
+      <p className="m-0 text-sm text-text-secondary">
+        <Link href={`/workspace/${workspaceId}`} className="wrap-anywhere underline decoration-1 underline-offset-4 hover:decoration-2">{data.name}</Link>
         {" · "}/{data.slug}
       </p>
-      <h1 className="type-canopy-title mt-2 text-[2.35rem] sm:text-[2.875rem]">Settings</h1>
-      <p className="mt-3 max-w-[60ch] text-[0.8125rem] leading-6 text-text-muted">The workspace&rsquo;s name and address, and how much file storage it uses.</p>
+      <h1 className="type-canopy-title mt-2 text-[2.125rem] sm:text-[2.875rem]">Settings</h1>
+      <p className="mt-3 max-w-[68ch] text-text-secondary">The workspace&rsquo;s name and address, and how much file storage it uses.</p>
+      <OrganizationNav workspaceId={workspaceId} className="mt-6" />
     </header>
-    <div className="max-w-[48rem]">
+    {/* H7 (row 11): managers hear of a coming deletion here too (FR-70). */}
+    {data.viewerRole === "OWNER" || data.viewerRole === "ADMIN" ? <RetentionBanner workspaceId={workspaceId} className="mt-7" /> : null}
+    <div className="@container mt-9 min-w-0 space-y-10">
+      <div className="grid min-w-0 gap-x-14 gap-y-10 @4xl:grid-cols-2">
+      <div className="min-w-0 space-y-10">
       <WorkspaceSection id="general-title" title="General">
         <GeneralForm workspace={data} />
-        <p className="m-0 mt-3 flex flex-wrap items-center gap-2 text-[0.8125rem] text-text-muted">
-          Created {dateOf(data.createdAt)} · Your role <StatusPill tone={data.viewerRole === "OWNER" ? "decided" : "neutral"} className="!py-px text-[11px]">{ROLE[data.viewerRole]}</StatusPill>
+        <p className="m-0 mt-3 flex flex-wrap items-center gap-2 text-xs text-text-muted">
+          Created {dateOf(data.createdAt)} · Your role <StatusPill tone={data.viewerRole === "OWNER" ? "decided" : "neutral"}>{ROLE[data.viewerRole]}</StatusPill>
         </p>
       </WorkspaceSection>
       {children}
+      </div>
+      <div className="min-w-0 space-y-10 [&>*]:mt-0">
+      {/* H3 slots (workspace settings): real-time rows replace their own placeholder with one line. */}
+      <ChannelCreationSetting workspaceId={workspaceId} canManage={data.viewerRole !== "MEMBER"} />
+      {/* /H3 slots */}
+      {/* H5 slots (workspace settings): work rows replace their own placeholder with one line. */}
+      <PrefixSetting workspaceId={workspaceId} canManage={data.viewerRole !== "MEMBER"} />
+      <CycleSettings workspaceId={workspaceId} canManage={data.viewerRole !== "MEMBER"} />
+      <GitHubSettingsLink workspaceId={workspaceId} />
+      {/* /H5 slots */}
+      {/* H6 slots (workspace settings): intelligence rows fill their own component's body. */}
+      <IntelligenceSettings workspaceId={workspaceId} canManage={data.viewerRole !== "MEMBER"} />
+      {/* /H6 slots */}
+      </div>
+      </div>
       {data.viewerRole === "OWNER" ? <WorkspaceSection id="delete-title" title="Danger zone">
         <DeleteWorkspace workspaceId={workspaceId} name={data.name} />
       </WorkspaceSection> : null}

@@ -349,15 +349,23 @@ docker-compose logs redis
 
 ## Continuous Integration
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `dev` and `main`. Jobs run in parallel:
+GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `dev` and `main`. Every job starts at once, and the slow suites are split into shards that run side by side, each with its own PostgreSQL and Redis, so a run takes about as long as its slowest shard:
 
 | Job | What it checks |
 | --- | --- |
 | Lint, types and schema | ESLint and TypeScript for `apps/commons` and `packages/validators`; `prisma validate`; migrations applied to a clean database must match `schema.prisma` exactly |
-| Backend tests | Auth/session, workspace permissions and rate limits, discussion, comment and notification security, API integration, and the decision suites against a real PostgreSQL database |
+| Backend shards | Every `test:*` suite in `apps/commons/package.json` belongs to exactly one shard; lists the shards for the next job |
+| Backend tests (core-1 … horizons-4) | One job per shard in `apps/commons/scripts/ci-backend.mjs`: auth and security suites with fakes, and every real-database suite. A shard runs its suites one after another and reports every failing suite, not just the first |
 | Frontend tests | All Vitest component tests |
-| Production build and worker image | `next build` and the notification worker Docker image |
+| Production build | `next build`, with the Next.js build cache restored between runs |
+| Notification worker image | The worker Docker image, with its layers cached between runs |
+| End-to-end tests (1/6 … 6/6) | Playwright splits the spec files between six shards |
 | Dependency audit and secret scan | Fails on critical advisories in production dependencies; scans history for committed secrets with gitleaks (`.gitleaks.toml`) |
+| CI result | Passes only when every job above passed |
+
+**Adding a backend suite:** add its `test:*` script to `apps/commons/package.json` and to the shard with the least total time in `SHARDS` in `apps/commons/scripts/ci-backend.mjs` (the only place: the CI matrix reads it). `node apps/commons/scripts/ci-backend.mjs --check` fails CI when a suite is in no shard. When a shard passes about 3 minutes, add a new one.
+
+**Adding an end-to-end spec:** nothing to do; Playwright spreads spec files over the shards. Keep each spec independent of the others, since every shard starts from an empty database.
 
 Dependabot (`.github/dependabot.yml`) opens weekly update pull requests against `dev`.
 
@@ -373,7 +381,7 @@ pnpm -C apps/commons run test:decision-api
 
 ### End-to-end smoke tests
 
-`apps/commons/e2e/` holds Playwright tests that drive a production build in Chromium: the landing page, the sign-in redirect, and one journey from registration through a workspace, a discussion and a decision proposal to sign-out. CI runs them in the "End-to-end smoke tests" job and uploads the report when they fail.
+`apps/commons/e2e/` holds Playwright tests that drive a production build in Chromium: the landing page, the sign-in redirect, and one journey from registration through a workspace, a discussion and a decision proposal to sign-out. CI runs them in the six "End-to-end tests" shards and uploads each failing shard's report.
 
 Run them locally against a separate database and Redis index so development data is untouched:
 
@@ -390,6 +398,44 @@ pnpm -C apps/commons run test:e2e
 Each run registers a new, uniquely named user, so tests never depend on existing data.
 
 Google and GitHub sign-in (`e2e/oauth.spec.ts`) runs against a stand-in provider, `e2e/helpers/oauth-provider.mjs`, which Playwright starts on port 3199 (`OAUTH_STANDIN_PORT`). Playwright also starts the app with `OAUTH_TEST_ISSUER` pointing at it and test-only client ids, so no real Google or GitHub account is used. Tests choose who signs in next with `POST /next`. The app refuses `OAUTH_TEST_ISSUER` in production.
+
+A workspace's single sign-on (`e2e/enterprise/sso.spec.ts`, `server/api/sso.integration.test.mjs`) uses the same process as its OpenID Connect issuer, at `/sso` (discovery, keys, authorize, token, userinfo, RS256). `POST /next` with `provider: "sso"` chooses the identity and can break an answer on purpose (`claims`, `badSignature`, `emailFromUserInfo`). Domain checks are never sent to real DNS in tests: the integration suite injects a resolver with `setTxtResolverForTests`.
+
+### Testing GitHub locally
+
+Nothing about work needs GitHub to run: without the six `GITHUB_APP_*` and `GITHUB_WEBHOOK_SECRET` variables, GitHub settings say GitHub is not set up and manual links still work. The automated suites never call GitHub either: real-database suites set a fake client with `setGitHubClientForTests` (`server/github/fake-client.ts`) and a test webhook secret inside the test process, and Playwright posts signed deliveries itself (`e2e/helpers/github.ts`, `deliverWebhook`).
+
+To try the real thing on your machine, make a **second** GitHub App for development, never the production one (its webhook would point at your laptop):
+
+1. Start a tunnel to the dev server, for example `cloudflared tunnel --url http://localhost:3000` (free, no account needed) or `ngrok http 3000`, and note the https URL it prints.
+2. Create a GitHub App as in `docs/how-to-do-devops.md` ("Work: the GitHub App"), with the tunnel URL in place of the production origin: callback `<tunnel>/api/github/setup`, webhook `<tunnel>/api/github/webhook`, a webhook secret of your own, and "Only on this account".
+3. Put its six values in `apps/commons/.env.local` (never commit it) and set `NEXT_PUBLIC_APP_URL` to the tunnel URL, so decision links in pull requests match. Restart `pnpm dev`.
+4. Install it on a scratch repository from Workspace settings → GitHub → **Connect GitHub**, open a pull request titled with a task key, and watch the link arrive. The App's **Advanced** tab shows each delivery and can redeliver it.
+
+The tunnel URL changes each time with the free options; update the App's URLs and `NEXT_PUBLIC_APP_URL` when it does.
+
+### Running AI locally
+
+Nothing needs a Gemini key to run. Without `GOOGLE_GENERATIVE_AI_API_KEY`, every AI surface says "AI isn't set up on this server" and the rest of Intelligence works: What changed, Similar decisions, the settings and the usage panel. The automated suites never call Google: real-database suites install the fake model with `setModelForTests(fakeModel())` (`server/ai/fake-model.ts`), and Playwright starts the app with `AI_FAKE_MODEL=1`. Never call the real model in a test.
+
+Two ways to see AI answers on your machine:
+
+1. **The fake model (no account).** Put `AI_FAKE_MODEL=1` in `apps/commons/.env.local` and restart `pnpm dev`. It answers every feature instantly from the sources it was given, citing the first one or two, so the whole flow (citations, cards, drafts, checks, briefs) can be clicked through. Marker words in a question, draft or decision force an outcome: `__ai_not_found__`, `__ai_invalid__`, `__ai_busy__` (a 429 that starts the busy pause), `__ai_slow__` (a timeout), `__ai_uncited__`, and for checks `__ai_duplicate__`, `__ai_contradicts__` and `__ai_unrelated__`.
+2. **A personal key (real answers).** Create a free key in [Google AI Studio](https://aistudio.google.com/apikey) in a project of your own, never the production key, and put it in `apps/commons/.env.local` as `GOOGLE_GENERATIVE_AI_API_KEY` (never commit it, never paste it into an issue or a log). Remove `AI_FAKE_MODEL`, restart, and turn AI on in a test workspace under Workspace settings → Intelligence. On the free tier Google may use what you send, so use made-up content. `AI_MODEL_ID` and `AI_DAILY_CAP` work as in production (`docs/how-to-do-devops.md`, "Intelligence").
+
+Quotas count in your local Redis (`ai:u:*`, `ai:w:*`, `ai:app:*`) and the busy pause is `ai:busy`; delete those keys to start the day over.
+
+### Testing single sign-on, webhooks and the API locally
+
+None of the automated suites calls a real identity provider or an outside address; keep it that way in new tests.
+
+- **Single sign-on.** The stand-in issuer above also works by hand: start it with `OAUTH_STANDIN_PORT=3199 node e2e/helpers/oauth-provider.mjs` from `apps/commons`, set `OAUTH_TEST_ISSUER=http://localhost:3199` in `apps/commons/.env.local` and restart `pnpm dev`. The connection's issuer is `http://localhost:3199/sso`. A domain still needs a TXT record to verify; on your machine set `verifiedAt` on its `WorkspaceDomain` row instead.
+- **Webhooks.** Commons refuses to call private addresses, `localhost` included, so a receiver on your machine needs a tunnel (`cloudflared tunnel --url http://localhost:4000`) and the tunnel's https address as the endpoint. Check signatures with the example on `/developers`. Retries come from the sweep, which nothing calls locally: send a `POST` to `http://localhost:3000/api/enterprise/sweep` with your local `DIGEST_RUN_SECRET` as the bearer token. In the real-database suites, `server/api/webhooks.integration.test.mjs` starts a receiver inside the test process and lets that one origin through with `allowTestOrigin` and `setResolverForTests` (`server/enterprise/net.ts`); the first throws in production.
+- **The API.** Make a token under Settings → API tokens (personal, can write) or Workspace settings → API (read only), then request `http://localhost:3000/api/v1/workspaces` with it as the bearer token in the `Authorization` header. The full description is at `/api/v1/openapi.json` and on `/developers`. SCIM answers at `/api/scim/v2` with a token from Workspace settings → SCIM. Rate limits count in your local Redis.
+
+### Guests and membership reads
+
+Since H7 a `WorkspaceMember` row can be a **guest**, who may open only what was shared with them. A plain `workspaceMember.findUnique` is therefore not an access check. `server/enterprise/membership.scan.test.mjs` reads every file under `server/` and fails when `workspaceMember` is read without saying which people it means. See `docs/how-to-add-an-entity.md`, "Service", for the two ways to satisfy it.
 
 ---
 

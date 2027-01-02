@@ -19,7 +19,7 @@ import { WorkspaceActivity, dailySummary } from "./WorkspaceActivity";
 
 const card = (overrides: Record<string, unknown>) => ({
   id: "c000000000000000000000001", name: "Platform", role: "OWNER", lastActivityAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
-  decisionsFinalized: 2, discussionsStarted: 3, replies: 11, activePeople: 4, openProposals: 1,
+  decisionsFinalized: 2, discussionsStarted: 3, replies: 11, activePeople: 4, openProposals: 1, openQuestions: 0,
   daily: [0, 1, 4, 0, 2, 6, 3], ...overrides,
 });
 
@@ -45,8 +45,15 @@ describe("WorkspaceActivity", () => {
     expect(words).toContain("16 events this week.");
     expect(words).toContain("6 days ago: 0 events; 5 days ago: 1 event");
     expect(words).toContain("1 open proposal.");
+    expect(words).not.toContain("open question");
     expect(words).toContain("Active 2 hours ago.");
     expect(row.querySelector("[aria-hidden='true'].flex")!.children).toHaveLength(7);
+  });
+
+  it("names a workspace's open questions (signature depth FR-8)", () => {
+    mocks.workspaces = [card({ openQuestions: 3 })];
+    render(<WorkspaceActivity />);
+    expect(screen.getByRole("listitem").querySelector(".sr-only")!.textContent).toContain("3 open questions.");
   });
 
   it("says a workspace is quiet instead of drawing empty bars", () => {

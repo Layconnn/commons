@@ -1,0 +1,463 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`sections per type > ADR 1`] = `
+"---
+number: 7
+title: "Which database do we run on?"
+status: "Accepted"
+date: 2027-01-05
+type: "ADR"
+deciders:
+  - "Ada Lovelace"
+  - "Linus Torvalds"
+commons: "https://commons.example/workspace/c000000000000000000000001/decisions/c000000000000000000000007"
+---
+
+# 7. Which database do we run on?
+
+## Status
+
+Accepted on 2027-01-05.
+
+## Context
+
+We need a database.
+
+## Decision
+
+PostgreSQL on Neon.
+
+## Consequences
+
+We depend on Neon.
+
+## Alternatives considered
+
+SQLite, MySQL.
+
+| Option | Cost (×2) | Ops \\| effort (×1) | Total |
+| --- | --- | --- | --- |
+| **PostgreSQL** (chosen) | 4 | 5 | 13 |
+| MySQL | 4 | 3 | 11 |
+
+## Confidence and reversibility
+
+High confidence. Costly to undo.
+
+## Assumptions
+
+- Holding: Traffic stays under 1k rps
+- Failed: The free tier is enough (We hit the limit in March)
+
+## Dissent
+
+1 person disagreed.
+
+> MySQL is what the team knows.
+> We will pay for it later.
+>
+> (Grace Hopper)
+
+## Delivery
+
+- COM-12 Provision the Neon project (Done)
+- COM-13 Move the data (In progress)
+- [acme/app#118](https://github.com/acme/app/pull/118) Switch to Neon (Merged)
+
+## Links
+
+- Source: [Database choice](https://commons.example/workspace/c000000000000000000000001/discussions/c000000000000000000000020)
+- Supersedes: [0003. Use SQLite for now](https://commons.example/workspace/c000000000000000000000001/decisions/c000000000000000000000003)
+- Depends on: [0004. Host on Vercel](https://commons.example/workspace/c000000000000000000000001/decisions/c000000000000000000000004)
+"
+`;
+
+exports[`sections per type > GENERAL 1`] = `
+"---
+number: 7
+title: "Which database do we run on?"
+status: "Accepted"
+date: 2027-01-05
+type: "General"
+deciders:
+  - "Ada Lovelace"
+  - "Linus Torvalds"
+commons: "https://commons.example/workspace/c000000000000000000000001/decisions/c000000000000000000000007"
+---
+
+# 7. Which database do we run on?
+
+## Status
+
+Accepted on 2027-01-05.
+
+## Context
+
+Raised in Database choice.
+
+It is what we know.
+
+## Decision
+
+PostgreSQL on Neon.
+
+## Consequences
+
+Write the runbook.
+
+## Alternatives considered
+
+| Option | Cost (×2) | Ops \\| effort (×1) | Total |
+| --- | --- | --- | --- |
+| **PostgreSQL** (chosen) | 4 | 5 | 13 |
+| MySQL | 4 | 3 | 11 |
+
+## Confidence and reversibility
+
+High confidence. Costly to undo.
+
+## Assumptions
+
+- Holding: Traffic stays under 1k rps
+- Failed: The free tier is enough (We hit the limit in March)
+
+## Dissent
+
+1 person disagreed.
+
+> MySQL is what the team knows.
+> We will pay for it later.
+>
+> (Grace Hopper)
+
+## Delivery
+
+- COM-12 Provision the Neon project (Done)
+- COM-13 Move the data (In progress)
+- [acme/app#118](https://github.com/acme/app/pull/118) Switch to Neon (Merged)
+
+## Links
+
+- Source: [Database choice](https://commons.example/workspace/c000000000000000000000001/discussions/c000000000000000000000020)
+- Supersedes: [0003. Use SQLite for now](https://commons.example/workspace/c000000000000000000000001/decisions/c000000000000000000000003)
+- Depends on: [0004. Host on Vercel](https://commons.example/workspace/c000000000000000000000001/decisions/c000000000000000000000004)
+"
+`;
+
+exports[`sections per type > INCIDENT 1`] = `
+"---
+number: 7
+title: "Which database do we run on?"
+status: "Accepted"
+date: 2027-01-05
+type: "Incident"
+deciders:
+  - "Ada Lovelace"
+  - "Linus Torvalds"
+commons: "https://commons.example/workspace/c000000000000000000000001/decisions/c000000000000000000000007"
+---
+
+# 7. Which database do we run on?
+
+## Status
+
+Accepted on 2027-01-05.
+
+## Context
+
+**Impact**
+
+Logins failed for 20 minutes.
+
+**Cause**
+
+An expired certificate.
+
+## Decision
+
+PostgreSQL on Neon.
+
+## Consequences
+
+**Fix**
+
+Renewed it.
+
+**Prevention**
+
+Automatic renewal.
+
+## Alternatives considered
+
+| Option | Cost (×2) | Ops \\| effort (×1) | Total |
+| --- | --- | --- | --- |
+| **PostgreSQL** (chosen) | 4 | 5 | 13 |
+| MySQL | 4 | 3 | 11 |
+
+## Confidence and reversibility
+
+High confidence. Costly to undo.
+
+## Assumptions
+
+- Holding: Traffic stays under 1k rps
+- Failed: The free tier is enough (We hit the limit in March)
+
+## Dissent
+
+1 person disagreed.
+
+> MySQL is what the team knows.
+> We will pay for it later.
+>
+> (Grace Hopper)
+
+## Delivery
+
+- COM-12 Provision the Neon project (Done)
+- COM-13 Move the data (In progress)
+- [acme/app#118](https://github.com/acme/app/pull/118) Switch to Neon (Merged)
+
+## Links
+
+- Source: [Database choice](https://commons.example/workspace/c000000000000000000000001/discussions/c000000000000000000000020)
+- Supersedes: [0003. Use SQLite for now](https://commons.example/workspace/c000000000000000000000001/decisions/c000000000000000000000003)
+- Depends on: [0004. Host on Vercel](https://commons.example/workspace/c000000000000000000000001/decisions/c000000000000000000000004)
+"
+`;
+
+exports[`sections per type > POLICY 1`] = `
+"---
+number: 7
+title: "Which database do we run on?"
+status: "Accepted"
+date: 2027-01-05
+type: "Policy"
+deciders:
+  - "Ada Lovelace"
+  - "Linus Torvalds"
+commons: "https://commons.example/workspace/c000000000000000000000001/decisions/c000000000000000000000007"
+---
+
+# 7. Which database do we run on?
+
+## Status
+
+Accepted on 2027-01-05.
+
+## Context
+
+**Who and what it covers**
+
+Every service.
+
+**The rule**
+
+Two reviewers.
+
+## Decision
+
+PostgreSQL on Neon.
+
+## Consequences
+
+Hotfixes.
+
+## Alternatives considered
+
+| Option | Cost (×2) | Ops \\| effort (×1) | Total |
+| --- | --- | --- | --- |
+| **PostgreSQL** (chosen) | 4 | 5 | 13 |
+| MySQL | 4 | 3 | 11 |
+
+## Confidence and reversibility
+
+High confidence. Costly to undo.
+
+## Assumptions
+
+- Holding: Traffic stays under 1k rps
+- Failed: The free tier is enough (We hit the limit in March)
+
+## Dissent
+
+1 person disagreed.
+
+> MySQL is what the team knows.
+> We will pay for it later.
+>
+> (Grace Hopper)
+
+## Delivery
+
+- COM-12 Provision the Neon project (Done)
+- COM-13 Move the data (In progress)
+- [acme/app#118](https://github.com/acme/app/pull/118) Switch to Neon (Merged)
+
+## Links
+
+- Source: [Database choice](https://commons.example/workspace/c000000000000000000000001/discussions/c000000000000000000000020)
+- Supersedes: [0003. Use SQLite for now](https://commons.example/workspace/c000000000000000000000001/decisions/c000000000000000000000003)
+- Depends on: [0004. Host on Vercel](https://commons.example/workspace/c000000000000000000000001/decisions/c000000000000000000000004)
+"
+`;
+
+exports[`sections per type > PRODUCT 1`] = `
+"---
+number: 7
+title: "Which database do we run on?"
+status: "Accepted"
+date: 2027-01-05
+type: "Product"
+deciders:
+  - "Ada Lovelace"
+  - "Linus Torvalds"
+commons: "https://commons.example/workspace/c000000000000000000000001/decisions/c000000000000000000000007"
+---
+
+# 7. Which database do we run on?
+
+## Status
+
+Accepted on 2027-01-05.
+
+## Context
+
+**Problem**
+
+People forget decisions.
+
+**The bet**
+
+A record they trust.
+
+## Decision
+
+PostgreSQL on Neon.
+
+## Consequences
+
+Weekly active readers.
+
+## Alternatives considered
+
+| Option | Cost (×2) | Ops \\| effort (×1) | Total |
+| --- | --- | --- | --- |
+| **PostgreSQL** (chosen) | 4 | 5 | 13 |
+| MySQL | 4 | 3 | 11 |
+
+## Confidence and reversibility
+
+High confidence. Costly to undo.
+
+## Assumptions
+
+- Holding: Traffic stays under 1k rps
+- Failed: The free tier is enough (We hit the limit in March)
+
+## Dissent
+
+1 person disagreed.
+
+> MySQL is what the team knows.
+> We will pay for it later.
+>
+> (Grace Hopper)
+
+## Delivery
+
+- COM-12 Provision the Neon project (Done)
+- COM-13 Move the data (In progress)
+- [acme/app#118](https://github.com/acme/app/pull/118) Switch to Neon (Merged)
+
+## Links
+
+- Source: [Database choice](https://commons.example/workspace/c000000000000000000000001/discussions/c000000000000000000000020)
+- Supersedes: [0003. Use SQLite for now](https://commons.example/workspace/c000000000000000000000001/decisions/c000000000000000000000003)
+- Depends on: [0004. Host on Vercel](https://commons.example/workspace/c000000000000000000000001/decisions/c000000000000000000000004)
+"
+`;
+
+exports[`sections per type > RFC 1`] = `
+"---
+number: 7
+title: "Which database do we run on?"
+status: "Accepted"
+date: 2027-01-05
+type: "RFC"
+deciders:
+  - "Ada Lovelace"
+  - "Linus Torvalds"
+commons: "https://commons.example/workspace/c000000000000000000000001/decisions/c000000000000000000000007"
+---
+
+# 7. Which database do we run on?
+
+## Status
+
+Accepted on 2027-01-05.
+
+## Context
+
+**Summary**
+
+One event bus.
+
+**Motivation**
+
+Services talk past each other.
+
+## Decision
+
+PostgreSQL on Neon.
+
+**Proposal**
+
+Use NATS.
+
+**Open questions**
+
+Who runs it?
+
+## Consequences
+
+One more system.
+
+## Alternatives considered
+
+| Option | Cost (×2) | Ops \\| effort (×1) | Total |
+| --- | --- | --- | --- |
+| **PostgreSQL** (chosen) | 4 | 5 | 13 |
+| MySQL | 4 | 3 | 11 |
+
+## Confidence and reversibility
+
+High confidence. Costly to undo.
+
+## Assumptions
+
+- Holding: Traffic stays under 1k rps
+- Failed: The free tier is enough (We hit the limit in March)
+
+## Dissent
+
+1 person disagreed.
+
+> MySQL is what the team knows.
+> We will pay for it later.
+>
+> (Grace Hopper)
+
+## Delivery
+
+- COM-12 Provision the Neon project (Done)
+- COM-13 Move the data (In progress)
+- [acme/app#118](https://github.com/acme/app/pull/118) Switch to Neon (Merged)
+
+## Links
+
+- Source: [Database choice](https://commons.example/workspace/c000000000000000000000001/discussions/c000000000000000000000020)
+- Supersedes: [0003. Use SQLite for now](https://commons.example/workspace/c000000000000000000000001/decisions/c000000000000000000000003)
+- Depends on: [0004. Host on Vercel](https://commons.example/workspace/c000000000000000000000001/decisions/c000000000000000000000004)
+"
+`;

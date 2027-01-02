@@ -26,6 +26,7 @@ Migrations apply in the alphabetical order of their folder names, so two migrati
 
 - Check membership and role first with `requireWorkspaceAction` (or a locked membership read inside a transaction for multi-step mutations).
 - Throw `AppError`; return `NOT_FOUND` for resources in other workspaces when the subdomain hides existence.
+- **Membership reads (agents too):** a workspace member can be a guest who sees only what was shared with them. In `server/**`, read membership with the helpers in `server/enterprise/membership.ts` (`fullMemberWhere`, `isFullMemberOf`, `fullMemberRole`), which leave guests out. When a query must touch `workspaceMember` itself, write `// membership: full` or `// membership: guest-aware` on its line or the line above, and make it true: `full` filters guests out, `guest-aware` handles them on purpose. The membership scan test fails on any read without one; never add the comment only to make it pass.
 - Put related writes in one `prisma.$transaction`; use a version column and `updateMany` with the expected version for concurrent edits.
 - Invalidate every Redis key the write affects; never trust a cached record without re-checking membership.
 - Enqueue notifications after the write, inside `try/catch`, with a stable dedupe key.
@@ -44,7 +45,7 @@ Add a hook in `apps/commons/hooks/use<Entity>.ts` that wraps `trpc.<entity>.*`, 
 - Database constraints: a real-database suite like `server/db/decision.schema.integration.test.mjs`.
 - Components: Vitest tests next to the component.
 
-Add every new suite to the `apps/commons/package.json` scripts and to `.github/workflows/ci.yml`.
+Add every new suite to the `apps/commons/package.json` scripts and to a shard in `apps/commons/scripts/ci-backend.mjs` (see `docs/DEVELOPMENT.md` § Continuous Integration).
 
 ## 7a. Live updates (every change, by default)
 

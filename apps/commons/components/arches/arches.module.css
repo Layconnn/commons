@@ -1,0 +1,633 @@
+/* The bridge (arch redesign FRD, FR-30 to FR-37). The plain list comes first:
+   it is what print, forced colours, narrow columns, large text and old
+   browsers get. Everything under "The drawing" turns the same list into a
+   bridge. Geometry and breakpoints are those of lib/arches/layout.ts, in
+   pitches: --p is the distance between two piers. */
+
+/* A registered length keeps the column's width as a number inside .probe,
+   whose own width is fixed. */
+@property --column {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 320px;
+}
+
+/* Stone is stone in both themes, so its colours do not follow the theme. */
+.bridge {
+  --ink: var(--brand-primary, #192d20);
+  --cream: var(--stone, #eee5d2);
+  --card: var(--plaque, #fff8e9);
+  --broken: var(--pier-broken, #db7a6d);
+  --side: var(--reveal, #5f7a66);
+  --broken-words: #8f3026;
+  --holding-words: #255a3a;
+  --ring: var(--focus-ring, #255a3a);
+  --behind: var(--canvas, #f7f7f2);
+  --drop: 16px;
+  --lean: -1.4deg;
+  --turn: 4deg;
+  --fall: 0.0698;
+  container: bridge / inline-size;
+}
+.hero {
+  --ring: var(--ring-on-forest, #9fd3b4);
+  --behind: var(--brand-primary, #192d20);
+  --lean: 1.6deg;
+  --turn: 5deg;
+  --fall: 0.0872;
+  container: none;
+}
+/* The landing page's bridge runs to the screen's edges, but is measured inside
+   20 px margins, like any other column, so one rule decides when to draw. */
+.measure {
+  margin-inline: 20px;
+  container: bridge / inline-size;
+}
+
+/* 320 px wide whatever the text size, so a query in rem against it reads the
+   text size: 16rem is wider than this once the reader's text is 125% or more. */
+.probe {
+  --column: 100cqw;
+  container: text-size / inline-size;
+  width: 320px;
+  max-width: 100%;
+}
+.hero .probe {
+  --column: calc(100cqw + 40px);
+  margin-left: -20px;
+}
+
+/* The plain list. */
+.list {
+  width: var(--column);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.heroList {
+  width: calc(var(--column) - 40px);
+  margin-left: 20px;
+}
+.item {
+  border-bottom: 1px solid var(--border, #bfc6bd);
+}
+.item:first-child {
+  border-top: 1px solid var(--border, #bfc6bd);
+}
+.pier {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 4px 10px 12px;
+  border-left: 4px solid transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.record .pier[aria-pressed="true"] {
+  border-left-color: currentColor;
+}
+.pier:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+.plaque,
+.text,
+.state,
+.note {
+  display: block;
+  overflow-wrap: break-word;
+}
+.text {
+  font-weight: 600;
+}
+.state,
+.note,
+.holds {
+  font-size: 0.875rem;
+}
+.holds {
+  display: block;
+  padding: 0 4px 10px 16px;
+}
+.defs {
+  position: absolute;
+}
+.pierSvg,
+.arch,
+.beam,
+.words,
+.beyond {
+  display: none;
+}
+
+/* Forced colours draw a transparent border; only the selected one should show. */
+@media (forced-colors: active) {
+  .pier {
+    border-left-color: Canvas;
+  }
+  .record .pier[aria-pressed="true"] {
+    border-left-color: Highlight;
+  }
+}
+
+/* Under the drawing. */
+.status {
+  max-width: 62ch;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.notice,
+.detail {
+  padding-top: 18px;
+}
+.notice,
+.detailText {
+  font-weight: 600;
+}
+.detailState {
+  color: var(--success, #255a3a);
+}
+.detailState[data-state="GAVE_WAY"] {
+  color: var(--attention-text, #8f3026);
+}
+.detailText + * {
+  margin-top: 4px;
+}
+.actions {
+  max-width: 62ch;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  color: var(--text-secondary);
+}
+.heroStatus {
+  max-width: 66ch;
+  min-height: 3em;
+}
+
+/* The stone. */
+.stone { fill: var(--cream); }
+.reveal { fill: var(--side); }
+.face { fill: var(--cream); stroke: var(--ink); stroke-width: 1.5; }
+.band { fill: var(--card); }
+.record .band { fill: var(--cream); }
+.face.coral,
+.band.coral,
+.record .band.coral { fill: var(--broken); }
+.cut { fill: var(--cream); stroke: var(--ink); stroke-width: 1.2; }
+.keystone { fill: var(--card); stroke: var(--ink); stroke-width: 1.2; }
+.line { fill: none; stroke: var(--ink); stroke-width: 1.2; }
+.course { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.joints { fill: none; stroke: var(--ink); stroke-opacity: 0.34; }
+.shade { fill: none; stroke: var(--ink); stroke-opacity: 0.5; }
+
+/* The bridge as a picture (Viaduct.tsx). Only decoration, so print and forced
+   colours leave it out. */
+.still {
+  container: none;
+  line-height: 0;
+}
+.stillSvg,
+.spanSvg {
+  display: block;
+  width: 100%;
+}
+.spanSvg {
+  height: clamp(132px, 13.4vw, 300px);
+}
+/* From a tablet up, every span fits; a phone shows the newest ones. */
+@media (min-width: 700px) {
+  .spanSvg {
+    height: min(13.4vw, 300px);
+  }
+}
+.planned {
+  fill: none;
+  stroke: var(--cream);
+  stroke-width: 2;
+  stroke-dasharray: 10 8;
+}
+.spanName {
+  fill: var(--ink);
+  font-family: var(--font-besley), Georgia, serif;
+  font-size: 30px;
+  font-weight: 600;
+}
+.spanPlanned {
+  fill: var(--cream);
+}
+@media print, (forced-colors: active) {
+  .still {
+    display: none;
+  }
+}
+
+/* The drawing. */
+@media screen and (forced-colors: none) {
+  @container text-size (width > 16rem) {
+    @container bridge (width >= 300px) {
+      .record {
+        --pier: 9.25rem;
+        --gap: 30px;
+        --p: min(248px, var(--column) / (var(--m) - 0.5333));
+        --high: calc(var(--p) * 0.6333 + var(--pier) + var(--gap));
+        position: relative;
+        /* Room for a leaning end, without ever widening the page. A row's last
+           pier has no dark side: it would stand past the ground. */
+        width: calc(var(--column) + 36px);
+        height: calc(var(--high) * (var(--rows) - 1) + var(--p) * var(--tail) + var(--pier) + 2px);
+        margin-inline: -18px;
+        overflow-x: clip;
+      }
+      .item,
+      .item:first-child {
+        border: 0;
+      }
+      .item {
+        position: absolute;
+        top: calc(var(--high) * var(--row));
+        left: calc(18px + var(--p) * var(--x));
+        width: calc(var(--p) * 0.4667);
+        height: calc(var(--p) * var(--head) + var(--pier));
+      }
+      /* The ground, which the piers sink into. */
+      .record .item::after {
+        content: "";
+        position: absolute;
+        top: 100%;
+        left: 0;
+        width: calc(var(--p) + 1px);
+        height: 2px;
+        background: var(--text-primary, #192d20);
+      }
+      .footing {
+        position: absolute;
+        inset: calc(var(--p) * var(--head)) 0 0;
+        clip-path: inset(-60px -60px 0);
+      }
+      /* A focused pier's ring comes in front of the arch. */
+      .footing:has(:focus-visible) {
+        z-index: 3;
+      }
+      .pier {
+        position: absolute;
+        inset: 0 0 var(--sole, 24px);
+        display: flex;
+        flex-direction: column;
+        height: auto;
+        min-height: 0;
+        padding: 0;
+        border: 0;
+        color: var(--ink);
+      }
+      .pier[data-state="GAVE_WAY"] {
+        transform: translateY(var(--drop)) rotate(var(--lean));
+      }
+      /* Drawn over the stone, which an outline would sit behind, and between two
+         strips of the page's colour, so it has the same contrast on stone, on
+         coral and beside the pier's dark side. */
+      .pier:focus-visible {
+        outline: none;
+      }
+      .pier:focus-visible::after {
+        content: "";
+        position: absolute;
+        inset: -5px;
+        border: 3px solid var(--ring);
+        box-shadow: 0 0 0 2px var(--behind), inset 0 0 0 2px var(--behind);
+        pointer-events: none;
+      }
+      .pierSvg {
+        display: block;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: calc(100% + 80px);
+        overflow: visible;
+      }
+      .plaque {
+        position: relative;
+        margin: 14px 3% 0;
+        padding: clamp(5px, var(--p) * 0.034, 9px) clamp(5px, var(--p) * 0.028, 7px);
+        border: 1px solid var(--ink);
+        background: var(--card);
+        font-size: clamp(0.8125rem, var(--p) * 0.06, 0.9375rem);
+        line-height: 1.22;
+        overflow-wrap: break-word;
+        hyphens: auto;
+        hyphenate-limit-chars: 13 5 4;
+      }
+      .record .plaque {
+        margin-inline: max(2px, var(--p) * 0.0325 - 3.45px);
+        padding: clamp(5px, var(--p) * 0.0363, 9px) clamp(5px, var(--p) * 0.065 - 7px, 9px);
+        font-size: clamp(0.8125rem, var(--p) * 0.0625, 0.96875rem);
+      }
+      /* A pier that holds says no state on its plaque, so its reason has a
+         fourth line before it is cut. */
+      .record .pier[data-state="HOLDS"] .text {
+        -webkit-line-clamp: 4;
+      }
+      /* On one line, so a broken reason's words end above the ground. */
+      .record .state {
+        margin-inline: -4px;
+      }
+      .record .pier[aria-pressed="true"] .plaque {
+        outline: 2px solid var(--ink);
+      }
+      .pier:hover .plaque {
+        background: #fff;
+      }
+      .text {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+      }
+      .state,
+      .note {
+        margin-top: 4px;
+        font-size: 0.8125rem;
+        font-weight: 600;
+      }
+      .note {
+        margin-top: 0;
+        font-weight: 500;
+      }
+      .state {
+        color: var(--holding-words);
+      }
+      .pier[data-state="GAVE_WAY"] .state,
+      .pier[data-state="GAVE_WAY"] .note {
+        color: var(--broken-words);
+      }
+      .quiet {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      /* Arches rest on the middle of their two piers. An end that loses its
+         pier falls by p * sin(turn), written as a fall and a turn about the
+         left end so every change between them moves in one sweep. */
+      .arch,
+      .words {
+        position: absolute;
+        top: 0;
+        left: calc(var(--p) * 0.23335);
+        width: var(--p);
+        pointer-events: none;
+        transform-origin: 0 0;
+        transform: translateY(0) rotate(0deg);
+      }
+      .arch {
+        display: block;
+        z-index: 1;
+      }
+      .words {
+        z-index: 2;
+      }
+      .archSvg {
+        display: block;
+        width: 100%;
+        overflow: visible;
+      }
+      .arch[data-rest="left"],
+      .words[data-rest="left"] {
+        transform: translateY(calc(var(--p) * var(--fall))) rotate(calc(var(--turn) * -1));
+      }
+      .arch[data-rest="right"],
+      .words[data-rest="right"] {
+        transform: translateY(0) rotate(var(--turn));
+      }
+      .arch[data-rest="both"],
+      .words[data-rest="both"] {
+        transform: translateY(var(--drop)) rotate(0deg);
+      }
+      .beam {
+        position: absolute;
+        z-index: 1;
+        top: 0;
+        left: calc(var(--p) * -0.5);
+        width: calc(var(--p) * 1.4667);
+        pointer-events: none;
+      }
+      .beam[data-state="GAVE_WAY"] {
+        transform: translateY(var(--drop)) rotate(var(--lean));
+      }
+      .words,
+      .beamWords {
+        height: calc(var(--p) * 0.1933);
+        padding-inline: 8px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: var(--ink);
+        font-size: clamp(0.8125rem, var(--p) * 0.066, 1.0625rem);
+        font-weight: 600;
+        line-height: 1.18;
+        text-align: center;
+      }
+      .beamWords {
+        display: flex;
+        position: absolute;
+        inset: 0 0 auto;
+      }
+      .title {
+        display: -webkit-box;
+        max-width: 100%;
+        /* Or the clamp cuts the tails off g, p and y. */
+        padding-bottom: 0.14em;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+      }
+      .title[data-lines="1"] {
+        -webkit-line-clamp: 1;
+      }
+      .second {
+        font-family: var(--font-libre-franklin, inherit), Arial, sans-serif;
+        font-size: 0.8125rem;
+      }
+      .shared {
+        display: none;
+      }
+      .startEnd,
+      .finishEnd {
+        display: none;
+      }
+
+      /* One way for a thing to move: the way a stone falls. */
+      @media (prefers-reduced-motion: no-preference) {
+        :root:not([data-motion="reduce"]) .moves {
+          transition: transform 650ms cubic-bezier(0.55, 0, 0.85, 0.5);
+        }
+      }
+    }
+
+    /* At most 2 piers a row. */
+    @container bridge (300px <= width < 458.8px) {
+      .record { --m: var(--m2); --rows: var(--rows2); --tail: var(--tail2); }
+      .record .item { --x: var(--x2); --row: var(--row2); --head: var(--head2); --span: var(--span2); }
+      .item[data-per-2~="last"]::after { width: calc(var(--p) * 0.4667); }
+      .record .item[data-per-2~="last"]:not([data-per-2~="alone"]) .side,
+      .item[data-per-2~="last"] .arch,
+      .record .item:not([data-per-2~="alone"]) .beam { display: none; }
+      .item[data-per-2~="alone"] .beam,
+      .item[data-per-2~="start"] .startEnd,
+      .item[data-per-2~="finish"] .finishEnd,
+      .item[data-per-2~="both"] .shared { display: block; }
+      .item[data-per-2~="alone"]::after { left: calc(var(--p) * -0.5); width: calc(var(--p) * 1.4667); }
+      .item[data-per-2~="title"] .titleWords,
+      .item[data-per-2~="band"] .bandWords { display: flex; }
+      .item[data-per-2~="top"] .reopened .band { fill: var(--broken); }
+      .item[data-per-2~="both"] .title { -webkit-line-clamp: 1; }
+      .titleWords { left: calc(var(--p) * (1.23335 - var(--span))); width: calc(var(--p) * var(--span)); }
+    }
+
+    /* At most 3 piers a row. */
+    @container bridge (458.8px <= width < 644.8px) {
+      .record { --m: var(--m3); --rows: var(--rows3); --tail: var(--tail3); }
+      .record .item { --x: var(--x3); --row: var(--row3); --head: var(--head3); --span: var(--span3); }
+      .item[data-per-3~="last"]::after { width: calc(var(--p) * 0.4667); }
+      .record .item[data-per-3~="last"]:not([data-per-3~="alone"]) .side,
+      .item[data-per-3~="last"] .arch,
+      .record .item:not([data-per-3~="alone"]) .beam { display: none; }
+      .item[data-per-3~="alone"] .beam,
+      .item[data-per-3~="start"] .startEnd,
+      .item[data-per-3~="finish"] .finishEnd,
+      .item[data-per-3~="both"] .shared { display: block; }
+      .item[data-per-3~="alone"]::after { left: calc(var(--p) * -0.5); width: calc(var(--p) * 1.4667); }
+      .item[data-per-3~="title"] .titleWords,
+      .item[data-per-3~="band"] .bandWords { display: flex; }
+      .item[data-per-3~="top"] .reopened .band { fill: var(--broken); }
+      .item[data-per-3~="both"] .title { -webkit-line-clamp: 1; }
+      .titleWords { left: calc(var(--p) * (1.23335 - var(--span))); width: calc(var(--p) * var(--span)); }
+    }
+
+    /* At most 4 piers a row. */
+    @container bridge (width >= 644.8px) {
+      .record { --m: var(--m4); --rows: var(--rows4); --tail: var(--tail4); }
+      .record .item { --x: var(--x4); --row: var(--row4); --head: var(--head4); --span: var(--span4); }
+      .item[data-per-4~="last"]::after { width: calc(var(--p) * 0.4667); }
+      .record .item[data-per-4~="last"]:not([data-per-4~="alone"]) .side,
+      .item[data-per-4~="last"] .arch,
+      .record .item:not([data-per-4~="alone"]) .beam { display: none; }
+      .item[data-per-4~="alone"] .beam,
+      .item[data-per-4~="start"] .startEnd,
+      .item[data-per-4~="finish"] .finishEnd,
+      .item[data-per-4~="both"] .shared { display: block; }
+      .item[data-per-4~="alone"]::after { left: calc(var(--p) * -0.5); width: calc(var(--p) * 1.4667); }
+      .item[data-per-4~="title"] .titleWords,
+      .item[data-per-4~="band"] .bandWords { display: flex; }
+      .item[data-per-4~="top"] .reopened .band { fill: var(--broken); }
+      .item[data-per-4~="both"] .title { -webkit-line-clamp: 1; }
+      .titleWords { left: calc(var(--p) * (1.23335 - var(--span))); width: calc(var(--p) * var(--span)); }
+    }
+
+    /* The landing page's bridge: one row off both edges. */
+    @container bridge (width >= 300px) {
+      .viaduct {
+        --pier: 12.5rem;
+        /* Deeper than the drop, so a fallen pier's ring is whole. */
+        --sole: 40px;
+        --p: min(300px, (var(--column) - 32px) / (var(--m) - 0.4667));
+        --drop: calc(var(--p) * 0.0867);
+        --left: calc(50% - var(--p) * (var(--n) - 1) / 2);
+        position: relative;
+        width: var(--column);
+        height: calc(var(--p) * 0.6333 + var(--pier));
+        overflow: clip;
+      }
+      .heroList {
+        width: auto;
+        margin: 0;
+      }
+      .heroList .item {
+        display: none;
+        --head: 0.6333;
+        top: 0;
+        left: calc(var(--left) + var(--p) * (var(--x) - 0.23335));
+      }
+      .hero .plaque {
+        margin-top: 18px;
+        font-size: clamp(0.875rem, var(--p) * 0.0567, 1.0625rem);
+        padding: clamp(8px, var(--p) * 0.037, 11px) clamp(7px, var(--p) * 0.033, 10px);
+      }
+      /* The page writes these reasons, so the longest is known to fit whole. */
+      .hero .text {
+        -webkit-line-clamp: 4;
+      }
+      .hero .words {
+        font-size: clamp(0.875rem, var(--p) * 0.0634, 1.1875rem);
+      }
+      .hero .edgeLeft,
+      .hero .edgeRight,
+      .hero .between {
+        display: none;
+      }
+      .hero .edgeLeft {
+        left: calc(var(--p) * -0.76665);
+      }
+      .beyond {
+        display: block;
+      }
+      .beyondLeft,
+      .beyondRight {
+        position: absolute;
+        top: calc(var(--p) * 0.6333);
+        bottom: 0;
+        width: calc(var(--p) * 0.4667);
+      }
+      .beyondArchLeft,
+      .beyondArchRight {
+        position: absolute;
+        top: 0;
+        width: var(--p);
+      }
+      .beyondLeft { left: calc(var(--left) - var(--p) * (var(--step) + 0.23335)); }
+      .beyondRight { left: calc(var(--left) + var(--p) * (var(--n) - 1 + var(--step) - 0.23335)); }
+      .beyondArchLeft { left: calc(var(--left) - var(--p) * var(--step)); }
+      .beyondArchRight { left: calc(var(--left) + var(--p) * (var(--n) - 2 + var(--step))); }
+    }
+    @container bridge (300px <= width < 560px) {
+      .viaduct { --m: var(--m2); --n: var(--n2); }
+      .heroList .item { --x: var(--x2); }
+      .heroList .item[data-show-2~="shown"],
+      .hero .item[data-show-2~="first"] .edgeLeft,
+      .hero .item[data-show-2~="last"] .edgeRight,
+      .hero .item:not([data-show-2~="last"]) .arch.between { display: block; }
+      .hero .item:not([data-show-2~="last"]) .words { display: flex; }
+    }
+    @container bridge (560px <= width < 1060px) {
+      .viaduct { --m: var(--m3); --n: var(--n3); --pier: 16.375rem; }
+      .heroList .item { --x: var(--x3); }
+      .heroList .item[data-show-3~="shown"],
+      .hero .item[data-show-3~="first"] .edgeLeft,
+      .hero .item[data-show-3~="last"] .edgeRight,
+      .hero .item:not([data-show-3~="last"]) .arch.between { display: block; }
+      .hero .item:not([data-show-3~="last"]) .words { display: flex; }
+    }
+    @container bridge (width >= 1060px) {
+      .viaduct { --m: var(--m5); --n: var(--n5); --pier: 16.375rem; }
+      .heroList .item { --x: var(--x5); }
+      .heroList .item[data-show-5~="shown"],
+      .hero .item[data-show-5~="first"] .edgeLeft,
+      .hero .item[data-show-5~="last"] .edgeRight,
+      .hero .item:not([data-show-5~="last"]) .arch.between { display: block; }
+      .hero .item:not([data-show-5~="last"]) .words { display: flex; }
+    }
+  }
+}

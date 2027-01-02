@@ -7,8 +7,12 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ useParams: () => ({ workspaceId: "c000000000000000000000001" }) }));
+// Roles as the default policy gives them (H7); the policy has its own tests in components/permissions.
+vi.mock("@/hooks/useCapabilities", () => ({ useCapabilities: () => ({ can: () => false, denies: () => false }) }));
 vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => mocks.workspace }));
 vi.mock("@/hooks/useDiscussion", () => ({ useDiscussionList: () => mocks.discussions }));
+vi.mock("@/components/saved-views/SaveViewButton", () => ({ SaveViewButton: () => <button type="button">Save view</button> }));
+vi.mock("@/components/saved-views/SavedViewNotice", () => ({ SavedViewNotice: () => null }));
 vi.mock("@/components/discussion/DiscussionList", () => ({ DiscussionList: () => <div>Discussion feed</div> }));
 vi.mock("@/components/discussion/CreateDiscussionForm", () => ({ CreateDiscussionForm: () => <label>Composer form <input /></label> }));
 
@@ -71,7 +75,7 @@ describe("Discussions page", () => {
     mocks.discussions.hasNextPage = true;
     render(<DiscussionListPage />);
     expect(screen.getByRole("heading", { level: 1, name: "Discussions" })).toBeTruthy();
-    expect(screen.getByText("Open Atlas · Discussions")).toBeTruthy();
+    expect(screen.getByText("Open Atlas")).toBeTruthy();
     expect(screen.getByText("3 discussions+")).toBeTruthy();
     expect(screen.getByText("1 open proposal")).toBeTruthy();
     expect(screen.getByText("1 decided")).toBeTruthy();

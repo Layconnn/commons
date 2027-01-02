@@ -8,10 +8,12 @@ import { useDecisionActions } from "@/hooks/useDecision";
 import { dialogPanelClasses, dialogTitleClasses, scrimClasses } from "@/components/ui/overlay";
 import { Button } from "@/components/ui/Button";
 
-export function DeleteDecisionDialog({ workspaceId, decision, onClose }: {
+export function DeleteDecisionDialog({ workspaceId, decision, onClose, onDeleted }: {
   workspaceId: string;
   decision: { id: string; question: string; version: number; status: "PROPOSED" | "DECIDED" | "SUPERSEDED" };
   onClose: () => void;
+  // From a list, which stays; the record goes back to the list.
+  onDeleted?: () => void;
 }) {
   const router = useRouter();
   const { remove } = useDecisionActions(workspaceId);
@@ -24,7 +26,7 @@ export function DeleteDecisionDialog({ workspaceId, decision, onClose }: {
     submitting.current = true;
     try {
       await remove.mutateAsync({ workspaceId, decisionId: decision.id, expectedVersion: decision.version });
-      router.push(`/workspace/${workspaceId}/decisions`);
+      if (onDeleted) onDeleted(); else router.push(`/workspace/${workspaceId}/decisions`);
     } catch { /* The error stays in the dialog. */ }
     finally { submitting.current = false; }
   };
@@ -42,7 +44,7 @@ export function DeleteDecisionDialog({ workspaceId, decision, onClose }: {
       event.preventDefault(); (event.shiftKey ? last : first).focus();
     }
   }}>
-    <div ref={dialogRef} tabIndex={-1} role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-description" className={`${dialogPanelClasses} w-full max-w-lg !rounded-2xl p-5 sm:p-7`}>
+    <div ref={dialogRef} tabIndex={-1} role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-description" className={`${dialogPanelClasses} w-full max-w-lg !rounded-sm p-5 sm:p-7`}>
       <h2 id="delete-title" className={dialogTitleClasses}>{decision.status === "PROPOSED" ? "Delete this proposal?" : "Delete this decision?"}</h2>
       <p id="delete-description" className="mt-3 wrap-anywhere text-sm leading-6 text-text-secondary"><strong className="text-text-primary">{decision.question}</strong> will be removed for everyone in this workspace. This cannot be undone from Commons.</p>
       {message ? <p role="alert" className="mt-4 text-sm text-danger">{message}</p> : null}

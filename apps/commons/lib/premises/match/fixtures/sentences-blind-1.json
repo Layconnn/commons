@@ -1,0 +1,502 @@
+[
+ {
+  "text": "Standardise all backend services on Node 20 for the coming year. It's what the platform team already has images for and nobody wants to do two bumps.",
+  "expect": 60,
+  "why": "chooses Node 20 going forward"
+ },
+ {
+  "text": "Lambda runtime: nodejs20.x for every new function",
+  "expect": 60,
+  "why": "terse choice by runtime id"
+ },
+ {
+  "text": "We don't need to touch the runtime this quarter. Production is on Node v20 and that still gets patched, so the audit finding can be closed.",
+  "expect": 60,
+  "why": "counts on patches for Node 20"
+ },
+ {
+  "text": "- pin `.nvmrc` to 20\n- same version in CI and in the Dockerfile\n- revisit when someone complains",
+  "expect": 60,
+  "why": "pins Node 20 via nvmrc without naming Node"
+ },
+ {
+  "text": "We'll stay on Node 18 until the billing rewrite lands, the old SOAP client breaks on anything newer.",
+  "expect": 47,
+  "why": "staying on Node 18"
+ },
+ {
+  "text": "Customer's on-prem boxes can only run node 18 so that's what the agent ships with. Fine by me, it's an LTS and security patches keep coming.",
+  "expect": 47,
+  "why": "ships and counts on Node 18 patches"
+ },
+ {
+  "text": "Base image for the worker = node:18-alpine, smallest thing that runs our native deps",
+  "expect": 47,
+  "why": "image tag choice"
+ },
+ {
+  "text": "Build the claims API on .NET 8. The team knows C#, and being an LTS release it gives us a supported base without upgrading every year.",
+  "expect": 61,
+  "why": "chooses .NET 8 for its support"
+ },
+ {
+  "text": "Target framework stays net8.0 across the solution. Moving up means retesting the PDF library and we have no appetite for that now.",
+  "expect": 61,
+  "why": "stays on net8.0 moniker"
+ },
+ {
+  "text": "Went back and forth on this. In the end the desktop client and the sync service will both be dotnet 8, self contained publish, because IT won't install runtimes for us.",
+  "expect": 61,
+  "why": "choice in the middle of a narrative"
+ },
+ {
+  "text": "Keep eslint at v9 and do the flat config migration once, properly, instead of chasing majors.",
+  "expect": 62,
+  "why": "keeps ESLint 9"
+ },
+ {
+  "text": "Shared lint preset will have a peer dep on `eslint@^9`. Every frontend repo picks it up in January.",
+  "expect": 62,
+  "why": "caret range locked to major 9"
+ },
+ {
+  "text": "Linting: ESLint 9 + typescript-eslint, formatting left to Prettier. No custom rules unless two teams ask.",
+  "expect": 62,
+  "why": "chooses ESLint 9 in a stack list"
+ },
+ {
+  "text": "The reporting cluster remains on MongoDB 5.0 because the vendor's connector isn't certified for anything later.",
+  "expect": 63,
+  "why": "remains on 5.0"
+ },
+ {
+  "text": "Self-host Mongo 5.0 on the two spare boxes. Cheaper than Atlas, and we'd still be getting fixes from upstream.",
+  "expect": 63,
+  "why": "chooses and counts on fixes"
+ },
+ {
+  "text": "docker-compose will use mongo:5 for the pilot and the first paying customers, we can talk about 7 when there is revenue",
+  "expect": 63,
+  "why": "uses mongo 5 now; 7 deferred"
+ },
+ {
+  "text": "Database for the shop: MariaDB 10.6. Hosting provider offers it out of the box and it's a long term release.",
+  "expect": 64,
+  "why": "chooses MariaDB 10.6"
+ },
+ {
+  "text": "Skip the 11.x upgrade this year. Our 10.6 MariaDB servers are stable and the community still ships patches for them, which is all the auditors asked about.",
+  "expect": 64,
+  "why": "counts on 10.6 community patches"
+ },
+ {
+  "text": "Ops wants one version everywhere, so replicas and primaries all go to mariadb 10.6 by March.",
+  "expect": 64,
+  "why": "migrating to 10.6"
+ },
+ {
+  "text": "Leave the kiosk fleet on Debian 11. LTS covers us for security updates and reimaging 140 machines is a month of someone's life.",
+  "expect": 65,
+  "why": "counts on Debian 11 LTS"
+ },
+ {
+  "text": "FROM debian:bullseye-slim for all the python services, apt packages we need are all there",
+  "expect": 65,
+  "why": "codename choice"
+ },
+ {
+  "text": "The VPN gateway will keep running bullseye. I checked with Tomi and unattended-upgrades is on, so patches land by themselves.",
+  "expect": 65,
+  "why": "counts on bullseye patches"
+ },
+ {
+  "text": "Parse the cert and key files with rustls-pemfile, no point hand rolling PEM parsing.",
+  "expect": 66,
+  "why": "chooses the crate"
+ },
+ {
+  "text": "TLS in the proxy:\n* rustls, not openssl\n* `rustls-pemfile` for loading keys\n* certs reloaded on SIGHUP",
+  "expect": 66,
+  "why": "bullet chooses it"
+ },
+ {
+  "text": "Adding rustls_pemfile to the allowed crates list. It's small, comes from the rustls people and is looked after.",
+  "expect": 66,
+  "why": "relies on maintenance, underscore spelling"
+ },
+ {
+  "text": "Render release notes on the server with Earmark so we don't ship a markdown parser to the browser.",
+  "expect": 67,
+  "why": "chooses Earmark"
+ },
+ {
+  "text": "We'll go with earmark for user comments in the Phoenix app. Pure Elixir, no NIFs to compile, and it's actively maintained.",
+  "expect": 67,
+  "why": "relies on maintained status"
+ },
+ {
+  "text": "Docs site stays as is: Phoenix, Tailwind, {:earmark, \"~> 1.4\"} for the markdown pages.",
+  "expect": 67,
+  "why": "retains dependency"
+ },
+ {
+  "text": "For the least squares fit in the Ruby pricing job, use numo-tiny_linalg on top of numo-narray. Calling out to Python felt like overkill.",
+  "expect": 68,
+  "why": "chooses gem"
+ },
+ {
+  "text": "Decision: matrix maths stays in Ruby. Numo::TinyLinalg does everything the scoring model needs and its author is still adding to it",
+  "expect": 68,
+  "why": "relies on development, module name"
+ },
+ {
+  "text": "Gemfile gets numo-tiny_linalg; the SVD step is then about ten lines",
+  "expect": 68,
+  "why": "terse adoption"
+ },
+ {
+  "text": "Config files will be YAML, loaded through serde_yaml into typed structs. Ops people can edit YAML, they can't edit RON.",
+  "expect": 69,
+  "why": "chooses serde_yaml"
+ },
+ {
+  "text": "Since we already derive Serialize everywhere, serde-yaml is the obvious pick for the manifest writer.",
+  "expect": 69,
+  "why": "pick, hyphen spelling"
+ },
+ {
+  "text": "Keep `serde_yaml = \"0.9\"` in the workspace. Everyone uses it so if there's a parsing bug somebody will fix it upstream.",
+  "expect": 69,
+  "why": "counts on upstream fixes"
+ },
+ {
+  "text": "The Angular admin keeps TSLint. Rules are tuned, the team likes them, moving buys us nothing.",
+  "expect": 70,
+  "why": "keeps TSLint"
+ },
+ {
+  "text": "Code style gets enforced by tslint in the pre-commit hook, not in review comments.",
+  "expect": 70,
+  "why": "uses TSLint"
+ },
+ {
+  "text": "All outbound HTTP from the scraper goes through the `request` package. Simple API, handles cookies and redirects, done.",
+  "expect": 55,
+  "why": "chooses request"
+ },
+ {
+  "text": "npm i request for the webhook sender. I know there are newer ones but this is battle tested and everybody knows how to use it.",
+  "expect": 55,
+  "why": "chooses request"
+ },
+ {
+  "text": "We picked request over axios for the integration scripts because streaming a file to S3 is one line with it",
+  "expect": 55,
+  "why": "request wins the comparison"
+ },
+ {
+  "text": "Production images move to gcr.io/distroless/nodejs22-debian12. No shell, fewer CVEs in the scan, and the rebuilds come from Google so we get patches for free.",
+  "expect": 71,
+  "why": "relies on rebuilds"
+ },
+ {
+  "text": "Final stage of the Dockerfile will be distroless nodejs22-debian12:nonroot, build stage is whatever",
+  "expect": 71,
+  "why": "chooses image"
+ },
+ {
+  "text": "Ship the API on the distroless Node 22 image (the Debian 12 one) and rebuild weekly to pick up fixes.",
+  "expect": 71,
+  "why": "prose naming, counts on updates"
+ },
+ {
+  "text": "Run redis-stack-server in the cluster so we get search and JSON without standing up Elastic.",
+  "expect": 72,
+  "why": "chooses Redis Stack"
+ },
+ {
+  "text": "Product search v1: Redis Stack. One container, the team can be productive on day one, and point releases keep it patched.",
+  "expect": 72,
+  "why": "chooses and counts on patch releases"
+ },
+ {
+  "text": "Prototype goes on Heroku's free dynos. It costs nothing and we only need it up for demos.",
+  "expect": 9,
+  "why": "relies on free tier"
+ },
+ {
+  "text": "Hosting budget for the hackathon tool is zero, so Heroku it is, on the free plan, with a nightly ping to keep it awake.",
+  "expect": 9,
+  "why": "relies on free plan"
+ },
+ {
+  "text": "Bundle the latest Redis inside our appliance. It's BSD so legal has no problem with us redistributing it.",
+  "expect": 31,
+  "why": "relies on BSD for current Redis"
+ },
+ {
+  "text": "Cache layer is Redis. Main reason is licensing: permissive, we can offer it as part of our managed product without paying or publishing anything.",
+  "expect": 31,
+  "why": "relies on permissive licence without naming BSD"
+ },
+ {
+  "text": "Terraform for all infra. Open source, so there's no vendor who can change the terms on us later.",
+  "expect": 18,
+  "why": "relies on open source"
+ },
+ {
+  "text": "We can embed Terraform in the self-service portal we sell, it's MPL so that's allowed. Will track the newest release.",
+  "expect": 18,
+  "why": "relies on MPL for newest version"
+ },
+ {
+  "text": "Move every service off Node 20 before the end of Q2. Owners listed in the sheet.",
+  "expect": null,
+  "why": "moving away"
+ },
+ {
+  "text": "Our CLI supports Node 20 or later. Anything older gets a clear error at startup.",
+  "expect": null,
+  "why": "open range"
+ },
+ {
+  "text": "engines: \">=20\" in every package.json, CI runs on 24",
+  "expect": null,
+  "why": "open range, runs 24"
+ },
+ {
+  "text": "Going with Node 24. Node 20 would have saved us rebuilding the image sharp depends on but it has too little runway left.",
+  "expect": null,
+  "why": "Node 20 rejected"
+ },
+ {
+  "text": "Cluster sizing: 20 nodes to start, autoscale to 35 during payroll week.",
+  "expect": null,
+  "why": "node 20 lookalike, machines"
+ },
+ {
+  "text": "Dropping 18 from the Node test matrix. Saves about six minutes a run and no customer is on it according to telemetry.",
+  "expect": null,
+  "why": "dropped"
+ },
+ {
+  "text": "The outage in May came from a memory leak in the Node 18 build. Since then we've been on 22 and it hasn't come back, so the restart cron can go.",
+  "expect": null,
+  "why": "history"
+ },
+ {
+  "text": "Node 18 no longer gets security fixes, so we pay a third party for extended patches until the plant closes in autumn.",
+  "expect": null,
+  "why": "already known ended and mitigated"
+ },
+ {
+  "text": "Upgrade from .NET 8 to .NET 10 over the summer, one service per sprint.",
+  "expect": null,
+  "why": "replaced"
+ },
+ {
+  "text": "Use .NET 10 for the new gateway. Startup was roughly 15% quicker than the same code on .NET 8 in Priya's benchmark.",
+  "expect": null,
+  "why": ".NET 8 only compared"
+ },
+ {
+  "text": "The installer bundles .NET Framework 4.8 since half our customers run old Windows Server boxes.",
+  "expect": null,
+  "why": "different product/version"
+ },
+ {
+  "text": "Replace ESLint 9 and Prettier with Biome. One binary, one config file, lint time drops from 40s to 2.",
+  "expect": null,
+  "why": "replaced"
+ },
+ {
+  "text": "Adopt ESLint 10 in the monorepo; flat config was already done back when we went to 9.",
+  "expect": null,
+  "why": "different version, 9 is history"
+ },
+ {
+  "text": "Do we lint at all? Yes. eslint, whatever major is current, renovate bumps it.",
+  "expect": null,
+  "why": "no reliance on 9"
+ },
+ {
+  "text": "MongoDB 8 on Atlas. We're leaving 5.0 because it went end of life and the insurer noticed.",
+  "expect": null,
+  "why": "known ended, replaced"
+ },
+ {
+  "text": "Mongoose 5 types are a mess, so the models get rewritten against the native driver.",
+  "expect": null,
+  "why": "Mongoose not MongoDB"
+ },
+ {
+  "text": "Postgres instead of Mongo. The old 5.0 replica set gets a final dump to cold storage and then the VMs are deleted.",
+  "expect": null,
+  "why": "retired"
+ },
+ {
+  "text": "Store events in MongoDB 7.0 with a 30 day TTL index.",
+  "expect": null,
+  "why": "different version"
+ },
+ {
+  "text": "MariaDB 11.4 for the new tenant databases. Considered 10.6 as that's what the legacy tenants had, but window for support was too short.",
+  "expect": null,
+  "why": "10.6 rejected"
+ },
+ {
+  "text": "Minimum supported database for the plugin: MySQL 8.0 or MariaDB 10.6+. We test against the newest of each.",
+  "expect": null,
+  "why": "open range"
+ },
+ {
+  "text": "Dump from the 10.6 MariaDB box restores cleanly into Postgres with pgloader, so cutover is a single Sunday and the box is switched off the same night.",
+  "expect": null,
+  "why": "migration source"
+ },
+ {
+  "text": "Rebuild the jump hosts on Debian 13. In-place upgrade from 11 was tried on staging and it broke networking twice.",
+  "expect": null,
+  "why": "upgrading away from 11"
+ },
+ {
+  "text": "bookworm-slim is the default base image from today. Bullseye images fail the pipeline after 1 Feb.",
+  "expect": null,
+  "why": "bullseye banned"
+ },
+ {
+  "text": "Accepting the risk on the two Debian 11 lab machines: they get no more updates, they are not on the network, and they'll be scrapped with the old microscope.",
+  "expect": null,
+  "why": "already known ended"
+ },
+ {
+  "text": "Load PEM files with the PemObject trait in rustls-pki-types. That lets us delete rustls-pemfile from Cargo.toml.",
+  "expect": null,
+  "why": "removed"
+ },
+ {
+  "text": "Use rustls for the client side TLS and the `pem` crate for the odd key file.",
+  "expect": null,
+  "why": "similar crates, not pemfile"
+ },
+ {
+  "text": "cargo deny flagged rustls-pemfile as unmaintained. It's only pulled in by an old tonic, which the upgrade in this PR gets rid of.",
+  "expect": null,
+  "why": "known ended, going away"
+ },
+ {
+  "text": "MDEx for markdown. Earmark was the other candidate; it lost on speed and on tables.",
+  "expect": null,
+  "why": "rejected"
+ },
+ {
+  "text": "We earmark 15% of each sprint for maintenance and the product owner can't trade it away.",
+  "expect": null,
+  "why": "ordinary verb"
+ },
+ {
+  "text": "Heads up for whoever reads this later: the odd `<br>` tags in old posts are from when Earmark rendered them. New posts are stored as HTML by the editor.",
+  "expect": null,
+  "why": "history"
+ },
+ {
+  "text": "Use numo-linalg with OpenBLAS for the regression work.",
+  "expect": null,
+  "why": "similarly named gem"
+ },
+ {
+  "text": "The forecasting job moves to Python and scipy. numo-tiny_linalg did the job for two years but only one of us could maintain that code.",
+  "expect": null,
+  "why": "replaced"
+ },
+ {
+  "text": "Swap serde_yaml for serde_norway across the workspace, it's close to a drop-in and dtolnay archived the original.",
+  "expect": null,
+  "why": "replaced, known archived"
+ },
+ {
+  "text": "TOML for config. YAML would mean depending on serde_yaml, and that's a dead end.",
+  "expect": null,
+  "why": "rejected"
+ },
+ {
+  "text": "Settings get parsed with serde_json. People asked for comments in the file, we said no.",
+  "expect": null,
+  "why": "different crate"
+ },
+ {
+  "text": "Delete tslint.json from all repos, the rules were ported to typescript-eslint last month.",
+  "expect": null,
+  "why": "replaced"
+ },
+ {
+  "text": "New hires keep asking why some files have `// tslint:disable` comments. They're leftovers, harmless, remove them when you touch the file.",
+  "expect": null,
+  "why": "leftover history"
+ },
+ {
+  "text": "Every data access request must be answered within 20 days, and support owns the queue.",
+  "expect": null,
+  "why": "ordinary word request"
+ },
+ {
+  "text": "Use native fetch in the sync job. That removes request, form-data and about forty transitive packages.",
+  "expect": null,
+  "why": "request removed"
+ },
+ {
+  "text": "Each pull request needs one approval. The npm package gets published only from main.",
+  "expect": null,
+  "why": "pull request, npm package words nearby"
+ },
+ {
+  "text": "Images: gcr.io/distroless/nodejs24-debian13 for everything. nodejs22-debian12 stopped being updated.",
+  "expect": null,
+  "why": "known ended, different image"
+ },
+ {
+  "text": "Use node:22-bookworm-slim rather than distroless. On-call wants a shell in the container when things go wrong at 3am.",
+  "expect": null,
+  "why": "distroless rejected"
+ },
+ {
+  "text": "Go services get gcr.io/distroless/static-debian12, they're static binaries so nothing else is needed.",
+  "expect": null,
+  "why": "different distroless image"
+ },
+ {
+  "text": "Redis 8 has search and JSON built in, so Redis Stack goes away and we're back to one image.",
+  "expect": null,
+  "why": "replaced"
+ },
+ {
+  "text": "Our stack is Redis, Postgres and Rails, same as the other two products. Keeps on-call simple.",
+  "expect": null,
+  "why": "stack is generic; no licence reliance"
+ },
+ {
+  "text": "Heroku Basic dynos for the staging app, $7 each. Yes it used to be free, no it isn't worth a day of moving to save the money.",
+  "expect": null,
+  "why": "paid, known ended"
+ },
+ {
+  "text": "We host demos on Render's free tier. Heroku is what most of us grew up with but it would need a card on file.",
+  "expect": null,
+  "why": "Heroku rejected, free tier is Render's"
+ },
+ {
+  "text": "Session store: Redis with a 24h expiry. Losing sessions on a restart is acceptable, people just log in again.",
+  "expect": null,
+  "why": "licence not relied on"
+ },
+ {
+  "text": "Freeze Redis at 7.2. That's the last BSD version and we redistribute it, so nobody bumps it without asking legal.",
+  "expect": null,
+  "why": "7.2 still BSD"
+ },
+ {
+  "text": "Move to OpenTofu. Terraform isn't open source any more and our product wraps it, so the licence matters for us.",
+  "expect": null,
+  "why": "known ended, replaced"
+ }
+]

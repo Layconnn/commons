@@ -1,11 +1,15 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FocusEvent, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from "react";
+import { UsersRound } from "lucide-react";
 import { createPortal } from "react-dom";
 import type { UseFormRegisterReturn } from "react-hook-form";
 
+import { GuestLabel } from "@/components/common/GuestLabel";
 import { UserAvatar } from "@/components/common/UserAvatar";
+import { teamMentionHint, useTeamMentionItems } from "@/components/teams/teamMentionItems";
 import { useMentionMembers } from "@/hooks/useMentionMembers";
+import { TEAM_TOO_LARGE } from "@/lib/enterprise/team-handles";
 import { resolveUserIdentity } from "@/lib/user-identity";
 import { activeMentionAt, insertMention, type ActiveMention } from "./mention-input";
 
@@ -48,8 +52,17 @@ export function MentionTextarea({ as = "textarea", workspaceId, registration, va
   }, [liveToken?.query]);
 
   const ready = open && debouncedQuery === liveToken?.query.toLowerCase();
-  const members = useMentionMembers(workspaceId, debouncedQuery, ready);
-  const options = ready && !members.isFetching && !members.isError ? members.data ?? [] : [];
+  // Usernames have no dashes, so "@design-o" can only be a team (H7 FR-10).
+  const people = !debouncedQuery.includes("-");
+  const members = useMentionMembers(workspaceId, debouncedQuery, ready && people);
+  const teams = useTeamMentionItems(workspaceId, debouncedQuery, ready);
+  const searching = people && members.isFetching;
+  // People, then teams that can be mentioned; a team over the limit is a note.
+  const options = !ready || searching ? [] : [
+    ...(people && !members.isError ? members.data ?? [] : []).map((member) => ({ kind: "person" as const, id: member.id, username: member.username, member })),
+    ...teams.filter((team) => !team.tooLarge).map((team) => ({ kind: "team" as const, id: team.id, username: team.handle, team })),
+  ];
+  const tooLarge = ready && !searching ? teams.filter((team) => team.tooLarge) : [];
   const selectedIndex = Math.min(activeIndex, Math.max(0, options.length - 1));
 
   useEffect(() => {
@@ -113,6 +126,17 @@ export function MentionTextarea({ as = "textarea", workspaceId, registration, va
     if (!option || !editor || !liveToken) return;
     const current = activeMentionAt(editor.value, editor.selectionStart ?? 0, editor.selectionEnd ?? 0);
     if (!current || current.start !== liveToken.start || current.query !== liveToken.query) return;
+    if (option.kind === "team") {
+      const result = insertMention(editor.value, current, option.username);
+      editor.value = result.value;
+      onInsert(result.value);
+      setDismissed(true);
+      setToken(null);
+      setSelectionError(false);
+      editor.focus();
+      editor.setSelectionRange(result.caret, result.caret);
+      return;
+    }
     choosingRef.current = true;
     setDismissed(true);
     setVerifying(true);
@@ -195,21 +219,29 @@ export function MentionTextarea({ as = "textarea", workspaceId, registration, va
     <div ref={containerRef} className="relative min-w-0">
       {as === "input" ? <input {...editorProps} /> : <textarea {...editorProps} rows={rows} />}
       {open && panelPlacement ? createPortal(
-        <div id={`${id}-list`} role="listbox" aria-label="Workspace members" style={panelPlacement} className="fixed z-50 min-w-0 overflow-y-auto rounded-sm border border-control-border bg-surface p-1 shadow-lg">
-          <p className="px-2 py-1 text-[0.7rem] font-semibold uppercase text-text-muted">Mention a workspace member</p>
-          {!ready || members.isFetching ? <p role="status" className="px-2 py-2 text-sm text-text-secondary">Searching members...</p> : null}
-          {ready && members.isError ? <p role="alert" className="px-2 py-2 text-sm text-danger">Members unavailable. Try typing again.</p> : null}
-          {ready && !members.isFetching && !members.isError && !options.length ? <p className="px-2 py-2 text-sm text-text-secondary">No matching members.</p> : null}
-          {options.map((member, index) => {
-            const identity = resolveUserIdentity(member);
+        <div id={`${id}-list`} role="listbox" aria-label="Workspace members and teams" style={panelPlacement} className="fixed z-50 min-w-0 overflow-y-auto rounded-sm border border-control-border bg-surface p-1 shadow-lg">
+          <p className="px-2 py-1 text-xs font-semibold text-text-secondary">Mention a person or a team</p>
+          {!ready || searching ? <p role="status" className="px-2 py-2 text-sm text-text-secondary">Searching members...</p> : null}
+          {ready && people && members.isError ? <p role="alert" className="px-2 py-2 text-sm text-danger">Members unavailable. Try typing again.</p> : null}
+          {ready && !searching && !(people && members.isError) && !options.length && !tooLarge.length ? <p className="px-2 py-2 text-sm text-text-secondary">No matching members.</p> : null}
+          {options.map((option, index) => {
+            const identity = option.kind === "person" ? resolveUserIdentity(option.member) : null;
             return (
-              <button key={member.id} id={`${id}-option-${index}`} role="option" aria-selected={index === selectedIndex} type="button" tabIndex={-1} onPointerDown={(event) => event.preventDefault()} onClick={() => void choose(index)} className={`flex min-h-11 w-full min-w-0 items-center gap-2 rounded-sm px-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-focus-ring ${index === selectedIndex ? "bg-surface-active" : "hover:bg-surface-hover"}`}>
-                <UserAvatar name={identity.avatarName} photo={identity.photo} className="size-7" />
-                <span className="min-w-0 flex-1 truncate font-medium text-text-primary">{identity.label}</span>
-                <span className="max-w-[48%] shrink-0 truncate text-xs text-brand-link">@{member.username}</span>
+              <button key={option.id} id={`${id}-option-${index}`} role="option" aria-selected={index === selectedIndex} type="button" tabIndex={-1} onPointerDown={(event) => event.preventDefault()} onClick={() => void choose(index)} className={`flex min-h-11 w-full min-w-0 items-center gap-2 rounded-sm px-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-focus-ring ${index === selectedIndex ? "bg-surface-active" : "hover:bg-surface-hover"}`}>
+                {option.kind === "person" && identity ? <>
+                  <UserAvatar name={identity.avatarName} photo={identity.photo} className="size-7" />
+                  <span className="min-w-0 flex-1 truncate font-medium text-text-primary">{identity.label}</span>
+                  <GuestLabel workspaceId={workspaceId} member={{ id: option.id }} />
+                  <span className="max-w-[48%] shrink-0 truncate text-xs text-brand-link">@{option.username}</span>
+                </> : option.kind === "team" ? <>
+                  <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-surface-active text-text-secondary"><UsersRound size={14} /></span>
+                  <span className="min-w-0 flex-1 truncate font-medium text-text-primary">@{option.username}<span className="sr-only"> · </span></span>
+                  <span className="max-w-[48%] shrink-0 truncate text-xs text-text-muted">{teamMentionHint(option.team)}</span>
+                </> : null}
               </button>
             );
           })}
+          {tooLarge.map((team) => <p key={team.id} className="px-2 py-2 text-xs text-text-muted">@{team.handle} · {TEAM_TOO_LARGE}</p>)}
         </div>, document.body
       ) : null}
       {verifying ? <p role="status" className="mt-1 text-xs text-text-muted">Checking member...</p> : null}

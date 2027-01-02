@@ -4,6 +4,8 @@ type TextRevealProps = {
   as: "h1" | "h2";
   text: string;
   phrases?: string[];
+  /** Each phrase on a line of its own. */
+  lines?: boolean;
   emphasisIndex?: number;
   id?: string;
   className?: string;
@@ -14,6 +16,7 @@ export function TextReveal({
   as: Heading,
   text,
   phrases = text.split(/\s+/),
+  lines = false,
   emphasisIndex,
   id,
   className = "",
@@ -22,7 +25,8 @@ export function TextReveal({
   return (
     <Heading
       id={id}
-      className={`text-reveal text-reveal--${variant} ${className}`}
+      // Not the bare "text-reveal": Tailwind makes that the bridge's green.
+      className={`text-reveal--${variant} ${className}`}
     >
       <span className="sr-only">{text}</span>
       <span aria-hidden="true">
@@ -38,7 +42,7 @@ export function TextReveal({
             >
               {phrase}
             </span>
-            {index < phrases.length - 1 ? " " : null}
+            {index < phrases.length - 1 ? (lines ? <br /> : " ") : null}
           </span>
         ))}
       </span>

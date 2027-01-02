@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { announcementFor } from "@/components/live/LiveProvider";
 import { KeptDraft } from "@/components/live/KeptDraft";
 import { clearDraft, draftKey, readDraft, writeDraft } from "./drafts";
-import { newRepliesLabel, useStableOrder } from "./useLiveThread";
+import { newRepliesLabel, useNewItems, useStableOrder } from "./useLiveThread";
 
 vi.mock("@/lib/trpc/api-client", () => ({ trpc: {} }));
 
@@ -14,6 +14,23 @@ describe("new reply pill and announcements", () => {
     expect(newRepliesLabel([{ id: "a", from: "Sam Adeyemi", own: false }])).toBe("1 new reply from Sam Adeyemi");
     expect(newRepliesLabel([{ id: "a", from: "Sam", own: false }, { id: "b", from: "Sam", own: false }])).toBe("2 new replies from Sam");
     expect(newRepliesLabel([{ id: "a", from: "Sam", own: false }, { id: "b", from: "Lee", own: false }])).toBe("2 new replies");
+  });
+
+  it("counts what arrived, not what was loaded from further back (newest first)", () => {
+    const item = (id: string) => ({ id, from: "Sam", own: false });
+    const arrived = vi.fn();
+    const container = { current: document.createElement("div") };
+    vi.stubGlobal("CSS", { escape: (value: string) => value });
+    const { result, rerender } = renderHook(({ items }) => useNewItems(container, items, true, arrived), { initialProps: { items: [item("c"), item("b")] } });
+    const older = [item("c"), item("b"), item("a")];
+    rerender({ items: older });
+    expect(arrived).not.toHaveBeenCalled();
+    expect(result.current.unseen).toEqual([]);
+    const newer = [item("d"), ...older];
+    rerender({ items: newer });
+    expect(arrived).toHaveBeenCalledExactlyOnceWith([item("d")]);
+    expect(result.current.unseen).toEqual([item("d")]);
+    vi.unstubAllGlobals();
   });
 
   it("groups what arrived together into one sentence per kind", () => {

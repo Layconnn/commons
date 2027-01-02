@@ -3,14 +3,15 @@ import { expect, test, type Page } from "@playwright/test";
 import { signUp } from "./helpers/live";
 
 // Landing motion FRD: eased scrolling (FR-9), a pointer on every clickable
-// control (FR-10), the hiding glass navbar (FR-11 to FR-13), sections that
-// enter as they scroll in (FR-1 to FR-3, FR-15), screenshots and cards that
-// answer scroll and the pointer (FR-4, FR-5), the hero light (FR-8), and the
-// calm version under reduced motion (FR-14).
+// control (FR-10), the hiding navbar (FR-11 to FR-13), sections that
+// enter as they scroll in (FR-1 to FR-3, FR-15), screenshots that drift with
+// scroll (FR-4), and the calm version under reduced motion (FR-14). The arch
+// redesign (FRD, FR-4 and FR-38) keeps all of this and removes what answered
+// the pointer or moved by itself: tilt, glow and the drifting lights.
 
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.2.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` } });
 
-const LANDING = ["/", "/features", "/decisions", "/security", "/changelog", "/roadmap", "/about", "/terms", "/privacy"];
+const LANDING = ["/", "/features", "/decisions", "/security", "/changelog", "/roadmap", "/about", "/terms", "/privacy", "/premises"];
 
 // Visible clickable controls whose cursor is wrong. Elements that set their
 // own cursor with a utility (cursor-text, cursor-grab, …) are left alone.
@@ -71,26 +72,29 @@ test("with reduced motion, scrolling is the browser's own", async ({ page }) => 
 });
 
 const navbar = (page: Page) => page.locator("header.mk-navbar");
-const onGlass = (page: Page) => page.getByTestId("navbar-bar").evaluate((bar) => {
+// Solid: the page does not show through it, and nothing is blurred behind it.
+const isSolid = (page: Page) => page.getByTestId("navbar-bar").evaluate((bar) => {
   const style = getComputedStyle(bar);
-  const blur = style.backdropFilter || (style as CSSStyleDeclaration & { webkitBackdropFilter?: string }).webkitBackdropFilter;
-  return Boolean(blur && blur !== "none") || style.backgroundColor !== "rgba(0, 0, 0, 0)";
+  return style.backdropFilter === "none" && /^rgb\(/.test(style.backgroundColor);
 });
 
-test("the navbar slides away while scrolling down and returns on glass when scrolling up", async ({ page }) => {
+test("the navbar slides away while scrolling down and returns, solid, when scrolling up", async ({ page }) => {
   await page.goto("/features");
   await expect(navbar(page)).toHaveAttribute("data-hidden", "false");
-  expect(await onGlass(page)).toBe(true);
+  expect(await isSolid(page)).toBe(true);
 
   await page.mouse.move(700, 400);
   await page.mouse.wheel(0, 900);
   await expect(navbar(page)).toHaveAttribute("data-hidden", "true");
   await expect.poll(() => navbar(page).evaluate((header) => header.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
 
+  // Let the ease arrive first: turned back half-way down, 200 px up is still
+  // further down the page, and the navbar is right to stay away.
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(890);
   await page.mouse.wheel(0, -200);
   await expect(navbar(page)).toHaveAttribute("data-hidden", "false");
   await expect.poll(() => navbar(page).evaluate((header) => header.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0);
-  expect(await onGlass(page)).toBe(true);
+  expect(await isSolid(page)).toBe(true);
 });
 
 test("the navbar comes back for the keyboard and stays while its menu is open", async ({ page }) => {
@@ -158,6 +162,48 @@ test("a section below the first screen enters once as it scrolls in, its cards o
   await expect(below).toHaveCSS("opacity", "1");
 });
 
+test("every section of Home enters as it is reached, and its lists follow one by one", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("html.mk-motion")).toHaveCount(1);
+  const sections = [["#decision", "ol", 4], ["#record", "dl", 5], ['section[aria-labelledby="found-title"]', "dl", 3], ['section[aria-labelledby="start-title"]', null, 0]] as const;
+  // All of them wait at first. The last is short enough to be reached with the one before it.
+  for (const [selector] of sections) {
+    await expect(page.locator(selector), selector).not.toHaveClass(/is-in/);
+    await expect(page.locator(selector), selector).toHaveCSS("opacity", "0");
+  }
+  for (const [selector, list, items] of sections) {
+    const section = page.locator(selector);
+    expect(await section.evaluate((element) => getComputedStyle(element).transitionDuration), selector).toBe("0.56s, 0.56s");
+    if (list) {
+      const stagger = section.locator(`${list}[data-reveal-stagger]`);
+      const look = await stagger.evaluate((element) => [...element.children].map((item) => { const style = getComputedStyle(item); return [style.opacity, style.transitionDuration, Math.round(parseFloat(style.transitionDelay) * 1000)]; }));
+      expect(look, selector).toEqual(Array.from({ length: items }, (_, index) => ["0", "0.48s, 0.48s", index * 60]));
+      await stagger.evaluate((element) => element.scrollIntoView({ block: "center" }));
+      await expect(stagger, selector).toHaveClass(/is-in/);
+      await expect(stagger.locator(":scope > *").last(), selector).toHaveCSS("opacity", "1");
+    } else await section.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    await expect(section, selector).toHaveClass(/is-in/);
+    await expect(section, selector).toHaveCSS("opacity", "1");
+  }
+  // The bridge is in the first screen and never waits for the scroll.
+  await expect(page.locator("[data-hero-bridge] [data-reveal-stagger]")).toHaveCount(0);
+});
+
+test("on a phone, every section of every public page can be reached: none waits for ever", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of LANDING) {
+    await page.goto(path);
+    await expect(page.locator("html.mk-motion")).toHaveCount(1);
+    await page.evaluate(async () => {
+      const pause = () => new Promise((resolve) => setTimeout(resolve, 60));
+      for (let y = 0; y < document.documentElement.scrollHeight; y += 400) { scrollTo({ top: y, behavior: "instant" }); await pause(); }
+    });
+    const waiting = () => page.evaluate(() => [...document.querySelectorAll("[data-reveal]:not(.is-in), [data-reveal-stagger]:not(.is-in)")].map((element) => element.id || element.getAttribute("aria-label") || element.tagName));
+    await expect.poll(waiting, { message: path }).toEqual([]);
+  }
+});
+
 test("with reduced motion or without JavaScript, every section is simply there", async ({ page, browser }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
@@ -173,9 +219,9 @@ test("with reduced motion or without JavaScript, every section is simply there",
   await context.close();
 });
 
-test("screenshots drift with scroll and tilt toward the pointer; cards lift and glow", async ({ page }) => {
+test("screenshots drift with scroll, and nothing tilts, lifts or glows under the pointer", async ({ page }) => {
   await page.goto("/features");
-  const frame = page.locator("[data-tilt]").first();
+  const frame = page.locator(".mk-parallax > *").first();
   await frame.evaluate((element) => element.scrollIntoView({ block: "center" }));
   await page.waitForTimeout(700);
 
@@ -188,45 +234,32 @@ test("screenshots drift with scroll and tilt toward the pointer; cards lift and 
   const second = await drift();
   expect(Math.abs(first)).toBeLessThanOrEqual(24);
   expect(Math.abs(second)).toBeLessThanOrEqual(24);
+  expect(second).not.toBe(first);
 
-  // Tilt: at most 4° toward the pointer, back at rest after leaving.
+  // The pointer over a screenshot or a card changes nothing about its shape.
+  const look = (element: Element) => {
+    const style = getComputedStyle(element);
+    return { transform: style.transform, glow: getComputedStyle(element, "::before").content };
+  };
   const box = (await frame.boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.95, box.y + box.height * 0.5);
-  await expect.poll(() => frame.evaluate((element) => parseFloat(element.style.getPropertyValue("--tilt-x")))).toBeGreaterThan(0);
-  expect(await frame.evaluate((element) => Math.abs(parseFloat(element.style.getPropertyValue("--tilt-x"))))).toBeLessThanOrEqual(4);
-  await page.mouse.move(2, 2);
-  await expect.poll(() => frame.evaluate((element) => element.style.getPropertyValue("--tilt-x"))).toBe("");
+  await page.waitForTimeout(400);
+  expect(await frame.evaluate(look)).toEqual({ transform: "none", glow: "none" });
 
-  // Glow: a card lifts by at most 3 px and its highlight follows the pointer.
-  const card = page.locator("[data-glow]").first();
+  const card = page.locator("[data-reveal-stagger] > div").first();
   await card.evaluate((element) => element.scrollIntoView({ block: "center" }));
   await page.waitForTimeout(1_000);
   const cardBox = (await card.boundingBox())!;
   await page.mouse.move(cardBox.x + 30, cardBox.y + 30);
-  await expect.poll(() => card.evaluate((element) => element.style.getPropertyValue("--mx"))).not.toBe("");
-  await expect.poll(() => card.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).m42)).toBeLessThan(0);
-  expect(await card.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).m42)).toBeGreaterThanOrEqual(-3);
+  await page.waitForTimeout(400);
+  expect(await card.evaluate(look)).toEqual({ transform: "none", glow: "none" });
 });
 
-test("on a touch screen nothing tilts", async ({ browser }) => {
-  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
-  const page = await context.newPage();
-  await page.goto("/features");
-  const frame = page.locator("[data-tilt]").first();
-  await frame.evaluate((element) => element.scrollIntoView({ block: "center" }));
-  const box = (await frame.boundingBox())!;
-  await page.touchscreen.tap(box.x + box.width * 0.9, box.y + 20);
-  await page.waitForTimeout(300);
-  expect(await frame.evaluate((element) => element.style.getPropertyValue("--tilt-x"))).toBe("");
-  await context.close();
-});
-
-test("the hero light pauses out of view and is the only repeating animation", async ({ page }) => {
-  await page.goto("/");
-  const repeating = () => page.evaluate(() => document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations === Infinity).map((animation) => (animation.effect as KeyframeEffect).target?.className ?? ""));
-  const names = await repeating();
-  expect(names.length).toBeGreaterThan(0);
-  expect(names.every((name) => String(name).includes("mk-light"))).toBe(true);
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-  await expect.poll(() => page.locator(".mk-light").first().evaluate((light) => getComputedStyle(light).animationPlayState)).toBe("paused");
+test("nothing on the landing pages repeats for ever", async ({ page }) => {
+  for (const path of LANDING) {
+    await page.goto(path);
+    await page.waitForTimeout(300);
+    const repeating = await page.evaluate(() => document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations === Infinity).map((animation) => String((animation.effect as KeyframeEffect).target?.className ?? "")));
+    expect(repeating, path).toEqual([]);
+  }
 });

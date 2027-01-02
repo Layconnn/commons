@@ -8,7 +8,13 @@ vi.mock("@/lib/trpc/api-client", () => ({
   trpc: { useUtils: () => ({ client: { live: { token: { query: mocks.token } } } }) },
 }));
 
-import { LiveProvider, LiveStatusNote } from "./LiveProvider";
+import { LiveProvider, LiveStatusNote, useDocChannel } from "./LiveProvider";
+
+// A page holding its channel open, showing what arrived (H4).
+function OpenPage({ pageId, seen }: { pageId: string; seen: string[] }) {
+  const channel = useDocChannel(pageId, (message) => seen.push(`${message.name}:${message.data}:${message.clientId ?? "server"}`));
+  return <p data-testid="doc-ready">{channel.ready ? "ready" : "waiting"}</p>;
+}
 
 // A stand-in for the browser's EventSource, driven by the test.
 class FakeSource {
@@ -17,9 +23,13 @@ class FakeSource {
   onmessage: ((event: { data: string }) => void) | null = null;
   onerror: (() => void) | null = null;
   closed = false;
+  listeners = new Map<string, ((event: { data: string }) => void)[]>();
   constructor(public url: string) { FakeSource.all.push(this); }
   close() { this.closed = true; }
+  addEventListener(name: string, listener: (event: { data: string }) => void) { this.listeners.set(name, [...(this.listeners.get(name) ?? []), listener]); }
   send(notice: object) { this.onmessage?.({ data: JSON.stringify(notice) }); }
+  // A page channel message (H4), as the stream route sends it.
+  sendDoc(message: object) { for (const listener of this.listeners.get("doc") ?? []) listener({ data: JSON.stringify(message) }); }
 }
 
 let queryClient: QueryClient;
@@ -67,6 +77,27 @@ describe("LiveProvider", () => {
     act(() => { vi.advanceTimersByTime(200); });
     expect(invalidate).toHaveBeenCalledTimes(1);
     expect(invalidate.mock.calls[0]![0]).toMatchObject({ refetchType: "active" });
+  });
+
+  it("opens a page channel through the local stream and delivers its messages (H4)", async () => {
+    const seen: string[] = [];
+    render(
+      <QueryClientProvider client={queryClient}>
+        <LiveProvider userId="u1"><OpenPage pageId="cpage00000000000000000001" seen={seen} /></LiveProvider>
+      </QueryClientProvider>,
+    );
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    const source = FakeSource.all.at(-1)!;
+    expect(source.url).toBe("/api/live/stream?docs=cpage00000000000000000001");
+    expect(mocks.token).toHaveBeenLastCalledWith({ docs: ["cpage00000000000000000001"] });
+    act(() => { source.onopen?.(); });
+    expect(screen.getByTestId("doc-ready").textContent).toBe("ready");
+    act(() => {
+      source.sendDoc({ channel: "doc:cpage00000000000000000001", name: "u", data: "{}" });
+      source.sendDoc({ channel: "doc:cpage00000000000000000001", name: "a", data: "x", clientId: "u2" });
+      source.sendDoc({ channel: "doc:cother000000000000000001", name: "u", data: "{}" });
+    });
+    expect(seen).toEqual(["u:{}:server", "a:x:u2"]);
   });
 
   it("ignores malformed notices", async () => {

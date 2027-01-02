@@ -1,0 +1,65 @@
+{
+  "number": 74,
+  "statement": ".NET 9 is supported",
+  "answer": "NO_LONGER",
+  "changedOn": "2026-11-10",
+  "kind": "END_OF_SUPPORT",
+  "notice": ".NET 9 is no longer supported",
+  "why": "Microsoft ships security updates only for supported .NET versions.",
+  "holdsWhen": null,
+  "ifYouReliedOnIt": "Plan a move to a supported version. The index lists .NET 10 as supported until 14 November 2028.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2026-11-10",
+      "text": "Support for .NET 9 ends. Its last release, 9.0.23, comes out the same day.",
+      "sourceUrl": "https://raw.githubusercontent.com/dotnet/core/main/release-notes/releases-index.json",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://raw.githubusercontent.com/dotnet/core/main/release-notes/releases-index.json",
+  "sourceName": ".NET releases index",
+  "evidence": [
+    {
+      "type": "SCHEDULE",
+      "quote": "\"channel-version\": \"9.0\", \"latest-release\": \"9.0.23\", \"latest-release-date\": \"2026-11-10\", \"security\": true, \"latest-runtime\": \"9.0.23\", \"latest-sdk\": \"9.0.321\", \"product\": \".NET\", \"support-phase\": \"eol\", \"release-type\": \"sts\", \"releases.json\": \"https://builds.dotnet.microsoft.com/dotnet/release-metadata/9.0/releases.json\", \"supported-os.json\": \"https://builds.dotnet.microsoft.com/dotnet/release-metadata/9.0/supported-os.json\", \"eol-date\": \"2026-11-10\"",
+      "url": "https://raw.githubusercontent.com/dotnet/core/main/release-notes/releases-index.json"
+    }
+  ],
+  "match": {
+    "names": [
+      ".net",
+      "dotnet",
+      ".net core"
+    ],
+    "version": "9",
+    "ids": [
+      "net9.0"
+    ]
+  },
+  "examples": {
+    "match": [
+      "Build the new API on .NET 9.",
+      "All projects target net9.0.",
+      ".NET 9 is supported, so we can ship on it."
+    ],
+    "noMatch": [
+      "We rejected .NET 9 because of its short support.",
+      "Target .NET 10 for the new service.",
+      ".NET 9 or newer is required."
+    ]
+  },
+  "repository": {
+    "docker": [
+      "dotnet/sdk",
+      "dotnet/aspnet",
+      "dotnet/runtime"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "verifying agent",
+    "verifiedOn": "2027-01-01"
+  }
+}

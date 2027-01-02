@@ -2,7 +2,7 @@
 
 import { trpc } from "@/lib/trpc/api-client";
 
-export type SavedTarget = { discussionId: string } | { commentId: string } | { decisionId: string };
+export type SavedTarget = { discussionId: string } | { commentId: string } | { decisionId: string } | { pageId: string };
 
 export function useSavedIds(workspaceId: string) {
   return trpc.saved.idsInWorkspace.useQuery({ workspaceId }, { enabled: Boolean(workspaceId) });
@@ -22,8 +22,9 @@ export function useSetSaved(workspaceId: string) {
   });
 }
 
-export function isSaved(ids: { discussionIds: string[]; commentIds: string[]; decisionIds: string[] } | undefined, target: SavedTarget) {
+export function isSaved(ids: { discussionIds: string[]; commentIds: string[]; decisionIds: string[]; pageIds?: string[] } | undefined, target: SavedTarget) {
   if (!ids) return false;
+  if ("pageId" in target) return (ids.pageIds ?? []).includes(target.pageId);
   if ("discussionId" in target) return ids.discussionIds.includes(target.discussionId);
   if ("commentId" in target) return ids.commentIds.includes(target.commentId);
   return ids.decisionIds.includes(target.decisionId);

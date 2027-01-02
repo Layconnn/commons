@@ -1,13 +1,17 @@
 import { randomBytes } from "node:crypto";
 
-import { allowedFileType, FILE_LIMITS, isImageType, STORAGE_KINDS, storageKind, type CreateUploadInput } from "@repo/validators/files";
-import type { Prisma, WorkspaceRole } from "../../../app/generated/prisma/client";
+import { allowedFileType, FILE_LIMITS, isImageType, STORAGE_KINDS, storageKind, type AttachToPageInput, type CreateUploadInput, type PageAttachmentsInput } from "@repo/validators/files";
+import { Prisma, type WorkspaceRole } from "../../../app/generated/prisma/client";
 
-import { prisma } from "../../db/prisma";
+import { prisma, prismaTx } from "../../db/prisma";
 import { AppError } from "../../errors/app-error";
+import { guestDecisionAccess } from "../../guests/guest-access";
+import { canReadPage, requirePage } from "../../pages/page.access";
+import { canReadConversation } from "../conversation.access";
 import { getMembershipRole } from "../workspace.access";
 import { canPerformWorkspaceAction, WORKSPACE_ACTIONS } from "../workspace.permissions";
 import { configuredStorage, type FileStorage } from "./storage";
+import { notHeldSql } from "../../two-step/context";
 
 // Attachments (file uploads PRD): upload URLs with limits (FR-2, FR-4, FR-5),
 // checking and claiming uploads for a post (FR-3), downloads through a
@@ -38,7 +42,8 @@ export function contentDisposition(type: "inline" | "attachment", fileName: stri
   return `${type}; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(fileName).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`;
 }
 
-export type AttachmentTarget = { discussionId: string } | { commentId: string } | { decisionId: string };
+// Real time (H3 FR-21): messages carry files too. Knowledge (H4 FR-19): so do pages.
+export type AttachmentTarget = { discussionId: string } | { commentId: string } | { decisionId: string } | { messageId: string } | { pageId: string };
 
 // What a post shows of its files (FR-7). Selected with the post itself.
 export const attachmentsSelect = {
@@ -120,8 +125,8 @@ export const attachmentService = {
 
     const attachment = await prisma.$transaction(async (tx) => {
       const member = await tx.$queryRaw<Array<{ role: WorkspaceRole }>>`
-        SELECT "role" FROM "WorkspaceMember"
-        WHERE "workspaceId" = ${input.workspaceId} AND "userId" = ${userId}
+        SELECT "role" FROM "WorkspaceMember" -- membership: full
+        WHERE "workspaceId" = ${input.workspaceId} AND "userId" = ${userId} AND "role" <> 'GUEST' AND ${notHeldSql(userId, Prisma.sql`"workspaceId"`)}
         FOR SHARE
       `;
       if (!member[0] || !canPerformWorkspaceAction(member[0].role, WORKSPACE_ACTIONS.CREATE_COMMENT)) {
@@ -183,6 +188,26 @@ export const attachmentService = {
     }
   },
 
+  // Knowledge (H4 FR-19): claims one of the caller's uploads for a page they
+  // can edit, after the same storage checks as a post. The page's image and
+  // file blocks point at it; deleting a block keeps the file until the page
+  // is purged (the attachment cascades with the page).
+  async attachToPage(userId: string, input: AttachToPageInput, options: { storage?: FileStorage | null; now?: Date } = {}): Promise<PublicAttachment> {
+    const page = await requirePage(prisma, userId, input.pageId, "edit");
+    await this.verifyUploads(userId, page.workspaceId, [input.attachmentId], options);
+    return prisma.$transaction(async (tx) => {
+      const position = await tx.attachment.count({ where: { pageId: page.id } });
+      await this.attach(tx, { userId, workspaceId: page.workspaceId, attachmentIds: [input.attachmentId], target: { pageId: page.id }, startPosition: position, now: options.now });
+      return tx.attachment.findUniqueOrThrow({ where: { id: input.attachmentId }, select: attachmentsSelect.select });
+    });
+  },
+
+  // The page's files, for its file cards and image blocks (readers included).
+  async forPage(userId: string, input: PageAttachmentsInput): Promise<PublicAttachment[]> {
+    const page = await requirePage(prisma, userId, input.pageId, "read", { guests: true });
+    return prisma.attachment.findMany({ where: { pageId: page.id, status: "ATTACHED" }, ...attachmentsSelect });
+  },
+
   // FR-11: makes a post's files exactly `desired`, in that order. Files no
   // longer listed are removed (their storage objects queued for deletion), new
   // uploads are claimed (verify them first), and the rest are reordered.
@@ -215,17 +240,28 @@ export const attachmentService = {
     const attachment = await prisma.attachment.findUnique({
       where: { id: attachmentId },
       select: {
-        key: true, fileName: true, contentType: true, status: true, workspaceId: true, discussionId: true, decisionId: true,
+        key: true, fileName: true, contentType: true, status: true, workspaceId: true, discussionId: true, decisionId: true, pageId: true,
         comment: { select: { workspaceId: true } },
         decision: { select: { deletedAt: true } },
+        message: { select: { workspaceId: true, conversationId: true, deletedAt: true } },
       },
     });
     if (!attachment || attachment.status !== "ATTACHED") throw notFound;
     if (attachment.comment && attachment.comment.workspaceId !== attachment.workspaceId) throw notFound;
     if (attachment.decision?.deletedAt) throw notFound;
+    // A message's file: only people who can read its conversation (H3 FR-21, NFR-2).
+    if (attachment.message) {
+      if (attachment.message.workspaceId !== attachment.workspaceId || attachment.message.deletedAt) throw notFound;
+      if (!(await canReadConversation(prisma, userId, attachment.message.conversationId, { guests: true }))) throw notFound;
+    }
+    // A page's file: only people who can read the page (H4 FR-19, NFR-2).
+    if (attachment.pageId && !(await canReadPage(prisma, userId, attachment.pageId, { guests: true }))) throw notFound;
+    // A guest opens the files of what is shared with them (H7 FR-20): the two
+    // checks above, or a decision's grant. Never a discussion's or a reply's.
     const role = await getMembershipRole(attachment.workspaceId, userId);
+    const shared = !role && (attachment.message || attachment.pageId || (attachment.decisionId && await guestDecisionAccess(prismaTx, userId, attachment.decisionId)));
     const action = attachment.decisionId ? WORKSPACE_ACTIONS.READ : WORKSPACE_ACTIONS.READ_DISCUSSION;
-    if (!role || !canPerformWorkspaceAction(role, action)) throw notFound;
+    if (!shared && (!role || !canPerformWorkspaceAction(role, action))) throw notFound;
     // Only images are shown in the browser, unless asked to download; everything
     // else always downloads (NFR-2).
     const disposition = contentDisposition(isImageType(attachment.contentType) && !options.download ? "inline" : "attachment", attachment.fileName);

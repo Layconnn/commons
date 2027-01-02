@@ -47,6 +47,16 @@ describe("JoinPage", () => {
     expect(mocks.push).toHaveBeenCalledWith("/workspace/w1");
   });
 
+  it("a guest invite says what a guest is and opens what was shared (H7 FR-21)", () => {
+    mocks.user = { username: "gus" };
+    mocks.describe.data = invitation({ role: "GUEST" });
+    mocks.join.mutate.mockImplementation((_input, options) => options.onSuccess({ workspaceId: "w1", joined: true }));
+    render(<JoinPage token="tok_123" />);
+    expect(screen.getByText("You will join as a guest, signed in as gus. You will see only what they shared with you.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Join Platform" }));
+    expect(mocks.push).toHaveBeenCalledWith("/workspace/w1/shared");
+  });
+
   it("tells a member they are already in and links to the workspace", () => {
     mocks.user = { username: "sam" };
     mocks.describe.data = invitation({ alreadyMember: true });

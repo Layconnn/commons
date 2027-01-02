@@ -21,13 +21,21 @@ vi.mock("@/hooks/useHome", () => ({
   useWorkspacePulse: () => ({ data: { workspaces: mocks.workspaces }, error: null, isLoading: false }),
   useDismissNeeds: () => ({ dismiss: { mutate: mocks.dismiss, isPending: false }, dismissAll: { mutate: mocks.dismissAll, isPending: false } }),
 }));
+vi.mock("@/components/home/ReliedOn", () => ({ ReliedOn: () => <p>Reasons</p> }));
 vi.mock("@/components/home/WorkspaceActivity", () => ({ WorkspaceActivity: () => <p>Workspace list</p> }));
+// Decision health has its own tests (components/decision-insights).
+vi.mock("@/components/decision-insights/HomeHealthCard", () => ({ HomeHealthCard: () => null }));
+// Delivery chips (H5 row 4) have their own tests (components/work/delivery).
+vi.mock("@/components/work/delivery/DeliveryChip", () => ({ DeliveryChip: () => null }));
+// Catch me up cards (H6 row 4) have their own tests (components/intelligence/catch-up).
+vi.mock("@/components/intelligence/catch-up/CatchUpCards", () => ({ CatchUpCards: () => null }));
 vi.mock("@/components/home/HomeActions", () => ({
-  ReviewActions: ({ title, version }: { title: string; version: number }) => <p>Review actions for {title} at version {version}</p>,
+  ReviewActions: ({ title, version, answered, decide, onAnswered }: { title: string; version: number; answered: boolean; decide: boolean; onAnswered: () => void }) => <p onClick={onAnswered} data-answered={answered} data-decide={decide}>Review actions for {title} at version {version}</p>,
   QuickReply: ({ parentCommentId, onReplied }: { parentCommentId: string | null; onReplied: () => void }) => <p data-reply-to={parentCommentId ?? "discussion"} onClick={onReplied}>Quick reply</p>,
 }));
 
-import { HomePage as Home, greeting, needReason, reviewProgress } from "./HomePage";
+import { HomePage as Home, briefingLine, greeting } from "./HomePage";
+import { needReason, reviewProgress } from "./NeedItems";
 import { TopBarSlotProvider } from "@/components/shell/TopBarActions";
 import { useUiStore } from "@/stores/ui.store";
 
@@ -62,22 +70,19 @@ describe("HomePage", () => {
     render(<HomePage />);
     expect(screen.getByRole("heading", { name: "Needs you · 0" })).toBeTruthy();
     expect(screen.getByText("You're all caught up")).toBeTruthy();
-    expect(screen.getByText("Nothing needs you")).toBeTruthy();
+    expect(screen.getByText("Nothing needs you right now.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Mark all done" })).toBeNull();
   });
 
   it("sums up the briefing under the greeting", () => {
-    mocks.needs = { total: 3, items: [need({})] };
+    mocks.needs = { total: 3, items: [need({}), need({}), need({ kind: "REVISIT", decisionId: "d9", discussionId: null, notificationId: null })] };
     mocks.decisions = [{ decisionId: "d1", workspace: ws, question: "Adopt Playwright", action: "FINALIZED", actor: "Sam", at: new Date(), replacement: null }];
     render(<HomePage />);
-    const header = screen.getByRole("banner");
-    expect(header.textContent).toContain("Your briefing · ");
-    expect(header.textContent).toContain("3 things need you");
-    expect(header.textContent).toContain("1 decision this week");
-    expect(header.textContent).toContain("1 workspace");
+    expect(screen.getByText("One decision is due another look. Two other things need you. One decision was made this week.")).toBeTruthy();
+    expect(screen.getByText(new Intl.DateTimeFormat("en", { weekday: "long", day: "numeric", month: "long" }).format(new Date()))).toBeTruthy();
   });
 
-  it("shows each kind as a card with who, why, the words and a way in", () => {
+  it("shows each kind as a row with who, why, the words and a way in", () => {
     mocks.needs = { total: 5, items: [
       need({ excerpt: "Can we check it on the favicon?" }),
       need({ id: "w", kind: "PROPOSAL_WAITING", title: "Move to Vercel Queues", decisionId: "c000000000000000000000003", discussionId: null, notificationId: null, at: new Date(Date.now() - 3 * DAY), outcome: "Use Vercel Queues.", rationale: "No server to run.", reviews: { approved: 1, requested: 2 } }),
@@ -87,24 +92,22 @@ describe("HomePage", () => {
     ] };
     render(<HomePage />);
     const rows = within(screen.getByRole("list", { name: "Needs you" })).getAllByRole("listitem");
-    expect(rows[0]!.textContent).toContain("Sam mentioned you in Pricing for small teams · Platform");
-    expect(rows[0]!.querySelector("blockquote")!.textContent).toBe("Can we check it on the favicon?");
+    expect(rows[0]!.textContent).toContain("Sam mentioned you 2 hours ago · Platform");
+    expect(rows[0]!.querySelector("blockquote")!.textContent).toBe("“Can we check it on the favicon?”");
     expect(within(rows[0]!).getByRole("link", { name: "Pricing for small teams" }).getAttribute("href")).toBe(`/workspace/${ws.id}/discussions/c000000000000000000000002`);
     expect(within(rows[0]!).getByRole("link", { name: "Open discussion" })).toBeTruthy();
 
-    expect(rows[1]!.textContent).toContain("Sam proposed a decision · Platform");
+    expect(rows[1]!.textContent).toContain("Sam proposed this 3 days ago, and it needs a decision · Platform");
     expect(within(rows[1]!).getByRole("heading", { level: 3, name: "Move to Vercel Queues" })).toBeTruthy();
-    expect(within(rows[1]!).getByText("Decision needed · 3 days").className).toContain("bg-attention-soft");
     expect(within(rows[1]!).getByText("Use Vercel Queues.")).toBeTruthy();
     expect(within(rows[1]!).getByText("No server to run.")).toBeTruthy();
     expect(rows[1]!.textContent).toContain("1 of 2 approved");
     expect(within(rows[1]!).getByRole("link", { name: "Open decision" }).getAttribute("href")).toBe(`/workspace/${ws.id}/decisions/c000000000000000000000003`);
-    expect(within(rows[2]!).getByText("Decision needed · less than a day").className).not.toContain("bg-attention-soft");
     expect(rows[2]!.textContent).toContain("No reviewers yet");
 
-    expect(rows[3]!.textContent).toContain("Sam replied in Which queue?");
+    expect(rows[3]!.textContent).toContain("Sam replied to your discussion 2 hours ago · Platform");
     expect(rows[3]!.querySelector("blockquote")).toBeNull();
-    expect(rows[4]!.textContent).toContain("Your proposal · open for 1 day · no reviewers yet · Platform");
+    expect(rows[4]!.textContent).toContain("You proposed this yesterday · Platform");
     expect(within(rows[4]!).queryByRole("button")).toBeNull();
   });
 
@@ -143,11 +146,10 @@ describe("HomePage", () => {
     ];
     render(<HomePage />);
     const rows = within(screen.getByRole("list", { name: "Decided this week" })).getAllByRole("listitem");
-    expect(rows[0]!.textContent).toContain("Today · Decided · Platform");
-    expect(rows[0]!.textContent).toContain("“One journey per release.”");
-    expect(rows[0]!.textContent).toContain("Finalized by Sam");
-    expect(rows[1]!.textContent).toContain("Yesterday · Replaced · Platform");
-    expect(rows[1]!.textContent).toContain("Use BullMQ → Use Vercel Queues");
+    expect(rows[0]!.textContent).toContain("Decided today by Sam in Platform");
+    expect(rows[0]!.textContent).toContain("One journey per release.");
+    expect(rows[1]!.textContent).toContain("Replaced yesterday by Maya in Platform");
+    expect(rows[1]!.textContent).toContain("Use Vercel Queues replaces Use BullMQ");
     expect(within(rows[1]!).getByRole("link", { name: "Use Vercel Queues" }).getAttribute("href")).toBe(`/workspace/${ws.id}/decisions/d3`);
   });
 
@@ -197,9 +199,9 @@ describe("HomePage", () => {
     render(<HomePage />);
     const pickUp = screen.getByRole("region", { name: "Pick up where you left off" });
     const links = within(pickUp).getAllByRole("link");
-    expect(links[0]!.textContent).toBe("Discussion · PlatformWhich logo?");
+    expect(links[0]!.textContent).toBe("Which logo?Discussion in Platform");
     expect(links[1]!.getAttribute("href")).toBe(`/workspace/${ws.id}/decisions`);
-    expect(links[1]!.textContent).toBe("Page · PlatformOpen decisions");
+    expect(links[1]!.textContent).toBe("Open decisionsPage in Platform");
   });
 });
 
@@ -210,23 +212,22 @@ describe("Home helpers", () => {
 
   it("explains how long a proposal has waited", () => {
     const now = Date.parse("2026-11-23T12:00:00Z");
-    expect(needReason(need({ kind: "PROPOSAL_WAITING", at: new Date(now - 30 * 60 * 1000) }) as never, now)).toBe("Proposed by Sam · waiting less than a day for a decision");
-    expect(needReason(need({ kind: "OWN_PROPOSAL", at: new Date(now - DAY - 5) }) as never, now)).toBe("Your proposal · open for 1 day");
-    expect(needReason(need({ kind: "MENTION", actor: null }) as never, now)).toBe("Someone mentioned you");
+    expect(needReason(need({ kind: "PROPOSAL_WAITING", at: new Date(now - 30 * 60 * 1000) }) as never, now)).toBe("Sam proposed this 30 minutes ago, and it needs a decision");
+    expect(needReason(need({ kind: "OWN_PROPOSAL", at: new Date(now - DAY - 5) }) as never, now)).toBe("You proposed this yesterday");
+    expect(needReason(need({ kind: "MENTION", actor: null, at: new Date(now - 2 * 60 * 60 * 1000) }) as never, now)).toBe("Someone mentioned you 2 hours ago");
   });
 
   it("puts a review request in words, linking to the decision", () => {
     mocks.needs = { total: 1, items: [need({ id: "rv", kind: "REVIEW_REQUESTED", title: "Offer a free plan", discussionId: null, decisionId: "c000000000000000000000005", notificationId: null, at: new Date(Date.now() - 2 * DAY) })] };
     render(<HomePage />);
     const row = within(screen.getByRole("list", { name: "Needs you" })).getByRole("listitem");
-    expect(row.textContent).toContain("Sam asked you to review · Platform");
-    expect(within(row).getByText("Waiting on you · 2 days").className).toContain("bg-attention-soft");
+    expect(row.textContent).toContain("Sam asked you to review this 2 days ago · Platform");
     expect(within(row).getByRole("link", { name: "Offer a free plan" }).getAttribute("href")).toBe(`/workspace/${ws.id}/decisions/c000000000000000000000005`);
     expect(within(row).getByRole("link", { name: "Review" }).getAttribute("href")).toBe(`/workspace/${ws.id}/decisions/c000000000000000000000005`);
     expect(within(row).queryByRole("button")).toBeNull();
   });
 
-  it("answers a review from its card when the version is known, and replies in the thread", () => {
+  it("answers a review from its row when the version is known, and replies in the thread", () => {
     cleanup();
     mocks.needs = { total: 2, items: [
       need({ id: "rv", kind: "REVIEW_REQUESTED", title: "Offer a free plan", discussionId: null, decisionId: "c000000000000000000000005", notificationId: null, decisionVersion: 4 }),
@@ -240,6 +241,60 @@ describe("Home helpers", () => {
     expect(reply.getAttribute("data-reply-to")).toBe("c000000000000000000000007");
     fireEvent.click(reply);
     expect(mocks.dismiss).toHaveBeenCalledWith({ notificationIds: ["c000000000000000000000009"] });
+  });
+
+  it("leads with the first decision due another look, without saying it reopened", () => {
+    cleanup();
+    mocks.needs = { total: 3, items: [
+      need({ id: "rv", kind: "REVIEW_REQUESTED", title: "Offer a free plan", discussionId: null, decisionId: "d5", notificationId: null, decisionVersion: 1 }),
+      need({ id: "r1", kind: "REVISIT", title: "Sessions live in Redis", actor: null, discussionId: null, decisionId: "d6", notificationId: null, outcome: "Keep sessions in Redis." }),
+      need({ id: "r2", kind: "REVISIT", title: "Use one region", actor: null, discussionId: null, decisionId: "d7", notificationId: null }),
+    ] };
+    render(<HomePage />);
+    const rows = within(screen.getByRole("list", { name: "Needs you" })).getAllByRole("listitem");
+    expect(rows.map((row) => within(row).getByRole("heading", { level: 3 }).textContent)).toEqual(["Sessions live in Redis", "Offer a free plan", "Use one region"]);
+    const band = rows[0]!.querySelector("article")!;
+    expect(band.className).toContain("on-coral");
+    expect(band.textContent).toMatch(/^Time to revisit · due .* · Platform/);
+    expect(band.textContent).toContain("Keep sessions in Redis.");
+    expect(within(band).getByRole("link", { name: "Revisit" }).getAttribute("href")).toBe(`/workspace/${ws.id}/decisions/d6`);
+    expect(rows[2]!.querySelector(".on-coral")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/reopened/i);
+  });
+
+  it("keeps an answered review in its place, as one row with what it waits for next (FR-26)", () => {
+    cleanup();
+    const asked = need({ id: "rv", kind: "REVIEW_REQUESTED", title: "Offer a free plan", discussionId: null, decisionId: "d5", notificationId: null, decisionVersion: 4 });
+    const waits = { ...asked, id: "waiting:d5", kind: "PROPOSAL_WAITING" };
+    const other = need({ id: "m", title: "Pricing" });
+    const titles = () => within(screen.getByRole("list", { name: "Needs you" })).getAllByRole("heading", { level: 3 }).map((title) => title.textContent);
+    const actions = () => screen.getByText(/Review actions for Offer a free plan/);
+
+    mocks.needs = { total: 2, items: [asked, other] };
+    const { rerender } = render(<HomePage />);
+    fireEvent.click(actions());
+    // The server no longer asks, and a manager may now decide it.
+    mocks.needs = { total: 2, items: [other, waits] };
+    rerender(<HomePage />);
+    expect(titles()).toEqual(["Offer a free plan", "Pricing"]);
+    expect(actions().dataset).toMatchObject({ answered: "true", decide: "true" });
+
+    // Edited since, so they are asked again about the new version.
+    mocks.needs = { total: 2, items: [{ ...asked, decisionVersion: 5 }, other] };
+    rerender(<HomePage />);
+    expect(actions().textContent).toContain("at version 5");
+    expect(actions().dataset.answered).toBe("false");
+    // That request is withdrawn: the earlier answer does not come back.
+    mocks.needs = { total: 1, items: [other] };
+    rerender(<HomePage />);
+    expect(titles()).toEqual(["Pricing"]);
+  });
+
+  it("writes the sentence under the greeting", () => {
+    expect(briefingLine({ needs: 0, due: 0, decided: 0 })).toBe("Nothing needs you right now.");
+    expect(briefingLine({ needs: 1, due: 0, decided: undefined })).toBe("One thing needs you.");
+    expect(briefingLine({ needs: 2, due: 2, decided: 0 })).toBe("Two decisions are due another look.");
+    expect(briefingLine({ needs: 14, due: 1, decided: 2 })).toBe("One decision is due another look. 13 other things need you. Two decisions were made this week.");
   });
 
   it("puts review progress in words", () => {

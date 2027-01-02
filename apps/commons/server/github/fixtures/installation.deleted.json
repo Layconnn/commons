@@ -1,0 +1,23 @@
+{
+  "action": "deleted",
+  "installation": {
+    "id": 1000001,
+    "account": {
+      "login": "acme",
+      "id": 5001,
+      "type": "Organization"
+    }
+  },
+  "repositories": [
+    {
+      "id": 2000001,
+      "full_name": "Acme/Web",
+      "private": true
+    }
+  ],
+  "sender": {
+    "login": "ada-gh",
+    "id": 99,
+    "type": "User"
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "number": 31,
+  "statement": "Redis is BSD licensed",
+  "answer": "NO_LONGER",
+  "changedOn": "2024-03-20",
+  "kind": "LICENSE",
+  "notice": "Redis is no longer BSD licensed",
+  "why": "Teams chose Redis because the BSD license let them run, change and host it freely.",
+  "holdsWhen": "Version 7.2 and earlier keep the license.",
+  "ifYouReliedOnIt": "Check which version you run. From 7.4 the license is different, and from Redis 8 you can also choose AGPLv3.",
+  "instead": null,
+  "history": [
+    {
+      "on": "2024-03-20",
+      "text": "Redis moves version 7.4 and later to RSALv2 and SSPLv1.",
+      "sourceUrl": "https://redis.io/blog/redis-adopts-dual-source-available-licensing/",
+      "answer": "NO_LONGER"
+    },
+    {
+      "on": "2025-05-01",
+      "text": "Redis 8 adds AGPLv3, an open source license, as a third choice. It does not bring the BSD license back.",
+      "sourceUrl": "https://redis.io/blog/agplv3/"
+    }
+  ],
+  "sourceUrl": "https://redis.io/blog/redis-adopts-dual-source-available-licensing/",
+  "sourceName": "Redis",
+  "evidence": [
+    {
+      "type": "LICENSE",
+      "quote": "Starting with Redis 7.4, Redis will be dual-licensed under the Redis Source Available License (RSALv2) and Server Side Public License (SSPLv1)",
+      "url": "https://redis.io/blog/redis-adopts-dual-source-available-licensing/"
+    },
+    {
+      "type": "LICENSE",
+      "quote": "This means all source code and releases prior to the change remain under the 3-clause BSD license.",
+      "url": "https://redis.io/blog/redis-adopts-dual-source-available-licensing/"
+    }
+  ],
+  "match": {
+    "names": [
+      "redis"
+    ],
+    "claim": [
+      "bsd"
+    ]
+  },
+  "examples": {
+    "match": [
+      "Use Redis for the queue, because Redis is BSD licensed.",
+      "Redis has a BSD license, so we can host it for customers.",
+      "BSD-licensed Redis fits our policy."
+    ],
+    "noMatch": [
+      "Use Redis for sessions.",
+      "Redis 7.2 is BSD licensed.",
+      "We rejected Redis because it is no longer BSD licensed."
+    ]
+  },
+  "repository": {
+    "docker": [
+      "redis"
+    ],
+    "brokenFrom": "7.4"
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "verifying agent",
+    "verifiedOn": "2027-01-01"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "number": 66,
+  "statement": "rustls-pemfile is maintained",
+  "answer": "NO_LONGER",
+  "knownBy": "2027-01-01",
+  "kind": "RETIRED",
+  "notice": "rustls-pemfile is no longer maintained",
+  "why": "It reads certificates and keys, so an unfixed bug in it matters.",
+  "holdsWhen": null,
+  "ifYouReliedOnIt": "Use the PEM code in rustls-pki-types 1.9.0 or later. The advisory says the last rustls-pemfile is a thin layer over the same code.",
+  "instead": "rustls-pki-types",
+  "history": [
+    {
+      "on": "2025-08",
+      "text": "The repository is archived.",
+      "sourceUrl": "https://rustsec.org/advisories/RUSTSEC-2025-0134.html"
+    },
+    {
+      "on": "2025-11-28",
+      "text": "The RustSec database reports the crate as unmaintained.",
+      "sourceUrl": "https://rustsec.org/advisories/RUSTSEC-2025-0134.html",
+      "answer": "NO_LONGER"
+    }
+  ],
+  "sourceUrl": "https://rustsec.org/advisories/RUSTSEC-2025-0134.html",
+  "sourceName": "RustSec advisory RUSTSEC-2025-0134",
+  "evidence": [
+    {
+      "type": "ADVISORY",
+      "quote": "The rustls-pemfile crate is no longer maintained. The repository has been archived since August 2025",
+      "url": "https://rustsec.org/advisories/RUSTSEC-2025-0134.html"
+    }
+  ],
+  "match": {
+    "ids": [
+      "rustls-pemfile",
+      "rustls_pemfile"
+    ]
+  },
+  "examples": {
+    "match": [
+      "Read the certificates with rustls-pemfile.",
+      "Add rustls-pemfile = \"2\" to the TLS component.",
+      "rustls-pemfile is maintained by the rustls team.",
+      "Call rustls_pemfile::certs to load the chain."
+    ],
+    "noMatch": [
+      "We replaced rustls-pemfile with rustls-pki-types.",
+      "Read the certificates with rustls-pki-types.",
+      "Do not add rustls-pemfile to new crates."
+    ]
+  },
+  "repository": {
+    "cargo": [
+      "rustls-pemfile"
+    ]
+  },
+  "check": null,
+  "review": {
+    "writtenBy": "writing agent",
+    "verifiedBy": "verifying agent",
+    "verifiedOn": "2027-01-01"
+  }
+}
