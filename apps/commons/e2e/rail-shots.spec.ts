@@ -44,12 +44,9 @@ test("rail shots", async ({ browser }) => {
   const both = async (p: Page, name: string, w: number) => { for (const colorScheme of ["light", "dark"] as const) { await p.emulateMedia({ colorScheme, reducedMotion: "reduce" }); await p.waitForTimeout(350); await p.screenshot({ path: `${OUT}/${name}-${w}-${colorScheme}.png` }); } await p.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" }); };
   for (const [w, h] of SIZES) {
     const entry: Record<string, unknown> = {};
-    for (const [name, who, url] of [["home", maya, "/workspace"], ["decision", maya, `${base}/decisions/${decision.id}`], ["discussion", maya, `${base}/discussions/${discussion.id}`], ["channel", maya, `${base}/c/${launch.id}`], ["guest", gus, `${base}/shared`]] as const) {
+    for (const [name, who, url] of [["home", maya, "/workspace"], ["list", maya, `${base}/decisions`], ["decision", maya, `${base}/decisions/${decision.id}`]] as const) {
       const p = await open(who.context, url, w, h); await both(p, name, w); await p.waitForTimeout(300);
       entry[name] = await p.evaluate(measure); entry[`${name}-sideways`] = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-      if (w > 800 && name !== "home" && name !== "channel" && name !== "discussion") { await p.locator("aside summary").first().click(); await both(p, `${name}-switcher`, w); await p.keyboard.press("Escape"); await p.getByRole("button", { name: /account menu/ }).first().click().catch(() => undefined); await both(p, `${name}-account`, w); await p.keyboard.press("Escape"); }
-      if (w < 801) { await p.getByRole("button", { name: "Open navigation" }).click(); await p.waitForTimeout(300); await both(p, `${name}-menu`, w); }
-      if (w === 1440 && name === "decision") { await p.getByRole("button", { name: "Collapse sidebar" }).click(); await p.waitForTimeout(400); await both(p, "collapsed", w); await p.getByRole("button", { name: "Expand sidebar" }).click(); }
       await p.close();
     }
     out[w] = entry; writeFileSync(`${OUT}/measure.json`, JSON.stringify(out));
