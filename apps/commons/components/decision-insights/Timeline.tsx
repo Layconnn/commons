@@ -13,6 +13,7 @@ import { SavedViewNotice } from "@/components/saved-views/SavedViewNotice";
 import { SaveViewButton } from "@/components/saved-views/SaveViewButton";
 import { TopBarActions } from "@/components/shell/TopBarActions";
 import { Button } from "@/components/ui/Button";
+import { metaDot, metaLine } from "@/components/ui/metaLine";
 import { StatusPill } from "@/components/ui/Canopy";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { DeliveryChip } from "@/components/work/delivery/DeliveryChip";
@@ -120,7 +121,7 @@ export function Timeline({ workspaceId }: { workspaceId: string }) {
     <PageIntro
       eyebrow={`${workspace.data?.name ?? "Workspace"} · decision record`}
       title="Timeline"
-      meta={<><span>Newest first, by the month each was decided</span>{shown ? <><span aria-hidden="true">·</span><span>{shown}</span></> : null}</>}
+      meta={<div className={metaLine}><span>Newest first, by the month each was decided</span>{shown ? <span className={metaDot}>{shown}</span> : null}</div>}
     />
     <div className="mt-6">
       <DecisionFiltersBar workspaceId={workspaceId} page="TIMELINE" state={filterState} resultLabel={filtered && shown ? `Showing ${shown}` : undefined} />

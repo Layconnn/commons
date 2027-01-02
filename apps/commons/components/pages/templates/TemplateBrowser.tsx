@@ -9,6 +9,7 @@ import { TEMPLATE_DESCRIPTION_MAX, TEMPLATE_NAME_MAX, type TemplateItem } from "
 import { timeAgo } from "@/components/activity/RecentActivity";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { Button } from "@/components/ui/Button";
+import { metaDot, metaLine } from "@/components/ui/metaLine";
 import { StatusPill } from "@/components/ui/Canopy";
 
 import { TemplatePreviewBody } from "./TemplatePreviewBody";
@@ -113,10 +114,10 @@ function TemplatePreviewPane({ workspaceId, template, props, Heading }: {
         <span aria-hidden="true" className="shrink-0 text-[1.75rem] leading-9">{template.icon ?? "📄"}</span>
         <div className="min-w-0">
           <Heading id={headingId} className="type-card-title m-0 wrap-anywhere">{template.name}</Heading>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
+          <div className={`mt-1 text-xs text-text-muted ${metaLine}`}>
             <StatusPill tone="neutral">{template.builtIn ? "Built in" : "Workspace"}</StatusPill>
             {template.createdBy ? <span>By {template.createdBy.label}</span> : null}
-            {template.updatedAt ? <><span aria-hidden="true">·</span><span>Updated <time dateTime={new Date(template.updatedAt).toISOString()}>{timeAgo(template.updatedAt)}</time></span></> : null}
+            {template.updatedAt ? <span className={metaDot}>Updated <time dateTime={new Date(template.updatedAt).toISOString()}>{timeAgo(template.updatedAt)}</time></span> : null}
           </div>
         </div>
       </div>

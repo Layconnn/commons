@@ -9,6 +9,7 @@ import { timeAgo } from "@/components/activity/RecentActivity";
 import { Modal } from "@/components/common/Modal";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { Button } from "@/components/ui/Button";
+import { metaDot, metaLine } from "@/components/ui/metaLine";
 import { StatusPill } from "@/components/ui/Canopy";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -99,11 +100,10 @@ function RuleCard({ rule, index, count, selected, workspaceId, canManage, onSele
         </button>
       </h3>
       <p className="m-0 line-clamp-2 text-sm text-text-secondary">{rule.summary}</p>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
+      <div className={`text-xs text-text-muted ${metaLine}`}>
         <StatusPill tone={rule.enabled ? "decided" : "neutral"}>{rule.enabled ? "On" : "Off"}</StatusPill>
         <span>{lastRunLabel(rule)}</span>
-        <span aria-hidden="true">·</span>
-        <span>{rule.runs30d} {rule.runs30d === 1 ? "run" : "runs"} in 30 days</span>
+        <span className={metaDot}>{rule.runs30d} {rule.runs30d === 1 ? "run" : "runs"} in 30 days</span>
         {attention ? <span className="inline-flex items-center gap-1 font-medium text-attention-text"><AlertTriangle size={13} aria-hidden="true" />{isTurnedOff(rule) ? "Turned off after failures" : "Needs a fix"}</span> : null}
       </div>
     </div>
@@ -237,12 +237,11 @@ export function AutomationsPage({ workspaceId }: { workspaceId: string }) {
     <PageIntro
       eyebrow={workspace.data?.name ?? "Work"}
       title="Automations"
-      meta={rules.data ? <>
+      meta={rules.data ? <div className={metaLine}>
         <span>{list.length} {list.length === 1 ? "rule" : "rules"}</span>
-        <span aria-hidden="true">·</span>
-        <span>{on} on</span>
-        {!canManage ? <><span aria-hidden="true">·</span><span>Owners and admins change rules</span></> : null}
-      </> : null}
+        <span className={metaDot}>{on} on</span>
+        {!canManage ? <span className={metaDot}>Owners and admins change rules</span> : null}
+      </div> : null}
       actions={actions}
     />
     <p aria-live="polite" className="sr-only">{announcement}</p>

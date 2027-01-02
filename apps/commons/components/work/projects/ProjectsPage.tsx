@@ -7,6 +7,7 @@ import { useId, useState } from "react";
 import type { ProjectStatusValue } from "@repo/validators/project";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { Button } from "@/components/ui/Button";
+import { metaDot, metaLine } from "@/components/ui/metaLine";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { EMPTY_COPY } from "@/lib/work/labels";
@@ -67,11 +68,10 @@ export function ProjectsPage({ workspaceId }: { workspaceId: string }) {
     <PageIntro
       eyebrow={workspace.data?.name ?? "Work"}
       title="Projects"
-      meta={everything.data ? <>
+      meta={everything.data ? <div className={metaLine}>
         <span>{all.length} {all.length === 1 ? "project" : "projects"}</span>
-        <span aria-hidden="true">·</span>
-        <span>{active} active</span>
-      </> : null}
+        <span className={metaDot}>{active} active</span>
+      </div> : null}
       actions={<Button variant="primary" icon={<Plus size={15} aria-hidden="true" />} onClick={() => setCreating(true)}>New project</Button>}
     />
 

@@ -71,11 +71,16 @@ describe("MoveDialog (F2, FR-3)", () => {
 describe("Breadcrumbs (F1)", () => {
   afterEach(cleanup);
 
-  it("links Pages (or Private) and each ancestor, and names the current page", () => {
-    render(<Breadcrumbs workspaceId={W} items={[{ id: "c000000000000000000000011", title: "", icon: "📚" }]} current="Runbook" />);
+  it("links each ancestor (from Private on a private page), and names the current page", () => {
+    const items = [{ id: "c000000000000000000000011", title: "", icon: "📚" }];
+    const { rerender } = render(<Breadcrumbs workspaceId={W} items={items} current="Runbook" />);
     const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
-    expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["Pages", "📚Untitled"]);
+    expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["📚Untitled"]);
     expect(within(nav).getByText("Runbook").getAttribute("aria-current")).toBe("page");
+    rerender(<Breadcrumbs workspaceId={W} items={items} current="Runbook" private />);
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Private", "📚Untitled"]);
+    rerender(<Breadcrumbs workspaceId={W} items={[]} current="Runbook" />);
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
   });
 });
 

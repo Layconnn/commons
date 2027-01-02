@@ -12,6 +12,7 @@ import { Modal } from "@/components/common/Modal";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/Button";
+import { metaDot, metaLine } from "@/components/ui/metaLine";
 import { ContextPanel, StatusPill } from "@/components/ui/Canopy";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Board } from "@/components/work/board/Board";
@@ -109,15 +110,13 @@ function ProjectView({ workspaceId, project }: { workspaceId: string; project: P
       <div className="min-w-0 flex-[1_1_20rem]">
         <p className="type-canopy-label m-0">Project</p>
         <h1 className="type-canopy-title mt-2 text-[2.125rem] wrap-anywhere sm:text-[2.875rem]">{project.icon ? <span aria-hidden="true" className="mr-3">{project.icon}</span> : null}{project.name}</h1>
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-text-muted">
+        <div className={`mt-3 text-sm text-text-muted ${metaLine}`}>
           <StatusPill tone={PROJECT_STATUS_TONES[project.status]}>{PROJECT_STATUS_LABELS[project.status]}</StatusPill>
           <span className="inline-flex items-center gap-1.5">
             {project.lead ? <><UserAvatar name={project.lead.label} photo={project.lead.avatarKey} className="size-6" /><span><span className="sr-only">Lead: </span>{project.lead.label}</span></> : "No lead"}
           </span>
-          <span aria-hidden="true">·</span>
-          <span className={`inline-flex items-center gap-1 ${late ? "font-medium text-danger" : ""}`}><CalendarDays size={13} aria-hidden="true" />{target ? <>{late ? "Was due" : "Target"} {target}</> : "No target date"}</span>
-          <span aria-hidden="true">·</span>
-          <span>{progressLabel(project.progress)}</span>
+          <span className={`${metaDot} inline-flex items-center gap-1 ${late ? "font-medium text-danger" : ""}`}><CalendarDays size={13} aria-hidden="true" />{target ? <>{late ? "Was due" : "Target"} {target}</> : "No target date"}</span>
+          <span className={metaDot}>{progressLabel(project.progress)}</span>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">

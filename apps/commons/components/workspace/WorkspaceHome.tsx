@@ -18,6 +18,7 @@ import { dailySummary, type PulseCard } from "@/components/home/WorkspaceActivit
 import { textAction } from "@/components/home/styles";
 import { TopBarActions } from "@/components/shell/TopBarActions";
 import { ButtonLink } from "@/components/ui/Button";
+import { metaDot, metaLine } from "@/components/ui/metaLine";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { ContextPanel, StatusPill } from "@/components/ui/Canopy";
 import { useDecisionList } from "@/hooks/useDecision";
@@ -128,12 +129,12 @@ function ThisWeek({ card }: { card: PulseCard }) {
           <dd className="m-0 mt-1.5 font-serif text-[1.875rem] leading-none tabular-nums text-text-primary">{value}</dd>
         </div>)}
       </dl>
-      <figure className="min-w-0">
+      {card.daily.some((events) => events > 0) ? <figure className="min-w-0">
         <div aria-hidden="true" className="flex h-12 items-end gap-1">
           {card.daily.map((events, index) => <span key={index} className={`w-3 ${index === card.daily.length - 1 && events ? "bg-live" : events ? "bg-text-muted" : "bg-border"}`} style={{ height: events ? `${Math.max(12, Math.round((events / max) * 100))}%` : "2px" }} />)}
         </div>
         <figcaption className="sr-only">Activity per day over the last seven days. {dailySummary(card.daily)}.</figcaption>
-      </figure>
+      </figure> : null}
     </div>
   </section>;
 }
@@ -255,11 +256,11 @@ export function WorkspaceHome({ workspaceId }: { workspaceId: string }) {
           <PageIntro
             eyebrow={`Workspace · /${workspace.data.slug}`}
             title={workspace.data.name}
-            meta={<>
-              {roleLabel ? <><span>You are {roleLabel === "Owner" ? "the owner" : `${roleLabel === "Admin" ? "an admin" : "a member"}`}</span><span aria-hidden="true">·</span></> : null}
-              <span>Created {dateLabel(workspace.data.createdAt)}</span>
-              {!discussions.isLoading && !discussions.isError ? <><span aria-hidden="true">·</span><span>{countLabel(discussionItems.length, Boolean(discussions.hasNextPage), "discussion", "discussions")}</span></> : null}
-            </>}
+            meta={<div className={metaLine}>
+              {roleLabel ? <span>You are {roleLabel === "Owner" ? "the owner" : `${roleLabel === "Admin" ? "an admin" : "a member"}`}</span> : null}
+              <span className={roleLabel ? metaDot : undefined}>Created {dateLabel(workspace.data.createdAt)}</span>
+              {!discussions.isLoading && !discussions.isError ? <span className={metaDot}>{countLabel(discussionItems.length, Boolean(discussions.hasNextPage), "discussion", "discussions")}</span> : null}
+            </div>}
           />
 
           {week ? <ThisWeek card={week} /> : null}

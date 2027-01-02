@@ -7,6 +7,7 @@ import { timeAgo } from "@/components/activity/RecentActivity";
 import { ErrorState } from "@/components/common/StateNotice";
 import { HEALTH_MEASURES, measureHref, type HealthCounts } from "@/components/decision-insights/healthMeta";
 import { PageIntro } from "@/components/ui/PageIntro";
+import { metaDot, metaLine } from "@/components/ui/metaLine";
 import { useDecisionHealth } from "@/hooks/useDecisionInsights";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
 
@@ -40,14 +41,13 @@ export function HealthBoard({ workspaceId }: { workspaceId: string }) {
     <PageIntro
       eyebrow={`${workspace.data?.name ?? "Workspace"} · decision record`}
       title="Decision health"
-      meta={health.data ? <>
+      meta={health.data ? <div className={metaLine}>
         <span className={total ? "inline-flex items-center gap-1.5 font-medium text-attention-text" : ""}>
           {total ? <span aria-hidden="true" className="size-[7px] bg-attention" /> : null}
           {total ? `${total} thing${total === 1 ? "" : "s"} to look at` : "Everything is in order"}
         </span>
-        <span aria-hidden="true">·</span>
-        <span suppressHydrationWarning>Checked {timeAgo(health.data.checkedAt)}</span>
-      </> : null}
+        <span suppressHydrationWarning className={metaDot}>Checked {timeAgo(health.data.checkedAt)}</span>
+      </div> : null}
     />
 
     {health.isLoading ? <div role="status" aria-label="Loading decision health" className="mt-8 grid gap-x-8 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">

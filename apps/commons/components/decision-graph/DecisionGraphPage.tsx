@@ -7,6 +7,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import { DECISION_TYPE_LABELS, DECISION_TYPES, type DecisionFilters } from "@repo/validators/decision";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { Button } from "@/components/ui/Button";
+import { metaDot, metaLine } from "@/components/ui/metaLine";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { useDecisionGraph } from "@/hooks/useDecisionLinks";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
@@ -65,11 +66,10 @@ export function DecisionGraphPage() {
     <PageIntro
       eyebrow={`${workspace.data?.name ?? "Workspace"} · decision record`}
       title="Decision graph"
-      meta={data ? <>
+      meta={data ? <div className={metaLine}>
         <span>{data.truncated ? `${nodes.length} of ${data.total} decisions` : `${nodes.length} ${nodes.length === 1 ? "decision" : "decisions"}`}</span>
-        <span aria-hidden="true">·</span>
-        <span>{edges.length} {edges.length === 1 ? "link" : "links"}</span>
-      </> : <span>How the workspace&apos;s decisions depend on, replace, conflict with and relate to each other.</span>}
+        <span className={metaDot}>{edges.length} {edges.length === 1 ? "link" : "links"}</span>
+      </div> : <span>How the workspace&apos;s decisions depend on, replace, conflict with and relate to each other.</span>}
     />
 
     <div className="mt-6 flex flex-wrap items-end justify-between gap-4">

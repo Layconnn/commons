@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateN
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Board } from "@/components/work/board/Board";
 import { buttonClasses } from "@/components/ui/Button";
+import { metaDot, metaLine } from "@/components/ui/metaLine";
 import { StatusPill, TableFrame, tableClasses, type StatusTone } from "@/components/ui/Canopy";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -100,14 +101,13 @@ function CycleLayout({ workspaceId, cycle }: { workspaceId: string; cycle: Cycle
       eyebrow={<Link href={base} className="text-brand-link">Cycles</Link>}
       title={cycleName(cycle.number)}
       titleId="cycle-title"
-      meta={<>
+      meta={<div className={metaLine}>
         <StatusPill tone={state.tone} className="!py-px text-xs">{state.label}</StatusPill>
         <span>{cycleDates(cycle.startsAt, cycle.endsAt, cycle.timeZone)}</span>
-        {timing ? <><span aria-hidden="true">·</span><span>{timing}</span></> : null}
-        <span aria-hidden="true">·</span>
-        <span>{cycle.completed} of {cycle.scope} tasks done</span>
-        {cycle.decisionsDelivered ? <><span aria-hidden="true">·</span><span>{cycle.decisionsDelivered === 1 ? "1 decision delivered" : `${cycle.decisionsDelivered} decisions delivered`}</span></> : null}
-      </>}
+        {timing ? <span className={metaDot}>{timing}</span> : null}
+        <span className={metaDot}>{cycle.completed} of {cycle.scope} tasks done</span>
+        {cycle.decisionsDelivered ? <span className={metaDot}>{cycle.decisionsDelivered === 1 ? "1 decision delivered" : `${cycle.decisionsDelivered} decisions delivered`}</span> : null}
+      </div>}
       actions={<nav aria-label="Other cycles" className="flex items-center gap-1.5">
         {cycle.previous !== null
           ? <Link href={`${base}/${cycle.previous}`} className={arrow} aria-label={`Previous: ${cycleName(cycle.previous)}`}><ChevronLeft aria-hidden="true" className="size-4" /></Link>

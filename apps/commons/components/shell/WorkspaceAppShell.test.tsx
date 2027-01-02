@@ -142,7 +142,7 @@ describe("WorkspaceAppShell mobile navigation", () => {
   });
 
   it("names the section a page is in", () => {
-    for (const [path, trail] of [["tasks", "Open Atlas / Tasks"], ["projects/p1", "Open Atlas / Projects"], ["", "Open Atlas"]] as const) {
+    for (const [path, trail] of [["tasks", "Open Atlas / Tasks"], ["projects/p1", "Open Atlas / Projects"], ["pages/p1", "Open Atlas / Pages"], ["", "Open Atlas"]] as const) {
       mocks.pathname = `/workspace/workspace-1${path ? `/${path}` : ""}`;
       const { unmount } = render(<WorkspaceAppShell><p>Page</p></WorkspaceAppShell>);
       expect(screen.getByRole("navigation", { name: "Breadcrumb", hidden: true }).textContent).toBe(trail);

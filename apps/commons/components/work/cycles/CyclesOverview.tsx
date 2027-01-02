@@ -6,6 +6,7 @@ import { useId } from "react";
 import type { CycleListItem } from "@repo/validators/cycle";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { ButtonLink } from "@/components/ui/Button";
+import { metaDot, metaLine } from "@/components/ui/metaLine";
 import { LiveDot, StatusPill, TableFrame, tableClasses } from "@/components/ui/Canopy";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { EMPTY_COPY } from "@/lib/work/labels";
@@ -128,14 +129,12 @@ export function CyclesOverview({ workspaceId }: { workspaceId: string }) {
   const settings = useCycleSettings(workspaceId);
   const data = list.data;
   const meta = data?.enabled && settings.data
-    ? <>
+    ? <div className={metaLine}>
       <StatusPill tone="decided" className="!py-px text-xs">On</StatusPill>
       <span>{lengthLabel(settings.data.weeks)} from {WEEKDAY_LABELS[settings.data.startDay]}</span>
-      <span aria-hidden="true">·</span>
-      <span>{(settings.data.timeZone ?? "UTC").replaceAll("_", " ")}</span>
-      <span aria-hidden="true">·</span>
-      <span>{settings.data.rollover ? "Unfinished tasks carry over" : "Unfinished tasks stay"}</span>
-    </>
+      <span className={metaDot}>{(settings.data.timeZone ?? "UTC").replaceAll("_", " ")}</span>
+      <span className={metaDot}>{settings.data.rollover ? "Unfinished tasks carry over" : "Unfinished tasks stay"}</span>
+    </div>
     : data ? <StatusPill tone="neutral" className="!py-px text-xs">Off</StatusPill> : null;
 
   return <div className="w-full min-w-0 max-w-none pb-12">
