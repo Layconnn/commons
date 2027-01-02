@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { CatchUpBrief, CatchUpChanges, CatchUpWindow } from "@repo/validators/intelligence";
 
+import { sectionTitle } from "@/components/home/styles";
 import { AiAvailability } from "@/components/intelligence/AiAvailability";
 import { AiFeedback } from "@/components/intelligence/AiFeedback";
 import { AiLabel } from "@/components/intelligence/AiLabel";
@@ -12,7 +13,6 @@ import { CitedText } from "@/components/intelligence/CitedText";
 import { SourceList } from "@/components/intelligence/SourceList";
 import { useAiState } from "@/components/intelligence/useAiState";
 import { Button } from "@/components/ui/Button";
-import { SectionLabel } from "@/components/ui/Canopy";
 import { AI_COPY, newSinceLabel, summaryLabel } from "@/lib/ai/labels";
 import { BRIEF_MIN_CHANGES } from "@/lib/ai/limits";
 import { trpc } from "@/lib/trpc/api-client";
@@ -31,20 +31,20 @@ export function useCachedBrief(workspaceId: string, window: CatchUpWindow, enabl
 
 function BriefBody({ brief, newSince, updating, onUpdate }: { brief: CatchUpBrief; newSince: number; updating: boolean; onUpdate: () => void }) {
   return <div className="min-w-0">
-    {newSince > 0 ? <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface-subtle px-4 py-3">
-      <p className="m-0 text-[0.8125rem] font-medium text-text-primary">{newSinceLabel(newSince)}</p>
+    {newSince > 0 ? <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+      <p className="m-0 font-semibold text-text-primary">{newSinceLabel(newSince)}</p>
       <Button size="sm" variant="secondary" disabled={updating} onClick={onUpdate} icon={<RefreshCw size={14} aria-hidden="true" />}>{updating ? "Updating…" : "Update brief"}</Button>
     </div> : null}
-    <div className="border-l-2 border-brand-accent pl-4">
+    <div className="min-w-0">
       {brief.headline.text ? <CitedText value={brief.headline} sources={brief.sources} /> : null}
-      {brief.sections.map((section) => <section key={section.title} aria-label={section.title} className="mt-4">
-        <h3 className="mb-1.5 text-[0.8125rem] font-semibold text-text-primary">{section.title}</h3>
-        <ul className="m-0 list-disc space-y-1.5 pl-5 text-[0.9375rem] leading-relaxed text-text-primary">
+      {brief.sections.map((section) => <section key={section.title} aria-label={section.title} className="mt-6">
+        <h3 className="type-card-title m-0 mb-2">{section.title}</h3>
+        <ul className="m-0 list-disc space-y-1.5 pl-5 text-text-primary">
           {section.bullets.map((bullet, index) => <CitedText key={index} as="li" value={bullet} sources={brief.sources} />)}
         </ul>
       </section>)}
     </div>
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+    <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
       <AiLabel text={summaryLabel(brief.changeCount)} />
       <AiFeedback usageId={brief.usageId} feature="CATCH_UP" />
     </div>
@@ -102,39 +102,39 @@ export function BriefPanel({ workspaceId, window, changes }: { workspaceId: stri
   let body: ReactNode = null;
   if (make.isPending) {
     body = <div role="status" className="space-y-2.5">
-      <p className="m-0 text-[0.8125rem] text-text-secondary">Reading {count} {count === 1 ? "change" : "changes"}…</p>
-      {[92, 80, 64].map((width) => <span key={width} aria-hidden="true" style={{ width: `${width}%` }} className="block h-3.5 rounded-full bg-surface-active motion-safe:animate-pulse" />)}
+      <p className="m-0 max-w-[66ch] text-text-secondary">Reading {count} {count === 1 ? "change" : "changes"}…</p>
+      {[92, 80, 64].map((width) => <span key={width} aria-hidden="true" style={{ width: `${width}%` }} className="block h-3.5 rounded-sm bg-surface-active motion-safe:animate-pulse" />)}
     </div>;
   } else if (brief) {
     body = <BriefBody brief={brief} newSince={cached.data?.newSince ?? 0} updating={make.isPending} onUpdate={retry} />;
   } else if (make.error) {
     body = <div className="flex flex-wrap items-center justify-between gap-3">
-      <p role="alert" className="m-0 text-[0.8125rem] text-text-secondary">{make.error.message || AI_COPY.error}</p>
+      <p role="alert" className="m-0 max-w-[66ch] text-text-secondary">{make.error.message || AI_COPY.error}</p>
       <Button size="sm" variant="secondary" onClick={retry}>Try again</Button>
     </div>;
   } else if (make.data?.status === "not_found") {
     body = <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="m-0 text-[0.8125rem] text-text-secondary">{AI_COPY.briefInvalid}</p>
+      <p className="m-0 max-w-[66ch] text-text-secondary">{AI_COPY.briefInvalid}</p>
       <Button size="sm" variant="secondary" onClick={retry}>Try again</Button>
     </div>;
   } else if (changes && (make.data?.status === "too_little" || eligible < BRIEF_MIN_CHANGES)) {
-    body = <p className="m-0 text-[0.8125rem] text-text-secondary">{AI_COPY.tooLittle}</p>;
+    body = <p className="m-0 max-w-[66ch] text-text-secondary">{AI_COPY.tooLittle}</p>;
   } else if (changes && cached.data && ready) {
     body = <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="m-0 text-[0.8125rem] text-text-secondary">A short AI summary of {count} {count === 1 ? "change" : "changes"}, with sources.</p>
+      <p className="m-0 max-w-[66ch] text-text-secondary">A short AI summary of {count} {count === 1 ? "change" : "changes"}, with sources.</p>
       <Button size="sm" variant="primary" onClick={retry} icon={<Sparkles size={14} aria-hidden="true" />}>Make brief</Button>
     </div>;
   } else {
     body = <div role="status" aria-label="Loading the brief" className="space-y-2.5">
-      {[88, 70].map((width) => <span key={width} aria-hidden="true" style={{ width: `${width}%` }} className="block h-3.5 rounded-full bg-surface-active motion-safe:animate-pulse" />)}
+      {[88, 70].map((width) => <span key={width} aria-hidden="true" style={{ width: `${width}%` }} className="block h-3.5 rounded-sm bg-surface-active motion-safe:animate-pulse" />)}
     </div>;
   }
 
-  return <section ref={panel} aria-labelledby="brief-heading" className="min-w-0 pt-8">
-    <SectionLabel id="brief-heading" className="mb-3.5">Brief</SectionLabel>
+  return <section ref={panel} aria-labelledby="brief-heading" className="min-w-0 pb-12">
+    <h2 id="brief-heading" className={`${sectionTitle} mb-4`}>Brief</h2>
     {/* Not ready: AiAvailability shows the one state instead of the brief (FR-1). */}
     <AiAvailability workspaceId={workspaceId} feature="CATCH_UP">
-      <div className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-card sm:px-[22px]">{body}</div>
+      <div className="border-y border-border py-5">{body}</div>
     </AiAvailability>
     <p aria-live="polite" className="sr-only">{announcement}</p>
   </section>;

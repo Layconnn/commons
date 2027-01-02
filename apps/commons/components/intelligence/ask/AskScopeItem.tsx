@@ -33,8 +33,7 @@ export function AskScopeItem({ workspaceId, kind, id, label, variant = "menu" }:
       <Link href={href}><Sparkles size={15} aria-hidden="true" /> {text}</Link>
     </Menu.Item>;
   }
-  // On phones the header keeps the icon; the name stays for screen readers.
   return <Link href={href} title={text} className={buttonClasses({ variant: "secondary", size: "md" })}>
-    <Sparkles size={15} aria-hidden="true" /><span className="max-sm:sr-only">{text}</span>
+    <Sparkles size={15} aria-hidden="true" />{text}
   </Link>;
 }

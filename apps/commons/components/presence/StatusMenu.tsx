@@ -23,7 +23,7 @@ export type StatusMenuProps = {
   onDone?: () => void;
 };
 
-const fieldClasses = "w-full rounded-sm border border-control-border bg-surface px-3 py-2 text-sm text-text-primary !outline-none focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25";
+const fieldClasses = "w-full rounded-sm border border-control-border bg-surface px-3 py-2 text-sm text-text-primary !outline-none";
 
 export const EMOJI_PICKS = ["💬", "📅", "🎧", "🤒", "🌴", "🏠", "🚗", "🍽️"] as const;
 
@@ -99,29 +99,29 @@ export function StatusMenu({ onDone }: StatusMenuProps) {
   const expires = status.statusExpiresAt ? new Date(status.statusExpiresAt) : null;
   const inlineError = errorText(clearStatus.error ?? setAway.error ?? (dialog ? null : setDnd.error));
 
-  return <section aria-label="Status and availability" className="border-b border-border-subtle px-0.5 py-2">
+  return <section aria-label="Status and availability" className="border-b border-border px-0.5 py-2">
     <p className={`${overlayLabelClasses} px-2 pb-1`}>Status</p>
-    {text ? <div className="flex min-h-9 items-center gap-2 rounded-lg px-2.5">
+    {text ? <div className="flex min-h-9 items-center gap-2 rounded-sm px-2.5">
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm text-text-primary" title={text}>{text}</span>
         <span className="block text-xs text-text-muted">{expires ? `Clears ${shortTime(expires, now)}` : "Doesn't clear"}</span>
       </span>
-      <button type="button" onClick={(event) => openDialog("status", event.currentTarget)} className="min-h-6 rounded-md px-1.5 text-xs font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">Edit</button>
-      <button type="button" onClick={() => clearStatus.mutate()} disabled={clearStatus.isPending} aria-label={`Clear status: ${text}`} className="min-h-6 rounded-md px-1.5 text-xs font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-55">Clear</button>
+      <button type="button" onClick={(event) => openDialog("status", event.currentTarget)} className="min-h-6 rounded-sm px-1.5 text-xs font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">Edit</button>
+      <button type="button" onClick={() => clearStatus.mutate()} disabled={clearStatus.isPending} aria-label={`Clear status: ${text}`} className="min-h-6 rounded-sm px-1.5 text-xs font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-55">Clear</button>
     </div>
       : <button type="button" onClick={(event) => openDialog("status", event.currentTarget)} className={menuItemClasses}><Smile size={16} aria-hidden="true" />Set a status</button>}
 
     {dndUntil ? <div className="flex min-h-9 items-center gap-2.5 rounded-sm px-2.5 text-sm text-text-primary">
       <BellOff size={16} aria-hidden="true" className="shrink-0 text-danger" />
       <span className="min-w-0 flex-1 truncate">Do not disturb until {shortTime(dndUntil, now)}</span>
-      <button type="button" onClick={() => setDnd.mutate({ until: null })} disabled={setDnd.isPending} aria-label="End do not disturb" className="min-h-6 rounded-md px-1.5 text-xs font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-55">End</button>
+      <button type="button" onClick={() => setDnd.mutate({ until: null })} disabled={setDnd.isPending} aria-label="End do not disturb" className="min-h-6 rounded-sm px-1.5 text-xs font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-55">End</button>
     </div> : <>
       <button type="button" aria-expanded={dndOpen} aria-controls={dndListId} onClick={() => setDndOpen((open) => !open)} className={menuItemClasses}>
         <BellOff size={16} aria-hidden="true" />
         <span className="flex-1">Do not disturb</span>
         <ChevronDown size={14} aria-hidden="true" className={`transition-transform motion-reduce:transition-none ${dndOpen ? "rotate-180" : ""}`} />
       </button>
-      {dndOpen ? <ul id={dndListId} aria-label="Do not disturb for" className="ml-7 border-l border-border-subtle pl-1.5">
+      {dndOpen ? <ul id={dndListId} aria-label="Do not disturb for" className="ml-7 border-l border-border pl-1.5">
         {DND_CHOICES.map((choice) => <li key={choice.minutes}>
           <button type="button" disabled={setDnd.isPending} onClick={() => setDnd.mutate({ until: new Date(Date.now() + choice.minutes * 60_000) })} className={`${menuItemClasses} min-h-8`}>{choice.label}</button>
         </li>)}
@@ -194,14 +194,14 @@ function StatusDialog({ initial, busy, error, onClose, onSave }: {
       <fieldset>
         <legend className="text-sm font-medium text-text-primary">Pick an emoji</legend>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {EMOJI_PICKS.map((pick) => <button key={pick} type="button" aria-pressed={emoji === pick} aria-label={`Use ${pick}`} onClick={() => setEmoji(pick)} className={`grid size-9 place-items-center rounded-lg border text-lg focus-visible:outline-2 focus-visible:outline-focus-ring ${emoji === pick ? "border-brand-action bg-surface-active" : "border-border-subtle hover:bg-surface-hover"}`}>{pick}</button>)}
+          {EMOJI_PICKS.map((pick) => <button key={pick} type="button" aria-pressed={emoji === pick} aria-label={`Use ${pick}`} onClick={() => setEmoji(pick)} className={`grid size-9 place-items-center rounded-sm border text-lg focus-visible:outline-2 focus-visible:outline-focus-ring ${emoji === pick ? "border-brand-action bg-surface-active" : "border-border hover:bg-surface-hover"}`}>{pick}</button>)}
         </div>
       </fieldset>
       <fieldset>
         <legend className="text-sm font-medium text-text-primary">Suggestions</legend>
         <ul className="mt-2 grid gap-1 sm:grid-cols-2">
           {STATUS_PRESETS.map((preset) => <li key={preset.text}>
-            <button type="button" onClick={() => { setEmoji(preset.emoji); setText(preset.text); setClearAfter(preset.clearAfter); setProblem(null); }} className={`${menuItemClasses} border border-border-subtle`}>
+            <button type="button" onClick={() => { setEmoji(preset.emoji); setText(preset.text); setClearAfter(preset.clearAfter); setProblem(null); }} className={`${menuItemClasses} border border-border`}>
               <span aria-hidden="true">{preset.emoji}</span>
               <span className="min-w-0 flex-1 truncate text-text-primary">{preset.text}</span>
               <span className="text-xs text-text-muted">{STATUS_CLEAR_LABELS[preset.clearAfter]}</span>

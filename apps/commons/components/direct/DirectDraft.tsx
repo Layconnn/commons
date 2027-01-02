@@ -13,7 +13,7 @@ import { trpc } from "@/lib/trpc/api-client";
 import type { ConversationPerson } from "@repo/validators/conversation";
 import { MESSAGE_MAX } from "@repo/validators/message";
 
-import { conversationPath, directError, directFieldClasses } from "./useDirect";
+import { conversationPath, directError } from "./useDirect";
 
 // A direct or group message before its first message (real time FRD, F4,
 // FR-11 to FR-13): nothing exists yet, so nothing shows in anyone's sidebar.
@@ -89,39 +89,33 @@ export function DirectDraft({ workspaceId, draftKey, viewer }: {
   const retryable = sendError === ERROR_COPY.sendFailed;
 
   return <div className="flex min-h-[calc(100dvh-221px)] min-[801px]:min-h-[calc(100dvh-161px)] w-full min-w-0 flex-col">
-    <header className="min-w-0 border-b border-border-subtle pb-3">
-      <div className="flex min-w-0 items-center gap-3 pt-1">
-        {kind === "GROUP" ? <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-active text-brand-link"><UsersRound size={17} /></span>
+    <header className="min-w-0 border-b border-border pb-5">
+      <div className="flex min-w-0 items-center gap-4">
+        {kind === "GROUP" ? <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-surface-active text-brand-link"><UsersRound size={19} /></span>
           : <span className="relative shrink-0">
-            <UserAvatar name={participants[0]?.label ?? viewer?.label} photo={participants[0]?.avatarKey} className="size-9" />
+            <UserAvatar name={participants[0]?.label ?? viewer?.label} photo={participants[0]?.avatarKey} className="size-11" />
             {participants[0] ? <PresenceDot workspaceId={workspaceId} userId={participants[0].id} label={participants[0].label} className="absolute -bottom-0.5 -right-0.5" /> : null}
           </span>}
         <div className="min-w-0">
-          <h1 className="truncate text-base font-semibold leading-6 text-text-primary">{label}</h1>
-          <p className="truncate text-xs text-text-muted">{self ? "Notes to self" : kind === "GROUP" ? `${participants.length + 1} people` : "New conversation"}</p>
+          <h1 className="type-canopy-title m-0 line-clamp-2 wrap-anywhere text-[1.5rem] sm:text-[2rem]">{label}</h1>
+          <p className="m-0 mt-0.5 truncate text-text-secondary">{self ? "Notes to self" : kind === "GROUP" ? `${participants.length + 1} people` : "New conversation"}</p>
         </div>
       </div>
     </header>
     <div className="flex min-h-0 flex-1 flex-col justify-end py-8">
-      <div className="flex items-start gap-3">
-        {kind === "DIRECT" ? <UserAvatar name={participants[0]?.label ?? viewer?.label} photo={participants[0]?.avatarKey} className="size-12 text-sm" /> : null}
-        <div className="min-w-0">
-          <p className="text-lg font-semibold text-text-primary">{label}</p>
-          <p className="mt-1 max-w-prose text-sm leading-6 text-text-secondary">{intro}</p>
-        </div>
-      </div>
+      <p className="m-0 max-w-[60ch] text-text-secondary">{intro}</p>
     </div>
     <footer className="sticky bottom-0 min-w-0 bg-canvas pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-2">
-      <form onSubmit={send} aria-label={`Message ${label}`} className="rounded-xl border border-control-border bg-surface p-2 focus-within:border-focus-ring focus-within:ring-2 focus-within:ring-focus-ring/25">
+      <form onSubmit={send} aria-label={`Message ${label}`} className="canopy-field-frame rounded-sm border border-control-border bg-surface">
         <label htmlFor={`${id}-body`} className="sr-only">Message {label}</label>
         <textarea id={`${id}-body`} ref={textareaRef} value={body} rows={2} maxLength={MESSAGE_MAX}
           onChange={(event) => { setBody(event.target.value); pendingNonce.current = null; if (sendFirst.error) sendFirst.reset(); }}
           onKeyDown={onKeyDown} placeholder={`Message ${label}`} aria-describedby={`${id}-hint`}
-          className={`${directFieldClasses} max-h-60 min-h-12 resize-none border-0 bg-transparent px-2 focus-visible:ring-0`} />
-        <div className="flex items-center justify-between gap-2 px-1">
+          className="canopy-inset block max-h-60 min-h-12 w-full min-w-0 resize-none border-0 bg-transparent px-[18px] pb-1.5 pt-3.5 text-base leading-6 text-text-primary placeholder:text-text-muted" />
+        <div className="mt-2 flex items-center justify-between gap-2 border-t border-border py-2.5 pl-[18px] pr-2.5">
           <p id={`${id}-hint`} className="hidden text-xs text-text-muted sm:block">Enter to send, Shift+Enter for a new line</p>
           <button type="submit" disabled={sendFirst.isPending || !body.trim()} aria-label="Send"
-            className="ml-auto grid size-9 place-items-center rounded-lg bg-brand-action text-on-brand-action hover:bg-brand-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-50">
+            className="ml-auto grid size-10 pointer-coarse:size-11 place-items-center rounded-sm bg-brand-action text-on-brand-action hover:bg-brand-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-50">
             {sendFirst.isPending ? <LoaderCircle size={16} aria-hidden="true" className="animate-spin" /> : <SendHorizontal size={16} aria-hidden="true" />}
           </button>
         </div>

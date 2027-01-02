@@ -41,13 +41,13 @@ export function Citations({ cites, sources }: { cites: number[]; sources: Source
   const shown = cites.map((n) => sources.find((source) => source.n === n)).filter((source): source is SourceView => Boolean(source));
   if (!shown.length) return null;
   return <span className="ml-1 inline-flex flex-wrap gap-1 align-baseline">
-    {shown.map((source) => <a key={source.n} href={source.href} target="_blank" rel="noreferrer" aria-label={`Source ${source.n}: ${source.title}`} className="inline-grid min-h-6 min-w-6 place-items-center rounded-md border border-border-subtle bg-surface px-1 text-xs text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">{source.n}</a>)}
+    {shown.map((source) => <a key={source.n} href={source.href} target="_blank" rel="noreferrer" aria-label={`Source ${source.n}: ${source.title}`} className="inline-grid min-h-6 min-w-6 place-items-center rounded-sm border border-border bg-surface px-1 text-xs text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">{source.n}</a>)}
   </span>;
 }
 
 // The reason as the model wrote it: plain text, the AI label, a mint rule.
 export function VerdictReason({ reason, children }: { reason: string; children?: React.ReactNode }) {
-  return <p className="m-0 mt-2 border-l-2 border-live pl-3 text-sm leading-6 text-text-primary">
+  return <p className="m-0 mt-2 text-sm leading-6 text-text-primary">
     <span className="mr-1.5 inline-flex rounded bg-surface-active px-1 py-px align-[1px] text-xs font-semibold text-text-secondary">AI</span>
     <span className="wrap-anywhere">{reason}</span>{children}
   </p>;
@@ -55,7 +55,7 @@ export function VerdictReason({ reason, children }: { reason: string; children?:
 
 function VerdictItem({ item, draft, sources }: { item: CheckVerdictView; draft: { question: string; outcome?: string }; sources: SourceView[] }) {
   const name = item.candidate.number ? `Decision ${item.candidate.number}` : "The other decision";
-  return <li className="rounded-xl border border-border-subtle bg-surface px-4 py-3.5">
+  return <li className="py-4">
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       <StatusPill tone="attention">{VERDICT_LABELS[item.verdict]}</StatusPill>
       <span className="text-xs text-text-muted">{candidateMeta(item.candidate)}</span>
@@ -88,10 +88,10 @@ export function CheckDialog({ mode, result, draft, onChoose, onCancel }: {
     onClose={onCancel}
     initialFocus="[data-check-first]"
   >
-    <ul className="m-0 flex list-none flex-col gap-3 p-0">
+    <ul className="m-0 list-none divide-y divide-border border-y border-border p-0">
       {verdicts.map((item) => <VerdictItem key={item.candidate.id} item={item} draft={draft} sources={result.sources} />)}
     </ul>
-    <div className="mt-5 flex flex-col gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:flex-wrap sm:justify-end">
+    <div className="mt-5 flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:flex-wrap sm:justify-end">
       <Button variant="ghost" onClick={onCancel}>Cancel</Button>
       <Button variant="secondary" onClick={() => onChoose("anyway")}>{mode === "propose" ? "Propose anyway" : "Finalize without linking"}</Button>
       {replaceable ? <Button variant="secondary" onClick={() => onChoose("replace")}>{`Finalize as a replacement for ${replaceable.candidate.number ? `Decision ${replaceable.candidate.number}` : "it"}`}</Button> : null}

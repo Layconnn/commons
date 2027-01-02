@@ -58,7 +58,7 @@ export function SlashActions({ ids, timeZone, request, text, quiet, onRan, onDia
   const pollPlace: PollPlace = ids.conversationId ? { conversationId: ids.conversationId } : { discussionId: ids.discussionId!, parentCommentId: ids.parentCommentId ?? null };
 
   return <>
-    {shown ? <p role={shown.tone === "error" ? "alert" : "status"} className={`m-0 mr-auto min-w-0 max-w-full text-[0.8125rem] leading-5 wrap-anywhere ${shown.tone === "error" ? "text-danger" : "text-text-secondary"}`}>
+    {shown ? <p role={shown.tone === "error" ? "alert" : "status"} className={`m-0 mr-auto min-w-0 max-w-full text-sm leading-5 wrap-anywhere ${shown.tone === "error" ? "text-danger" : "text-text-secondary"}`}>
       {shown.text}
       {shown.link ? <>{" "}<Link href={shown.link.href} className="font-medium text-brand-link underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{shown.link.label}</Link></> : null}
     </p> : null}

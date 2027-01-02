@@ -61,7 +61,7 @@ export function MoveToDiscussionDialog({ workspaceId, message, following, isPriv
 
   return <Modal title="Move to a discussion" description="Start a discussion that quotes this message, with its author, time and a link back." onClose={onClose} busy={move.isPending}>
     <form onSubmit={submit} noValidate className="space-y-4">
-      {isPrivate ? <p role="note" className="flex items-start gap-2 rounded-[10px] border-l-2 border-attention bg-attention-soft px-3.5 py-2.5 text-sm leading-6 text-text-primary">
+      {isPrivate ? <p role="note" className="flex items-start gap-2 rounded-sm border-l-2 border-attention bg-attention-soft px-3.5 py-2.5 text-sm leading-6 text-text-primary">
         <TriangleAlert size={16} aria-hidden="true" className="mt-1 shrink-0 text-attention-text" />
         {ERROR_COPY.privatePromote(workspace.data?.name ?? "this workspace").replace("This decision and the quote", "The discussion and its quotes")}
       </p> : null}
@@ -75,16 +75,16 @@ export function MoveToDiscussionDialog({ workspaceId, message, following, isPriv
           onChange={(event) => setTitle(event.target.value)}
           aria-invalid={Boolean(problem)}
           aria-describedby={problem ? `${titleId}-error` : undefined}
-          className="mt-2 min-h-10 w-full rounded-[10px] border border-control-border bg-surface px-3 text-sm text-text-primary !outline-none focus-visible:border-brand-link focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="mt-2 min-h-10 w-full rounded-sm border border-control-border bg-surface px-3 text-base text-text-primary"
         />
         {problem ? <p id={`${titleId}-error`} role="alert" className="mt-1 text-sm text-danger">{problem}</p> : null}
       </div>
       {candidates.length ? <fieldset className="min-w-0">
         <legend className="text-sm font-medium text-text-primary">Include following messages</legend>
         <p className="mt-0.5 text-xs text-text-muted">Up to {MOVE_FOLLOWING_MAX}, from this conversation.</p>
-        <ul className="mt-2 max-h-64 space-y-1 overflow-y-auto rounded-[10px] border border-border-subtle p-1">
+        <ul className="mt-2 max-h-64 space-y-1 overflow-y-auto rounded-sm border border-border p-1">
           {candidates.map((item) => <li key={item.id}>
-            <label className="flex min-h-10 cursor-pointer items-start gap-2.5 rounded-lg px-2 py-1.5 hover:bg-surface-hover">
+            <label className="flex min-h-10 cursor-pointer items-start gap-2.5 rounded-sm px-2 py-1.5 hover:bg-surface-hover">
               <input type="checkbox" checked={chosen.has(item.id)} onChange={() => toggle(item.id)} className="mt-1 size-4 shrink-0 accent-[var(--color-brand-link)]" />
               <span className="min-w-0 text-sm leading-5">
                 <span className="font-semibold text-text-primary">{item.author.label}</span> <span className="text-xs text-text-muted">{time(item.createdAt)}</span>
@@ -95,7 +95,7 @@ export function MoveToDiscussionDialog({ workspaceId, message, following, isPriv
         </ul>
       </fieldset> : null}
       {move.error ? <p role="alert" className="text-sm text-danger">{move.error.data?.code === "BAD_REQUEST" || move.error.data?.code === "FORBIDDEN" ? move.error.message : "Could not start the discussion. Please try again."}</p> : null}
-      <div className="flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <Button variant="ghost" onClick={onClose} disabled={move.isPending}>Cancel</Button>
         <Button type="submit" variant="primary" disabled={move.isPending}>{move.isPending ? "Starting..." : "Start discussion"}</Button>
       </div>

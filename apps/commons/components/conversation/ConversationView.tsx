@@ -12,6 +12,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
 import { useScrollAnchor } from "@/lib/live/useLiveThread";
 import { EMPTY_COPY, ERROR_COPY } from "@/lib/realtime/labels";
+import { textAction } from "@/components/ui/textAction";
 import { MessageItem } from "./MessageItem";
 import { buildTimeline, firstUnreadId } from "./timeline";
 
@@ -184,14 +185,11 @@ function ConversationLog({ workspaceId, conversation, focusMessageId, store }: C
   return <div className="min-w-0 pb-3">
     <div ref={topRef} aria-hidden="true" />
     {pages.hasNextPage ? <div className="flex justify-center py-3">
-      <button type="button" onClick={() => void pages.fetchNextPage()} disabled={pages.isFetchingNextPage} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-border-subtle bg-surface px-3.5 text-xs font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60">
+      <button type="button" onClick={() => void pages.fetchNextPage()} disabled={pages.isFetchingNextPage} className={`${textAction} disabled:opacity-60`}>
         {pages.isFetchingNextPage ? <><LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> Loading older messages…</> : "Load older messages"}
       </button>
-    </div> : ready ? <div className="px-2 pb-4 pt-8 sm:px-4">
-      <p className="m-0 font-serif text-[1.5rem] leading-tight text-text-primary">{conversation.label}</p>
-      <p className="mt-1.5 max-w-[60ch] text-sm leading-6 text-text-secondary">{startCopy(conversation)}</p>
-    </div> : null}
-    {!ready ? <div role="status" aria-label="Loading messages" className="space-y-4 px-2 py-6">
+    </div> : ready ? <p className="m-0 max-w-[60ch] pb-5 pt-7 text-text-secondary">{startCopy(conversation)}</p> : null}
+    {!ready ? <div role="status" aria-label="Loading messages" className="space-y-4 py-6">
       <span className="sr-only">Loading messages</span>
       {[1, 2, 3].map((item) => <div key={item} aria-hidden="true" className="flex gap-3">
         <span className="size-10 shrink-0 animate-pulse rounded-full bg-surface-active" />
@@ -201,14 +199,13 @@ function ConversationLog({ workspaceId, conversation, focusMessageId, store }: C
     <div role="log" aria-label={`Messages in ${conversation.label}`} aria-live="off">
       <ol ref={listRef} className="m-0 list-none p-0">
         {entries.map((entry) => {
-          if (entry.type === "day") return <li key={entry.key} className="flex items-center gap-3 py-2">
-            <span aria-hidden="true" className="h-px flex-1 bg-border-subtle" />
-            <h2 className="m-0 rounded-full border border-border-subtle bg-canvas px-3 py-0.5 text-xs font-semibold text-text-secondary"><time dateTime={entry.date.toISOString().slice(0, 10)}>{entry.label}</time></h2>
-            <span aria-hidden="true" className="h-px flex-1 bg-border-subtle" />
+          if (entry.type === "day") return <li key={entry.key} className="flex items-center gap-4 pb-1 pt-5">
+            <h2 className="m-0 text-sm font-semibold text-text-secondary"><time dateTime={entry.date.toISOString().slice(0, 10)}>{entry.label}</time></h2>
+            <span aria-hidden="true" className="h-px flex-1 bg-border" />
           </li>;
-          if (entry.type === "unread") return <li key="unread" data-unread-line="" className="flex items-center gap-3 py-1.5">
-            <span aria-hidden="true" className="h-px flex-1 bg-danger" />
-            <span className="text-xs font-semibold text-danger">New messages</span>
+          if (entry.type === "unread") return <li key="unread" data-unread-line="" className="flex items-center gap-3 pb-1.5 pt-3.5">
+            <span aria-hidden="true" className="h-0.5 flex-1 bg-attention" />
+            <span className="text-sm font-semibold text-attention-text">New messages</span>
           </li>;
           return <li key={entry.key} data-live-id={entry.message.id}>
             <MessageItem
@@ -234,15 +231,15 @@ function ConversationLog({ workspaceId, conversation, focusMessageId, store }: C
 // An optimistic send: "Sending…", or "Not sent. Retry" with the text kept (F5).
 function PendingMessageItem({ item, onRetry, onDiscard }: { item: PendingMessage; onRetry: () => void; onDiscard: () => void }) {
   const failed = item.status === "failed";
-  return <article aria-label={failed ? "Message not sent" : "Sending message"} className="flex min-w-0 gap-3 rounded-lg px-2 py-0.5 sm:gap-3.5">
+  return <article aria-label={failed ? "Message not sent" : "Sending message"} className="flex min-w-0 gap-3 rounded-sm px-2 py-0.5 sm:gap-3.5">
     <div className="w-9 shrink-0 sm:w-10" />
     <div className={`min-w-0 flex-1 ${failed ? "" : "opacity-70"}`}>
       {item.replyTo ? <p className="mb-1 truncate text-xs text-text-muted">Replying to {item.replyTo.authorLabel}</p> : null}
-      <p className="m-0 whitespace-pre-wrap text-[0.9375rem] leading-6 text-text-primary wrap-anywhere">{item.body || `${item.attachments.length || item.attachmentIds.length} file${(item.attachments.length || item.attachmentIds.length) === 1 ? "" : "s"}`}</p>
-      {failed ? <p role="alert" className="m-0 mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-danger">
+      <p className="m-0 max-w-[72ch] whitespace-pre-wrap text-base leading-6 text-text-primary wrap-anywhere">{item.body || `${item.attachments.length || item.attachmentIds.length} file${(item.attachments.length || item.attachmentIds.length) === 1 ? "" : "s"}`}</p>
+      {failed ? <p role="alert" className="m-0 mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-danger">
         <span>{item.error ?? ERROR_COPY.sendFailed.replace(" Retry", "")}</span>
-        <button type="button" onClick={onRetry} className="inline-flex min-h-7 items-center gap-1 rounded-md px-1.5 font-semibold underline hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring"><RotateCw size={12} aria-hidden="true" /> Retry</button>
-        <button type="button" onClick={onDiscard} className="inline-flex min-h-7 items-center gap-1 rounded-md px-1.5 font-semibold text-text-secondary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring"><X size={12} aria-hidden="true" /> Discard</button>
+        <button type="button" onClick={onRetry} className="inline-flex min-h-8 items-center gap-1 rounded-sm px-1.5 pointer-coarse:min-h-11 font-semibold underline hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring"><RotateCw size={12} aria-hidden="true" /> Retry</button>
+        <button type="button" onClick={onDiscard} className="inline-flex min-h-8 items-center gap-1 rounded-sm px-1.5 pointer-coarse:min-h-11 font-semibold text-text-secondary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring"><X size={12} aria-hidden="true" /> Discard</button>
       </p> : <p className="m-0 text-xs text-text-muted" role="status">Sending…</p>}
     </div>
   </article>;
@@ -256,7 +253,7 @@ export function JumpToLatest({ store }: { store: ConversationStore }) {
   return <button
     type="button"
     onClick={() => { scrollToBottom(); store.setUnseen([]); }}
-    className="canopy-pop absolute -top-12 left-1/2 z-10 inline-flex min-h-9 -translate-x-1/2 items-center gap-1.5 rounded-full bg-brand-action px-3.5 text-xs font-semibold text-on-brand-action shadow-float hover:bg-brand-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+    className="canopy-pop absolute -top-12 left-1/2 z-10 inline-flex min-h-9 -translate-x-1/2 items-center gap-1.5 rounded-sm pointer-coarse:min-h-11 bg-brand-action px-4 text-sm font-semibold text-on-brand-action shadow-float hover:bg-brand-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
   >
     <ArrowDown size={14} aria-hidden="true" /> {count === 1 ? "1 new message" : `${count} new messages`} · Jump to latest
   </button>;

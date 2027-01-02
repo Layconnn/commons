@@ -46,7 +46,7 @@ export function AiAvailability({ workspaceId, feature, compact = false, children
   const message = availabilityMessage(data);
   if (!message) return null;
   const manage = data.canManage && (data.state === "off" || data.state === "paused")
-    ? <Link href={intelligenceSettingsHref(workspaceId)} className="font-medium text-brand-link underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">
+    ? <Link href={intelligenceSettingsHref(workspaceId)} className="font-medium text-brand-link underline decoration-1 underline-offset-4 hover:decoration-2">
       {data.state === "paused" ? "Review the new terms" : "Open Intelligence settings"}
     </Link>
     : null;
@@ -54,11 +54,11 @@ export function AiAvailability({ workspaceId, feature, compact = false, children
   if (compact) {
     return <p role="status" className="m-0 text-xs leading-5 text-text-muted">{message}{manage ? <> {manage}</> : null}</p>;
   }
-  return <div role="status" aria-label={`${FEATURE_LABELS[feature]}: AI unavailable`} className="flex items-start gap-3 rounded-[14px] border border-border-subtle bg-surface-subtle px-4 py-3.5">
-    <span aria-hidden="true" className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-[9px] bg-callout text-brand-link"><Sparkles size={15} /></span>
+  return <div role="status" aria-label={`${FEATURE_LABELS[feature]}: AI unavailable`} className="flex items-start gap-3 border-y border-border py-5">
+    <span aria-hidden="true" className="mt-1 shrink-0 text-text-secondary"><Sparkles size={18} /></span>
     <div className="min-w-0">
-      <p className="m-0 text-sm leading-6 text-text-primary">{message}</p>
-      {manage ? <p className="m-0 mt-0.5 text-[0.8125rem]">{manage}</p> : null}
+      <p className="m-0 max-w-[66ch] text-text-primary">{message}</p>
+      {manage ? <p className="m-0 mt-1">{manage}</p> : null}
     </div>
   </div>;
 }

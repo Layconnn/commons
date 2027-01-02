@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   shared: undefined as undefined | { workspace: { id: string; name: string } },
   sharedLoading: false,
   replace: vi.fn(),
+  kind: "",
 }));
 
 vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname, useRouter: () => ({ replace: mocks.replace }), useSearchParams: () => new URLSearchParams(mocks.search) }));
@@ -47,6 +48,7 @@ vi.mock("@/stores/ui.store", () => ({
     setMobileNavOpen: mocks.closeMobileNav,
   }),
 }));
+vi.mock("@/lib/trpc/api-client", () => ({ trpc: { conversation: { get: { useQuery: (_input: unknown, options: { enabled: boolean }) => ({ data: options.enabled || !mocks.kind ? undefined : { kind: mocks.kind } }) } } } }));
 vi.mock("@/components/common/AppIcon", () => ({ AppIcon: () => <span aria-hidden="true" /> }));
 vi.mock("@/components/shell/AccountMenu", () => ({ AccountMenu: () => <div>Account</div> }));
 vi.mock("@/components/shell/WorkspaceSwitcher", () => ({ WorkspaceSwitcher: ({ currentId, workspaces }: { currentId?: string; workspaces: Array<{ name: string }> }) => <div data-testid="workspace-switcher" data-current-id={currentId ?? ""}>{workspaces.map((workspace) => workspace.name).join(", ")}</div> }));
@@ -148,6 +150,19 @@ describe("WorkspaceAppShell mobile navigation", () => {
       expect(screen.getByRole("navigation", { name: "Breadcrumb", hidden: true }).textContent).toBe(trail);
       unmount();
     }
+  });
+
+  it("leads from a channel back to Channels, and names a direct message's section", () => {
+    for (const [path, kind, trail] of [["c/c1", "PUBLIC_CHANNEL", "Open Atlas / Channels"], ["c/c1", "PRIVATE_CHANNEL", "Open Atlas / Channels"], ["c/c1", "GROUP", "Open Atlas / Direct messages"], ["c/new", "", "Open Atlas / Direct messages"], ["c/c1", "", "Open Atlas"]] as const) {
+      mocks.pathname = `/workspace/workspace-1/${path}`;
+      mocks.kind = kind;
+      const { unmount } = render(<WorkspaceAppShell><p>Page</p></WorkspaceAppShell>);
+      const crumbs = screen.getByRole("navigation", { name: "Breadcrumb", hidden: true });
+      expect(crumbs.textContent).toBe(trail);
+      expect(within(crumbs).queryByRole("link", { name: "Channels", hidden: true })?.getAttribute("href") ?? null).toBe(trail.endsWith("Channels") ? "/workspace/workspace-1/channels" : null);
+      unmount();
+    }
+    mocks.kind = "";
   });
 
   // H7 F4.2, F4.3: a guest is refused the workspace but has what is shared with them.

@@ -158,7 +158,7 @@ export function PollDialog({ workspaceId, place, initial, onClose, onPosted, ret
           {draft.options.map((option, index) => {
             const error = problems.option?.[index];
             return <li key={index} className="flex min-w-0 items-start gap-2">
-              <span aria-hidden="true" className="mt-2.5 w-5 shrink-0 text-right font-mono text-xs text-text-muted">{index + 1}</span>
+              <span aria-hidden="true" className="mt-2.5 w-5 shrink-0 text-right text-sm text-text-muted">{index + 1}</span>
               <div className="min-w-0 flex-1">
                 <input ref={(element) => { optionRefs.current[index] = element; }} type="text" value={option} onChange={(event) => setOption(index, event.target.value)} maxLength={POLL_OPTION_MAX} disabled={busy}
                   aria-label={`Option ${index + 1}`} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-option-${index}-error` : undefined}
@@ -167,7 +167,7 @@ export function PollDialog({ workspaceId, place, initial, onClose, onPosted, ret
                 {error ? <p id={`${id}-option-${index}-error`} role="alert" className="mt-1 text-sm text-danger">{error}</p> : null}
               </div>
               {draft.options.length > POLL_OPTIONS_MIN
-                ? <button type="button" onClick={() => removeOption(index)} disabled={busy} aria-label={`Remove option ${index + 1}`} className="mt-0.5 inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50"><X size={16} aria-hidden="true" /></button>
+                ? <button type="button" onClick={() => removeOption(index)} disabled={busy} aria-label={`Remove option ${index + 1}`} className="mt-0.5 inline-flex size-10 shrink-0 items-center justify-center rounded-sm text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50"><X size={16} aria-hidden="true" /></button>
                 : <span aria-hidden="true" className="size-10 shrink-0" />}
             </li>;
           })}
@@ -178,7 +178,7 @@ export function PollDialog({ workspaceId, place, initial, onClose, onPosted, ret
           : <p className="ml-7 mt-2 text-xs text-text-muted">Up to ten options.</p>}
       </fieldset>
 
-      <fieldset className="min-w-0 border-t border-border-subtle pt-4">
+      <fieldset className="min-w-0 border-t border-border pt-4">
         <legend className="sr-only">Voting</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex min-h-10 cursor-pointer items-start gap-2.5 text-sm text-text-primary">
@@ -210,7 +210,7 @@ export function PollDialog({ workspaceId, place, initial, onClose, onPosted, ret
         </div> : null}
       </div>
       {problems.closing ? <p id={`${id}-closing-error`} role="alert" className="text-sm text-danger">{problems.closing}</p> : null}
-      {serverError ? <p role="alert" className="rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{serverError} Your poll is still here.</p> : null}
+      {serverError ? <p role="alert" className="rounded-sm border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{serverError} Your poll is still here.</p> : null}
       {busy ? <span role="status" className="sr-only">Posting poll...</span> : null}
     </form>
   </PollModal>;

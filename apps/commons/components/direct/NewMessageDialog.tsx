@@ -63,8 +63,8 @@ export function NewMessageDialog({ workspaceId, onClose, initial = [] }: {
         {chosen.map((person) => <li key={person.id}>
           <button type="button" onClick={() => setChosen((current) => current.filter((item) => item.id !== person.id))}
             aria-label={`Remove ${person.label}`}
-            className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-surface-subtle py-1 pl-1 pr-2.5 text-xs font-medium text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
-            <UserAvatar name={person.label} photo={person.avatarKey} className="size-6 text-[10px]" />
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-sm pointer-coarse:min-h-11 border border-control-border bg-surface py-1 pl-1 pr-2.5 text-xs font-medium text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
+            <UserAvatar name={person.label} photo={person.avatarKey} className="size-6 text-xs" />
             <span className="max-w-40 truncate">{person.label}</span>
             <X size={13} aria-hidden="true" className="text-text-muted" />
           </button>
@@ -81,19 +81,19 @@ export function NewMessageDialog({ workspaceId, onClose, initial = [] }: {
         <p id={`${id}-count`} className="mt-1.5 text-xs text-text-muted">{chosen.length} of {GROUP_OTHERS_MAX} chosen</p>
       </div>
 
-      <div className="max-h-[min(22rem,45dvh)] overflow-y-auto rounded-xl border border-border-subtle">
+      <div className="max-h-[min(22rem,45dvh)] overflow-y-auto rounded-sm border border-border">
         {candidates.isLoading ? <p role="status" className="flex items-center gap-2 px-4 py-3 text-sm text-text-muted"><LoaderCircle size={15} aria-hidden="true" className="animate-spin" /> Loading people…</p> : null}
         {listError ? <p role="alert" className="px-4 py-3 text-sm text-danger">{listError}</p> : null}
         {candidates.data && !others.length && !self ? <p className="px-4 py-3 text-sm text-text-muted">No one matches &ldquo;{debounced}&rdquo;.</p> : null}
         {self && !chosen.length ? <button type="button" onClick={() => opener.open([])} disabled={opener.isPending}
-          className="flex min-h-12 w-full items-center gap-3 border-b border-border-subtle px-4 py-2 text-left text-sm hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-60">
+          className="flex min-h-12 w-full items-center gap-3 border-b border-border px-4 py-2 text-left text-sm hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-60">
           <UserAvatar name={self.label} photo={self.avatarKey} className="size-8" />
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium text-text-primary">{self.label} (you)</span>
             <span className="block truncate text-xs text-text-muted">Message yourself: notes, drafts and links</span>
           </span>
         </button> : null}
-        {others.length ? <ul aria-label="People" className="divide-y divide-border-subtle">
+        {others.length ? <ul aria-label="People" className="divide-y divide-border">
           {others.map((person) => {
             const selected = chosenIds.has(person.id);
             return <li key={person.id}>
@@ -108,7 +108,7 @@ export function NewMessageDialog({ workspaceId, onClose, initial = [] }: {
                   <span className="block truncate font-medium text-text-primary">{person.label}</span>
                   {person.username && person.username !== person.label ? <span className="block truncate text-xs text-text-muted">@{person.username}</span> : null}
                 </span>
-                <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-md border ${selected ? "border-brand-action bg-brand-action text-on-brand-action" : "border-control-border bg-surface"}`}>
+                <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-sm border ${selected ? "border-brand-action bg-brand-action text-on-brand-action" : "border-control-border bg-surface"}`}>
                   {selected ? <Check size={13} strokeWidth={2.5} /> : null}
                 </span>
               </button>
