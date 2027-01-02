@@ -1,13 +1,13 @@
 "use client";
 
 import { Menu, Portal } from "@chakra-ui/react";
-import { ArrowDown, ArrowUp, Ellipsis, Pencil, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowDown, ArrowUp, Ellipsis, ListFilter, Pencil, Trash2, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useId, useRef, useState, type FormEvent } from "react";
 
 import { Modal } from "@/components/common/Modal";
-import { railLabel, railNote, railRow, railRowButton, railWaiting } from "@/components/shell/rail";
+import { railIcon, railLabel, railNote, railRow, railRowButton, railWaiting } from "@/components/shell/rail";
 import { Button } from "@/components/ui/Button";
 import { floatPanelClasses, menuItemClasses } from "@/components/ui/overlay";
 import { useSavedViewActions, useSavedViews } from "@/hooks/useSavedViews";
@@ -95,7 +95,7 @@ function SavedViewsNavInner({ workspaceId, collapsed = false, onNavigate }: { wo
           return <li key={view.id} className="group relative flex min-w-0 items-center">
             <Link href={view.href} aria-current={active ? "page" : undefined} onClick={onNavigate} className={`${railRow({ active })} !pr-12`}
               title={view.dropped.length ? `Opens without ${droppedPhrase(view.dropped)}` : undefined}>
-              <span className="min-w-0 truncate">{view.name}</span>
+              <ListFilter aria-hidden="true" className={railIcon} strokeWidth={1.8} /><span className="min-w-0 truncate">{view.name}</span>
               <span className="sr-only">, {PAGE_LABELS[view.page]}{view.dropped.length ? `, opens without ${droppedPhrase(view.dropped)}` : ""}</span>
               {view.dropped.length ? <TriangleAlert aria-hidden="true" className="ml-auto size-3.5 shrink-0" strokeWidth={1.8} /> : null}
             </Link>

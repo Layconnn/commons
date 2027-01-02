@@ -189,12 +189,34 @@ width of their column (`@container`), not of the window.
   field. Attach files and the send buttons share one line at its foot.
 - An empty list is `EmptyState`: words between lines, no box and no icon tile.
 
-## Tables and settings
+## Lists of items
 
-- A table uses `tableClasses.table`, which keeps words whole. A code value in a cell
-  also takes `whitespace-nowrap`, in a box that scrolls sideways.
-- Rows and tables ask the width of their container (`@container`), because the side
-  menu takes part of the window. Without room, each row stacks.
+Every list of things a person manages (members, tasks, pages, tokens, channels) is
+a `DataTable` (`components/ui/DataTable.tsx`). Cards are never list items. Talk
+(messages, replies, the Inbox, activity) and the reading of one record are not lists.
+
+- One row an item, one line a row, all rows 56 px high. Nothing wraps: a long value
+  ends with an ellipsis, and shows in full on hover and in "View details".
+- The first column is the item's name (`RowTitle`) and takes the space that is left.
+  The others have a `width`, and a `from`: how wide the list, not the window, must be
+  to show them. On a phone that leaves the name, perhaps a state, and the menu.
+- Each row ends with its most used action as a button (`button`) and a menu
+  (`actions`) with everything a person may do to it. Below 672 px only the menu stays.
+  Destructive actions come last. Leave out what this person may not do.
+- An action that changes something opens its own dialog: `ActionModal`, with fields
+  when it needs them, and a button that says what it does. Going somewhere or copying
+  a link needs none. Never `window.confirm`, and never a field inside the row.
+- A list in groups is one table a group, with `hideHeader` after the first.
+- Tests use `chooseRowAction`: `components/ui/rowMenu.testing.ts` in component tests,
+  `e2e/helpers/rowActions.ts` in the browser.
+
+Tables that are data to read (a matrix, a chart's numbers) use `tableClasses.table` in a
+`TableFrame`, which scrolls sideways. A code value in a cell also takes
+`whitespace-nowrap`.
+
+## The side menu and settings
+
+- Every row of the side menu has its icon (`railIcon`), open or collapsed.
 - Facts on one line go in `metaLine`, so a wrapped line never ends with a dot.
 - Sections of one page have the same title style: `type-card-title` in settings.
 - One line under the page header. The first list does not add a second.

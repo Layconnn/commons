@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 import { AppIcon } from "@/components/common/AppIcon";
 
-import { railRow } from "./rail";
+import { railIcon, railRow } from "./rail";
 
 // The less used entries of a group in the side menu (arch redesign FRD, "Every
 // entry in today's rail"). Closed until a person opens it; this browser
@@ -64,7 +64,7 @@ export function RailMore({ group, of, active, collapsed = false, children }: {
   };
   return <>
     {collapsed ? null : <button type="button" aria-expanded={open} aria-controls={id} onClick={toggle} className={railRow()}>
-      <span>More</span><span className="sr-only"> {of}</span>
+      <AppIcon name="more" className={railIcon} /><span>More</span><span className="sr-only"> {of}</span>
       <AppIcon name="chevron" className={`ml-auto size-4 shrink-0 text-sidebar-muted transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
     </button>}
     <div key="entries" id={id} hidden={!open} className={open ? "flex flex-col" : undefined}>{children}</div>

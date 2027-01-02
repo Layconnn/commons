@@ -1,15 +1,16 @@
 "use client";
 
-import { UserPlus } from "lucide-react";
+import { Ban, CalendarClock, KeyRound, UserCheck, UserMinus, UserPlus } from "lucide-react";
 import { useState } from "react";
 
 import type { GuestView, PendingGuestInviteView } from "@repo/validators/enterprise";
 import { timeAgo } from "@/components/activity/RecentActivity";
+import { ActionModal } from "@/components/common/ActionModal";
 import { Modal } from "@/components/common/Modal";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/Button";
-import { TableFrame, tableClasses } from "@/components/ui/Canopy";
+import { DataTable, RowTitle } from "@/components/ui/DataTable";
 import { NoTwoStep } from "@/components/two-step/NoTwoStep";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { useGuestActions, useGuestList } from "@/hooks/useGuests";
@@ -59,44 +60,30 @@ export function GuestsPage({ workspaceId }: { workspaceId: string }) {
   </div>;
 }
 
-// One table; without the room for six columns each guest stacks, with the column names beside the values.
-const cell = `${tableClasses.td} @max-5xl:flex @max-5xl:gap-3 @max-5xl:px-0 @max-5xl:py-1`;
-const cellName = "w-24 shrink-0 text-xs font-semibold leading-5 text-text-muted @5xl:hidden";
+type GuestDialog = "access" | "ends" | "promote" | "remove";
 
-function GuestTable({ workspaceId, viewerRole, guests, canPromote, onOpen }: { workspaceId: string; viewerRole: string | undefined; guests: GuestView[]; canPromote: boolean; onOpen: (kind: "access" | "ends" | "promote" | "remove", userId: string) => void }) {
-  return <div className="@container mt-4 min-w-0"><TableFrame label="Guests">
-    <table className={`${tableClasses.table} @5xl:table-fixed @max-5xl:block`}>
-      <thead className="@max-5xl:sr-only">
-        <tr>{[["Guest", ""], ["Invited by", "w-[12%]"], ["Can open", "w-[20%]"], ["Ends", "w-28"], ["Last active", "w-32"]].map(([name, width]) => <th key={name} scope="col" className={`${tableClasses.th} whitespace-nowrap ${width}`}>{name}</th>)}<th scope="col" className={`${tableClasses.th} w-72`}><span className="sr-only">Actions</span></th></tr>
-      </thead>
-      <tbody className="@max-5xl:block">
-        {guests.map((guest) => <tr key={guest.userId} className={`${tableClasses.row} @max-5xl:block @max-5xl:py-3.5`}>
-          <th scope="row" className={`${tableClasses.td} text-left font-normal @max-5xl:block @max-5xl:px-0 @max-5xl:py-1`}>
-            <span className="flex min-w-0 items-center gap-3">
-              <UserAvatar name={guest.label} photo={guest.avatarKey} className="size-9" />
-              <span className="min-w-0">
-                <span className="block font-semibold text-text-primary">{guest.label}</span>
-                <span className="block text-xs text-text-muted">@{guest.username}{guest.emailDomain ? ` · ${guest.emailDomain}` : ""}</span>
-                <NoTwoStep workspaceId={workspaceId} userId={guest.userId} viewerRole={viewerRole} />
-              </span>
-            </span>
-          </th>
-          <td className={cell}><span aria-hidden="true" className={cellName}>Invited by</span><span className="text-text-secondary">{guest.invitedBy?.label ?? "Unknown"}</span></td>
-          <td className={cell}><span aria-hidden="true" className={cellName}>Can open</span><span className="min-w-0 text-text-secondary">{sharedSummary(guest)}</span></td>
-          <td className={cell}><span aria-hidden="true" className={cellName}>Ends</span><span className="whitespace-nowrap text-text-secondary">{guest.expiresAt ? dayLabel(guest.expiresAt) : "No end date"}</span></td>
-          <td className={cell}><span aria-hidden="true" className={cellName}>Last active</span><span className="whitespace-nowrap text-text-secondary">{guest.lastActiveAt ? timeAgo(guest.lastActiveAt) : "Not yet"}</span></td>
-          <td className={`${tableClasses.td} @max-5xl:block @max-5xl:px-0 @max-5xl:pb-0 @max-5xl:pt-2`}>
-            <span className="flex flex-wrap gap-1 @5xl:justify-end">
-              <Button size="sm" aria-label={`Edit access for ${guest.label}`} onClick={() => onOpen("access", guest.userId)}>Edit access</Button>
-              <Button size="sm" variant="ghost" aria-label={`Change end date for ${guest.label}`} onClick={() => onOpen("ends", guest.userId)}>Change end date</Button>
-              {canPromote ? <Button size="sm" variant="ghost" aria-label={`Make member: ${guest.label}`} onClick={() => onOpen("promote", guest.userId)}>Make member</Button> : null}
-              <Button size="sm" variant="ghost" className="!text-danger" aria-label={`Remove ${guest.label}`} onClick={() => onOpen("remove", guest.userId)}>Remove</Button>
-            </span>
-          </td>
-        </tr>)}
-      </tbody>
-    </table>
-  </TableFrame></div>;
+function GuestTable({ workspaceId, viewerRole, guests, canPromote, onOpen }: { workspaceId: string; viewerRole: string | undefined; guests: GuestView[]; canPromote: boolean; onOpen: (kind: GuestDialog, userId: string) => void }) {
+  return <div className="mt-4"><DataTable
+    label="Guests"
+    rows={guests}
+    rowKey={(guest) => guest.userId}
+    rowName={(guest) => guest.label}
+    columns={[
+      { key: "guest", header: "Guest", cell: (guest) => <RowTitle icon={<UserAvatar name={guest.label} photo={guest.avatarKey} className="size-8" />} note={`@${guest.username}`}>{guest.label}</RowTitle> },
+      { key: "email", header: "From", width: "w-36", from: "xl", cell: (guest) => guest.emailDomain ?? "Unknown" },
+      { key: "two-step", header: "Two-step", width: "w-32", from: "xl", cell: (guest) => <NoTwoStep workspaceId={workspaceId} userId={guest.userId} viewerRole={viewerRole} /> },
+      { key: "open", header: "Can open", width: "w-44", from: "md", cell: (guest) => sharedSummary(guest), detail: (guest) => guest.grants.map((grant) => grant.target.title).join(", ") || "Nothing" },
+      { key: "ends", header: "Ends", width: "w-28", from: "lg", cell: (guest) => guest.expiresAt ? dayLabel(guest.expiresAt) : "No end date" },
+      { key: "active", header: "Last active", width: "w-32", from: "lg", cell: (guest) => guest.lastActiveAt ? timeAgo(guest.lastActiveAt) : "Not yet" },
+      { key: "invited", header: "Invited by", width: "w-32", from: "xl", cell: (guest) => guest.invitedBy?.label ?? "Unknown" },
+    ]}
+    button={(guest) => ({ key: "access", label: "Edit access", icon: KeyRound, onSelect: () => onOpen("access", guest.userId) })}
+    actions={(guest) => [
+      { key: "ends", label: "Change end date", icon: CalendarClock, onSelect: () => onOpen("ends", guest.userId) },
+      ...(canPromote ? [{ key: "promote", label: "Make member", icon: UserCheck, onSelect: () => onOpen("promote", guest.userId) }] : []),
+      { key: "remove", label: "Remove", icon: UserMinus, danger: true, onSelect: () => onOpen("remove", guest.userId) },
+    ]}
+  /></div>;
 }
 
 // "#launch, Press kit and 2 more"
@@ -109,19 +96,26 @@ export function sharedSummary(guest: Pick<GuestView, "grants">): string {
 
 function PendingInvites({ workspaceId, pending }: { workspaceId: string; pending: PendingGuestInviteView[] }) {
   const { revokeInvite } = useGuestActions(workspaceId);
-  const error = guestError(revokeInvite.error, "Could not revoke the invite. Please try again.");
+  const [revoking, setRevoking] = useState<string | null>(null);
+  const invite = pending.find((item) => item.inviteId === revoking);
+  const close = () => { setRevoking(null); revokeInvite.reset(); };
   return <section aria-labelledby="pending-guests-heading" className="min-w-0">
     <h2 id="pending-guests-heading" className="type-card-title m-0">Waiting to join</h2>
-    {error ? <p role="alert" className="mt-2 text-sm text-danger">{error}</p> : null}
-    <ul className="mt-3 border-t border-border">
-      {pending.map((invite) => <li key={invite.inviteId} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border py-3 text-sm">
-        <span className="min-w-0">
-          <span className="block font-semibold text-text-primary">{invite.label}</span>
-          <span className="block text-xs text-text-muted">{invite.grantCount === 1 ? "1 item" : `${invite.grantCount} items`} · link works until {dayLabel(invite.expiresAt)}</span>
-        </span>
-        <Button size="sm" variant="ghost" disabled={revokeInvite.isPending} aria-label={`Revoke the invite for ${invite.label}`} onClick={() => revokeInvite.mutate({ workspaceId, inviteId: invite.inviteId })}>Revoke</Button>
-      </li>)}
-    </ul>
+    <div className="mt-3"><DataTable
+      label="Waiting to join"
+      rows={pending}
+      rowKey={(item) => item.inviteId}
+      rowName={(item) => item.label}
+      columns={[
+        { key: "label", header: "Invited", cell: (item) => <RowTitle>{item.label}</RowTitle> },
+        { key: "items", header: "Can open", width: "w-28", from: "sm", cell: (item) => item.grantCount === 1 ? "1 item" : `${item.grantCount} items` },
+        { key: "until", header: "Link works until", width: "w-36", from: "md", cell: (item) => dayLabel(item.expiresAt) },
+      ]}
+      actions={(item) => [{ key: "revoke", label: "Revoke invite", icon: Ban, danger: true, onSelect: () => setRevoking(item.inviteId) }]}
+    /></div>
+    {invite ? <ActionModal title={`Revoke the invite for ${invite.label}?`} description="The link stops working at once. You can invite them again." confirmLabel="Revoke invite" busyLabel="Revoking…" danger
+      busy={revokeInvite.isPending} error={guestError(revokeInvite.error, "Could not revoke the invite. Please try again.")} onClose={close}
+      onConfirm={() => revokeInvite.mutate({ workspaceId, inviteId: invite.inviteId }, { onSuccess: close })} /> : null}
   </section>;
 }
 

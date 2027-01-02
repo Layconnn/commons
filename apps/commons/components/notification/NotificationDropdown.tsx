@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { railCount, railRow } from "@/components/shell/rail";
+import { railCount, railIcon, railRow } from "@/components/shell/rail";
 import { AppIcon } from "@/components/common/AppIcon";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import {
@@ -345,7 +345,8 @@ export function NotificationDropdown({
             title={collapsed ? sidebarLabel : undefined}
             className={`${railRow({ collapsed })} relative ${open ? "bg-sidebar-hover" : ""}`}
           >
-            {collapsed ? <AppIcon name="inbox" /> : <span className="truncate">Inbox</span>}
+            <AppIcon name="inbox" className={collapsed ? undefined : railIcon} />
+            {collapsed ? null : <span className="truncate">Inbox</span>}
             {showUnread ? <span aria-hidden="true" className={collapsed ? "absolute ml-5 -mt-5 size-2 rounded-full bg-attention" : railCount}>{collapsed ? null : badgeLabel}</span> : null}
           </button>
         ) : <button
