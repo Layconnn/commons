@@ -113,7 +113,7 @@ test("table shots", async ({ browser }) => {
   const notesPanel = async (page: Page) => { await page.getByRole("button", { name: /From these notes/ }).click(); await page.getByRole("table", { name: "Decision lines" }).waitFor({ timeout: 10_000 }); };
   const screens: [string, string, ((page: Page) => Promise<unknown>)?][] = [
     ["tasks", `${base}/tasks`], ["tasks-menu", `${base}/tasks`, menu(task)], ["tasks-status", `${base}/tasks`, act(task, "Change status")], ["tasks-details", `${base}/tasks`, act(task, "View details")], ["tasks-delete", `${base}/tasks`, act(task, "Delete")],
-    ["tasks-board", `${base}/tasks?layout=board`, menu(task)], ["my-tasks", "/my-tasks"], ["my-tasks-menu", "/my-tasks", menu(/^Actions for .*Move the login/)],
+    ["tasks-board", `${base}/tasks?layout=board`, async (page) => { if (page.viewportSize()!.width < 640) await page.locator("main label.sm\\:hidden select").first().selectOption({ index: 2 }); await menu(task)(page); }], ["my-tasks", "/my-tasks"], ["my-tasks-menu", "/my-tasks", menu(/^Actions for .*Move the login/)],
     ["action-items", "/action-items", (page) => items(page, [["Ask Sam to check the Redis restart steps so that every service we run keeps working through the winter release, the on-call handover and the restart window", -2, false], ["Update the on-call guide", 0, false], ["Write the login moving plan for the team", 6, false], ["Tidy the old deploy notes", null, false]])],
     ["action-items-convert", "/action-items", act(/^Actions for Ask Sam/, "Convert to task")],
     ["projects", `${base}/projects`], ["projects-menu", `${base}/projects`, menu(session)], ["projects-date", `${base}/projects`, act(session, "Change target date")],
@@ -126,6 +126,7 @@ test("table shots", async ({ browser }) => {
     ["database-board", `${base}/pages/${table.id}`, async (page) => { await page.getByText("Progress", { exact: true }).first().click(); await menu(/^Actions for Login/)(page); }],
   ];
   const page = maya.page;
+  page.setDefaultTimeout(12_000);
   for (const [w, height] of SIZES) {
     await page.setViewportSize({ width: w, height });
     for (const [name, url, go] of screens) {
