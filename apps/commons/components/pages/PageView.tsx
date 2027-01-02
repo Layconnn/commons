@@ -50,6 +50,7 @@ function PageLayout({ workspaceId, page }: { workspaceId: string; page: PageMeta
   const panels = useMemo(() => ({ panel, open: setPanel, close: () => setPanel(null) }), [panel]);
   const isDatabase = page.kind === "DATABASE";
   const isRow = Boolean(page.databaseId);
+  const beside = !isDatabase && !guest && panel === null;
   const close = panels.close;
   // Keeps lint quiet until the slots below use them.
   void isRow;
@@ -58,7 +59,7 @@ function PageLayout({ workspaceId, page }: { workspaceId: string; page: PageMeta
   return <PagePanelContext.Provider value={panels}>
     <div className="flex w-full min-w-0 max-w-none items-start gap-8 pb-10">
       <article aria-label={pageTitleOrUntitled(page.title)} className="min-w-0 flex-1">
-        <div className={isDatabase ? "w-full min-w-0" : "mx-auto w-full min-w-0 max-w-[47.5rem]"}>
+        <div className="w-full min-w-0">
           <Breadcrumbs workspaceId={workspaceId} items={page.breadcrumbs} current={pageTitleOrUntitled(page.title)} private={page.access === "PRIVATE"} />
           <PageHeader
             page={page}
@@ -80,21 +81,25 @@ function PageLayout({ workspaceId, page }: { workspaceId: string; page: PageMeta
               {/* /H4 slots */}
             </>}
           />
-          <div className="mt-8 min-w-0">
-            {/* H4 slots (body): knowledge rows replace their own placeholder with one line. */}
-            <CollabNotices page={page} />{/* H4 row 9: limited live editing and read-only now */}
-            {isRow ? <RowProperties page={page} /> : null}
-            {guest ? null : <TemplateChips page={page} />}
-            {isDatabase ? null : <PageEditor page={page} />}
-            {isDatabase ? <DatabaseView page={page} /> : null}
-            {/* /H4 slots */}
+          {/* The words keep a reading measure; what the page links to stands beside
+              them on a wide screen, and under them otherwise or with a panel open. */}
+          <div className={beside ? "min-[1360px]:grid min-[1360px]:grid-cols-[minmax(0,1fr)_19rem] min-[1360px]:gap-x-12" : undefined}>
+            <div className={`mt-8 min-w-0 ${isDatabase ? "" : "max-w-[47.5rem]"}`}>
+              {/* H4 slots (body): knowledge rows replace their own placeholder with one line. */}
+              <CollabNotices page={page} />{/* H4 row 9: limited live editing and read-only now */}
+              {isRow ? <RowProperties page={page} /> : null}
+              {guest ? null : <TemplateChips page={page} />}
+              {isDatabase ? null : <PageEditor page={page} />}
+              {isDatabase ? <DatabaseView page={page} /> : null}
+              {/* /H4 slots */}
+            </div>
+            {guest ? null : <div className={`mt-12 flex min-w-0 flex-col gap-10 ${beside ? "min-[1360px]:mt-8 min-[1360px]:[&>section:first-child]:border-t-0 min-[1360px]:[&>section:first-child]:pt-0 min-[1360px]:border-l min-[1360px]:border-border min-[1360px]:pl-8" : isDatabase ? "" : "max-w-[47.5rem]"}`}>
+              {/* H4 slots (after body): knowledge rows replace their own placeholder with one line. */}
+              <PageDecisions page={page} />
+              <Backlinks page={page} />
+              {/* /H4 slots */}
+            </div>}
           </div>
-          {guest ? null : <div className="mt-12 flex min-w-0 flex-col gap-10">
-            {/* H4 slots (after body): knowledge rows replace their own placeholder with one line. */}
-            <PageDecisions page={page} />
-            <Backlinks page={page} />
-            {/* /H4 slots */}
-          </div>}
         </div>
       </article>
       {/* H4 slots (side panel): knowledge rows replace their own placeholder with one line. */}

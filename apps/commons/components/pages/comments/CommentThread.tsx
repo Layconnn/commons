@@ -21,7 +21,7 @@ export const DELETED_COPY = "This comment was deleted.";
 
 export type ThreadPlace = "attached" | "detached" | "unknown";
 
-const iconButton = "grid size-8 place-items-center rounded-lg text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50";
+const iconButton = "grid size-9 pointer-coarse:size-11 place-items-center rounded-lg text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50";
 
 function Comment({ comment, workspaceId, pageId }: { comment: PageCommentView; workspaceId: string; pageId: string }) {
   const actions = usePageCommentActions(pageId);
@@ -106,7 +106,7 @@ export function CommentThread({ thread, workspaceId, place, active, onShow }: {
     id={`thread-${thread.id}`}
     aria-label={`Thread on “${quote.length > 60 ? `${quote.slice(0, 59)}…` : quote}”`}
     aria-current={active ? "true" : undefined}
-    className={`min-w-0 rounded-xl border bg-surface p-3 transition-colors duration-150 ${active ? "border-attention shadow-card" : "border-border-subtle"}`}
+    className={`min-w-0 border-t bg-surface py-4 transition-colors duration-150 ${active ? "border-l-[3px] border-l-attention border-t-border pl-3" : "border-border"}`}
   >
     <div className="flex min-w-0 items-start gap-2">
       {onShow && place === "attached" ? <button type="button" onClick={onShow} className="min-w-0 flex-1 rounded-md border-l-2 border-attention bg-attention-soft px-2 py-1 text-left text-xs leading-5 text-text-secondary hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">

@@ -19,7 +19,7 @@ import { trpc } from "@/lib/trpc/api-client";
 
 export const STATUS_FILTER_LABELS = { PROPOSED: "Proposals", DECIDED: "Decided", SUPERSEDED: "Replaced" } as const;
 
-const selectClass = "min-h-9 w-full min-w-0 rounded-sm border border-control-border bg-surface px-2.5 text-sm text-text-primary pointer-coarse:min-h-11";
+const selectClass = "min-h-9 pointer-coarse:min-h-11 w-full min-w-0 rounded-sm border border-control-border bg-surface px-2.5 text-sm text-text-primary pointer-coarse:min-h-11";
 
 type FilterState = ReturnType<typeof useDecisionFilters>;
 
@@ -52,8 +52,8 @@ export function DecisionFiltersBar({ workspaceId, page, state, compact = false, 
     ? <div className="flex min-w-0 flex-col gap-1"><label htmlFor={`${id}-${key}`} className="text-xs text-text-secondary">{label}</label>{control}</div>
     : null;
 
-  return <section aria-label="Decision filters" className={compact ? "mt-4" : "canopy-rise rounded-sm border border-border-subtle bg-surface p-3 shadow-card sm:p-4"}>
-    <div className={compact ? "grid max-w-5xl grid-cols-[repeat(auto-fit,minmax(min(10rem,calc(50%_-_4px)),1fr))] gap-2" : "grid grid-cols-2 gap-3 md:grid-cols-4 xl:flex xl:flex-wrap xl:items-end"}>
+  return <section aria-label="Decision filters" className={compact ? "mt-4" : "canopy-rise"}>
+    <div className={compact ? "grid max-w-5xl grid-cols-[repeat(auto-fit,minmax(min(10rem,calc(50%_-_4px)),1fr))] gap-2" : "grid grid-cols-2 gap-3 min-[1080px]:grid-cols-4 xl:flex xl:flex-wrap xl:items-end"}>
       {!compact ? <p className="col-span-full m-0 inline-flex items-center gap-2 text-xs font-medium text-text-muted xl:col-auto xl:mr-2 xl:min-h-9">
         <SlidersHorizontal size={14} aria-hidden="true" />Filters
       </p> : null}
@@ -79,16 +79,16 @@ export function DecisionFiltersBar({ workspaceId, page, state, compact = false, 
       {/* /H7 slots */}
     </div>
 
-    {filters.health || hasFilters(filters) || stale.length || resultLabel ? <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2 text-xs text-text-muted">
-      {filters.health && offered.has("health") ? <span className="inline-flex min-h-7 items-center gap-1 rounded-full bg-attention-soft py-0.5 pl-2.5 pr-1 font-medium text-attention-text">
+    {filters.health || hasFilters(filters) || stale.length || resultLabel ? <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2 text-sm text-text-muted">
+      {filters.health && offered.has("health") ? <span className="inline-flex min-h-7 items-center gap-1 rounded-sm bg-attention-soft py-0.5 pl-2.5 pr-1 font-medium text-attention-text">
         Health: {HEALTH_FILTER_LABELS[filters.health]}
-        <button type="button" aria-label={`Remove filter: ${HEALTH_FILTER_LABELS[filters.health]}`} onClick={() => setFilter("health", undefined)} className="grid size-6 place-items-center rounded-full hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus-ring">
+        <button type="button" aria-label={`Remove filter: ${HEALTH_FILTER_LABELS[filters.health]}`} onClick={() => setFilter("health", undefined)} className="grid size-9 pointer-coarse:size-11 place-items-center rounded-sm hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus-ring">
           <X size={12} aria-hidden="true" />
         </button>
       </span> : null}
       {resultLabel ? <span role="status" aria-live="polite">{resultLabel}</span> : null}
       {stale.length ? <span role="status">A filter in this address no longer applies, so it was left out.</span> : null}
-      {hasFilters(filters) ? <button type="button" onClick={clear} className="ml-auto min-h-7 font-medium text-brand-link hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">Clear filters</button> : null}
+      {hasFilters(filters) ? <button type="button" onClick={clear} className="ml-auto min-h-9 pointer-coarse:min-h-11 font-medium text-brand-link hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">Clear filters</button> : null}
     </div> : null}
   </section>;
 }

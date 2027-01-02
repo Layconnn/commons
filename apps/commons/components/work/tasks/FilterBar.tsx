@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, FolderKanban, Scale, ListFilter, Repeat, Search, UserRound, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { TASK_STATUSES, type TaskFilters, type TaskPriorityValue, type TaskStatusValue } from "@repo/validators/task";
@@ -51,7 +51,7 @@ function DecisionFilter({ workspaceId, value, onChange }: { workspaceId: string;
     onChange={(next) => onChange(next === ANY ? undefined : next)}
     highlighted={Boolean(value)}
     className="max-w-[16rem]"
-    trigger={<><Scale size={14} aria-hidden="true" className="text-text-muted" /><span className="truncate">{value ? label : "Decision"}</span></>}
+    trigger={<><span className="truncate">{value ? label : "Decision"}</span></>}
   />;
 }
 
@@ -85,7 +85,7 @@ export function FilterBar({ workspaceId, filters, onChange }: { workspaceId: str
   const count = activeFilterCount(filters);
 
   return <div role="group" aria-label="Filters" className="flex min-w-0 flex-wrap items-center gap-2">
-    <label className="inline-flex min-h-8 min-w-0 flex-[1_1_12rem] items-center gap-2 rounded-lg border border-border-subtle bg-surface pl-2.5 focus-within:border-focus-ring sm:max-w-[16rem]">
+    <label className="canopy-field-frame inline-flex min-h-9 min-w-0 flex-[1_1_12rem] items-center gap-2 rounded-sm border border-control-border bg-surface pl-2.5 pointer-coarse:min-h-11 sm:max-w-[16rem]">
       <span className="sr-only">Filter by title</span>
       <Search size={14} aria-hidden="true" className="shrink-0 text-text-muted" />
       <input
@@ -94,7 +94,7 @@ export function FilterBar({ workspaceId, filters, onChange }: { workspaceId: str
         onChange={(event) => setText(event.target.value)}
         placeholder="Filter by title"
         maxLength={200}
-        className="min-h-8 w-full min-w-0 rounded-lg bg-transparent pr-2.5 text-[0.8125rem] text-text-primary placeholder:text-text-muted !outline-none"
+        className="canopy-inset min-h-8 w-full min-w-0 bg-transparent pr-2.5 text-sm text-text-primary outline-none placeholder:text-text-muted"
       />
     </label>
     <ListboxMenu<TaskStatusValue>
@@ -105,7 +105,7 @@ export function FilterBar({ workspaceId, filters, onChange }: { workspaceId: str
         options={TASK_STATUSES.map((status) => ({ value: status, label: STATUS_LABELS[status], icon: <StatusIcon status={status} /> }))}
         onChange={(status) => set({ statuses: toggle(filters.statuses, status, TASK_STATUSES) })}
         highlighted={Boolean(filters.statuses?.length)}
-        trigger={<><ListFilter size={14} aria-hidden="true" className="text-text-muted" /><span>{summary(filters.statuses, STATUS_LABELS, "Status")}</span></>}
+        trigger={<><span>{summary(filters.statuses, STATUS_LABELS, "Status")}</span></>}
       />
     <ListboxMenu<string>
       label={`Assignee filter: ${assigneeLabel}`}
@@ -114,7 +114,7 @@ export function FilterBar({ workspaceId, filters, onChange }: { workspaceId: str
       filterPlaceholder="Find a member…"
       onChange={(value) => set({ assignee: value === ANY ? undefined : value })}
       highlighted={Boolean(filters.assignee)}
-      trigger={<><UserRound size={14} aria-hidden="true" className="text-text-muted" /><span>{filters.assignee ? assigneeLabel : "Assignee"}</span></>}
+      trigger={<><span>{filters.assignee ? assigneeLabel : "Assignee"}</span></>}
     />
     <ListboxMenu<TaskPriorityValue>
       label={`Priority filter: ${summary(filters.priorities, PRIORITY_LABELS, "Any priority")}`}
@@ -124,7 +124,7 @@ export function FilterBar({ workspaceId, filters, onChange }: { workspaceId: str
       options={PRIORITY_ORDER.map((priority) => ({ value: priority, label: PRIORITY_LABELS[priority], icon: <PriorityIcon priority={priority} /> }))}
       onChange={(priority) => set({ priorities: toggle(filters.priorities, priority, PRIORITY_ORDER) })}
       highlighted={Boolean(filters.priorities?.length)}
-      trigger={<><PriorityIcon priority={filters.priorities?.[0] ?? "HIGH"} size={14} /><span>{summary(filters.priorities, PRIORITY_LABELS, "Priority")}</span></>}
+      trigger={<><span>{summary(filters.priorities, PRIORITY_LABELS, "Priority")}</span></>}
     />
     <DecisionFilter workspaceId={workspaceId} value={filters.decision} onChange={(decision) => set({ decision })} />
     <ListboxMenu<string>
@@ -134,7 +134,7 @@ export function FilterBar({ workspaceId, filters, onChange }: { workspaceId: str
       filterPlaceholder={projectOptions.length > 8 ? "Find a project…" : undefined}
       onChange={(value) => set({ project: value === ANY ? undefined : value })}
       highlighted={Boolean(filters.project)}
-      trigger={<><FolderKanban size={14} aria-hidden="true" className="text-text-muted" /><span>{filters.project ? projectLabel : "Project"}</span></>}
+      trigger={<><span>{filters.project ? projectLabel : "Project"}</span></>}
     />
     <ListboxMenu<string>
       label={`Cycle filter: ${cycleLabel}`}
@@ -142,7 +142,7 @@ export function FilterBar({ workspaceId, filters, onChange }: { workspaceId: str
       options={cycleOptions}
       onChange={(value) => set({ cycle: value === ANY ? undefined : value })}
       highlighted={Boolean(filters.cycle)}
-      trigger={<><Repeat size={14} aria-hidden="true" className="text-text-muted" /><span>{filters.cycle ? cycleLabel : "Cycle"}</span></>}
+      trigger={<><span>{filters.cycle ? cycleLabel : "Cycle"}</span></>}
     />
     <ListboxMenu<string>
       label={`Due filter: ${filters.due ? DUE_FILTER_LABELS[filters.due] : "Any due date"}`}
@@ -150,12 +150,12 @@ export function FilterBar({ workspaceId, filters, onChange }: { workspaceId: str
       options={dueOptions}
       onChange={(value) => set({ due: value === ANY ? undefined : (value as TaskFilters["due"]) })}
       highlighted={Boolean(filters.due)}
-      trigger={<><CalendarDays size={14} aria-hidden="true" className="text-text-muted" /><span>{filters.due ? DUE_FILTER_LABELS[filters.due] : "Due"}</span></>}
+      trigger={<><span>{filters.due ? DUE_FILTER_LABELS[filters.due] : "Due"}</span></>}
     />
     {/* H7 slots (task filters): enterprise rows fill their own component's body. */}
     <TeamFilter workspaceId={workspaceId} value={filters.team} onChange={(team) => set({ team })} variant="tasks" />
     {/* /H7 slots */}
-    {count ? <button type="button" onClick={() => { setText(""); onChange({}); }} className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-[0.8125rem] font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
+    {count ? <button type="button" onClick={() => { setText(""); onChange({}); }} className="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
       <X size={13} aria-hidden="true" />Clear {count === 1 ? "filter" : `${count} filters`}
     </button> : null}
   </div>;

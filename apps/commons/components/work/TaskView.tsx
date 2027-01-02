@@ -43,8 +43,8 @@ function TaskLayout({ workspaceId, task }: { workspaceId: string; task: TaskDeta
       <TaskMenu workspaceId={workspaceId} task={task} />
       {/* /H5 slots */}
     </>} />
-    <div className="mt-6 flex min-w-0 flex-col gap-8 lg:flex-row lg:items-start">
-      <aside aria-label="Task details" className="w-full min-w-0 lg:order-last lg:w-72 lg:shrink-0">
+    <div className="mt-8 flex min-w-0 flex-col gap-8 lg:flex-row lg:items-start lg:gap-10 xl:gap-14">
+      <aside aria-label="Task details" className="w-full min-w-0 lg:order-last lg:w-72 lg:shrink-0 lg:border-l lg:border-border lg:pl-6 xl:w-[21rem] xl:pl-8">
         <div className="flex min-w-0 flex-col gap-3">
           {/* H5 slots (task rail): work rows replace their own placeholder with one line. */}
           <TaskRail workspaceId={workspaceId} task={task} />
@@ -58,7 +58,7 @@ function TaskLayout({ workspaceId, task }: { workspaceId: string; task: TaskDeta
         </div>
       </aside>
       <article aria-labelledby="task-title" className="min-w-0 flex-1">
-        <div className="mx-auto flex w-full min-w-0 max-w-[47.5rem] flex-col gap-10">
+        <div className="flex w-full min-w-0 max-w-[47.5rem] flex-col gap-12">
           {/* H5 slots (task body): work rows replace their own placeholder with one line. */}
           <TaskDescription workspaceId={workspaceId} task={task} />
           {/* /H5 slots */}

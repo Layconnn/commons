@@ -17,7 +17,7 @@ import { templateError, useTemplateActions } from "./useTemplates";
 // title shows at once through page.changed. The editor's placeholder carries
 // the empty-page line ("Press / for blocks, or start from a template.").
 
-const chipClasses = "inline-flex min-h-9 items-center gap-2 rounded-full border border-border bg-surface px-3.5 text-[0.8125rem] font-medium text-text-secondary transition-colors duration-150 hover:border-brand-link hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-55";
+const chipClasses = "inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-2 rounded-sm border border-control-border bg-surface px-3.5 text-sm font-medium text-text-secondary transition-colors duration-150 hover:border-brand-link hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-55";
 
 export function showsTemplateChips(page: PageMeta): boolean {
   return page.kind === "DOC" && !page.databaseId && !page.isTemplate && !page.archivedAt && page.viewer.canEdit

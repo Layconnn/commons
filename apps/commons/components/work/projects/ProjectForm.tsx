@@ -140,14 +140,14 @@ export function ProjectForm({ workspaceId, project, onClose, onSaved }: ProjectF
           <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted" />
           <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Find a decision" placeholder="Find a decision" className={`${fieldClasses} pl-8`} />
         </div>
-        <ul className="m-0 flex max-h-44 list-none flex-col gap-0.5 overflow-y-auto rounded-[10px] border border-border-subtle p-1">
+        <ul className="m-0 flex max-h-44 list-none flex-col gap-0.5 overflow-y-auto rounded-sm border border-border-subtle p-1">
           {decisions.isLoading ? <li className="px-2 py-2 text-xs text-text-muted">Loading decisions…</li> : null}
           {!decisions.isLoading && !decisionOptions.length ? <li className="px-2 py-2 text-xs text-text-muted">{query ? "No decision matches." : "No decisions in this workspace yet."}</li> : null}
           {decisionOptions.map((decision) => {
             const checked = decisionIds.includes(decision.id);
             const full = !checked && decisionIds.length >= PROJECT_DECISIONS_MAX;
             return <li key={decision.id}>
-              <label className={`flex min-h-9 items-start gap-2.5 rounded-lg px-2 py-1.5 text-[0.8125rem] ${full ? "opacity-55" : "cursor-pointer hover:bg-surface-hover"}`}>
+              <label className={`flex min-h-9 items-start gap-2.5 rounded-lg px-2 py-1.5 text-sm ${full ? "opacity-55" : "cursor-pointer hover:bg-surface-hover"}`}>
                 <input type="checkbox" checked={checked} disabled={full} onChange={() => toggle(decision.id)} className="mt-0.5 size-4 shrink-0 accent-[var(--brand-action)]" />
                 <span className="min-w-0 flex-1 break-words text-text-primary">{decision.question}</span>
                 {decision.status === "SUPERSEDED" ? <span className="shrink-0 text-xs text-text-muted">Replaced</span> : null}

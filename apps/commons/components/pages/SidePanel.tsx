@@ -31,13 +31,13 @@ export function SidePanelFrame({ title, onClose, actions, children }: { title: s
     tabIndex={-1}
     aria-labelledby={titleId}
     onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); onClose(); } }}
-    className="canopy-panel canopy-rise fixed inset-x-0 bottom-0 z-40 flex max-h-[75dvh] min-w-0 flex-col rounded-t-2xl border border-border-subtle bg-surface shadow-float outline-none xl:sticky xl:top-20 xl:z-auto xl:max-h-[calc(100dvh-6rem)] xl:w-[22rem] xl:shrink-0 xl:self-start xl:rounded-2xl xl:shadow-card"
+    className="canopy-panel canopy-rise fixed inset-x-0 bottom-0 z-40 flex max-h-[75dvh] min-w-0 flex-col rounded-sm border border-border bg-surface shadow-float outline-none xl:sticky xl:top-20 xl:z-auto xl:max-h-[calc(100dvh-6rem)] xl:w-[22rem] xl:shrink-0 xl:self-start xl:border-y-0 xl:border-r-0 xl:bg-transparent xl:shadow-none"
   >
-    <div className="flex min-w-0 items-center justify-between gap-3 border-b border-border-subtle px-4 py-3">
-      <h2 id={titleId} className="type-canopy-label m-0 truncate text-xs tracking-[0.06em]">{title}</h2>
+    <div className="flex min-w-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
+      <h2 id={titleId} className="type-card-title m-0 truncate">{title}</h2>
       <div className="flex items-center gap-1">
         {actions}
-        <button type="button" onClick={onClose} aria-label={`Close ${title.toLowerCase()}`} className="grid size-9 place-items-center rounded-lg text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">
+        <button type="button" onClick={onClose} aria-label={`Close ${title.toLowerCase()}`} className="grid size-9 pointer-coarse:size-11 place-items-center rounded-lg text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">
           <X size={16} aria-hidden="true" />
         </button>
       </div>

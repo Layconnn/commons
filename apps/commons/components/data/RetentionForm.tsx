@@ -6,7 +6,6 @@ import type { DataControlsView } from "@repo/validators/enterprise";
 
 import { ConfirmDialog } from "@/components/integrations/webhooks/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
-import { SectionLabel } from "@/components/ui/Canopy";
 import { dataError, useDataActions } from "@/hooks/useDataControls";
 import { AUDIT_RETENTION_DAYS, MESSAGE_RETENTION_DAYS, RETENTION_NOTICE_DAYS } from "@/lib/enterprise/limits";
 import { isShorter, retentionLabel, type AuditRetentionDays, type MessageRetentionDays } from "@/lib/enterprise/retention";
@@ -50,12 +49,12 @@ export function RetentionForm({ workspaceId, view }: { workspaceId: string; view
   const auditError = dataError(setAudit.error, COULD_NOT_SAVE);
 
   return <section aria-labelledby="retention-title">
-    <SectionLabel id="retention-title">Retention</SectionLabel>
+    <h2 id="retention-title" className="type-section-title m-0">Retention</h2>
     {view.canManage ? null : <p className="m-0 mt-1.5 text-sm leading-6 text-text-muted">Only the workspace owner can change these.</p>}
-    <div className="mt-3 divide-y divide-border-subtle rounded-sm border border-border-subtle bg-surface">
-      <div className="grid min-w-0 gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
+    <div className="mt-3 divide-y divide-border border-y border-border">
+      <div className="grid min-w-0 gap-4 py-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
         <div className="min-w-0">
-          <h3 className="m-0 text-sm font-semibold text-text-primary">Message retention</h3>
+          <h3 className="m-0 text-base font-semibold text-text-primary">Message retention</h3>
           <p id={ids.messagesHelp} className="m-0 mt-1 max-w-[70ch] text-sm leading-6 text-text-secondary">
             Messages in channels, direct and group messages older than this are deleted once a day, with their files, reactions and polls. A message a decision came from is kept. Decisions, discussions, pages and tasks are never deleted.
           </p>
@@ -73,9 +72,9 @@ export function RetentionForm({ workspaceId, view }: { workspaceId: string; view
         </form> : <p className="m-0 text-sm font-medium text-text-primary">{capital(retentionLabel(view.messageRetentionDays))}</p>}
         {messageError && confirming !== "messages" ? <p role="alert" className="m-0 text-sm text-danger lg:col-span-2">{messageError}</p> : null}
       </div>
-      <div className="grid min-w-0 gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
+      <div className="grid min-w-0 gap-4 py-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
         <div className="min-w-0">
-          <h3 className="m-0 text-sm font-semibold text-text-primary">Admin audit events</h3>
+          <h3 className="m-0 text-base font-semibold text-text-primary">Admin audit events</h3>
           <p id={ids.auditHelp} className="m-0 mt-1 max-w-[70ch] text-sm leading-6 text-text-secondary">Changes to access, integrations, security and data in the audit log are deleted after this. What members did stays for as long as the workspace.</p>
         </div>
         {view.canManage ? <form className="flex min-w-0 flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); submit("audit"); }}>

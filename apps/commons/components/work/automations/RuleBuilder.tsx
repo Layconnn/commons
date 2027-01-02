@@ -110,7 +110,7 @@ export function RuleBuilder({ workspaceId, rule, template, onClose, onSaved }: R
   };
 
   const section = "grid grid-cols-1 gap-2 sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:gap-4";
-  const word = "type-canopy-label m-0 pt-2 text-xs";
+  const word = "type-canopy-label m-0 pt-2";
 
   return <Modal
     title={rule ? "Edit rule" : "New rule"}
@@ -122,7 +122,7 @@ export function RuleBuilder({ workspaceId, rule, template, onClose, onSaved }: R
   >
     <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
       <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-name`} className="text-xs font-medium text-text-secondary">Name</label>
+        <label htmlFor={`${id}-name`} className="text-sm font-semibold text-text-primary">Name</label>
         <input
           id={`${id}-name`}
           value={draft.name}
@@ -166,7 +166,7 @@ export function RuleBuilder({ workspaceId, rule, template, onClose, onSaved }: R
               onChange={(next) => change({ ...draft, conditions: draft.conditions.map((item, at) => (at === index ? next : item)) })}
               onRemove={() => change({ ...draft, conditions: draft.conditions.filter((_item, at) => at !== index) })}
             />)}
-          </ul> : <p className="m-0 pt-2 text-xs text-text-muted">{conditionTypes.length ? "No conditions: it runs every time." : "This trigger has no conditions: it runs every time."}</p>}
+          </ul> : <p className="m-0 pt-2 text-text-muted">{conditionTypes.length ? "No conditions: it runs every time." : "This trigger has no conditions: it runs every time."}</p>}
           {conditionTypes.length ? <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="ghost" icon={<Plus size={14} aria-hidden="true" />} disabled={rows.length >= RULE_CONDITIONS_MAX} onClick={() => change({ ...draft, conditions: [...draft.conditions, defaultCondition(conditionTypes[0]!, options)] })}>Add condition</Button>
             {rows.length > 1 ? <span className="text-xs text-text-muted">All conditions must match.</span> : null}
@@ -201,15 +201,15 @@ export function RuleBuilder({ workspaceId, rule, template, onClose, onSaved }: R
         </div>
       </fieldset>
 
-      <section aria-labelledby={`${id}-summary-label`} className="rounded-[12px] border border-callout-line bg-callout px-4 py-3">
-        <h3 id={`${id}-summary-label`} className="type-canopy-label m-0 text-[0.6875rem]">In plain words</h3>
-        <p aria-live="polite" className="m-0 mt-1.5 text-sm leading-6 text-text-primary">{summary}</p>
+      <section aria-labelledby={`${id}-summary-label`} className="border-y border-border py-4">
+        <h3 id={`${id}-summary-label`} className="type-canopy-label m-0">In plain words</h3>
+        <p aria-live="polite" className="m-0 mt-1.5 text-text-primary">{summary}</p>
       </section>
 
       <p aria-live="polite" className="sr-only">{notice}</p>
       {notice ? <p aria-hidden="true" className="m-0 -mt-2 text-xs text-text-muted">{notice}</p> : null}
 
-      {!rule ? <label className="flex min-h-9 cursor-pointer items-center gap-2.5 text-[0.8125rem] text-text-primary">
+      {!rule ? <label className="flex min-h-9 cursor-pointer items-center gap-2.5 text-sm text-text-primary">
         <input type="checkbox" checked={enableAfter} onChange={(event) => setEnableAfter(event.target.checked)} className="size-4 accent-[var(--brand-action)]" />
         Turn it on when saved
       </label> : null}

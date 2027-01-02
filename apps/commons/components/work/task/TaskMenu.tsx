@@ -64,7 +64,7 @@ export function TaskMenu({ workspaceId, task }: { workspaceId: string; task: Pic
       aria-haspopup="menu"
       aria-expanded={open}
       aria-label={`More actions for ${task.key}`}
-      className="grid size-9 place-items-center rounded-[9px] border border-border bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+      className="grid size-9 place-items-center rounded-sm border border-control-border pointer-coarse:size-11 bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
     >
       <MoreHorizontal size={16} aria-hidden="true" />
     </button>

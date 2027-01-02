@@ -12,7 +12,7 @@ export const PROJECT_STATUS_TONES: Record<ProjectStatusValue, StatusTone> = {
   CANCELED: "replaced",
 };
 
-export const fieldClasses = "min-h-9 w-full min-w-0 rounded-[9px] border border-control-border bg-surface px-2.5 text-[0.8125rem] text-text-primary disabled:opacity-60";
+export const fieldClasses = "min-h-9 pointer-coarse:min-h-11 w-full min-w-0 rounded-sm border border-control-border bg-surface px-2.5 text-sm text-text-primary disabled:opacity-60";
 
 const dayFormat = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 

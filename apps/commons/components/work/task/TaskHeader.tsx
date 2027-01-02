@@ -14,8 +14,8 @@ import { SAVE_LABELS, useTaskEdit } from "./useTaskEdit";
 // state. Enter saves, Escape cancels; a teammate's rename arrives live while
 // the title is not being edited, and never replaces a draft.
 
-const iconButton = "grid size-8 shrink-0 place-items-center rounded-lg text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring";
-const fieldClass = "w-full rounded-[10px] border border-control-border bg-surface px-3 py-1.5 font-serif text-[1.75rem] leading-tight tracking-[-0.01em] text-text-primary placeholder:text-text-muted hover:border-text-muted focus-visible:border-brand-link focus-visible:!outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-60 sm:text-[2rem]";
+const iconButton = "grid size-9 pointer-coarse:size-11 shrink-0 place-items-center rounded-lg text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring";
+const fieldClass = "w-full rounded-sm border border-control-border bg-surface px-3 py-1.5 font-serif text-[1.75rem] leading-tight text-text-primary placeholder:text-text-muted hover:border-text-muted focus-visible:border-brand-link focus-visible:!outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-60 sm:text-[2rem]";
 
 // "Copied" for a moment after a copy, announced politely.
 export function useCopied(): [boolean, (text: string) => Promise<void>] {
@@ -93,7 +93,7 @@ function TaskTitle({ workspaceId, task }: { workspaceId: string; task: TaskDetai
         {!draft.trim() ? <span className="text-danger">Give the task a title.</span> : <span className="text-text-muted">Enter to save · Esc to cancel</span>}
       </div>
     </form> : <div className="group/title flex min-w-0 items-start gap-1.5">
-      <h1 id="task-title" className="type-canopy-title min-w-0 text-[2rem] wrap-anywhere sm:text-[2.35rem]">{task.title}</h1>
+      <h1 id="task-title" className="type-canopy-title min-w-0 text-[1.75rem] wrap-anywhere sm:text-[2.125rem]">{task.title}</h1>
       <button type="button" onClick={start} aria-label="Edit title" title="Edit title" className={`${iconButton} mt-2 sm:opacity-0 sm:group-hover/title:opacity-100 sm:focus-visible:opacity-100`}>
         <Pencil size={15} aria-hidden="true" />
       </button>
@@ -105,13 +105,13 @@ function TaskTitle({ workspaceId, task }: { workspaceId: string; task: TaskDetai
 }
 
 export function TaskHeader({ workspaceId, task, actions }: { workspaceId: string; task: TaskDetail; actions: ReactNode }) {
-  return <header className="canopy-rise border-b border-border-subtle pb-4">
-    <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
+  return <header className="canopy-rise border-b border-border pb-5">
+    <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-muted">
       <Link href={`/workspace/${workspaceId}/tasks`} className="text-brand-link underline-offset-4 hover:underline">Tasks</Link>
       {task.project ? <><span aria-hidden="true">›</span><Link href={`/workspace/${workspaceId}/projects/${task.project.id}`} className="min-w-0 truncate text-brand-link underline-offset-4 hover:underline">{task.project.name}</Link></> : null}
       <span aria-hidden="true">›</span>
       <span className="inline-flex items-center gap-1">
-        <span aria-current="page" className="font-mono text-[11px] uppercase tracking-[0.08em] text-text-secondary">{task.key}</span>
+        <span aria-current="page" className="text-text-secondary">{task.key}</span>
         <CopyKey taskKey={task.key} />
       </span>
       <span aria-hidden="true">·</span>

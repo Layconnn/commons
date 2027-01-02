@@ -22,11 +22,11 @@ export type ListboxMenuHandle = { open: () => void };
 
 const triggerStyles = {
   // A compact chip in rows and the form's chip row.
-  chip: "min-h-8 gap-1.5 rounded-lg border border-border-subtle bg-surface px-2.5 text-[0.8125rem] text-text-primary hover:bg-surface-hover",
+  chip: "min-h-9 pointer-coarse:min-h-11 gap-1.5 rounded-sm border border-control-border bg-surface px-2.5 text-sm text-text-primary hover:bg-surface-hover",
   // A full-width field in the details rail.
-  field: "min-h-9 w-full justify-between gap-2 rounded-lg px-2 text-sm text-text-primary hover:bg-surface-hover",
+  field: "min-h-9 pointer-coarse:min-h-11 w-full justify-between gap-2 rounded-lg px-2 text-sm text-text-primary hover:bg-surface-hover",
   // Just the icon and words, in dense rows.
-  ghost: "min-h-7 gap-1.5 rounded-md px-1.5 text-[0.8125rem] text-text-secondary hover:bg-surface-hover hover:text-text-primary",
+  ghost: "min-h-9 pointer-coarse:min-h-11 gap-1.5 rounded-md px-1.5 text-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary",
 } as const;
 
 export function ListboxMenu<T extends string>({
@@ -139,13 +139,13 @@ export function ListboxMenu<T extends string>({
       disabled={disabled}
       onClick={() => (open ? close(false) : show())}
       onKeyDown={(event) => { if (event.key === "ArrowDown" && !open) { event.preventDefault(); show(); } }}
-      className={`inline-flex min-w-0 items-center focus-visible:outline-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-60 ${triggerStyles[variant]} ${highlighted ? "!border-brand-link/40 !bg-callout" : ""}`}
+      className={`inline-flex min-w-0 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-60 ${triggerStyles[variant]} ${highlighted ? "!border-brand-link !bg-callout font-semibold" : ""}`}
     >
       <span className="flex min-w-0 items-center gap-1.5 truncate">{trigger}</span>
-      {variant === "field" ? <ChevronDown size={14} aria-hidden="true" className="shrink-0 text-text-muted" /> : null}
+      {variant !== "ghost" ? <ChevronDown size={14} aria-hidden="true" className="shrink-0 text-text-muted" /> : null}
     </button>
     {open ? <div
-      className={`absolute top-full z-40 mt-1 w-[min(18rem,calc(100vw-2rem))] rounded-xl border border-border-subtle bg-surface p-1 shadow-card ${align === "end" ? "right-0" : "left-0"}`}
+      className={`absolute top-full z-40 mt-1 w-[min(18rem,calc(100vw-2rem))] rounded-sm border border-control-border bg-surface p-1 shadow-float ${align === "end" ? "right-0" : "left-0"}`}
       onKeyDown={onKeyDown}
     >
       {filterPlaceholder ? <input
@@ -179,9 +179,9 @@ export function ListboxMenu<T extends string>({
           onMouseDown={(event) => event.preventDefault()}
           onMouseEnter={() => setActive(index)}
           onClick={() => pick(option)}
-          className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-sm text-text-primary ${index === active ? "bg-surface-hover" : ""}`}
+          className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-sm pointer-coarse:min-h-11 px-2.5 text-sm text-text-primary ${index === active ? "bg-surface-hover" : ""}`}
         >
-          {option.icon ? <span aria-hidden="true" className="grid w-4 shrink-0 place-items-center text-text-secondary">{option.icon}</span> : null}
+          {option.icon ? <span aria-hidden="true" className="grid min-w-4 shrink-0 place-items-center text-text-secondary">{option.icon}</span> : null}
           <span className="min-w-0 flex-1 truncate">{option.label}</span>
           {option.hint ? <span className="shrink-0 text-xs text-text-muted">{option.hint}</span> : null}
           {selected(option) ? <Check size={14} aria-hidden="true" className="shrink-0 text-brand-link" /> : null}

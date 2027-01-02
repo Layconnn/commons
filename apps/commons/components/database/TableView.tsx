@@ -131,8 +131,8 @@ export function TableView(props: TableViewProps) {
   const tabIndexOf = (row: number, col: number) => (spot.row === row && spot.col === col ? 0 : -1);
   const label = `${pageTitleOrUntitled(info.title)} table`;
 
-  return <div role="region" aria-label={label} className="relative overflow-x-auto rounded-xl border border-border-subtle bg-surface">
-    <table ref={grid} role="grid" aria-label={label} aria-rowcount={rows.length + 1} aria-colcount={columns.length + 1} onKeyDown={onKeyDown} className="w-full min-w-max border-collapse text-[0.8125rem]">
+  return <div role="region" aria-label={label} className="relative overflow-x-auto border-y border-border">
+    <table ref={grid} role="grid" aria-label={label} aria-rowcount={rows.length + 1} aria-colcount={columns.length + 1} onKeyDown={onKeyDown} className="w-full min-w-max border-collapse text-sm">
       <thead>
         <tr role="row" aria-rowindex={1} className="border-b border-border-subtle bg-surface-subtle">
           {columns.map((property, col) => <th

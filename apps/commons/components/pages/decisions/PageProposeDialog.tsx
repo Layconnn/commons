@@ -39,7 +39,7 @@ export function PageProposeDialog({ page, onProposed }: { page: PageMeta; onProp
 
   if (!source || source.pageId !== page.id || page.isTemplate) return null;
   return <Modal title="Propose a decision" description="The decision links back to this page for people who can read it." onClose={close} size="wide" initialFocus="[name=question]">
-    {page.access === "PRIVATE" ? <p role="note" className="mb-4 flex items-start gap-2 rounded-[10px] border-l-2 border-attention bg-attention-soft px-3.5 py-2.5 text-sm leading-6 text-text-primary">
+    {page.access === "PRIVATE" ? <p role="note" className="mb-4 flex items-start gap-2 rounded-sm border-l-2 border-attention bg-attention-soft px-3.5 py-2.5 text-sm leading-6 text-text-primary">
       <TriangleAlert size={16} aria-hidden="true" className="mt-1 shrink-0 text-attention-text" />
       {privateProposeWarning(workspace.data?.name ?? "this workspace")}
     </p> : null}

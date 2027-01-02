@@ -1,12 +1,13 @@
 "use client";
 
-import { FolderKanban, Plus, SlidersHorizontal } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 
 import type { ProjectStatusValue } from "@repo/validators/project";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { Button } from "@/components/ui/Button";
+import { metaDot, metaLine } from "@/components/ui/metaLine";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { EMPTY_COPY } from "@/lib/work/labels";
@@ -67,21 +68,19 @@ export function ProjectsPage({ workspaceId }: { workspaceId: string }) {
     <PageIntro
       eyebrow={workspace.data?.name ?? "Work"}
       title="Projects"
-      meta={everything.data ? <>
+      meta={everything.data ? <div className={metaLine}>
         <span>{all.length} {all.length === 1 ? "project" : "projects"}</span>
-        <span aria-hidden="true">·</span>
-        <span>{active} active</span>
-      </> : null}
+        <span className={metaDot}>{active} active</span>
+      </div> : null}
       actions={<Button variant="primary" icon={<Plus size={15} aria-hidden="true" />} onClick={() => setCreating(true)}>New project</Button>}
     />
 
-    <section aria-label="Project filters" className="canopy-rise mt-6 flex flex-col gap-3 rounded-[14px] border border-border-subtle bg-surface p-3 shadow-card sm:flex-row sm:flex-wrap sm:items-center sm:p-4">
-      <p className="m-0 inline-flex items-center gap-2 text-xs font-medium text-text-muted"><SlidersHorizontal size={14} aria-hidden="true" />Filters</p>
+    <section aria-label="Project filters" className="canopy-rise mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
       <div className="min-w-0 overflow-x-auto">
         <SegmentedControl<StatusFilter> label="Status" value={status} onChange={setStatus} options={STATUS_FILTERS.map(({ value, label }) => ({ value, label }))} />
       </div>
       <div className="flex min-w-0 items-center gap-2 sm:ml-auto">
-        <label htmlFor={`${id}-lead`} className="shrink-0 text-xs text-text-secondary">Lead</label>
+        <label htmlFor={`${id}-lead`} className="shrink-0 text-sm text-text-secondary">Lead</label>
         <select id={`${id}-lead`} value={lead} onChange={(event) => setLead(event.target.value)} className={`${fieldClasses} sm:w-48`}>
           <option value="">Anyone</option>
           <option value="none">No lead</option>
@@ -93,14 +92,13 @@ export function ProjectsPage({ workspaceId }: { workspaceId: string }) {
     <div className="mt-6 min-w-0" aria-busy={projects.isFetching || undefined}>
       {projects.isLoading ? <LoadingState label="Loading projects…" /> : null}
       {projects.error ? <ErrorState title="Projects didn't load" description={projects.error.message} onRetry={() => void projects.refetch()} retrying={projects.isFetching} /> : null}
-      {projects.data && !list.length ? <div className="canopy-rise flex flex-col items-center gap-3 rounded-[14px] border border-dashed border-border px-6 py-14 text-center">
-        <span aria-hidden="true" className="grid size-12 place-items-center rounded-2xl bg-surface-subtle text-text-muted"><FolderKanban size={22} /></span>
-        <h2 className="m-0 text-base font-semibold text-text-primary">{filtered ? "No projects match these filters" : "No projects yet"}</h2>
-        <p className="m-0 max-w-md text-sm leading-6 text-text-secondary">{filtered ? "Try another status or lead." : EMPTY_COPY.projects}</p>
+      {projects.data && !list.length ? <div className="canopy-rise flex flex-col items-start gap-3 border-y border-border py-10">
+        <h2 className="type-section-title m-0">{filtered ? "No projects match these filters" : "No projects yet"}</h2>
+        <p className="m-0 max-w-[60ch] text-text-secondary">{filtered ? "Try another status or lead." : EMPTY_COPY.projects}</p>
         {!filtered ? <Button variant="primary" icon={<Plus size={15} aria-hidden="true" />} onClick={() => setCreating(true)}>New project</Button> : null}
       </div> : null}
-      {list.length ? <ul aria-label="Projects" className="canopy-stagger m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-        {list.map((project) => <li key={project.id} className="flex min-w-0"><div className="flex w-full min-w-0 [&>article]:w-full"><ProjectCard workspaceId={workspaceId} project={project} /></div></li>)}
+      {list.length ? <ul aria-label="Projects" className="canopy-stagger @container m-0 list-none border-y border-border p-0">
+        {list.map((project) => <li key={project.id} className="min-w-0 border-t border-border first:border-t-0"><ProjectCard workspaceId={workspaceId} project={project} /></li>)}
       </ul> : null}
     </div>
 

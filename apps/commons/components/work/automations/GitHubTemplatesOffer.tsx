@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { GitPullRequest } from "lucide-react";
 import { useState } from "react";
 
 import { PR_TRIGGERS } from "@repo/validators/automation";
@@ -43,11 +42,10 @@ export function GitHubTemplatesOffer({ workspaceId }: { workspaceId: string }) {
     }
   };
 
-  return <section aria-labelledby="github-templates-heading" className="flex flex-col gap-3 rounded-[14px] border border-callout-line bg-callout p-4 sm:flex-row sm:items-center">
-    <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface text-text-secondary"><GitPullRequest size={18} /></span>
+  return <section aria-labelledby="github-templates-heading" className="flex flex-col gap-3 border-y border-border py-5 sm:flex-row sm:items-center">
     <div className="min-w-0 flex-1">
-      <h3 id="github-templates-heading" className="m-0 text-sm font-semibold text-text-primary">{state === "done" ? "Pull request rules are on" : "Let pull requests move tasks"}</h3>
-      <p className="m-0 mt-1 text-xs leading-5 text-text-secondary">
+      <h3 id="github-templates-heading" className="type-card-title m-0">{state === "done" ? "Pull request rules are on" : "Let pull requests move tasks"}</h3>
+      <p className="m-0 mt-1 text-sm text-text-secondary">
         {state === "done"
           ? <>Tasks move to In progress when a pull request opens, and to Done when a closing one merges. <Link href={`/workspace/${workspaceId}/automations`} className="font-medium text-brand-link underline-offset-2 hover:underline">See them in Automations</Link>.</>
           : "Turn on two rules: move tasks to In progress when a pull request opens, and mark them Done when a closing pull request merges."}

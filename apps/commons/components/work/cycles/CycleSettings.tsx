@@ -40,14 +40,14 @@ const draftOf = (data: CycleSettingsData): Draft => ({
   rollover: data.rollover,
 });
 
-const fieldClasses = "mt-1.5 min-h-10 w-full rounded-[10px] border border-control-border bg-surface px-3 text-sm text-text-primary disabled:opacity-60";
+const fieldClasses = "mt-1.5 min-h-10 pointer-coarse:min-h-11 w-full rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary disabled:opacity-60";
 
 export function CycleSettings({ workspaceId, canManage }: CycleSettingsProps) {
   const settings = useCycleSettings(workspaceId);
   if (settings.error) {
     if (settings.error.data?.code === "SERVICE_UNAVAILABLE") return null;
     return <section aria-labelledby="cycles-title" className="mt-8">
-      <h2 id="cycles-title" className="type-canopy-label m-0">Cycles</h2>
+      <h2 id="cycles-title" className="type-card-title m-0">Cycles</h2>
       <div className="mt-3"><ErrorState title="Could not load cycle settings" description="Please try again in a moment." onRetry={() => void settings.refetch()} retrying={settings.isFetching} /></div>
     </section>;
   }
@@ -86,16 +86,16 @@ function CycleSettingsForm({ workspaceId, data, editable }: { workspaceId: strin
   const set = <K extends keyof Draft>(field: K, value: Draft[K]) => { setSaved(null); setDraft((current) => ({ ...current, [field]: value })); };
 
   return <section aria-labelledby="cycles-title" className="mt-8">
-    <h2 id="cycles-title" className="type-canopy-label m-0">Cycles</h2>
-    <p className="m-0 mt-1.5 max-w-[60ch] text-[0.8125rem] leading-6 text-text-muted">Fixed-length periods your team plans tasks into. Commons starts and completes them on its own and reports the decisions they delivered.</p>
-    <div className="mt-3 rounded-2xl border border-border-subtle bg-surface p-5 shadow-card sm:p-6">
+    <h2 id="cycles-title" className="type-card-title m-0">Cycles</h2>
+    <p className="m-0 mt-1.5 max-w-[60ch] text-sm leading-6 text-text-muted">Fixed-length periods your team plans tasks into. Commons starts and completes them on its own and reports the decisions they delivered.</p>
+    <div className="mt-3 border-t border-border pt-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-[1_1_16rem]">
           <p className="m-0 flex flex-wrap items-center gap-2 text-sm font-medium text-text-primary">
             Cycles
-            <StatusPill tone={data.enabled ? "decided" : "neutral"} className="!py-px text-[11px]">{data.enabled ? "On" : "Off"}</StatusPill>
+            <StatusPill tone={data.enabled ? "decided" : "neutral"} className="!py-px text-xs">{data.enabled ? "On" : "Off"}</StatusPill>
           </p>
-          <p id={ids.hint} className="m-0 mt-1 text-[0.8125rem] leading-5 text-text-muted">
+          <p id={ids.hint} className="m-0 mt-1 text-sm leading-5 text-text-muted">
             {data.enabled
               ? `${lengthLabel(data.weeks)}, starting ${WEEKDAY_LABELS[data.startDay]} at 00:00 (${data.timeZone ?? "UTC"}). ${data.rollover ? "Unfinished tasks move to the next cycle." : "Unfinished tasks stay in their cycle."}`
               : "Turn on cycles to plan work in time boxes and see decision throughput per cycle."}
@@ -140,7 +140,7 @@ function CycleSettingsForm({ workspaceId, data, editable }: { workspaceId: strin
             </select>
           </div>
         </div>
-        <label htmlFor={ids.rollover} className={`mt-4 flex min-h-11 items-start gap-3 rounded-[10px] border border-border-subtle px-3 py-2.5 ${editable ? "cursor-pointer hover:bg-surface-hover" : ""}`}>
+        <label htmlFor={ids.rollover} className={`mt-4 flex min-h-11 items-start gap-3 rounded-sm border border-border px-3 py-2.5 ${editable ? "cursor-pointer hover:bg-surface-hover" : ""}`}>
           <input id={ids.rollover} type="checkbox" checked={draft.rollover} disabled={!editable || busy} onChange={(event) => set("rollover", event.target.checked)} className="mt-0.5 size-4 accent-[var(--color-brand-action)]" />
           <span className="min-w-0 text-sm">
             <span className="block font-medium text-text-primary">Move unfinished tasks to the next cycle</span>
@@ -159,8 +159,8 @@ function CycleSettingsForm({ workspaceId, data, editable }: { workspaceId: strin
       </div> : null}
 
       {error ? <p role="alert" className="m-0 mt-3 text-sm text-danger">{error}</p> : null}
-      {saved && !error ? <p role="status" className="m-0 mt-3 text-[0.8125rem] text-text-secondary">{saved}{data.enabled ? <> <Link href={`/workspace/${workspaceId}/cycles`} className="text-brand-link underline-offset-4 hover:underline">Open cycles</Link></> : null}</p> : null}
-      {!editable ? <p className="m-0 mt-4 border-t border-border-subtle pt-3 text-[0.8125rem] text-text-muted">Only admins and the owner can change this.</p> : null}
+      {saved && !error ? <p role="status" className="m-0 mt-3 text-sm text-text-secondary">{saved}{data.enabled ? <> <Link href={`/workspace/${workspaceId}/cycles`} className="text-brand-link underline-offset-4 hover:underline">Open cycles</Link></> : null}</p> : null}
+      {!editable ? <p className="m-0 mt-4 border-t border-border-subtle pt-3 text-sm text-text-muted">Only admins and the owner can change this.</p> : null}
     </div>
     {confirmOff ? <Modal title="Turn off cycles?" onClose={() => setConfirmOff(false)} busy={busy} description="Upcoming cycles are deleted and their tasks lose the cycle. The current cycle completes now with its report. Past reports stay readable.">
       <div className="mt-5 flex flex-wrap justify-end gap-2">

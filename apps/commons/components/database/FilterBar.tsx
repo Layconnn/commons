@@ -70,7 +70,7 @@ export function FilterBar({ schema, filters, pickers, onChange, note }: FilterBa
   const byId = new Map(schema.properties.map((property) => [property.id, property]));
   const replace = (index: number, next: DatabaseFilter) => onChange(filters.map((filter, at) => (at === index ? next : filter)));
   const first = schema.properties[0];
-  return <section aria-label="Filters" className="flex flex-col gap-2 rounded-xl border border-border-subtle bg-surface-subtle p-3">
+  return <section aria-label="Filters" className="flex flex-col gap-2 border-y border-border py-4">
     {filters.length ? <ol className="flex flex-col gap-2">
       {filters.map((filter, index) => {
         const property = byId.get(filter.propertyId);

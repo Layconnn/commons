@@ -10,7 +10,6 @@ import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { DecisionStatus } from "@/components/decision/decisionUI";
 import { SidePanelFrame } from "@/components/pages/SidePanel";
 import { Button } from "@/components/ui/Button";
-import { SectionLabel } from "@/components/ui/Canopy";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
 import { EMPTY_COPY, privateProposeWarning } from "@/lib/pages/labels";
 import { ConvertToTask } from "@/components/work/delivery/ConvertToTask";
@@ -47,7 +46,7 @@ function MeetingBody({ page }: { page: PageMeta }) {
   const data = items.data;
   if (!data) return null;
   if (!data.decisionLines.length && !data.actionItems.length) {
-    return <div className="flex flex-col items-center gap-2 px-2 py-8 text-center">
+    return <div className="flex flex-col items-start gap-2 py-6">
       <ClipboardList size={20} aria-hidden="true" className="text-text-muted" />
       <p className="m-0 text-sm text-text-secondary">{EMPTY_COPY.meeting}</p>
     </div>;
@@ -88,7 +87,7 @@ function DecisionLines({ page, data }: { page: PageMeta; data: MeetingItems }) {
 
   return <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
     <div className="flex min-h-8 items-center justify-between gap-2">
-      <SectionLabel as="h3" id={headingId}>Decisions · {data.decisionLines.length}</SectionLabel>
+      <h3 id={headingId} className="type-card-title m-0">Decisions · {data.decisionLines.length}</h3>
       {open.length > 1 ? <Button size="sm" variant="primary" disabled={propose.isPending} onClick={() => run(open.map((line) => line.blockId))}
         icon={proposingAll ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : undefined}>
         {proposingAll ? "Proposing…" : `Propose all (${open.length})`}
@@ -119,7 +118,7 @@ function DecisionLines({ page, data }: { page: PageMeta; data: MeetingItems }) {
 }
 
 function LineRow({ line, workspaceId, busy, pending, onPropose }: { line: DecisionLine; workspaceId: string; busy: boolean; pending: boolean; onPropose: () => void }) {
-  return <div className="flex min-w-0 items-start gap-2.5 rounded-xl border border-border-subtle bg-surface-subtle px-3 py-2.5">
+  return <div className="flex min-w-0 items-start gap-2.5 border-t border-border py-3.5">
     <Gavel size={14} aria-hidden="true" className="mt-1 shrink-0 text-brand-link" />
     <div className="min-w-0 flex-1">
       <p className="m-0 wrap-anywhere text-sm leading-6 text-text-primary">{line.question}</p>
@@ -137,7 +136,7 @@ function ActionItems({ page, data }: { page: PageMeta; data: MeetingItems }) {
   const headingId = useId();
   const open = data.actionItems.filter((item) => !item.checked).length;
   return <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
-    <SectionLabel as="h3" id={headingId}>Action items · {open} open</SectionLabel>
+    <h3 id={headingId} className="type-card-title m-0">Action items · {open} open</h3>
     {/* H5 slots (action items header): work rows fill their own component's body. */}
     {data.actionItems.some((item) => !item.checked && !item.task) ? <ConvertToTask workspaceId={page.workspaceId} pageId={page.id} all privatePage={page.access === "PRIVATE"} /> : null}
     {/* /H5 slots */}

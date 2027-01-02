@@ -19,7 +19,7 @@ export type MoveToMenuProps = {
 };
 
 const itemClasses = `${menuItemClasses} cursor-pointer data-[disabled]:cursor-default data-[disabled]:opacity-50`;
-const groupLabel = "px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted";
+const groupLabel = "px-2.5 py-1.5 text-xs text-text-muted";
 
 export function MoveToMenu({ taskKey, columns, current, onMove, disabled = false }: MoveToMenuProps) {
   const column = columns.find((candidate) => columnKey(candidate.value) === current.column);
@@ -29,7 +29,7 @@ export function MoveToMenu({ taskKey, columns, current, onMove, disabled = false
       <button
         type="button"
         aria-label={`Move ${taskKey} to…`}
-        className="grid size-7 place-items-center rounded-md text-text-muted opacity-100 transition-colors duration-150 hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 sm:data-[state=open]:opacity-100"
+        className="grid size-9 pointer-coarse:size-11 place-items-center rounded-md text-text-muted opacity-100 transition-colors duration-150 hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 sm:data-[state=open]:opacity-100"
       >
         <ArrowRightLeft size={13} aria-hidden="true" />
       </button>

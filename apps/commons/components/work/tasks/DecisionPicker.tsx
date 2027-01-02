@@ -71,7 +71,7 @@ export function DecisionPicker({ workspaceId, value, onChange, label = "Which de
         <span className={`truncate ${selected ? "text-text-primary" : "text-text-muted"}`}>{selected ? decisionName(selected) : "No decision"}</span>
       </>}
     />
-    {replaced?.replacement && value === replaced.id ? <div role="alert" className="mt-2 rounded-lg border-l-2 border-attention bg-attention-soft px-3 py-2 text-[0.8125rem] leading-5 text-text-primary">
+    {replaced?.replacement && value === replaced.id ? <div role="alert" className="mt-2 rounded-lg border-l-2 border-attention bg-attention-soft px-3 py-2 text-sm leading-5 text-text-primary">
       <p className="m-0">{ERROR_COPY.supersededPick(replaced.replacement.question)}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         <Button size="sm" variant="primary" onClick={() => {

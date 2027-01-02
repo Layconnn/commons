@@ -71,9 +71,9 @@ function CreatedNotice({ workspaceId, task, onDismiss }: { workspaceId: string; 
   }, [onDismiss]);
   return <div role="status" className="fixed inset-x-4 bottom-4 z-[60] mx-auto flex max-w-md items-center gap-3 rounded-xl border border-border-subtle bg-surface px-4 py-3 text-sm text-text-primary shadow-card sm:inset-x-auto sm:right-6 sm:mx-0">
     <CheckCircle2 size={17} aria-hidden="true" className="shrink-0 text-success" />
-    <p className="m-0 min-w-0 flex-1"><span className="font-mono text-[0.8125rem] font-semibold">{task.key}</span> created</p>
+    <p className="m-0 min-w-0 flex-1"><span className="text-sm font-semibold">{task.key}</span> created</p>
     <Link href={`/workspace/${workspaceId}/tasks/${task.key}`} className="font-medium text-brand-link underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">Open</Link>
-    <button type="button" onClick={onDismiss} aria-label="Dismiss" className="grid size-7 place-items-center rounded-md text-text-secondary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring"><X size={14} aria-hidden="true" /></button>
+    <button type="button" onClick={onDismiss} aria-label="Dismiss" className="grid size-9 pointer-coarse:size-11 place-items-center rounded-md text-text-secondary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring"><X size={14} aria-hidden="true" /></button>
   </div>;
 }
 
@@ -144,7 +144,7 @@ function TaskFormDialog({ workspaceId, onClose, defaults, onCreated, onNotice }:
           aria-invalid={Boolean(problem)}
           aria-describedby={problem ? ids.problem : undefined}
           placeholder="What needs doing?"
-          className="mt-1.5 min-h-11 w-full rounded-[10px] border border-control-border bg-surface px-3 text-[0.9375rem] text-text-primary placeholder:text-text-muted !outline-none focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25"
+          className="mt-1.5 min-h-11 w-full rounded-sm border border-control-border bg-surface px-3 text-base text-text-primary placeholder:text-text-muted !outline-none focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25"
         />
       </div>
       <div>
@@ -160,7 +160,7 @@ function TaskFormDialog({ workspaceId, onClose, defaults, onCreated, onNotice }:
               rows={4}
               maxLength={TASK_DESCRIPTION_MAX}
               placeholder="Add details, @ to mention someone"
-              className="w-full rounded-[10px] border border-control-border bg-surface px-3 py-2 text-sm leading-6 text-text-primary placeholder:text-text-muted !outline-none focus-visible:border-focus-ring"
+              className="w-full rounded-sm border border-control-border bg-surface px-3 py-2 text-sm leading-6 text-text-primary placeholder:text-text-muted !outline-none focus-visible:border-focus-ring"
             />
           </MarkdownField>
         </div>
@@ -175,9 +175,9 @@ function TaskFormDialog({ workspaceId, onClose, defaults, onCreated, onNotice }:
         <TeamSelect variant="chip" workspaceId={workspaceId} value={chips.teamId} onChange={set("teamId")} />
         {/* /H7 slots */}
       </div>
-      {error ? <p id={ids.problem} role="alert" className="m-0 rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
+      {error ? <p id={ids.problem} role="alert" className="m-0 rounded-sm border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
       {created ? <p role="status" className="m-0 text-sm text-text-secondary">
-        <span className="font-mono font-semibold text-text-primary">{created.key}</span> created. <Link href={`/workspace/${workspaceId}/tasks/${created.key}`} className="font-medium text-brand-link underline-offset-4 hover:underline">Open</Link>
+        <span className="font-semibold text-text-primary">{created.key}</span> created. <Link href={`/workspace/${workspaceId}/tasks/${created.key}`} className="font-medium text-brand-link underline-offset-4 hover:underline">Open</Link>
       </p> : null}
       <div className="flex flex-col-reverse gap-3 border-t border-border-subtle pt-4 sm:flex-row sm:items-center sm:justify-between">
         <label htmlFor={ids.more} className="inline-flex min-h-6 items-center gap-2 text-sm text-text-secondary">

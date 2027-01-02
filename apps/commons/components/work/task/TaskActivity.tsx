@@ -48,19 +48,19 @@ export function TaskActivity({ workspaceId, taskId }: TaskActivityProps) {
   const count = comments.data?.filter((comment) => !comment.deleted).length ?? 0;
 
   return <section aria-labelledby="task-activity-heading" className="min-w-0">
-    <div className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-3">
-      <h2 id="task-activity-heading" className="font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted">
-        Activity{count ? <span className="ml-2 normal-case tracking-normal text-text-secondary">{count} {count === 1 ? "comment" : "comments"}</span> : null}
+    <div className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+      <h2 id="task-activity-heading" className="type-section-title m-0">
+        Activity{count ? <span className="ml-2.5 font-sans text-sm font-normal tracking-normal text-text-secondary">{count} {count === 1 ? "comment" : "comments"}</span> : null}
       </h2>
       <button
         type="button"
         role="switch"
         aria-checked={commentsOnly}
         onClick={() => setCommentsOnly((value) => !value)}
-        className="inline-flex min-h-8 items-center gap-2 rounded-lg px-2 text-xs font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
+        className="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-2 rounded-sm px-2 text-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
       >
-        <span aria-hidden="true" className={`relative inline-block h-4 w-7 rounded-full transition-colors duration-150 ${commentsOnly ? "bg-brand-action" : "bg-surface-active"}`}>
-          <span className={`absolute top-0.5 size-3 rounded-full bg-surface shadow-sm transition-transform duration-150 ${commentsOnly ? "translate-x-3.5" : "translate-x-0.5"}`} />
+        <span aria-hidden="true" className={`relative inline-block h-4 w-7 rounded-full transition-colors duration-150 ${commentsOnly ? "bg-brand-action" : "bg-control-border"}`}>
+          <span className={`absolute left-0 top-0.5 size-3 rounded-full bg-surface shadow-sm transition-transform duration-150 ${commentsOnly ? "translate-x-3.5" : "translate-x-0.5"}`} />
         </span>
         Comments only
       </button>
@@ -74,7 +74,7 @@ export function TaskActivity({ workspaceId, taskId }: TaskActivityProps) {
 
     {comments.error ? <ErrorState title="Could not load comments" description="Please try again in a moment." onRetry={() => void comments.refetch()} retrying={comments.isFetching} />
       : loading ? <LoadingState label="Loading activity…" />
-        : entries.length ? <ol aria-label={commentsOnly ? "Comments" : "Comments and history"} className="relative flex min-w-0 flex-col gap-3 before:absolute before:bottom-2 before:left-4 before:top-2 before:w-px before:bg-border-subtle">
+        : entries.length ? <ol aria-label={commentsOnly ? "Comments" : "Comments and history"} className="relative flex min-w-0 flex-col gap-4 before:absolute before:bottom-2 before:left-4 before:top-2 before:w-px before:bg-border">
           {entries.map((entry) => entry.type === "comment"
             ? <TaskComment key={entry.id} workspaceId={workspaceId} taskId={taskId} comment={entry.comment} />
             : <TaskHistoryLine key={entry.id} item={entry.item} />)}

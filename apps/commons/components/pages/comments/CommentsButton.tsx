@@ -20,7 +20,7 @@ export function CommentsButton({ page }: { page: PageMeta }) {
     aria-pressed={shown}
     aria-label={label}
     onClick={() => (shown ? close() : open("comments"))}
-    className={`inline-flex min-h-9 items-center gap-1.5 rounded-[9px] border px-3 text-[0.8125rem] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring ${shown ? "border-border bg-surface-active text-text-primary" : "border-border bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary"}`}
+    className={`inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-sm border px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring ${shown ? "border-border bg-surface-active text-text-primary" : "border-border bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary"}`}
   >
     <MessageSquare size={15} aria-hidden="true" />
     <span className="hidden sm:inline">Comments</span>

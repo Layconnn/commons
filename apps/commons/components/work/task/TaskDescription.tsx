@@ -18,7 +18,7 @@ import { SAVE_LABELS, useTaskEdit } from "./useTaskEdit";
 // teammate's change arrives live in the task but never replaces the draft;
 // saving then is refused (expectedUpdatedAt) and the draft is kept.
 
-const fieldClass = "min-h-48 w-full resize-y rounded-[10px] border border-control-border bg-surface px-3.5 py-3 text-sm leading-6 text-text-primary placeholder:text-text-muted hover:border-text-muted focus-visible:border-brand-link focus-visible:!outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-60";
+const fieldClass = "min-h-48 w-full resize-y rounded-sm border border-control-border bg-surface px-3.5 py-3 text-base text-text-primary placeholder:text-text-muted hover:border-text-muted focus-visible:border-brand-link focus-visible:!outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-60";
 
 type Values = { description: string };
 
@@ -89,15 +89,15 @@ export function TaskDescription({ workspaceId, task }: { workspaceId: string; ta
   const text = task.description.trim();
   return <section aria-labelledby="task-description-heading" className="min-w-0">
     <div className="mb-2 flex min-w-0 items-center justify-between gap-3">
-      <h2 id="task-description-heading" className="font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted">Description</h2>
+      <h2 id="task-description-heading" className="type-section-title m-0">Description</h2>
       <div className="flex items-center gap-2">
         <span role="status" aria-live="polite" className="text-xs text-text-muted">{saved ? SAVE_LABELS.saved : ""}</span>
         {!editing && text ? <Button size="sm" variant="ghost" onClick={() => setEditing(true)} icon={<Pencil size={13} aria-hidden="true" />} aria-label="Edit description">Edit</Button> : null}
       </div>
     </div>
     {editing ? <Editor key={task.id} workspaceId={workspaceId} task={task} onDone={(done) => { setEditing(false); setSaved(done); }} />
-      : text ? <div className="min-w-0 text-[0.9375rem] leading-7 text-text-primary wrap-anywhere"><Markdown text={task.description} /></div>
-        : <button type="button" onClick={() => setEditing(true)} className="block w-full rounded-[10px] border border-dashed border-border px-4 py-5 text-left text-sm text-text-muted hover:border-text-muted hover:text-text-secondary focus-visible:outline-2 focus-visible:outline-focus-ring">
+      : text ? <div className="min-w-0 text-base leading-7 text-text-primary wrap-anywhere"><Markdown text={task.description} /></div>
+        : <button type="button" onClick={() => setEditing(true)} className="block w-full border-y border-border py-4 text-left text-text-muted hover:border-text-muted hover:text-text-secondary focus-visible:outline-2 focus-visible:outline-focus-ring">
           Add a description…
         </button>}
   </section>;

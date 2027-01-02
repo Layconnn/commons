@@ -71,7 +71,7 @@ export function CodeBlockView(props: ReactNodeViewProps) {
       >
         {CODE_LANGUAGES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         {!known ? <option value={language}>{language}</option> : null}
-      </select> : <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-text-muted">{codeLanguageLabel(language)}</span>}
+      </select> : <span className="text-xs text-text-muted">{codeLanguageLabel(language)}</span>}
     </div>
     <pre spellCheck={false}><NodeViewContent<"code"> as="code" /></pre>
   </NodeViewWrapper>;
@@ -115,7 +115,7 @@ export function ImageView(props: ReactNodeViewProps) {
       /> : <div className="flex min-h-24 items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-surface-subtle px-4 text-sm text-text-muted">
         <ImageOff size={16} aria-hidden="true" />{attrs.attachmentId ? ERROR_COPY.fileUnavailable : "Images from other sites aren’t shown. Upload the image instead."}
       </div>}
-      {attrs.caption ? <figcaption className="mt-2 text-center text-[0.8125rem] text-text-muted">{attrs.caption}</figcaption> : null}
+      {attrs.caption ? <figcaption className="mt-2 text-sm text-text-muted">{attrs.caption}</figcaption> : null}
       {editable ? <div className="page-image-tools">
         <button type="button" onClick={() => setEditing(true)} className="rounded-md border border-border bg-surface px-2 py-1 text-xs font-medium text-text-secondary shadow-card hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">
           {missingAlt ? "Add alt text" : "Alt text and caption"}
@@ -136,8 +136,8 @@ export function FileBlockView(props: ReactNodeViewProps) {
   const attachmentId = (props.node.attrs.attachmentId as string | null) ?? null;
   const { file, loading } = usePageFile(pageId, attachmentId);
   return <NodeViewWrapper data-block-id={blockIdOf(props)} className={`page-file ${props.selected ? "is-selected" : ""}`}>
-    <div contentEditable={false} className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-surface px-3.5 py-3 shadow-card">
-      <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-subtle text-text-secondary"><FileText size={18} /></span>
+    <div contentEditable={false} className="flex min-w-0 items-center gap-3 border-y border-border py-3">
+      <span aria-hidden="true" className="shrink-0 text-text-secondary"><FileText size={18} /></span>
       {file ? <>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium text-text-primary">{file.fileName}</span>

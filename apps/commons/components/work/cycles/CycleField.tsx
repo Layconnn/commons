@@ -40,7 +40,7 @@ export function cycleOptions(list: { current: CycleListItem | null; upcoming: Cy
   return options;
 }
 
-const selectClasses = "min-h-9 w-full rounded-[9px] border border-control-border bg-surface px-2.5 text-[0.8125rem] text-text-primary disabled:opacity-60";
+const selectClasses = "min-h-9 pointer-coarse:min-h-11 w-full rounded-sm border border-control-border bg-surface px-2.5 text-sm text-text-primary disabled:opacity-60";
 
 export function CycleSelect({ workspaceId, value, onChange, disabled, id, className = "" }: CycleSelectProps) {
   const list = useCycleList(workspaceId);
@@ -72,8 +72,8 @@ export function CycleField({ workspaceId, taskId, cycleId }: CycleFieldProps) {
   const error = update.error?.data?.code === "SERVICE_UNAVAILABLE" ? "Tasks aren't available yet." : cycleError(update.error, "Could not change the cycle. Please try again.");
   return <div className="min-w-0">
     <div className="flex items-center justify-between gap-2">
-      <label htmlFor={fieldId} className="font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted">Cycle</label>
-      {chosen ? <Link href={`/workspace/${workspaceId}/cycles/${chosen.number}`} className="text-xs text-brand-link underline-offset-4 hover:underline">Open {cycleName(chosen.number)}</Link> : null}
+      <label htmlFor={fieldId} className="text-sm text-text-muted">Cycle</label>
+      {chosen ? <Link href={`/workspace/${workspaceId}/cycles/${chosen.number}`} className="text-sm text-brand-link underline-offset-4 hover:underline">Open {cycleName(chosen.number)}</Link> : null}
     </div>
     <div className="mt-1">
       {list.data.enabled || cycleId

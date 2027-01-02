@@ -13,8 +13,8 @@ import { ChartFrame, LegendItem } from "./ChartFrame";
 // it reads in light and dark.
 
 const WIDTH = 640;
-const HEIGHT = 220;
-const PAD = { top: 12, right: 12, bottom: 26, left: 32 };
+const HEIGHT = 200;
+const PAD = { top: 12, right: 4, bottom: 6, left: 0 };
 
 export const BURN_UP_COLORS = { scope: "var(--text-muted)", started: "var(--info)", done: "var(--brand-action)" } as const;
 
@@ -39,20 +39,24 @@ export function BurnUpChart({ points }: { points: BurnUpPoint[] }) {
   const path = (key: keyof Omit<BurnUpPoint, "day">) => points.map((point, index) => `${index ? "L" : "M"}${x(index).toFixed(1)},${y(point[key]).toFixed(1)}`).join(" ");
   const ticks = [...new Set([0, Math.round(max / 2), max])];
 
-  const chart = <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="h-auto w-full" aria-hidden="true" focusable="false">
-    {ticks.map((tick) => <g key={tick}>
-      <line x1={PAD.left} x2={WIDTH - PAD.right} y1={y(tick)} y2={y(tick)} stroke="var(--border-subtle)" strokeWidth="1" />
-      <text x={PAD.left - 8} y={y(tick) + 4} textAnchor="end" fontSize="11" fill="var(--text-muted)">{tick}</text>
-    </g>)}
+  // The labels are text beside the drawing, not in it: the drawing is scaled to
+  // its column, and on a phone its text would be half the size.
+  const chart = <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-xs tabular-nums text-text-muted" aria-hidden="true">
+    <div className="relative w-7">{ticks.map((tick) => <span key={tick} className="absolute right-0 -translate-y-1/2" style={{ top: `${(y(tick) / HEIGHT) * 100}%` }}>{tick}</span>)}</div>
+    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="h-auto w-full" focusable="false">
+    {ticks.map((tick) => <line key={tick} x1={PAD.left} x2={WIDTH - PAD.right} y1={y(tick)} y2={y(tick)} stroke="var(--border-subtle)" strokeWidth="1" vectorEffect="non-scaling-stroke" />)}
     {points.length ? <>
-      <text x={x(0)} y={HEIGHT - 6} textAnchor={points.length > 1 ? "start" : "middle"} fontSize="11" fill="var(--text-muted)">{dayLabel(points[0]!.day)}</text>
-      {points.length > 1 ? <text x={x(points.length - 1)} y={HEIGHT - 6} textAnchor="end" fontSize="11" fill="var(--text-muted)">{dayLabel(points[points.length - 1]!.day)}</text> : null}
       <path d={path("scope")} fill="none" stroke={BURN_UP_COLORS.scope} strokeWidth="2" strokeDasharray="5 4" strokeLinejoin="round" />
       <path d={path("started")} fill="none" stroke={BURN_UP_COLORS.started} strokeWidth="1.75" strokeLinejoin="round" opacity="0.85" />
       <path d={path("done")} fill="none" stroke={BURN_UP_COLORS.done} strokeWidth="2.75" strokeLinejoin="round" strokeLinecap="round" />
       {points.map((point, index) => <circle key={point.day} cx={x(index)} cy={y(point.done)} r="3" fill={BURN_UP_COLORS.done} />)}
     </> : null}
-  </svg>;
+    </svg>
+    {points.length ? <div className={`col-start-2 flex ${points.length > 1 ? "justify-between" : "justify-center"}`}>
+      <span>{dayLabel(points[0]!.day)}</span>
+      {points.length > 1 ? <span>{dayLabel(points[points.length - 1]!.day)}</span> : null}
+    </div> : null}
+  </div>;
 
   const table = <TableFrame label="Burn-up by day">
     <table className={tableClasses.table}>

@@ -59,7 +59,7 @@ export function VerifyMenu({ page }: VerifyMenuProps) {
             {!page.owner ? <Menu.Item value="needs-owner" disabled unstyled className={itemClasses}>
               Choose an owner before verifying
             </Menu.Item> : <>
-              <p aria-hidden="true" className="m-0 px-2.5 pb-1 pt-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-text-muted">{verified ? "Verify again for" : "Verify for"}</p>
+              <p aria-hidden="true" className="m-0 px-2.5 pb-1 pt-1.5 text-xs text-text-muted">{verified ? "Verify again for" : "Verify for"}</p>
               {VERIFY_PRESETS.map((preset) => <Menu.Item key={preset.days} value={`days-${preset.days}`} onSelect={() => verifyFor(preset.days)} unstyled className={itemClasses}>
                 <BadgeCheck size={15} aria-hidden="true" /><span>{verified ? "Verify again for" : "Verify for"} <span className="font-medium text-text-primary">{preset.label}</span></span>
               </Menu.Item>)}
@@ -114,7 +114,7 @@ export function VerifyUntilDialog({ pageId, onClose, onVerified }: { pageId: str
           id={ids.date} type="date" required min={min} max={max} value={until}
           onChange={(event) => { setUntil(event.target.value); setProblem(null); verify.reset(); }}
           aria-invalid={Boolean(error)} aria-describedby={[ids.hint, error ? ids.problem : null].filter(Boolean).join(" ")}
-          className="mt-1.5 min-h-10 w-full rounded-[10px] border border-control-border bg-surface px-3 py-2 text-sm text-text-primary !outline-none focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25 sm:w-auto"
+          className="mt-1.5 min-h-10 w-full rounded-sm border border-control-border bg-surface px-3 py-2 text-sm text-text-primary !outline-none focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25 sm:w-auto"
         />
         <p id={ids.hint} className="m-0 mt-1.5 text-xs text-text-muted">From tomorrow up to two years ahead.</p>
         {error ? <p id={ids.problem} role="alert" className="m-0 mt-2 text-sm text-danger">{error}</p> : null}

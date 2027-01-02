@@ -14,7 +14,6 @@ const PAGES: [path: string, label: string][] = [
   ["/search", "Search"], ["/saved", "Saved"], ["/settings", "Settings"], ["/premises", "Public Premises"],
   ["/scheduled", "Scheduled"], ["/action-items", "My action items"], ["/my-tasks", "My tasks"], ["/why", "Why is this here?"],
 ];
-// A page's own breadcrumb starts at Pages, so the top bar names it on the list only.
 const SECTIONS: Record<string, string> = {
   discussions: "Discussions", decisions: "Decisions", projects: "Projects", tasks: "Tasks", cycles: "Cycles",
   automations: "Automations", ask: "Ask", "catch-up": "Catch me up", members: "Members", teams: "Teams",
@@ -70,7 +69,7 @@ export function ShellBreadcrumb({ pathname, workspaceId, workspaceName, guest, h
     if (guest) trail.push(["shared", segment === "shared" ? here("Shared with you") : <Link href={`${home}/shared`} className={crumb}>Shared with you</Link>]);
     else if (section && !deeper.length) trail.push(["section", here(section)]);
     else if (segment === "decisions") trail.push(["section", <Suspense key="section" fallback={<Link href={`${home}/decisions`} className={crumb}>Decisions</Link>}><DecisionsCrumb href={`${home}/decisions`} /></Suspense>]);
-    else if (section && segment !== "pages") trail.push(["section", <Link key="section" href={`${home}/${segment}`} className={crumb}>{section}</Link>]);
+    else if (section) trail.push(["section", <Link key="section" href={`${home}/${segment}`} className={crumb}>{section}</Link>]);
   }
 
   return <nav aria-label="Breadcrumb" className="min-w-0 text-[0.9375rem] leading-normal text-text-secondary">

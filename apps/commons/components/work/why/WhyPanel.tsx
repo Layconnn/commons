@@ -38,8 +38,8 @@ function ChooseDecision({ workspaceId, taskId }: WhyPanelProps) {
       setError(cause instanceof Error && cause.message ? cause.message : "Could not link the decision. Try again.");
     }
   };
-  return <div className="rounded-xl border border-dashed border-border px-4 py-4 sm:px-5">
-    <p className="m-0 text-sm leading-6 text-text-secondary">{EMPTY_COPY.noDecision}</p>
+  return <div className="border-y border-border py-5">
+    <p className="m-0 text-text-secondary">{EMPTY_COPY.noDecision}</p>
     {choosing ? <div className="mt-3 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start">
       <div className="min-w-0 flex-1">
         <DecisionPicker workspaceId={workspaceId} value={null} onChange={(decisionId) => void choose(decisionId)} label="Which decision does this serve?" disabled={update.isPending} />
@@ -57,8 +57,8 @@ export function WhyPanel({ workspaceId, taskId }: WhyPanelProps) {
   if (code === "SERVICE_UNAVAILABLE" || code === "NOT_FOUND" || code === "FORBIDDEN") return null;
   const chain = why.data;
   return <section aria-labelledby="task-why-heading" aria-busy={why.isPending || undefined} className="min-w-0">
-    <h2 id="task-why-heading" className="mb-2 font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted">Why is this here?</h2>
-    {why.isPending ? <div aria-hidden="true" className="h-36 animate-pulse rounded-xl border border-border-subtle bg-surface-subtle" />
+    <h2 id="task-why-heading" className="type-section-title m-0 mb-3">Why is this here?</h2>
+    {why.isPending ? <div aria-hidden="true" className="h-36 animate-pulse rounded-sm bg-surface-active" />
       : !chain ? <ErrorState title="Could not load why this task is here" description="Please try again in a moment." onRetry={() => void why.refetch()} retrying={why.isFetching} />
         : <div className="flex min-w-0 flex-col gap-4">
           {chain.decision ? <DecisionCard workspaceId={workspaceId} decision={chain.decision} source={chain.decisionSource} /> : <ChooseDecision workspaceId={workspaceId} taskId={taskId} />}

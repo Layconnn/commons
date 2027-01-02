@@ -46,7 +46,7 @@ export function ProposeDecisionAction({ workspaceId, pageId, blockId, quote, isP
       router.push(pageProposeHref(workspaceId, pageId, blockId, text), { scroll: false });
       onDone?.();
     }}
-    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-[8px] px-2.5 text-[0.8125rem] font-medium text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-55"
+    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-sm font-medium text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-55"
   >
     <Gavel size={15} aria-hidden="true" className="shrink-0 text-brand-link" />
     Propose decision

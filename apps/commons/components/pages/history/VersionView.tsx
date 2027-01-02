@@ -35,7 +35,7 @@ function Marks({ node, children }: { node: Json; children: ReactNode }) {
     if (mark.type === "bold") content = <strong>{content}</strong>;
     else if (mark.type === "italic") content = <em>{content}</em>;
     else if (mark.type === "strike") content = <s>{content}</s>;
-    else if (mark.type === "code") content = <code className="rounded bg-surface-active px-1 py-0.5 font-mono text-[0.875em]">{content}</code>;
+    else if (mark.type === "code") content = <code className="rounded bg-surface-active px-1 py-0.5 type-code">{content}</code>;
     else if (mark.type === "highlight") content = <mark className="rounded-sm bg-attention-soft px-0.5 text-text-primary">{content}</mark>;
     else if (mark.type === "link") {
       const href = typeof mark.attrs?.href === "string" ? mark.attrs.href : "";
@@ -81,8 +81,8 @@ function Node({ node, base }: { node: Json; base: string }): ReactNode {
     case "heading": {
       const level = Number(node.attrs?.level ?? 1);
       const inline = (node.content ?? []).map((child, index) => <Inline key={index} node={child} base={base} />);
-      if (level === 1) return <h3 className="mb-2 mt-6 text-[1.5rem] font-semibold leading-tight text-text-primary">{inline}</h3>;
-      if (level === 2) return <h4 className="mb-2 mt-5 text-[1.25rem] font-semibold leading-snug text-text-primary">{inline}</h4>;
+      if (level === 1) return <h3 className="type-section-title mb-2 mt-6">{inline}</h3>;
+      if (level === 2) return <h4 className="type-card-title mb-2 mt-5">{inline}</h4>;
       return <h5 className="mb-1.5 mt-4 text-[1.0625rem] font-semibold text-text-primary">{inline}</h5>;
     }
     case "bulletList": return <ul className="my-2 list-disc pl-6">{kids}</ul>;
@@ -92,13 +92,13 @@ function Node({ node, base }: { node: Json; base: string }): ReactNode {
     case "taskItem": {
       const done = node.attrs?.checked === true;
       return <li className="flex items-start gap-2 [&>div>p]:my-0">
-        <span aria-hidden="true" className={`mt-1.5 grid size-4 shrink-0 place-items-center rounded border text-[0.625rem] leading-none ${done ? "border-brand-action bg-brand-action text-on-brand-action" : "border-border bg-surface"}`}>{done ? "✓" : ""}</span>
+        <span aria-hidden="true" className={`mt-1.5 grid size-4 shrink-0 place-items-center rounded border text-xs leading-none ${done ? "border-brand-action bg-brand-action text-on-brand-action" : "border-border bg-surface"}`}>{done ? "✓" : ""}</span>
         <span className="sr-only">{done ? "Done: " : "To do: "}</span>
         <div className={`min-w-0 flex-1 ${done ? "text-text-muted line-through" : ""}`}>{kids}</div>
       </li>;
     }
     case "blockquote": return <blockquote className="my-3 border-l-[3px] border-border pl-4 text-text-secondary">{kids}</blockquote>;
-    case "codeBlock": return <pre className="my-3 overflow-x-auto rounded-lg bg-surface-active p-3 font-mono text-[0.8125rem] leading-6"><code>{(node.content ?? []).map((child) => child.text ?? "").join("")}</code></pre>;
+    case "codeBlock": return <pre className="my-3 overflow-x-auto rounded-lg bg-surface-active p-3 type-code"><code>{(node.content ?? []).map((child) => child.text ?? "").join("")}</code></pre>;
     case "horizontalRule": return <hr className="my-6 border-border-subtle" />;
     case "table": return <div className="my-3 overflow-x-auto"><table className="w-full border-collapse text-sm"><tbody>{kids}</tbody></table></div>;
     case "tableRow": return <tr>{kids}</tr>;
@@ -119,7 +119,7 @@ function Node({ node, base }: { node: Json; base: string }): ReactNode {
     case "details": return <details open className="my-2 rounded-lg border border-border-subtle px-3 py-2">{kids}</details>;
     case "detailsSummary": return <summary className="cursor-pointer font-medium">{(node.content ?? []).map((child, index) => <Inline key={index} node={child} base={base} />)}</summary>;
     case "detailsContent": return <div className="mt-1">{kids}</div>;
-    case "callout": return <div role="note" className="my-3 flex gap-3 rounded-xl border border-border-subtle bg-surface-subtle px-4 py-3">
+    case "callout": return <div role="note" className="my-3 flex gap-3 border-l-[3px] border-callout-line py-1 pl-4">
       <span aria-hidden="true" className="text-lg leading-7">{attr(node, "emoji") ?? "💡"}</span>
       <div className="min-w-0 flex-1 [&>p]:my-0.5">{kids}</div>
     </div>;
@@ -139,8 +139,8 @@ function Node({ node, base }: { node: Json; base: string }): ReactNode {
           : <span className="text-sm text-text-muted">This decision was deleted</span>}
       </p>;
     }
-    case "decisionDraft": return <div className="my-3 rounded-xl border border-dashed border-border px-4 py-3">
-      <p className="m-0 text-xs font-semibold uppercase tracking-[0.06em] text-text-muted">Decision to record</p>
+    case "decisionDraft": return <div className="my-3 border-l-[3px] border-border py-1 pl-4">
+      <p className="m-0 text-xs font-semibold text-text-muted">Decision to record</p>
       <p className="mb-0 mt-1 leading-7">{(node.content ?? []).map((child, index) => <Inline key={index} node={child} base={base} />)}</p>
     </div>;
     default: return kids;
@@ -150,7 +150,7 @@ function Node({ node, base }: { node: Json; base: string }): ReactNode {
 export function VersionView({ content, workspaceId, title }: { content: unknown; workspaceId: string; title: string }) {
   const doc = (content && typeof content === "object" ? content : { type: "doc", content: [] }) as Json;
   const empty = !(doc.content ?? []).some((node) => node.type !== "paragraph" || (node.content ?? []).length > 0);
-  return <section aria-label={`Content of this version of ${title}`} className="min-w-0 text-[0.9375rem] text-text-primary wrap-anywhere">
+  return <section aria-label={`Content of this version of ${title}`} className="min-w-0 text-base text-text-primary wrap-anywhere">
     {empty ? <p className="m-0 text-sm italic text-text-muted">This version is empty.</p> : <Children node={doc} base={`/workspace/${workspaceId}`} />}
   </section>;
 }

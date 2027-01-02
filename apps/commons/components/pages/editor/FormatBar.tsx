@@ -56,7 +56,7 @@ export function normalizeLink(value: string): string | null {
   return null;
 }
 
-const buttonClasses = "grid size-8 place-items-center rounded-md text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring aria-pressed:bg-surface-active aria-pressed:text-text-primary";
+const buttonClasses = "grid size-9 pointer-coarse:size-11 place-items-center rounded-md text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring aria-pressed:bg-surface-active aria-pressed:text-text-primary";
 
 // Phones: the bar docks above the on-screen keyboard (the visual viewport's bottom).
 function useKeyboardInset(enabled: boolean) {
@@ -117,10 +117,10 @@ function LinkEditor({ editor, onDone }: { editor: Editor; onDone: () => void }) 
       aria-describedby={error ? errorId : undefined}
       onChange={(event) => { setValue(event.target.value); setError(null); }}
       onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); editor.commands.focus(); onDone(); } }}
-      className="min-h-8 w-56 min-w-0 rounded-md border border-control-border bg-surface px-2 text-[0.8125rem] text-text-primary"
+      className="min-h-8 w-56 min-w-0 rounded-md border border-control-border bg-surface px-2 text-sm text-text-primary"
     />
-    <button type="submit" className="min-h-8 rounded-md bg-brand-action px-2.5 text-xs font-medium text-on-brand-action hover:bg-brand-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">Apply</button>
-    {current ? <button type="button" onClick={() => { editor.chain().focus().extendMarkRange("link").unsetLink().run(); onDone(); }} className="min-h-8 rounded-md px-2 text-xs text-text-secondary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">Remove</button> : null}
+    <button type="submit" className="min-h-9 pointer-coarse:min-h-11 rounded-md bg-brand-action px-2.5 text-xs font-medium text-on-brand-action hover:bg-brand-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">Apply</button>
+    {current ? <button type="button" onClick={() => { editor.chain().focus().extendMarkRange("link").unsetLink().run(); onDone(); }} className="min-h-9 pointer-coarse:min-h-11 rounded-md px-2 text-xs text-text-secondary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">Remove</button> : null}
     {error ? <p id={errorId} role="alert" className="sr-only">{error}</p> : null}
     {error ? <span aria-hidden="true" className="max-w-40 text-xs text-danger">{error}</span> : null}
   </form>;

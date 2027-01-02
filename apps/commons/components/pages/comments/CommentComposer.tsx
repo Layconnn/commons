@@ -34,7 +34,7 @@ export type CommentComposerProps = {
   compact?: boolean;
 };
 
-const fieldClass = "w-full resize-y rounded-[10px] border border-control-border bg-surface px-3 py-2 text-sm leading-6 text-text-primary placeholder:text-text-muted hover:border-text-muted focus-visible:border-brand-link focus-visible:!outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-60";
+const fieldClass = "w-full resize-y rounded-sm border border-control-border bg-surface px-3 py-2 text-sm leading-6 text-text-primary placeholder:text-text-muted hover:border-text-muted focus-visible:border-brand-link focus-visible:!outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-60";
 
 export function CommentComposer({ workspaceId, label, submitLabel, placeholder, initial = "", autoFocus = false, onSubmit, onCancel, compact = false }: CommentComposerProps) {
   const id = useId();

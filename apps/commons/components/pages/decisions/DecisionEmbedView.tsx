@@ -18,7 +18,7 @@ import { useDecisionCard } from "./useDecisionCards";
 // pageLink.embeds).
 export type DecisionEmbedViewProps = { workspaceId: string; pageId: string; decisionId: string | null; selected?: boolean };
 
-const frame = "my-2 w-full min-w-0 rounded-xl border bg-surface text-left shadow-card";
+const frame = "my-2 w-full min-w-0 border-y text-left";
 
 export function DecisionEmbedView({ workspaceId, pageId, decisionId, selected }: DecisionEmbedViewProps) {
   const { card, loading, failed, retry } = useDecisionCard(pageId, decisionId);
@@ -34,7 +34,7 @@ export function DecisionEmbedView({ workspaceId, pageId, decisionId, selected }:
     return <div role="group" aria-label="Decision" data-decision-embed="" className={`${frame} ${ring} flex flex-wrap items-center gap-3 border-border-subtle px-4 py-3 text-sm text-text-secondary`}>
       <Gavel size={16} aria-hidden="true" className="shrink-0 text-text-muted" />
       <span className="min-w-0 flex-1">This decision could not be loaded.</span>
-      <button type="button" onClick={retry} className="inline-flex min-h-9 items-center gap-1.5 rounded-[9px] px-2.5 text-[0.8125rem] font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
+      <button type="button" onClick={retry} className="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-sm px-2.5 text-sm font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
         <RefreshCw size={14} aria-hidden="true" /> Try again
       </button>
     </div>;
@@ -64,7 +64,7 @@ export function DecisionEmbedCard({ workspaceId, card, className = "" }: { works
   return <div role="group" aria-label={`Decision: ${card.question ?? ""}`} data-decision-embed="" className={`${frame} ${superseded ? "border-border-subtle" : "border-callout-line"} px-4 py-3.5 sm:px-5 ${className}`}>
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       <Gavel size={14} aria-hidden="true" className="shrink-0 text-brand-link" />
-      <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-brand-link">{typeLabel ? `${typeLabel} decision` : "Decision"}</span>
+      <span className="text-xs text-brand-link">{typeLabel ? `${typeLabel} decision` : "Decision"}</span>
       {card.status ? <DecisionStatus status={card.status} /> : null}
     </div>
     <Link href={href} className={`mt-1.5 block min-w-0 text-[0.98rem] font-semibold leading-snug wrap-anywhere hover:text-brand-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring ${superseded ? "text-text-secondary" : "text-text-primary"}`}>

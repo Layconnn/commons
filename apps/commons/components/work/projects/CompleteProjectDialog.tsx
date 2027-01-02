@@ -58,7 +58,7 @@ export function CompleteProjectDialog({ workspaceId, project, onClose }: { works
     <form onSubmit={submit} className="flex flex-col gap-4">
       {open ? <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className="sr-only">What happens to the open tasks</legend>
-        {options.map((option) => <label key={option.value} className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-[10px] border px-3 py-2.5 text-sm transition-colors duration-150 ${choice === option.value ? "border-brand-link bg-callout" : "border-border-subtle hover:bg-surface-hover"}`}>
+        {options.map((option) => <label key={option.value} className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-sm border px-3 py-2.5 text-sm transition-colors duration-150 ${choice === option.value ? "border-brand-link bg-callout" : "border-border-subtle hover:bg-surface-hover"}`}>
           <input type="radio" name={`${id}-choice`} value={option.value} checked={choice === option.value} onChange={() => setChoice(option.value)} className="mt-1 size-4 shrink-0 accent-[var(--brand-action)]" />
           <span className="min-w-0">
             <span className="block font-medium text-text-primary">{option.label}</span>
