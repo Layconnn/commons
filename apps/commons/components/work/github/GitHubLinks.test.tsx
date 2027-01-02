@@ -25,7 +25,13 @@ vi.mock("@/hooks/useGitHub", async () => {
   };
 });
 
-import { GitHubLinks, linkLabel } from "./GitHubLinks";
+import { ChakraProvider } from "@chakra-ui/react";
+import { chooseRowAction, openRowMenu } from "@/components/ui/rowMenu.testing";
+import { uiSystem } from "@/lib/ui-system";
+import { GitHubLinks } from "./GitHubLinks";
+import { linkLabel } from "./linkLabel";
+
+const wrap = (node: React.ReactNode) => render(<ChakraProvider value={uiSystem}>{node}</ChakraProvider>);
 
 const ws = "c000000000000000000000001", taskId = "c000000000000000000000002";
 const link = (overrides: Partial<GitHubLinkView>): GitHubLinkView => ({
@@ -36,6 +42,7 @@ const link = (overrides: Partial<GitHubLinkView>): GitHubLinkView => ({
 
 describe("GitHubLinks (work FRD, F3.3, F13, FR-52 to FR-54)", () => {
   beforeEach(() => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
     mocks.links = []; mocks.linksError = null; mocks.configured = true; mocks.addError = null;
     mocks.add.mockReset(); mocks.remove.mockReset(); mocks.refresh.mockReset();
   });
@@ -47,35 +54,40 @@ describe("GitHubLinks (work FRD, F3.3, F13, FR-52 to FR-54)", () => {
       link({ id: "b", kind: "ISSUE", number: 7, title: null, state: "CLOSED", url: "https://github.com/acme/web/issues/7" }),
       link({ id: "c", kind: "COMMIT", number: null, sha: "1a2b3c4d5e6f7a8b9c0d1a2b3c4d5e6f7a8b9c0d", title: "Fix COM-42", state: "UNKNOWN", origin: "MANUAL", author: { login: null, member: null } }),
     ];
-    render(<GitHubLinks workspaceId={ws} target={{ taskId }} />);
+    wrap(<GitHubLinks workspaceId={ws} target={{ taskId }} />);
     expect(screen.getByRole("heading", { name: "GitHub · 3" })).toBeTruthy();
-    const items = within(screen.getByRole("list", { name: "GitHub links" })).getAllByRole("listitem");
+    const items = within(screen.getByRole("table", { name: "GitHub links" })).getAllByRole("row").slice(1);
     expect(items[0]!.textContent).toContain("In review");
     expect(items[0]!.textContent).toContain("Closes this task");
     expect(items[0]!.textContent).toContain("Ada Lovelace");
     expect(items[0]!.textContent).toContain("Linked by GitHub");
     // A link without a title reads as owner/repo#number.
-    expect(within(items[1]!).getByRole("link").textContent).toContain("acme/web#7");
+    expect(within(items[1]!).getByRole("link", { name: /^Issue:/ }).textContent).toContain("acme/web#7");
     expect(items[1]!.textContent).toContain("Closed");
     // Commits show their short SHA rather than a state.
     expect(items[2]!.textContent).toContain("acme/web@1a2b3c4");
     expect(items[2]!.textContent).not.toContain("Unknown");
     expect(items[2]!.textContent).toContain("Added by hand");
-    expect(within(items[0]!).getByRole("link").getAttribute("target")).toBe("_blank");
+    expect(within(items[0]!).getByRole("link", { name: /^Pull request:/ }).getAttribute("target")).toBe("_blank");
   });
 
-  it("offers Remove only for manual links and Refresh where the App can read the repository", () => {
+  it("offers Remove only for manual links and Refresh where the App can read the repository", async () => {
     mocks.links = [link({ id: "a" }), link({ id: "b", number: 9, origin: "MANUAL", title: "Manual one", viewer: { canRemove: true, canRefresh: true } })];
-    render(<GitHubLinks workspaceId={ws} target={{ taskId }} />);
-    expect(screen.queryByRole("button", { name: /Remove link COM-42/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Remove link Manual one" }));
+    wrap(<GitHubLinks workspaceId={ws} target={{ taskId }} />);
+    expect(within(await openRowMenu("COM-42 Add the search index")).getAllByRole("menuitem").map((entry) => entry.textContent?.trim())).toEqual(["Open on GitHub", "View details", "Copy link"]);
+    cleanup();
+    wrap(<GitHubLinks workspaceId={ws} target={{ taskId }} />);
+    await chooseRowAction("Manual one", "Remove link");
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Remove this link?" })).getByRole("button", { name: "Remove link" }));
     expect(mocks.remove).toHaveBeenCalledWith({ workspaceId: ws, linkId: "b" }, expect.any(Object));
-    fireEvent.click(screen.getByRole("button", { name: "Refresh pull request Manual one" }));
-    expect(mocks.refresh).toHaveBeenCalledWith({ workspaceId: ws, linkId: "b" });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await chooseRowAction("Manual one", "Refresh");
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Refresh from GitHub?" })).getByRole("button", { name: "Refresh" }));
+    expect(mocks.refresh).toHaveBeenCalledWith({ workspaceId: ws, linkId: "b" }, expect.any(Object));
   });
 
   it("adds a pasted link after checking it looks like a GitHub item", () => {
-    render(<GitHubLinks workspaceId={ws} target={{ taskId }} />);
+    wrap(<GitHubLinks workspaceId={ws} target={{ taskId }} />);
     expect(screen.getByText(/No pull requests, issues or commits yet/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Add link" }));
     const field = screen.getByRole("textbox", { name: "Pull request, issue or commit link" });
@@ -91,7 +103,7 @@ describe("GitHubLinks (work FRD, F3.3, F13, FR-52 to FR-54)", () => {
   it("explains a duplicate in plain words and says when GitHub is not set up", () => {
     mocks.configured = false;
     mocks.addError = { data: { code: "CONFLICT" }, message: "This link is already here." };
-    render(<GitHubLinks workspaceId={ws} target={{ decisionId: taskId }} />);
+    wrap(<GitHubLinks workspaceId={ws} target={{ decisionId: taskId }} />);
     expect(screen.getByText("GitHub isn't set up on this server yet. You can still paste GitHub links into tasks and decisions.")).toBeTruthy();
     expect(screen.getByText(/link to this decision yet/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Add link" }));
@@ -101,7 +113,7 @@ describe("GitHubLinks (work FRD, F3.3, F13, FR-52 to FR-54)", () => {
   it("stays out of the way until the feature or the item is available", () => {
     mocks.links = undefined;
     mocks.linksError = { data: { code: "SERVICE_UNAVAILABLE" } };
-    const { container } = render(<GitHubLinks workspaceId={ws} target={{ taskId }} />);
+    const { container } = wrap(<GitHubLinks workspaceId={ws} target={{ taskId }} />);
     expect(container.textContent).toBe("");
   });
 

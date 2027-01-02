@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BoardResult, TaskListItem } from "@repo/validators/task";
+import { chooseRowAction } from "@/components/ui/rowMenu.testing";
 import { uiSystem } from "@/lib/ui-system";
 
 const W = "c000000000000000000000001";
@@ -130,10 +131,17 @@ describe("Board (F9, FR-35, FR-36)", () => {
     expect(mocks.formDefaults).toEqual({ projectId: "c000000000000000000000055", decisionId: "c000000000000000000000077", status: "DONE" });
   });
 
-  it("offers Move to… on every card, the dragging alternative", () => {
+  it("has a menu of actions on every card, with a move that needs no dragging", async () => {
     view();
-    expect(screen.getByRole("button", { name: "Move COM-1 to…" })).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: /^Move COM-\d to…$/ })).toHaveLength(3);
+    expect(screen.getAllByRole("button", { name: /^Actions for COM-\d/ })).toHaveLength(3);
+    await chooseRowAction("COM-1 Ship COM-1", "Move on the board");
+    const dialog = await screen.findByRole("dialog", { name: "Move COM-1" });
+    fireEvent.change(within(dialog).getByRole("combobox", { name: "Column" }), { target: { value: "IN_PROGRESS" } });
+    fireEvent.change(within(dialog).getByRole("combobox", { name: "Place" }), { target: { value: "bottom" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Move" }));
+    expect(mocks.mutate.mock.calls[0]![0]).toEqual({ workspaceId: W, taskId: T1, status: "IN_PROGRESS", beforeId: T3, afterId: null });
+    expect(live().textContent).toBe("COM-1 moved to In progress.");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("says when the board is cut off at 500 tasks", () => {

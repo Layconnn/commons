@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { chooseRowAction } from "../helpers/rowActions";
 
 // Projects and boards, row 5 (H5 TDD, test plan; FRD F8, F9, FR-29 to FR-37,
 // FR-78, NFR-5, NFR-6): Ada creates a project and Sam, on the Projects page,
@@ -103,9 +104,11 @@ test("projects: a new project arrives live, and board moves by drag and by keybo
   expect(moved.status).toBe("IN_REVIEW");
   expect(await prisma.taskEvent.count({ where: { task: { workspaceId: workspace.id }, field: "status" } })).toBe(2);
 
-  // Every card has the Move to… alternative (WCAG 2.5.7).
-  await card(ada.page, "LCH-3").getByRole("button", { name: "Move LCH-3 to…" }).click();
-  await ada.page.getByRole("menuitem", { name: /^Done/ }).click();
+  // Every card's menu can move it without dragging (WCAG 2.5.7).
+  await chooseRowAction(ada.page, "LCH-3 Book the venue", "Move on the board");
+  const moving = ada.page.getByRole("dialog", { name: "Move LCH-3" });
+  await moving.getByRole("combobox", { name: "Column", exact: true }).selectOption("DONE");
+  await moving.getByRole("button", { name: "Move", exact: true }).click();
   await expectLive(sam.page, async () => {
     await expect(column(sam.page, "Done").getByRole("article", { name: "LCH-3", exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
   });

@@ -7,6 +7,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { db, sharedWorkspace, signUp, type Member } from "./helpers/live";
 import { motionSettled } from "./helpers/motion";
+import { chooseRowAction } from "./helpers/rowActions";
 
 // Every signed-in page passes axe's WCAG 2.2 AA rules in light and dark
 // (dashboard redesign, #177). Runs against the production build like the
@@ -439,7 +440,7 @@ test("work screens meet WCAG 2.2 AA in light and dark", async ({ browser }) => {
   };
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-    report(colorScheme, "tasks list", await audit(page, `${base}/tasks`, () => expect(page.getByRole("listitem", { name: "AXE-1: Add the search index" })).toBeVisible({ timeout: 15_000 })));
+    report(colorScheme, "tasks list", await audit(page, `${base}/tasks`, () => expect(page.getByRole("row", { name: "AXE-1: Add the search index" })).toBeVisible({ timeout: 15_000 })));
     // The task form, opened with C.
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press("c");
@@ -451,6 +452,11 @@ test("work screens meet WCAG 2.2 AA in light and dark", async ({ browser }) => {
     report(colorScheme, "my tasks", await audit(page, "/my-tasks", heading("My tasks")));
     report(colorScheme, "decision delivery", await audit(page, `${base}/decisions/${decision.id}`, () => expect(page.getByRole("region", { name: "Delivery" })).toBeVisible({ timeout: 15_000 })));
     report(colorScheme, "projects", await audit(page, `${base}/projects`, heading("Projects")));
+    // A row's dialog, from its menu.
+    await chooseRowAction(page, "Search launch", "Change status");
+    await expect(page.getByRole("dialog", { name: "Change status" }).getByRole("combobox", { name: "Status" })).toBeVisible();
+    report(colorScheme, "project status dialog", await auditHere(page));
+    await page.keyboard.press("Escape");
     report(colorScheme, "project", await audit(page, `${base}/projects/${project.id}`, heading("Search launch")));
     await page.getByRole("button", { name: /^Tasks/ }).click();
     await expect(page.getByRole("region", { name: /board, grouped by status/ })).toBeVisible();
@@ -509,7 +515,7 @@ test("a keyboard-only flow creates a task, moves it on the board and changes its
 
   // The list: S on the focused row, down twice to Done, Enter.
   await page.goto(tasks);
-  const row = page.getByRole("listitem", { name: "KEY-1: Keyboard only" });
+  const row = page.getByRole("row", { name: "KEY-1: Keyboard only" });
   await expect(row).toBeVisible({ timeout: 15_000 });
   await row.focus();
   await page.keyboard.press("s");

@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { ChakraProvider } from "@chakra-ui/react";
-import { cleanup, fireEvent, render as draw, screen, within } from "@testing-library/react";
 
 import type { ActionItem } from "@repo/validators/meeting";
+import { chooseRowAction, openRowMenu } from "@/components/ui/rowMenu.testing";
+import { uiSystem } from "@/lib/ui-system";
 
 // My action items, a decision's Follow-ups and Done in "Needs you"
 // (knowledge FRD, F14 steps 4 and 5; FR-68, FR-69).
@@ -24,18 +26,15 @@ vi.mock("./useMeeting", () => ({
   useTaskDone: () => ({ mutate: mocks.done, isPending: false, error: null, variables: undefined }),
   meetingError: (error: unknown, fallback: string) => (error ? fallback : null),
 }));
-vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceList: () => ({ data: { items: [{ workspaceId: "w1", name: "Platform" }, { workspaceId: "w2", name: "Marketing" }] } }) }));
-vi.mock("@/components/work/delivery/useDelivery", () => ({ deliveryError: () => null, useDeliveryActions: () => ({ convertActionItems: { mutate: mocks.convert, isPending: false, error: null } }) }));
+vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => ({ data: { name: "Platform" } }), useWorkspaceList: () => ({ data: { items: [{ workspaceId: "w1", name: "Platform" }, { workspaceId: "w2", name: "Marketing" }] } }) }));
+vi.mock("@/components/work/delivery/useDelivery", () => ({ useDeliveryActions: () => ({ convertActionItems: { mutate: mocks.convert, isPending: false, error: null } }), deliveryError: () => null }));
+vi.mock("@/lib/trpc/api-client", () => ({ trpc: { useUtils: () => ({ task: { mine: { invalidate: vi.fn() } } }) } }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
-import { chooseRowAction } from "@/components/ui/rowMenu.testing";
-import { uiSystem } from "@/lib/ui-system";
 import { ActionItemsPage } from "./ActionItemsPage";
 import { DecisionFollowUps } from "./DecisionFollowUps";
 import { TaskNeedActions } from "./TaskNeedActions";
 
-vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-const render = (ui: React.ReactElement) => draw(ui, { wrapper: ({ children }) => <ChakraProvider value={uiSystem}>{children}</ChakraProvider> });
 const now = new Date();
 const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 const days = (count: number) => new Date(today.getTime() + count * 86_400_000);
@@ -46,34 +45,50 @@ const action = (overrides: Partial<ActionItem>): ActionItem => ({
   decision: null, can: { tick: true }, ...overrides,
 });
 
+const wrap = (node: React.ReactNode) => render(<ChakraProvider value={uiSystem}>{node}</ChakraProvider>);
+
 describe("ActionItemsPage", () => {
-  beforeEach(() => { mocks.mine = []; mocks.mineInput = []; });
+  beforeEach(() => {
+    mocks.mine = []; mocks.mineInput = [];
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  });
   afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
-  it("groups open items by when they are due, links each to its line, and marks done and converts from here", async () => {
+  it("groups open items by when they are due, links each to its line, and ticks from here", () => {
     mocks.mine = [
       action({ id: "a", text: "Overdue thing", dueOn: days(-2) }),
       action({ id: "b", text: "Today thing", dueOn: today }),
       action({ id: "c", text: "Later thing", dueOn: days(5), workspaceId: "w2" }),
       action({ id: "d", text: "Someday thing" }),
     ];
-    render(<ActionItemsPage />);
+    wrap(<ActionItemsPage />);
     expect(screen.getByRole("heading", { level: 1, name: "My action items" })).toBeTruthy();
     expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["Overdue · 1", "Today · 1", "Upcoming · 1", "No due date · 1"]);
     const overdue = screen.getByRole("table", { name: "Overdue" });
-    expect(within(overdue).getByRole("link", { name: "Overdue thing" }).getAttribute("href")).toBe("/workspace/w1/pages/cpage1#b-t1");
+    expect(within(overdue).getByRole("link", { name: "Launch sync" }).getAttribute("href")).toBe("/workspace/w1/pages/cpage1#b-t1");
     expect(within(screen.getByRole("table", { name: "Upcoming" })).getByText("Marketing")).toBeTruthy();
-    fireEvent.click(within(overdue).getByRole("button", { name: "Mark done: Overdue thing" }));
-    fireEvent.click(screen.getByRole("button", { name: "Mark as done" }));
+    fireEvent.click(within(overdue).getByRole("checkbox", { name: "Done: Overdue thing" }));
     expect(mocks.done.mock.calls[0]![0]).toEqual({ taskId: "a", done: true });
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    await chooseRowAction("Later thing", "Convert to task");
-    fireEvent.click(screen.getByRole("button", { name: "Convert" }));
-    expect(mocks.convert.mock.calls[0]![0]).toEqual({ workspaceId: "w2", pageId: "cpage1", blockIds: ["t1"], all: false });
+  });
+
+  it("has every action in an item's menu: done, convert with a warning for a private page, or its task", async () => {
+    mocks.mine = [action({ id: "a", text: "Book the venue", privatePage: true }), action({ id: "b", text: "Send invites", task: { id: "t7", key: "COM-7" } })];
+    wrap(<ActionItemsPage />);
+    expect(within(await openRowMenu("Book the venue")).getAllByRole("menuitem").map((entry) => entry.textContent?.trim())).toEqual(["Open in page", "View details", "Mark as done", "Convert to task", "Copy link"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Convert to task" }));
+    const dialog = await screen.findByRole("dialog", { name: "Convert to a task?" });
+    expect(dialog.textContent).toContain("This task will be visible to everyone in Platform.");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Convert to task" }));
+    expect(mocks.convert.mock.calls[0]![0]).toEqual({ workspaceId: "w1", pageId: "cpage1", blockIds: ["t1"], all: false });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await chooseRowAction("Book the venue", "Mark as done");
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Mark as done?" })).getByRole("button", { name: "Mark as done" }));
+    expect(mocks.done.mock.calls[0]![0]).toEqual({ taskId: "a", done: true });
+    expect(screen.getByRole("link", { name: "Task COM-7" }).getAttribute("href")).toBe("/workspace/w1/tasks/COM-7");
   });
 
   it("shows the empty state, and asks for done items with Done too", () => {
-    render(<ActionItemsPage />);
+    wrap(<ActionItemsPage />);
     expect(screen.getByText("Nothing assigned to you. Action items are to-dos with your @name in a page.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Done too" }));
     expect(mocks.mineInput.at(-1)).toBe(true);
@@ -85,12 +100,12 @@ describe("DecisionFollowUps", () => {
 
   it("lists follow-ups with owner, due date and done count; nothing when there are none", () => {
     mocks.followUps = [];
-    const { container, rerender } = render(<DecisionFollowUps workspaceId="w1" decisionId="d1" />);
+    const { container, rerender } = wrap(<DecisionFollowUps workspaceId="w1" decisionId="d1" />);
     expect(container.textContent).toBe("");
     mocks.followUps = [action({ id: "a", checked: true, text: "Send the memo" }), action({ id: "b", assignee: null, text: "Update the roadmap", dueOn: days(3) })];
-    rerender(<DecisionFollowUps workspaceId="w1" decisionId="d1" />);
+    rerender(<ChakraProvider value={uiSystem}><DecisionFollowUps workspaceId="w1" decisionId="d1" /></ChakraProvider>);
     expect(screen.getByRole("heading", { name: "Follow-ups · 1 of 2 done" })).toBeTruthy();
-    const list = screen.getByRole("list", { name: "Follow-ups" });
+    const list = screen.getByRole("table", { name: "Follow-ups" });
     expect(within(list).getByText("No owner")).toBeTruthy();
     expect((within(list).getByRole("checkbox", { name: "Done: Send the memo" }) as HTMLInputElement).checked).toBe(true);
   });

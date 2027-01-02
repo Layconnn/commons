@@ -45,7 +45,7 @@ export function TrendChart({ points, timeZone }: { points: CycleTrendPoint[]; ti
     </div>
   </div>;
   const table = <TableFrame label="Trend of completed cycles">
-    <table className={tableClasses.table}>
+    <table className={`${tableClasses.table} whitespace-nowrap`}>
       <thead><tr>
         <th scope="col" className={tableClasses.th}>Cycle</th>
         <th scope="col" className={`${tableClasses.th} text-right`}>Decisions delivered</th>

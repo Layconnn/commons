@@ -30,7 +30,7 @@ export function DecisionStatus({ status }: { status: DecisionStatusValue }) {
 }
 
 // A value on screen. Empty cells render nothing (the cell's label says "empty").
-export function CellDisplay({ property, cell }: { property: PropertyDef; cell: DatabaseCell | null | undefined }) {
+export function CellDisplay({ property, cell, oneLine = false }: { property: PropertyDef; cell: DatabaseCell | null | undefined; oneLine?: boolean }) {
   if (!cell) return null;
   switch (cell.type) {
     case "select": {
@@ -38,7 +38,7 @@ export function CellDisplay({ property, cell }: { property: PropertyDef; cell: D
       return option ? <OptionChip label={option.label} color={option.color} /> : null;
     }
     case "multiSelect":
-      return <span className="flex flex-wrap gap-1">
+      return <span className={oneLine ? "block truncate [&>*+*]:ml-1" : "flex flex-wrap gap-1"}>
         {cell.value.map((id) => {
           const option = optionOf(property, id);
           return option ? <OptionChip key={id} label={option.label} color={option.color} /> : null;

@@ -1,23 +1,23 @@
 "use client";
 
-import { Menu, Portal } from "@chakra-ui/react";
 import Link from "next/link";
-import { ArrowRightLeft, GripVertical, Plus } from "lucide-react";
+import { GripVertical, Plus } from "lucide-react";
 import { useState, type DragEvent } from "react";
 
 import type { DatabaseInfo, DatabaseRow, DatabaseViewDef, PropertyDef, PropertyValue } from "@repo/validators/database";
-import { floatPanelClasses, menuItemClasses } from "@/components/ui/overlay";
+import { RowMenu } from "@/components/ui/RowMenu";
 import type { DatabaseActions, DatabasePickers } from "@/hooks/useDatabase";
 import { GROUPABLE_TYPES } from "@/lib/pages/database/values";
 import { pageTitleOrUntitled } from "@/lib/pages/labels";
 
 import { CellDisplay, OptionChip } from "./CellEditors";
-import { compactFieldClasses, iconButtonClasses, rowHref } from "./databaseUI";
+import { databaseRowName, useRowMenu } from "./RowActions";
+import { compactFieldClasses, rowHref } from "./databaseUI";
 
 // The board view (knowledge FRD, F11 step 4; FR-49): rows grouped by a
 // select, person or checkbox property, one column per value (in option
 // order) plus "No value". Moving a card sets the property: drag it to a
-// column, or use Move to… from its menu (the keyboard path). Cards show the
+// column, or use Move to a column from its menu (the keyboard path). Cards show the
 // title and up to three chosen properties.
 
 export type BoardViewProps = {
@@ -72,12 +72,29 @@ export function columnKeyOf(property: PropertyDef, row: DatabaseRow): string {
   return NO_VALUE;
 }
 
-const itemClasses = `${menuItemClasses} cursor-pointer`;
-
 export function BoardView({ workspaceId, info, view, rows, canEdit, actions, pickers, onCommit, onAdd, onAddProperty }: BoardViewProps) {
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const group = info.schema.properties.find((property) => property.id === view.groupBy && GROUPABLE_TYPES.includes(property.type));
   const groupable = info.schema.properties.filter((property) => GROUPABLE_TYPES.includes(property.type));
+
+  const columns = group ? boardColumns(group, rows) : [];
+  // The menu offers every member for a person board, not only those with cards.
+  const destinations: BoardColumn[] = group?.type === "person"
+    ? [...pickers.members.map((member) => ({ key: member.id, label: member.label, value: { type: "person" as const, value: member.id } })), { key: NO_VALUE, label: "No value", value: null }]
+    : columns;
+  const moveTo = (row: DatabaseRow, column: BoardColumn | undefined) => {
+    if (!group || !column || columnKeyOf(group, row) === column.key) return;
+    onCommit(row, group, column.value);
+  };
+  const menu = useRowMenu({
+    workspaceId, canEdit, actions, titleId: info.schema.properties.find((property) => property.type === "title")?.id,
+    move: group ? {
+      label: "Move to a column",
+      current: (row) => columnKeyOf(group, row),
+      places: () => destinations,
+      onMove: (row, key) => moveTo(row, destinations.find((destination) => destination.key === key)),
+    } : undefined,
+  });
 
   if (!group) {
     return <div className="flex flex-col items-start gap-3 border-y border-border py-8">
@@ -92,18 +109,7 @@ export function BoardView({ workspaceId, info, view, rows, canEdit, actions, pic
     </div>;
   }
 
-  const columns = boardColumns(group, rows);
   const cardProps = view.cardProps.map((id) => info.schema.properties.find((property) => property.id === id)).filter((property): property is PropertyDef => Boolean(property)).slice(0, 3);
-  // Move to… offers every member for a person board, not only those with cards.
-  const destinations: BoardColumn[] = group.type === "person"
-    ? [...pickers.members.map((member) => ({ key: member.id, label: member.label, value: { type: "person" as const, value: member.id } })), { key: NO_VALUE, label: "No value", value: null }]
-    : columns;
-
-  const moveTo = (row: DatabaseRow, column: BoardColumn) => {
-    if (columnKeyOf(group, row) === column.key) return;
-    onCommit(row, group, column.value);
-  };
-
   const onDrop = (event: DragEvent, column: BoardColumn) => {
     event.preventDefault();
     setDropTarget(null);
@@ -113,7 +119,7 @@ export function BoardView({ workspaceId, info, view, rows, canEdit, actions, pic
 
   // relative: visually hidden labels in columns past the edge stay inside the
   // scrolling region, so a phone never scrolls the page sideways (NFR-5).
-  return <div role="region" aria-label={`${pageTitleOrUntitled(info.title)} board, grouped by ${group.name}`} tabIndex={0} className="relative flex gap-3 overflow-x-auto pb-2 focus-visible:outline-2 focus-visible:outline-focus-ring">
+  return <><div role="region" aria-label={`${pageTitleOrUntitled(info.title)} board, grouped by ${group.name}`} tabIndex={0} className="relative flex gap-3 overflow-x-auto pb-2 focus-visible:outline-2 focus-visible:outline-focus-ring">
     {columns.map((column) => {
       const cards = rows.filter((row) => columnKeyOf(group, row) === column.key);
       const headingId = `board-${view.id}-${column.key}`;
@@ -142,23 +148,7 @@ export function BoardView({ workspaceId, info, view, rows, canEdit, actions, pic
                 <Link href={rowHref(workspaceId, row.id)} className={`min-w-0 flex-1 break-words text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring ${row.title.trim() ? "text-text-primary" : "text-text-muted"}`}>
                   {row.icon ? <span aria-hidden="true" className="mr-1">{row.icon}</span> : null}{pageTitleOrUntitled(row.title)}
                 </Link>
-                {canEdit ? <Menu.Root positioning={{ placement: "bottom-end", strategy: "fixed" }}>
-                  <Menu.Trigger asChild>
-                    <button type="button" aria-label={`Move ${pageTitleOrUntitled(row.title)} to…`} className={`${iconButtonClasses} !size-8 pointer-coarse:!size-11`}><ArrowRightLeft size={13} aria-hidden="true" /></button>
-                  </Menu.Trigger>
-                  <Portal>
-                    <Menu.Positioner className="z-50">
-                      <Menu.Content unstyled className={`${floatPanelClasses} max-h-72 min-w-44 overflow-y-auto p-1`}>
-                        <Menu.ItemGroup>
-                          <Menu.ItemGroupLabel className="px-2.5 py-1.5 text-xs text-text-muted">Move to</Menu.ItemGroupLabel>
-                          {destinations.map((destination) => <Menu.Item key={destination.key} value={destination.key} disabled={columnKeyOf(group, row) === destination.key} onSelect={() => moveTo(row, destination)} unstyled className={`${itemClasses} data-[disabled]:opacity-50`}>
-                            {destination.label}
-                          </Menu.Item>)}
-                        </Menu.ItemGroup>
-                      </Menu.Content>
-                    </Menu.Positioner>
-                  </Portal>
-                </Menu.Root> : null}
+                <RowMenu name={databaseRowName(row)} actions={menu.actions(row)} className="-mr-1.5 -mt-1.5" />
               </div>
               {cardProps.length ? <dl className="flex flex-col gap-1">
                 {cardProps.map((property) => {
@@ -182,5 +172,6 @@ export function BoardView({ workspaceId, info, view, rows, canEdit, actions, pic
         </button> : null}
       </section>;
     })}
-  </div>;
+  </div>
+  {menu.dialogs}</>;
 }
