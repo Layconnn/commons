@@ -61,7 +61,8 @@ export function DataTable<Row>({ label, columns, rows, rowKey, rowName, button, 
   rowKey: (row: Row) => string;
   /** The item's name, for its buttons and its details. */
   rowName: (row: Row) => string;
-  /** The most used action. It is a button where there is room, and always in the menu. */
+  /** The most used action. It is always in the menu, a button with its icon
+   * from 28rem, and with its words from 42rem. */
   button?: (row: Row) => RowAction | null;
   /** Every other action, the destructive ones last. */
   actions?: (row: Row) => RowAction[];
@@ -80,7 +81,7 @@ export function DataTable<Row>({ label, columns, rows, rowKey, rowName, button, 
   const hasMenu = details || Boolean(actions) || hasButton;
 
   // The first row sizes the columns, so a hidden header stays in the table, with no height.
-  const actionsWidth = hasButton ? "w-11 @min-[42rem]:w-52" : "w-11";
+  const actionsWidth = hasButton ? "w-11 @min-[28rem]:w-24 @min-[42rem]:w-52" : "w-11";
 
   return <div className="@container min-w-0">
     <table aria-label={label} className="w-full table-fixed border-collapse border-b border-border text-sm">
@@ -113,7 +114,7 @@ export function DataTable<Row>({ label, columns, rows, rowKey, rowName, button, 
             })}
             {hasMenu ? <td className={`py-1.5 align-middle ${actionsWidth}`}>
               <div className="flex items-center justify-end gap-1">
-                {first ? <RowButton name={name} action={first} className="!hidden @min-[42rem]:!inline-flex" /> : null}
+                {first ? <RowButton name={name} action={first} className="!hidden @min-[28rem]:!inline-flex" /> : null}
                 <RowMenu name={name} actions={menu} />
               </div>
             </td> : null}

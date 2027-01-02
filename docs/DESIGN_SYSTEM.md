@@ -203,7 +203,8 @@ a `DataTable` (`components/ui/DataTable.tsx`). Cards are never list items. Talk
   A fact that never needs a column takes `from: "details"`: it is only in "View details".
 - A name that opens its item is a `RowLink` inside the `RowTitle`.
 - Each row ends with its most used action as a button (`button`) and a menu
-  (`actions`) with everything a person may do to it. Below 672 px only the menu stays.
+  (`actions`) with everything a person may do to it. In a list
+  narrower than 672 px the button is its icon; on phones only the menu stays.
   Destructive actions come last. Leave out what this person may not do.
 - An action that changes something opens its own dialog: `ActionModal`, with fields
   when it needs them, and a button that says what it does. Going somewhere or copying
@@ -215,8 +216,9 @@ a `DataTable` (`components/ui/DataTable.tsx`). Cards are never list items. Talk
   `DiscussionTable`: use those wherever they are listed.
 - A public list (the register of premises) is a plain server-rendered table with the same
   one-line rows. Its actions are links, so it works without JavaScript.
-- Tests use `chooseRowAction`: `components/ui/rowMenu.testing.ts` in component tests,
-  `e2e/helpers/rowActions.ts` in the browser.
+- Tests use `chooseRowAction`: `components/ui/rowMenu.testing.tsx` in component tests,
+  `e2e/helpers/rowActions.ts` in the browser. Hidden columns are still in the page, so
+  look for a value inside the details dialog, or take the `.first()`.
 
 Tables that are data to read (a matrix, a chart's numbers) use `tableClasses.table` in a
 `TableFrame`, which scrolls sideways. A code value in a cell also takes
