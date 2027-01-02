@@ -53,7 +53,8 @@ export function ContextPanel({ label, className = "", children }: { label: strin
 // Tables for tabular lists (decisions, members). The frame scrolls sideways on
 // its own so the page never does; the classes keep every table alike.
 export const tableClasses = {
-  table: "w-full border-collapse text-sm",
+  // The app lets any word break to fit; in a table that lets a column shrink to one letter.
+  table: "w-full border-collapse text-sm wrap-break-word",
   th: "px-4 py-2.5 text-left text-xs font-semibold text-text-secondary",
   row: "canopy-row border-t border-border hover:bg-surface-hover",
   td: "px-4 py-3.5 align-top",

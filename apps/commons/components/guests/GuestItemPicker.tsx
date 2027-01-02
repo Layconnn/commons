@@ -36,7 +36,7 @@ export function GuestItemPicker({ workspaceId, label = "What to share", taken, d
     <div className="mt-1.5 flex min-h-10 items-center gap-2 rounded-sm border border-control-border bg-surface px-3 focus-within:border-focus-ring focus-within:ring-2 focus-within:ring-focus-ring/25 pointer-coarse:min-h-11">
       <Search size={15} aria-hidden="true" className="shrink-0 text-text-muted" />
       <input id={searchId} value={text} maxLength={100} autoComplete="off" spellCheck={false} placeholder="Search channels, pages and decisions" disabled={disabled}
-        onChange={(event) => setText(event.target.value)} className="canopy-inset h-10 w-full min-w-0 bg-transparent text-sm text-text-primary placeholder:text-text-muted !outline-none" />
+        onChange={(event) => setText(event.target.value)} className="canopy-inset h-10 w-full min-w-0 bg-transparent text-sm text-text-primary placeholder:text-text-muted" />
     </div>
     <div role="group" aria-label="Items you can share" className="mt-2 max-h-60 overflow-y-auto rounded-sm border border-border">
       {GUEST_GRANT_KINDS.map((kind) => {

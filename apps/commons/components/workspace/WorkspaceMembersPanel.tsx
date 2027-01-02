@@ -8,9 +8,7 @@ import {
   Crown,
   Ellipsis,
   LoaderCircle,
-  ShieldCheck,
   Trash2,
-  UsersRound,
 } from "lucide-react";
 import { Menu, Portal } from "@chakra-ui/react";
 
@@ -49,14 +47,6 @@ function memberDate(value: Date | string): string {
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(value));
-}
-
-function roleStyle(role: Member["role"]): string {
-  return role === "OWNER"
-    ? "bg-status-proposal text-on-status-proposal"
-    : role === "ADMIN"
-      ? "bg-status-decided text-on-status-decided"
-      : "bg-surface-active text-text-secondary";
 }
 
 export function WorkspaceMembersPanel({
@@ -195,7 +185,7 @@ export function WorkspaceMembersPanel({
       >
         <span className="block h-10 w-64 max-w-full animate-pulse rounded-sm bg-surface-active" />
         <span className="block h-4 w-80 max-w-full animate-pulse rounded-sm bg-surface-subtle" />
-        <div className="space-y-3 border-t border-border-subtle pt-5">
+        <div className="space-y-3 border-t border-border pt-5">
           {[0, 1, 2].map((item) => (
             <span
               key={item}
@@ -224,13 +214,13 @@ export function WorkspaceMembersPanel({
 
   return (
     <div className="w-full min-w-0 space-y-8 pb-10">
-      <header className="canopy-rise border-b border-border-subtle pb-7">
-        <p className="type-canopy-label m-0 text-xs tracking-[0.06em]">
-          <Link href={`/workspace/${workspaceId}`} className="wrap-anywhere font-sans normal-case tracking-normal text-brand-link hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{workspace.data.name}</Link>
+      <header className="canopy-rise border-b border-border pb-7">
+        <p className="m-0 text-sm text-text-muted">
+          <Link href={`/workspace/${workspaceId}`} className="wrap-anywhere text-brand-link underline underline-offset-2 hover:decoration-2 focus-visible:outline-2 focus-visible:outline-focus-ring">{workspace.data.name}</Link>
           {" · "}/{workspace.data.slug}
         </p>
-        <h1 className="type-canopy-title mt-2 text-[2.35rem] sm:text-[2.875rem]">Members</h1>
-        <p className="mt-3 max-w-[60ch] text-[0.8125rem] leading-6 text-text-muted">
+        <h1 className="type-canopy-title m-0 mt-1 text-[2.125rem] sm:text-[2.875rem]">Members</h1>
+        <p className="mt-3 max-w-[60ch] text-sm leading-6 text-text-secondary">
           The people who can contribute to this workspace and the roles they hold.
         </p>
         {/* H7 slots (members header): enterprise rows fill their own component's body. */}
@@ -250,14 +240,14 @@ export function WorkspaceMembersPanel({
         <div
           role="status"
           aria-label="Loading members"
-          className="space-y-3 border-t border-border-subtle pt-4"
+          className="space-y-3 border-t border-border pt-4"
         >
           <span className="sr-only">Loading members...</span>
           {[0, 1, 2, 3].map((item) => (
             <div
               key={item}
               aria-hidden="true"
-              className="flex items-center gap-3 border-b border-border-subtle py-3"
+              className="flex items-center gap-3 border-b border-border py-3"
             >
               <span className="size-9 shrink-0 animate-pulse rounded-full bg-surface-active" />
               <span className="h-4 w-40 animate-pulse rounded-sm bg-surface-subtle" />
@@ -282,13 +272,13 @@ export function WorkspaceMembersPanel({
         <div className="flex min-w-0 flex-col gap-8 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:gap-0">
           <section
             aria-labelledby="member-directory-heading"
-            className="min-w-0 flex-1 min-[1100px]:pr-10"
+            className="@container min-w-0 flex-1 min-[1100px]:mr-10"
           >
-            <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
-              <h2 id="member-directory-heading" className="type-canopy-label m-0">
+            <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-3">
+              <h2 id="member-directory-heading" className="type-card-title m-0">
                 People
               </h2>
-              <span className="text-xs font-medium text-text-muted">
+              <span className="text-sm text-text-muted">
                 {allMembers.length}
                 {members.hasNextPage ? "+" : ""}{" "}
                 {allMembers.length === 1 && !members.hasNextPage
@@ -299,7 +289,7 @@ export function WorkspaceMembersPanel({
             {actionError ? (
               <p
                 role="alert"
-                className="mb-4 rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2.5 text-sm text-danger"
+                className="mb-4 border-l-[3px] border-danger bg-surface-subtle px-3 py-2.5 text-sm text-danger"
               >
                 {actionError}
               </p>
@@ -307,7 +297,7 @@ export function WorkspaceMembersPanel({
             {actionStatus ? (
               <p
                 role="status"
-                className="mb-4 rounded-[10px] border-l-2 border-success bg-callout px-3 py-2.5 text-sm text-text-primary"
+                className="mb-4 border-l-[3px] border-success bg-callout px-3 py-2.5 text-sm text-text-primary"
               >
                 {actionStatus}
               </p>
@@ -332,11 +322,11 @@ export function WorkspaceMembersPanel({
               </div>
             ) : null}
             {allMembers.length === 0 ? (
-              <p className="rounded-2xl border border-dashed border-border px-5 py-8 text-sm text-text-secondary">
+              <p className="border-y border-border py-6 text-sm text-text-secondary">
                 No members are available right now.
               </p>
             ) : (
-              <ul aria-label="Members" className="canopy-rise overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card">
+              <ul aria-label="Members" className="canopy-rise border-y border-border">
                 {allMembers.map((member) => {
                   const identity = resolveUserIdentity(member.user);
                   const mayRemove =
@@ -346,7 +336,7 @@ export function WorkspaceMembersPanel({
                   return (
                     <li
                       key={member.id}
-                      className="canopy-row flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-border-subtle px-4 py-3.5 first:border-t-0 hover:bg-surface-subtle sm:flex-nowrap sm:gap-4 sm:px-5"
+                      className="canopy-row flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-border py-3.5 first:border-t-0 hover:bg-surface-hover @lg:flex-nowrap"
                     >
                       <UserAvatar
                         name={identity.avatarName}
@@ -354,10 +344,10 @@ export function WorkspaceMembersPanel({
                         className="size-9"
                       />
                       {/* H3 slots (member presence): real-time rows replace their own placeholder with one line. */}
-                      <PresenceDot workspaceId={workspaceId} userId={member.userId} label={identity.label} className="-ml-[1.4375rem] translate-y-3 sm:-ml-[1.6875rem]" />
+                      <PresenceDot workspaceId={workspaceId} userId={member.userId} label={identity.label} className="-ml-[1.4375rem] translate-y-3" />
                       {/* /H3 slots */}
-                      <div className="min-w-44 flex-1 sm:min-w-0">
-                        <p className="wrap-anywhere text-sm font-medium leading-5 text-text-primary">
+                      <div className="min-w-0 flex-1">
+                        <p className="wrap-anywhere text-sm font-semibold leading-5 text-text-primary">
                           {identity.label}
                           {member.userId === user?.id ? (
                             <span className="ml-2 text-xs font-normal text-text-muted">
@@ -368,7 +358,7 @@ export function WorkspaceMembersPanel({
                         <StatusText workspaceId={workspaceId} userId={member.userId} className="mt-0.5 block" />
                         {member.user.username &&
                         identity.label !== member.user.username ? (
-                          <p className="mt-0.5 truncate text-xs text-text-muted">
+                          <p className="mt-0.5 wrap-anywhere text-xs text-text-muted">
                             @{member.user.username}
                           </p>
                         ) : null}
@@ -385,7 +375,7 @@ export function WorkspaceMembersPanel({
                           </time>
                         </p>
                       </div>
-                      <div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0">
+                      <div className="flex w-full flex-wrap items-center gap-2 pl-12 @lg:w-auto @lg:shrink-0 @lg:flex-nowrap @lg:pl-0">
                         {/* H3 slots (member actions): real-time rows replace their own placeholder with one line. */}
                         {member.userId !== user?.id ? <MessageButton workspaceId={workspaceId} userId={member.userId} label={identity.label} /> : null}
                         {/* /H3 slots */}
@@ -404,14 +394,14 @@ export function WorkspaceMembersPanel({
                                 event.target.value as "ADMIN" | "MEMBER",
                               )
                             }
-                            className="h-9 rounded-[9px] border border-control-border bg-surface px-2.5 text-xs font-medium text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60"
+                            className="h-9 rounded-sm border border-control-border bg-surface px-2.5 text-sm pointer-coarse:h-11 text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60"
                           >
                             <option value="MEMBER">Member</option>
                             <option value="ADMIN">Admin</option>
                           </select>
                         ) : (
                           <span
-                            className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${roleStyle(member.role)}`}
+                            className="text-sm text-text-secondary @lg:px-2.5"
                           >
                             {member.role.charAt(0) +
                               member.role.slice(1).toLowerCase()}
@@ -436,7 +426,7 @@ export function WorkspaceMembersPanel({
                                   removeMember.isPending ||
                                   transferOwnership.isPending
                                 }
-                                className="grid size-9 place-items-center rounded-lg text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60"
+                                className="grid size-9 place-items-center rounded-sm text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60"
                               >
                                 <Ellipsis size={18} aria-hidden="true" />
                               </button>
@@ -499,15 +489,14 @@ export function WorkspaceMembersPanel({
               </button>
             ) : null}
           </section>
-          <aside aria-label="Add people" className="canopy-rise min-w-0 space-y-6 border-border-subtle text-sm max-[1099px]:border-t max-[1099px]:pt-7 min-[1100px]:w-[22rem] min-[1100px]:shrink-0 min-[1100px]:border-l min-[1100px]:pl-7">
+          <aside aria-label="Add people" className="canopy-rise min-w-0 space-y-6 border-border text-sm max-[1099px]:border-t max-[1099px]:pt-7 min-[1100px]:w-[22rem] min-[1100px]:shrink-0 min-[1100px]:border-l min-[1100px]:pl-7">
             {workspace.data?.viewerRole === "OWNER" || workspace.data?.viewerRole === "ADMIN" ? (
-              <div className="border-b border-border-subtle pb-6">
+              <div className="border-b border-border pb-6">
                 <InviteLinks workspaceId={workspaceId} />
               </div>
             ) : null}
             <div>
-              <p className="type-canopy-label m-0">Participation</p>
-              <h2 className="mt-1.5 font-serif text-[1.375rem] leading-tight text-text-primary">
+              <h2 className="type-card-title m-0">
                 Add a teammate
               </h2>
               <p className="mt-2 text-sm leading-6 text-text-secondary">
@@ -561,18 +550,10 @@ export function WorkspaceMembersPanel({
             event.preventDefault();
             closeConfirm();
           }}
-          className="canopy-panel canopy-pop m-auto w-[min(30rem,calc(100vw-2rem))] max-w-none rounded-2xl border border-border bg-surface p-0 text-text-primary shadow-float backdrop:bg-[var(--scrim)]"
+          className="canopy-panel canopy-pop m-auto w-[min(30rem,calc(100vw-2rem))] max-w-none rounded-sm border border-border bg-surface p-0 text-text-primary shadow-float backdrop:bg-[var(--scrim)]"
         >
           <div className="p-5 sm:p-6">
-            <div className="flex items-center gap-2 text-brand-link">
-              {confirm.kind === "transfer" ? (
-                <ShieldCheck size={20} aria-hidden="true" />
-              ) : (
-                <UsersRound size={20} aria-hidden="true" />
-              )}
-              <span className="type-canopy-label">Workspace membership</span>
-            </div>
-            <h2 className="mt-3 font-serif text-[1.625rem] leading-tight text-text-primary">
+            <h2 className="type-section-title m-0">
               {confirm.kind === "transfer"
                 ? "Transfer ownership?"
                 : "Remove this member?"}
@@ -593,7 +574,7 @@ export function WorkspaceMembersPanel({
                 type="button"
                 onClick={closeConfirm}
                 disabled={removeMember.isPending || transferOwnership.isPending}
-                className="inline-flex min-h-9 items-center justify-center rounded-[9px] px-3.5 text-[0.8125rem] font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60"
+                className="inline-flex min-h-9 items-center justify-center rounded-sm px-3.5 text-sm font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60"
               >
                 Cancel
               </button>
@@ -601,7 +582,7 @@ export function WorkspaceMembersPanel({
                 type="button"
                 onClick={() => void confirmMutation()}
                 disabled={removeMember.isPending || transferOwnership.isPending}
-                className={`inline-flex min-h-9 items-center justify-center gap-2 rounded-[9px] px-3.5 text-[0.8125rem] font-medium focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60 ${confirm.kind === "remove" ? "bg-danger-action text-on-danger-action hover:opacity-90" : "bg-brand-action text-on-brand-action hover:bg-brand-action-hover"}`}
+                className={`inline-flex min-h-9 items-center justify-center gap-2 rounded-sm px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60 ${confirm.kind === "remove" ? "bg-danger-action text-on-danger-action hover:opacity-90" : "bg-brand-action text-on-brand-action hover:bg-brand-action-hover"}`}
               >
                 {removeMember.isPending || transferOwnership.isPending ? (
                   <LoaderCircle

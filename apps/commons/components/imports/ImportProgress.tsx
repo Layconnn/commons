@@ -54,18 +54,18 @@ export function ImportProgress({ job, run, runner, actions }: { job: ImportJobVi
     }
   };
 
-  return <section aria-labelledby="import-progress" className="rounded-sm border border-border bg-surface p-4 sm:p-5">
+  return <section aria-labelledby="import-progress" className="border-y border-border py-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h2 id="import-progress" className="m-0 text-sm font-semibold wrap-anywhere">{sending ? "Importing" : "Unfinished import:"} {job.name}</h2>
-        <p role="status" className="m-0 mt-1 text-[0.8125rem] text-text-secondary">{sending ? progressText(job.created, job.expected) : `Paused, or going on in another tab. ${done.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} created.`}</p>
+        <h2 id="import-progress" className="type-card-title m-0 wrap-anywhere">{sending ? "Importing" : "Unfinished import:"} {job.name}</h2>
+        <p role="status" className="m-0 mt-1 text-xs text-text-secondary">{sending ? progressText(job.created, job.expected) : `Paused, or going on in another tab. ${done.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} created.`}</p>
       </div>
       <div className="flex flex-wrap gap-2">
         {sending ? <Button size="sm" onClick={runner.pause}>Pause</Button> : <Button size="sm" variant="primary" icon={<Play size={14} aria-hidden="true" />} onClick={() => void resume()}>Resume</Button>}
         <Button size="sm" variant="ghost" icon={<Square size={13} aria-hidden="true" />} onClick={() => { actions.cancel.reset(); setStopping(true); }}>Cancel import</Button>
       </div>
     </div>
-    <div role="progressbar" aria-label={`Importing ${job.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-3 h-2 overflow-hidden rounded-full bg-surface-active">
+    <div role="progressbar" aria-label={`Importing ${job.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-3 h-2 overflow-hidden rounded-sm bg-surface-active">
       <div className="h-full bg-brand-action transition-[width] duration-200 motion-reduce:transition-none" style={{ width: `${percent}%` }} />
     </div>
     <p className="m-0 mt-2.5 text-xs text-text-muted">{sending ? "Keep this page open. Leaving pauses the import; you can resume it here for 24 hours." : "You can resume for 24 hours after it started. After that it stops, and what it made is kept."}</p>
@@ -95,7 +95,7 @@ function StopDialog({ job, actions, onStopped, onClose }: { job: ImportJobView; 
   return <Modal title="Cancel this import?" initialFocus="[data-cancel]" onClose={onClose} busy={busy}>
     <p className="m-0 text-sm leading-6 text-text-secondary">{made ? `It has created ${countsText(job.created)} from ${IMPORT_SOURCE[job.kind]} so far. Keep them, or remove them as well. You can also undo it later, for 7 days.` : "It hasn’t created anything yet."}</p>
     {error ? <p role="alert" className="m-0 mt-3 text-sm text-danger">{error}</p> : null}
-    <div className="mt-5 flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:flex-wrap sm:justify-end">
+    <div className="mt-5 flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:flex-wrap sm:justify-end">
       <Button data-cancel="" variant="ghost" onClick={onClose} disabled={busy}>Go back</Button>
       {made ? <Button onClick={() => stop(false)} disabled={busy}>Cancel and keep</Button> : null}
       <Button variant="danger" onClick={() => stop(made > 0)} disabled={busy}>{busy ? "Cancelling…" : made ? "Cancel and remove" : "Cancel import"}</Button>

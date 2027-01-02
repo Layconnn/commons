@@ -17,7 +17,7 @@ import { When } from "./times";
 // text. Redeliver starts a new series of attempts with the same event id.
 
 function Code({ label, text }: { label: string; text: string }) {
-  return <div tabIndex={0} role="region" aria-label={label} className="mt-1.5 max-h-72 overflow-auto rounded-sm border border-border-subtle bg-surface-subtle">
+  return <div tabIndex={0} role="region" aria-label={label} className="mt-1.5 max-h-72 overflow-auto rounded-sm border border-border bg-surface-subtle">
     <pre className="m-0 p-3 font-mono text-xs leading-5 text-text-primary whitespace-pre-wrap wrap-anywhere">{text}</pre>
   </div>;
 }
@@ -40,7 +40,7 @@ export function DeliveryDrawer({ workspaceId, deliveryId, enabled, onClose }: { 
     {query.isLoading ? <LoadingState label="Loading the delivery…" /> : null}
     {query.error && !delivery ? <ErrorState title="Could not load this delivery" description="It may be older than 30 days, or its endpoint was deleted." /> : null}
     {delivery ? <div className="space-y-6">
-      <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 text-[0.8125rem] sm:grid-cols-4 [&_dd]:m-0 [&_dd]:mt-1 [&_dd]:text-text-primary">
+      <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 text-xs sm:grid-cols-4 [&_dd]:m-0 [&_dd]:mt-1 [&_dd]:text-text-primary">
         <div><dt className={label}>Status</dt><dd><DeliveryStatusPill delivery={delivery} /></dd></div>
         <div><dt className={label}>Attempts</dt><dd>{delivery.attempts}</dd></div>
         <div><dt className={label}>Time taken</dt><dd>{durationText(delivery.lastDurationMs)}</dd></div>
@@ -67,8 +67,8 @@ export function DeliveryDrawer({ workspaceId, deliveryId, enabled, onClose }: { 
         </> : <p className="m-0 mt-2 text-sm text-text-secondary">{deliveryResult(delivery)}.</p>}
       </section>
 
-      <div className="flex flex-col gap-3 border-t border-border-subtle pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 text-[0.8125rem]">
+      <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 text-xs">
           {error ? <p role="alert" className="m-0 text-danger">{error}</p> : null}
           <p role="status" className="m-0 text-text-secondary">{redeliver.isSuccess ? "Sending it again. The new delivery is at the top of the log." : !enabled ? "Turn the endpoint on to send this again." : ""}</p>
         </div>

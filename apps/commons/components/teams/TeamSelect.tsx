@@ -41,7 +41,7 @@ export function TeamSelect({ workspaceId, value, onChange, label = "Team", disab
     />;
   }
   return <div className={`min-w-0 ${className}`}>
-    <label htmlFor={id} className="block text-sm font-medium text-text-primary">{label} <span className="font-normal text-text-muted">(optional)</span></label>
+    <label htmlFor={id} className="block text-sm font-semibold text-text-primary">{label} <span className="font-normal text-text-muted">(optional)</span></label>
     <select id={id} value={value ?? ""} disabled={disabled} onChange={(event) => onChange(event.target.value || null)}
       className="mt-1.5 min-h-10 w-full min-w-0 rounded-sm border pointer-coarse:min-h-11 border-control-border bg-surface pl-3 text-sm text-text-primary disabled:opacity-60">
       <option value="">No team</option>

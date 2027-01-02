@@ -14,9 +14,8 @@ import { clearCsrfToken } from "@/lib/trpc/csrf";
 // Your data (settings PRD, FR-17 and FR-18): download everything as JSON, and
 // close the account with a 30-day grace period.
 
-const field = "mt-1.5 min-h-10 w-full rounded-[10px] border border-control-border bg-surface px-3 text-sm text-text-primary !outline-none";
-const card = "rounded-2xl border border-border-subtle bg-surface p-5 shadow-card sm:p-6";
-const notice = "rounded-[10px] border-l-2 px-3 py-2 text-sm";
+const field = "mt-1.5 min-h-10 w-full rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary";
+const notice = "border-l-[3px] px-3 py-2 text-sm";
 
 function DownloadData() {
   const exportData = trpc.security.exportData.useMutation();
@@ -37,9 +36,9 @@ function DownloadData() {
   const problem = exportData.error
     ? exportData.error.data?.code === "TOO_MANY_REQUESTS" ? "You can download your data once an hour. Try again later." : "Could not prepare your data. Try again."
     : null;
-  return <section aria-labelledby="download-title" className={`mt-7 ${card}`}>
-    <h2 id="download-title" className="m-0 text-base font-semibold text-text-primary">Download your data</h2>
-    <p className="m-0 mt-1.5 max-w-[60ch] text-sm text-text-secondary">One JSON file with your profile, the workspaces you’re in, your discussions, replies and decisions, your messages, polls, votes, scheduled messages and reminders, your pages (as Markdown), page comments, databases (as CSV) and action items, your tasks, task comments, projects and automation rules, your AI ratings and monthly AI usage counts, your teams, guest access, API tokens (without the secret), company sign-in links, imports and admin actions, your answers about public facts, reactions, saved items, settings and push devices. Once an hour.</p>
+  return <section aria-labelledby="download-title" className="mt-8">
+    <h2 id="download-title" className="type-card-title m-0">Download your data</h2>
+    <p className="m-0 mt-2 max-w-[72ch] text-base text-text-secondary">One JSON file with your profile, the workspaces you’re in, your discussions, replies and decisions, your messages, polls, votes, scheduled messages and reminders, your pages (as Markdown), page comments, databases (as CSV) and action items, your tasks, task comments, projects and automation rules, your AI ratings and monthly AI usage counts, your teams, guest access, API tokens (without the secret), company sign-in links, imports and admin actions, your answers about public facts, reactions, saved items, settings and push devices. Once an hour.</p>
     <div className="mt-4"><Button variant="secondary" icon={<Download size={15} aria-hidden="true" />} disabled={exportData.isPending} onClick={download}>{exportData.isPending ? "Preparing..." : "Download your data"}</Button></div>
     {problem ? <p role="alert" className={`mt-4 ${notice} border-danger bg-surface-subtle text-danger`}>{problem}</p> : null}
     {done ? <p role="status" className={`mt-4 ${notice} border-success bg-callout text-text-primary`}>Your data was downloaded.</p> : null}
@@ -76,38 +75,38 @@ function CloseAccount() {
         : "Could not close your account. Try again."
     : null);
 
-  return <section aria-labelledby="close-title" className={`mt-4 ${card}`}>
-    <h2 id="close-title" className="m-0 text-base font-semibold text-text-primary">Close your account</h2>
-    <p className="m-0 mt-1.5 max-w-[60ch] text-sm text-text-secondary">You’re signed out everywhere. For 30 days, signing in again reopens your account. After that it’s erased: your profile, photo, settings, security log, API tokens, company sign-in links and saved AI answers are deleted, and your discussions, replies, decisions, messages, polls, pages, tasks and projects stay in their workspaces as “Former member”.</p>
+  return <section aria-labelledby="close-title" className="mt-9 border-t border-border pt-7">
+    <h2 id="close-title" className="type-card-title m-0">Close your account</h2>
+    <p className="m-0 mt-2 max-w-[72ch] text-base text-text-secondary">You’re signed out everywhere. For 30 days, signing in again reopens your account. After that it’s erased: your profile, photo, settings, security log, API tokens, company sign-in links and saved AI answers are deleted, and your discussions, replies, decisions, messages, polls, pages, tasks and projects stay in their workspaces as “Former member”.</p>
     {owned.length ? <div className={`mt-4 flex gap-2.5 ${notice} border-attention bg-surface-subtle text-text-primary`}>
-      <TriangleAlert size={16} className="mt-0.5 shrink-0 text-attention" aria-hidden="true" />
+      <TriangleAlert size={16} className="mt-0.5 shrink-0 text-attention-text" aria-hidden="true" />
       <p className="m-0">You own {owned.map((item, index) => <span key={item.workspaceId}>{index ? ", " : ""}<Link href={`/workspace/${item.workspaceId}/members`} className="font-medium text-brand-link underline underline-offset-2">{item.name}</Link></span>)}. Transfer ownership {owned.length === 1 ? "of it" : "of each"} before closing your account.</p>
     </div> : null}
     {!open ? <div className="mt-4"><Button variant="secondary" disabled={owned.length > 0} onClick={() => setOpen(true)}>Close your account…</Button></div>
-      : <form onSubmit={submit} noValidate aria-label="Close your account" className="mt-4 space-y-4 border-t border-border-subtle pt-4">
+      : <form onSubmit={submit} noValidate aria-label="Close your account" className="mt-5 max-w-[40rem] space-y-4">
         {confirmation.hasPassword ? null : <ConfirmItsYou action="close your account" />}
         <div className={`grid gap-4 ${needsCode && confirmation.hasPassword ? "sm:grid-cols-2" : ""}`}>
           {confirmation.hasPassword ? <div className="min-w-0">
-            <label htmlFor={ids.password} className="text-sm font-medium text-text-primary">Password</label>
+            <label htmlFor={ids.password} className="text-sm font-semibold text-text-primary">Password</label>
             <input id={ids.password} type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value); setProblem(null); }} className={field} aria-describedby={shown ? ids.problem : undefined} />
           </div> : null}
           {needsCode ? <div className="min-w-0">
-            <label htmlFor={ids.code} className="text-sm font-medium text-text-primary">Code from your app or a recovery code</label>
+            <label htmlFor={ids.code} className="text-sm font-semibold text-text-primary">Code from your app or a recovery code</label>
             <input id={ids.code} value={code} onChange={(event) => { setCode(event.target.value); setProblem(null); }} autoComplete="one-time-code" autoCapitalize="off" spellCheck={false} maxLength={24} placeholder="123456"
-              className={`${field} font-mono tracking-[0.18em]`} aria-describedby={shown ? ids.problem : undefined} />
+              className={`${field} font-mono`} aria-describedby={shown ? ids.problem : undefined} />
           </div> : null}
         </div>
         {shown ? <p id={ids.problem} role="alert" className={`${notice} border-danger bg-surface-subtle text-danger`}>{shown}</p> : null}
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="ghost" onClick={() => { setOpen(false); setProblem(null); close.reset(); }}>Cancel</Button>
+        <div className="flex flex-wrap gap-2">
           <Button type="submit" variant="danger" disabled={close.isPending || !confirmation.ready}>{close.isPending ? "Closing..." : "Close my account"}</Button>
+          <Button variant="ghost" onClick={() => { setOpen(false); setProblem(null); close.reset(); }}>Cancel</Button>
         </div>
       </form>}
   </section>;
 }
 
 export function YourDataSettings() {
-  return <div className="min-w-0 max-w-[48rem]">
+  return <div className="min-w-0">
     <SettingsHeader title="Your data" intro="Take a copy of everything you’ve put into Commons, or close your account." back={{ href: "/settings/account", label: "Your account" }} />
     <DownloadData />
     <CloseAccount />

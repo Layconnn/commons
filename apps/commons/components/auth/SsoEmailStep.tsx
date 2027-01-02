@@ -55,7 +55,7 @@ export function SsoEmailStep({ intent, disabled = false, onCancel }: { intent: "
   };
 
   return (
-    <div role="group" aria-labelledby={`${id}-title`} className="space-y-3 rounded-sm border border-border-subtle bg-surface-subtle p-4">
+    <div role="group" aria-labelledby={`${id}-title`} className="space-y-3 rounded-sm border border-border bg-surface-subtle p-4">
       <div>
         <p id={`${id}-title`} className="m-0 text-lg font-semibold text-text-primary">Single sign-on</p>
         <p id={`${id}-help`} className="m-0 mt-1 text-base text-text-secondary">{intent === "login" ? "Sign in" : "Join your workspace"} with your organization’s identity provider.</p>
@@ -65,8 +65,8 @@ export function SsoEmailStep({ intent, disabled = false, onCancel }: { intent: "
         <input ref={input} id={id} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={320} value={email} disabled={busy || disabled}
           onChange={(event) => { setEmail(event.target.value); setProblem(null); }} onKeyDown={onKeyDown}
           placeholder="you@company.com" aria-describedby={`${id}-help${problem ? ` ${id}-problem` : ""}`} aria-invalid={problem ? true : undefined}
-          className={`h-[54px] w-full rounded-sm border bg-surface px-4 text-[1.0625rem] text-text-primary !outline-none transition-colors placeholder:text-text-muted hover:border-text-muted focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25 disabled:opacity-60 ${problem ? "border-danger" : "border-control-border"}`} />
-        {problem ? <p id={`${id}-problem`} role="alert" className="m-0 text-[0.9375rem] leading-[1.45] text-danger">{problem}</p> : null}
+          className={`h-[54px] w-full rounded-sm border bg-surface px-4 text-[1.0625rem] text-text-primary transition-colors placeholder:text-text-muted hover:border-text-muted focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25 disabled:opacity-60 ${problem ? "border-danger" : "border-control-border"}`} />
+        {problem ? <p id={`${id}-problem`} role="alert" className="m-0 text-sm leading-[1.45] text-danger">{problem}</p> : null}
       </div>
       {busy ? <span role="status" className="sr-only">Opening your identity provider…</span> : null}
       <div className="flex gap-2">

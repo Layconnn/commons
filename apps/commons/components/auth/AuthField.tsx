@@ -53,8 +53,8 @@ export function AuthField({ id, label, type = "text", autoComplete, registration
           </button>
         ) : null}
       </div>
-      {hint ? <p id={`${id}-hint`} className="text-[0.9375rem] leading-[1.45] text-text-muted">{hint}</p> : null}
-      {errorText ? <p id={`${id}-error`} role="alert" className="text-[0.9375rem] leading-[1.45] text-danger">{errorText}</p> : null}
+      {hint ? <p id={`${id}-hint`} className="text-sm leading-[1.45] text-text-muted">{hint}</p> : null}
+      {errorText ? <p id={`${id}-error`} role="alert" className="text-sm leading-[1.45] text-danger">{errorText}</p> : null}
     </div>
   );
 }

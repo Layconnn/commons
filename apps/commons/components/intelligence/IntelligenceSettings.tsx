@@ -105,16 +105,16 @@ function IntelligenceSettingsCard({ workspaceId, view, editable }: { workspaceId
   };
 
   return <WorkspaceSection id="intelligence-title" title="Intelligence" intro="Catch me up, Ask, Draft a decision and decision checks read your workspace's record and cite every source. Off until a manager turns it on.">
-    <div className="rounded-sm border border-border bg-surface p-5 sm:p-6">
+    <div className="border-y border-border py-4">
       {!view.configured ? <div>
-        <p className="m-0 flex flex-wrap items-center gap-2 text-sm font-medium text-text-primary">
+        <p className="m-0 flex flex-wrap items-center gap-2 text-sm font-semibold text-text-primary">
           AI <StatusPill tone="neutral">Not set up</StatusPill>
         </p>
         <p className="m-0 mt-1 text-sm leading-5 text-text-muted">{AI_COPY.notConfiguredMore}</p>
       </div> : <>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-[1_1_16rem]">
-            <p className="m-0 flex flex-wrap items-center gap-2 text-sm font-medium text-text-primary">
+            <p className="m-0 flex flex-wrap items-center gap-2 text-sm font-semibold text-text-primary">
               <span className="wrap-anywhere">Use AI in {name}</span>
               <StatusPill tone={PILL[phase].tone}>{PILL[phase].label}</StatusPill>
             </p>

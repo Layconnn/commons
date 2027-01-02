@@ -23,7 +23,7 @@ export function DomainRow({ domain, checking, checked, problem, onCheck, onRemov
 }) {
   const verified = Boolean(domain.verifiedAt);
   const watching = new Date(domain.checkUntil).getTime() > now;
-  return <li className="border-t border-border-subtle px-4 py-4 first:border-t-0 sm:px-5">
+  return <li className="border-t border-border py-4 first:border-t-0">
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
       <h3 className="m-0 min-w-0 text-sm font-semibold text-text-primary wrap-anywhere">{domain.domain}</h3>
       <StatusPill tone={verified ? "decided" : "proposal"}>{verified ? "Verified" : "Waiting for DNS"}</StatusPill>
@@ -33,7 +33,7 @@ export function DomainRow({ domain, checking, checked, problem, onCheck, onRemov
       </div>
     </div>
     {verified ? <p className="m-0 mt-1 text-xs text-text-muted">Verified <When value={domain.verifiedAt!} /></p> : <>
-      <p className="m-0 mt-2 max-w-[70ch] text-[0.8125rem] leading-6 text-text-secondary">Add this TXT record where you manage DNS for {domain.domain}, then verify. DNS changes can take a while to show.</p>
+      <p className="m-0 mt-2 max-w-[70ch] text-xs leading-6 text-text-secondary">Add this TXT record where you manage DNS for {domain.domain}, then verify. DNS changes can take a while to show.</p>
       <div className="mt-3 grid gap-3 @2xl:grid-cols-2">
         <CopyField label="Record name" value={domain.record.name} copyLabel={`Copy record name for ${domain.domain}`} />
         <CopyField label="Record value" value={domain.record.value} copyLabel={`Copy record value for ${domain.domain}`} />

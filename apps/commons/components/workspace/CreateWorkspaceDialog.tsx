@@ -70,7 +70,7 @@ function DialogPanel({ onOpen, onClose }: { onOpen: () => void; onClose: () => v
           <h2 id="create-workspace-title" className={`${dialogTitleClasses} mt-1.5`}>Create a workspace</h2>
           <p id="create-workspace-description" className="mt-2 text-sm leading-6 text-text-secondary">A shared place for your team&apos;s discussions and decisions. You can add people by their username once it exists.</p>
         </div>
-        <button type="button" onClick={onClose} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-lg text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"><X size={18} aria-hidden="true" /></button>
+        <button type="button" onClick={onClose} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"><X size={18} aria-hidden="true" /></button>
       </div>
       <div className="mt-6"><CreateWorkspaceForm /></div>
     </div>

@@ -139,7 +139,7 @@ export function NewImportDialog({ workspaceId, onStarted, onClose }: { workspace
       {plan ? <ImportPreview plan={plan} /> : null}
       {shown ? <p id={ids.problem} role="alert" className="m-0 text-sm text-danger">{shown}</p> : null}
 
-      <div className="flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
         <Button variant="primary" onClick={begin} disabled={!plan || busy || Boolean(tooMany) || !totalOf(plan.expected)}>{busy ? "Starting…" : "Import"}</Button>
       </div>

@@ -36,23 +36,23 @@ export function PeoplePicker({ workspaceId, chosen, onChange, memberIds = [], la
     {chosen.length ? <ul aria-label="People chosen" className="m-0 mb-3 flex max-h-28 list-none flex-wrap gap-1.5 overflow-y-auto p-0">
       {chosen.map((person) => <li key={person.id}>
         <button type="button" disabled={disabled} onClick={() => toggle(person)} aria-label={`Remove ${person.label}`}
-          className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:bg-surface-hover">
+          className="inline-flex min-h-8 items-center gap-1.5 rounded-sm border border-control-border bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:bg-surface-hover">
           {person.label}<X size={12} aria-hidden="true" />
         </button>
       </li>)}
     </ul> : null}
-    <label htmlFor={`${id}-search`} className="block text-sm font-medium text-text-primary">{label}</label>
+    <label htmlFor={`${id}-search`} className="block text-sm font-semibold text-text-primary">{label}</label>
     <div className="mt-1.5 flex min-h-10 items-center gap-2 rounded-sm border border-control-border bg-surface px-3 canopy-field-frame">
       <Search size={15} aria-hidden="true" className="shrink-0 text-text-muted" />
       <input id={`${id}-search`} value={text} maxLength={40} disabled={disabled} autoComplete="off" spellCheck={false} placeholder="Name or username"
         onChange={(event) => setText(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }}
         className="h-10 w-full min-w-0 bg-transparent text-sm text-text-primary placeholder:text-text-muted canopy-inset" />
     </div>
-    <ul aria-label="Members" className="m-0 mt-2 max-h-52 list-none overflow-y-auto rounded-sm border border-border-subtle p-0">
+    <ul aria-label="Members" className="m-0 mt-2 max-h-52 list-none overflow-y-auto rounded-sm border border-border p-0">
       {results.map((person) => {
         const member = memberIds.includes(person.id);
         const selected = chosen.some((item) => item.id === person.id);
-        return <li key={person.id} className="border-t border-border-subtle first:border-t-0">
+        return <li key={person.id} className="border-t border-border first:border-t-0">
           <button type="button" disabled={disabled || member} aria-pressed={member ? undefined : selected} onClick={() => toggle(person)}
             className={`flex min-h-12 w-full items-center gap-3 px-3 text-left text-sm transition-colors duration-150 disabled:cursor-default ${selected ? "bg-callout" : "hover:bg-surface-hover"}`}>
             <UserAvatar name={person.label} photo={person.avatarKey} className="size-7" />

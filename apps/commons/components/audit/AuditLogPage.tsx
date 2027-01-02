@@ -73,7 +73,7 @@ function Timeline({ workspaceId, filters, filtered }: { workspaceId: string; fil
     <NewEventsNotice count={count} loading={showing} announcement={announcement} onShow={() => void showNew()} />
     <div ref={region} role="region" aria-label="Audit log entries" tabIndex={-1} className="min-w-0 !outline-none">
       {entries.length
-        ? <div className="overflow-hidden md:rounded-sm md:border md:border-border-subtle md:bg-surface"><AuditTable entries={entries} /></div>
+        ? <div className="border-t border-border"><AuditTable entries={entries} /></div>
         : <EmptyState title={filtered ? "Nothing matches these filters." : "No events yet."} description={filtered ? "Change or clear the filters to see more." : "Everything that changes in this workspace will show here."} />}
     </div>
     {list.error && list.data ? <ErrorState title="Could not load more entries" description="Please try again in a moment." onRetry={() => void (list.isFetchNextPageError ? list.fetchNextPage() : list.refetch())} retrying={list.isFetching} /> : null}

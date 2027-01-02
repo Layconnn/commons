@@ -83,7 +83,7 @@ export function TwoStepCode({ challengeToken, onRestart, onSignedIn, sendCode }:
           inputMode={recovery ? "text" : "numeric"} autoComplete={recovery ? "off" : "one-time-code"} autoCapitalize="off" spellCheck={false}
           maxLength={recovery ? 24 : 7} placeholder={recovery ? "abcde-fghjk" : "123456"} disabled={busy}
           aria-invalid={error ? true : undefined}
-          className={`h-[54px] w-full rounded-sm border bg-surface px-4 font-mono text-[1.05rem] tracking-[0.2em] text-text-primary !outline-none transition-colors placeholder:text-text-muted hover:border-text-muted focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25 disabled:opacity-60 ${error ? "border-danger" : "border-control-border"}`} />
+          className={`h-[54px] w-full rounded-sm border bg-surface px-4 font-mono text-[1.05rem] text-text-primary transition-colors placeholder:text-text-muted hover:border-text-muted focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25 disabled:opacity-60 ${error ? "border-danger" : "border-control-border"}`} />
       </div>
       {error ? <p ref={errorRef} tabIndex={-1} role="alert" className={alertClass}>{error}</p> : null}
       {busy ? <span role="status" className="sr-only">{done ? "Opening workspace..." : "Checking the code..."}</span> : null}
@@ -158,7 +158,7 @@ export function LoginForm() {
 
   return (
     <form onSubmit={onSubmit} onChangeCapture={() => form.clearErrors("root")} className="space-y-5" noValidate>
-      {closed ? <p role="status" className="rounded-sm border border-border-subtle bg-surface-subtle px-4 py-3 text-base text-text-primary">Your account is closed and you’ve been signed out everywhere. Sign in within 30 days to reopen it.</p> : null}
+      {closed ? <p role="status" className="rounded-sm border border-border bg-surface-subtle px-4 py-3 text-base text-text-primary">Your account is closed and you’ve been signed out everywhere. Sign in within 30 days to reopen it.</p> : null}
       <AuthField id="login-email" label="Email" type="email" autoComplete="email" registration={form.register("email")} error={form.formState.errors.email} disabled={busy} />
       <AuthField id="login-password" label="Password" type="password" autoComplete="current-password" registration={form.register("password")} error={form.formState.errors.password} disabled={busy} />
       {rootError ? <p ref={errorRef} tabIndex={-1} role="alert" className={alertClass}>{rootError}</p> : null}

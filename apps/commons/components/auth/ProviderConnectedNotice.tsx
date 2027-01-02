@@ -30,7 +30,7 @@ export function ProviderConnectedNotice() {
   if (!provider) return null;
   const name = provider === "sso" ? "SSO" : PROVIDER_LABEL[provider];
   return (
-    <div role="status" className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-50 mx-auto flex max-w-md items-start gap-3 rounded-lg border border-border-subtle bg-surface px-4 py-3 text-sm text-text-primary shadow-lg">
+    <div role="status" className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-50 mx-auto flex max-w-md items-start gap-3 rounded-sm border border-border bg-surface px-4 py-3 text-sm text-text-primary shadow-lg">
       <Check size={17} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
       <p className="m-0 min-w-0 flex-1">{provider === "sso" ? "Single sign-on" : name} is now connected. Next time you can continue with {name}.</p>
       <button type="button" onClick={() => setProvider(null)} aria-label="Dismiss" className="-m-1 rounded-sm p-1 text-text-muted hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">

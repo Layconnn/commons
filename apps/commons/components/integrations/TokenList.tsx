@@ -34,13 +34,13 @@ export function TokenList({ label, tokens, showPlaces = false, warning, revoking
   // Read once per mount: an expiry passing while the page is open shows on the next refresh.
   const [now] = useState(() => Date.now());
   return <>
-    <ul aria-label={label} className="m-0 list-none divide-y divide-border-subtle overflow-hidden rounded-sm border border-border-subtle bg-surface p-0">
+    <ul aria-label={label} className="m-0 list-none divide-y divide-border border-y border-border p-0">
       {tokens.map((token) => {
         const expired = token.expiresAt !== null && new Date(token.expiresAt).getTime() <= now;
-        return <li key={token.id} className="min-w-0 px-5 py-4">
+        return <li key={token.id} className="min-w-0 py-4">
           <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 flex-1">
-              <p className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-medium text-text-primary">
+              <p className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-text-primary">
                 <span className="wrap-anywhere">{token.name}</span>
                 {expired ? <StatusPill tone="replaced">Expired</StatusPill> : token.blockedHere ? <StatusPill tone="replaced">Revoked here</StatusPill> : null}
               </p>
@@ -57,7 +57,7 @@ export function TokenList({ label, tokens, showPlaces = false, warning, revoking
             </div>
             {confirming === token.id || token.blockedHere ? null : <Button size="sm" className="self-start text-danger" aria-label={`Revoke ${token.name}`} onClick={() => setConfirming(token.id)}>Revoke</Button>}
           </div>
-          {confirming === token.id ? <div role="group" aria-label={`Confirm revoking ${token.name}`} className="mt-3 flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3">
+          {confirming === token.id ? <div role="group" aria-label={`Confirm revoking ${token.name}`} className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
             <span className="min-w-0 flex-1 text-sm text-text-secondary">{warning}</span>
             <Button size="sm" variant="danger" autoFocus disabled={revoking} onClick={() => onRevoke(token, () => setConfirming(null))}>{revoking ? "Revoking..." : "Revoke token"}</Button>
             <Button size="sm" variant="ghost" disabled={revoking} onClick={() => setConfirming(null)}>Keep</Button>

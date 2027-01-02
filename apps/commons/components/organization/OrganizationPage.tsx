@@ -23,12 +23,12 @@ export function OrganizationPage({ workspaceId, page, description, children }: {
   const entry = ORGANIZATION_PAGES.find((item) => item.key === page)!;
   const base = `/workspace/${workspaceId}/settings`;
   return <div className="w-full min-w-0 max-w-none pb-10">
-    <header className="canopy-rise border-b border-border-subtle pb-7">
-      <p className="type-canopy-label m-0 text-xs tracking-[0.06em]">
-        <Link href={base} className="wrap-anywhere font-sans normal-case tracking-normal text-brand-link hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{workspace.data ? `${workspace.data.name} settings` : "Workspace settings"}</Link>
+    <header className="canopy-rise border-b border-border">
+      <p className="m-0 text-sm text-text-secondary">
+        <Link href={base} className="wrap-anywhere underline decoration-1 underline-offset-4 hover:decoration-2">{workspace.data ? `${workspace.data.name} settings` : "Workspace settings"}</Link>
       </p>
-      <h1 className="type-canopy-title mt-2 text-[2.35rem] sm:text-[2.875rem]">{entry.label}</h1>
-      <p className="mt-3 max-w-[60ch] text-[0.8125rem] leading-6 text-text-muted">{description}</p>
+      <h1 className="type-canopy-title mt-2 text-[2.125rem] sm:text-[2.875rem]">{entry.label}</h1>
+      <p className="mt-3 max-w-[68ch] text-text-secondary">{description}</p>
       <OrganizationNav workspaceId={workspaceId} className="mt-6" />
     </header>
     <div className="mt-7 min-w-0">

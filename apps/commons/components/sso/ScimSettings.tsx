@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, KeyRound, Plus } from "lucide-react";
+import { Check, Copy, Plus } from "lucide-react";
 import Link from "next/link";
 import { useId, useRef, useState, type FormEvent } from "react";
 
@@ -36,7 +36,7 @@ function BaseUrl({ value }: { value: string }) {
     }
   };
   return <div className="max-w-3xl">
-    <label htmlFor={id} className="type-canopy-label m-0 block">Base URL</label>
+    <label htmlFor={id} className="type-card-title m-0 block">Base URL</label>
     <p id={`${id}-help`} className="m-0 mt-2 max-w-[62ch] text-sm leading-6 text-text-secondary">Paste this into your identity provider&rsquo;s provisioning settings, with a token from below as the bearer token.</p>
     <div className="mt-3 flex flex-col gap-2 sm:flex-row">
       <input ref={input} id={id} readOnly value={value} aria-describedby={`${id}-help`} onFocus={(event) => event.target.select()} spellCheck={false} className={`${field} bg-surface-subtle font-mono text-xs`} />
@@ -52,15 +52,15 @@ const STEPS: Readonly<Record<ScimView["missing"][number], string>> = {
 };
 
 function Missing({ workspaceId, missing }: { workspaceId: string; missing: ScimView["missing"] }) {
-  return <section aria-labelledby="scim-before" className="rounded-sm border border-border-subtle bg-surface p-5">
-    <h2 id="scim-before" className="m-0 text-base font-semibold text-text-primary">Before you can add a token</h2>
+  return <section aria-labelledby="scim-before" className="border-l-[3px] border-attention bg-surface-subtle px-4 py-4">
+    <h2 id="scim-before" className="type-card-title m-0">Before you can add a token</h2>
     <ul className="m-0 mt-3 list-disc space-y-1.5 pl-5 text-sm leading-6 text-text-secondary">{missing.map((step) => <li key={step}>{STEPS[step]}</li>)}</ul>
     <ButtonLink href={`/workspace/${workspaceId}/settings/sso`} className="mt-4">Open Domains and SSO</ButtonLink>
   </section>;
 }
 
 function TokenRow({ token, now, onRevoke }: { token: ApiTokenView; now: number; onRevoke: () => void }) {
-  return <li className="flex min-w-0 flex-col gap-3 border-t border-border-subtle px-4 py-4 first:border-t-0 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+  return <li className="flex min-w-0 flex-col gap-3 border-t border-border py-4 first:border-t-0 sm:flex-row sm:items-center sm:justify-between">
     <div className="min-w-0">
       <h3 className="m-0 text-sm font-semibold text-text-primary wrap-anywhere">{token.name}</h3>
       <p className="m-0 mt-1 font-mono text-xs text-text-secondary wrap-anywhere">{token.prefix}{token.lastFour}</p>
@@ -131,23 +131,22 @@ export function ScimSettings({ workspaceId }: { workspaceId: string }) {
     <BaseUrl value={baseUrl} />
     <section aria-labelledby="scim-tokens">
       <div className="flex min-h-10 flex-wrap items-center justify-between gap-3">
-        <h2 id="scim-tokens" className="type-canopy-label m-0">{tokens.length ? `Tokens · ${tokens.length} of ${SCIM_TOKENS_PER_WORKSPACE}` : "Tokens"}</h2>
+        <h2 id="scim-tokens" className="type-card-title m-0">{tokens.length ? `Tokens · ${tokens.length} of ${SCIM_TOKENS_PER_WORKSPACE}` : "Tokens"}</h2>
         {tokens.length ? add : null}
       </div>
-      {full ? <p className="m-0 mt-2 text-[0.8125rem] text-text-muted">This workspace has the most SCIM tokens it can. Revoke one to add another.</p> : null}
-      {tokens.length ? <ul aria-label="SCIM tokens" className="m-0 mt-3 list-none overflow-hidden rounded-sm border border-border-subtle bg-surface p-0 shadow-card">
+      {full ? <p className="m-0 mt-2 text-xs text-text-muted">This workspace has the most SCIM tokens it can. Revoke one to add another.</p> : null}
+      {tokens.length ? <ul aria-label="SCIM tokens" className="m-0 mt-3 list-none border-y border-border p-0">
         {tokens.map((token) => <TokenRow key={token.id} token={token} now={now} onRevoke={() => { revoke.reset(); setRevoking(token); }} />)}
-      </ul> : <div className="mt-3 flex flex-col items-center gap-3 rounded-sm border border-dashed border-border px-6 py-12 text-center">
-        <KeyRound size={20} aria-hidden="true" className="text-text-muted" />
-        <p className="m-0 max-w-[46ch] text-sm leading-6 text-text-secondary">No tokens yet. A token lets your identity provider keep this workspace&rsquo;s members up to date.</p>
+      </ul> : <div className="mt-3 flex flex-col items-start gap-4 border-y border-border py-8">
+        <p className="m-0 max-w-[60ch] text-text-secondary">No tokens yet. A token lets your identity provider keep this workspace&rsquo;s members up to date.</p>
         {add}
       </div>}
       <p className="m-0 mt-4 text-sm text-text-secondary">Everything done with these tokens is in the audit log. <Link href={`/workspace/${workspaceId}/settings/audit?via=SCIM`} className="font-medium text-brand-link underline underline-offset-2">See recent SCIM changes</Link></p>
     </section>
-    <section aria-label="What SCIM does" className="grid gap-3 md:grid-cols-3">
-      {WHAT_IT_DOES.map(([title, text]) => <div key={title} className="rounded-sm border border-border-subtle bg-surface p-4">
-        <h2 className="m-0 text-sm font-semibold text-text-primary">{title}</h2>
-        <p className="m-0 mt-1 text-[0.8125rem] leading-6 text-text-secondary">{text}</p>
+    <section aria-label="What SCIM does" className="grid gap-x-10 gap-y-6 md:grid-cols-3">
+      {WHAT_IT_DOES.map(([title, text]) => <div key={title} className="border-t border-border pt-3">
+        <h2 className="type-card-title m-0">{title}</h2>
+        <p className="m-0 mt-1.5 text-sm text-text-secondary">{text}</p>
       </div>)}
     </section>
     {adding ? <NewTokenDialog

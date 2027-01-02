@@ -53,9 +53,9 @@ function Owned({ team, kind }: { team: TeamView; kind: "decisions" | "tasks" }) 
     {owned.isLoading ? <LoadingState label={kind === "decisions" ? "Loading decisions…" : "Loading tasks…"} /> : null}
     {owned.error ? <ErrorState title={kind === "decisions" ? "Decisions didn't load" : "Tasks didn't load"} onRetry={() => void owned.refetch()} retrying={owned.isFetching} /> : null}
     {owned.data && !items.length ? <EmptyState title={kind === "decisions" ? "No decisions here." : "No open tasks."} description={`Choose @${team.handle} as the team on a ${kind === "decisions" ? "decision" : "task"} and it shows here.`} /> : null}
-    {items.length ? <ul aria-label={kind === "decisions" ? "Decisions this team owns" : "Open tasks this team owns"} className="m-0 list-none rounded-sm border border-border-subtle bg-surface p-0">
-      {items.map((item) => <li key={item.id} className="border-t border-border-subtle first:border-t-0">
-        <Link href={item.href} className="flex min-h-12 min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm hover:bg-surface-subtle">
+    {items.length ? <ul aria-label={kind === "decisions" ? "Decisions this team owns" : "Open tasks this team owns"} className="m-0 list-none border-y border-border p-0">
+      {items.map((item) => <li key={item.id} className="border-t border-border first:border-t-0">
+        <Link href={item.href} className="flex min-h-12 min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm hover:bg-surface-hover">
           <Icon size={15} aria-hidden="true" className="shrink-0 text-text-muted" />
           {item.ref ? <span className="shrink-0 text-xs text-text-muted">{item.ref}</span> : null}
           <span className="min-w-0 flex-[1_1_10rem] wrap-anywhere font-medium text-text-primary">{item.title}</span>
@@ -91,10 +91,10 @@ function Channels({ team }: { team: TeamView }) {
     </div> : null}
     <p className="m-0 mt-2 text-xs leading-5 text-text-muted">The team&rsquo;s people join the channel, and people who join the team later do too. Channel creators and workspace managers can do this.</p>
     {error ? <p role="alert" className="mt-3 text-sm text-danger">{error}</p> : null}
-    {team.channels.length ? <ul aria-label="Channels this team is in" className="m-0 mt-3 list-none rounded-sm border border-border-subtle bg-surface p-0">
-      {team.channels.map((channel) => <li key={channel.id} className="flex min-h-12 min-w-0 flex-wrap items-center gap-2 border-t border-border-subtle px-4 py-2 first:border-t-0">
+    {team.channels.length ? <ul aria-label="Channels this team is in" className="m-0 mt-3 list-none border-y border-border p-0">
+      {team.channels.map((channel) => <li key={channel.id} className="flex min-h-12 min-w-0 flex-wrap items-center gap-2 border-t border-border py-2 first:border-t-0">
         {channel.kind === "PRIVATE_CHANNEL" ? <Lock size={14} aria-hidden="true" className="shrink-0 text-text-muted" /> : <Hash size={14} aria-hidden="true" className="shrink-0 text-text-muted" />}
-        <Link href={`/workspace/${workspaceId}/c/${channel.id}`} className="min-w-0 truncate text-sm font-medium text-text-primary underline-offset-4 hover:underline">{channel.name}</Link>
+        <Link href={`/workspace/${workspaceId}/c/${channel.id}`} className="min-w-0 truncate text-sm font-semibold text-text-primary underline-offset-4 hover:underline">{channel.name}</Link>
         {channel.kind === "PRIVATE_CHANNEL" ? <span className="text-xs text-text-muted">Private</span> : null}
         {confirming === channel.id ? <span className="ml-auto flex gap-1.5">
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => setConfirming(null)}>Keep</Button>
@@ -139,15 +139,15 @@ function Loaded({ team }: { team: TeamView }) {
           : <Button onClick={() => { setArchived.reset(); setConfirmArchive(true); }}>Archive</Button>}
       </> : null}
     >
-      {team.description ? <p className="m-0 mt-3 max-w-[70ch] wrap-anywhere text-sm leading-6 text-text-secondary">{team.description}</p> : null}
+      {team.description ? <p className="m-0 mt-3 max-w-[70ch] wrap-anywhere text-text-secondary">{team.description}</p> : null}
     </PageIntro>
     {confirmArchive ? <p role="status" className="mt-4 text-sm text-text-secondary">An archived team keeps its decisions, tasks and history. It can&rsquo;t be mentioned or added to channels, and its permissions stop until you restore it.</p> : null}
-    {team.archived ? <p className="mt-4 rounded-sm border-l-2 border-callout-line bg-callout px-3 py-2 text-sm text-text-primary">This team is archived. It can&rsquo;t be mentioned or changed until it is restored.</p> : null}
+    {team.archived ? <p className="mt-4 border-l-[3px] border-callout-line bg-callout px-3 py-2 text-sm text-text-primary">This team is archived. It can&rsquo;t be mentioned or changed until it is restored.</p> : null}
     {error ? <p role="alert" className="mt-4 text-sm text-danger">{error}</p> : null}
-    <div role="tablist" aria-label="Team" onKeyDown={onTabKey} className="mt-6 flex gap-1 overflow-x-auto border-b border-border-subtle">
+    <div role="tablist" aria-label="Team" onKeyDown={onTabKey} className="mt-4 flex gap-6 overflow-x-auto border-b border-border">
       {TABS.map((item, index) => <button key={item.value} ref={(node) => { tabRefs.current[index] = node; }} type="button" role="tab" id={`${id}-${item.value}`}
         aria-selected={tab === item.value} aria-controls={`${id}-panel`} tabIndex={tab === item.value ? 0 : -1} onClick={() => setTab(item.value)}
-        className={`min-h-10 shrink-0 border-b-2 px-3 text-sm font-medium transition-colors duration-150 ${tab === item.value ? "border-brand-link text-text-primary" : "border-transparent text-text-secondary hover:text-text-primary"}`}>{item.label}</button>)}
+        className={`min-h-11 shrink-0 border-b-[3px] text-sm ${tab === item.value ? "border-text-primary font-semibold text-text-primary" : "border-transparent text-text-secondary hover:border-control-border hover:text-text-primary"}`}>{item.label}</button>)}
     </div>
     <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`} className="min-w-0 pt-5">
       {tab === "members" ? <TeamMembers team={team} /> : tab === "channels" ? <Channels team={team} /> : <Owned key={tab} team={team} kind={tab} />}
