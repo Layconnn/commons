@@ -4,6 +4,10 @@ export type Release = { date: string; pr: number; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    date: "2027-01-02", pr: 549, title: "Sign-in and sign-up pages",
+    items: ["Email and password come first, with Google and GitHub beneath, in a wider, centered form."],
+  },
+  {
     date: "2027-01-02", pr: 548, title: "Seven horizons, a new design and Public Premises",
     items: [
       "A new design across the app and these pages, in light and dark, from phone to desktop, with the arch as the Commons logo.",

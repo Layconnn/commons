@@ -44,7 +44,7 @@ export function AuthLayout({
           <LogoLink width={36} />
         </div>
         <div className="flex min-w-0 flex-col px-[22px] pb-10 min-[800px]:px-[72px] lg:flex-1 lg:pb-5 lg:px-12 xl:px-[72px]">
-          <div className="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center py-12 lg:mx-0 lg:py-5">
+          <div className="mx-auto flex w-full max-w-[660px] flex-1 flex-col justify-center py-12 lg:py-5">
             <p className="text-base font-semibold text-text-secondary">{eyebrow}</p>
             <TextReveal
               as="h1"
@@ -56,7 +56,7 @@ export function AuthLayout({
             <div className="mt-8 border-t-2 border-text-primary pt-8">{children}</div>
             <div className="mt-8 border-t border-border pt-5">{footer}</div>
           </div>
-          <nav aria-label="Legal" className="mx-auto w-full max-w-[460px] lg:mx-0 lg:max-w-none">
+          <nav aria-label="Legal" className="mx-auto w-full max-w-[660px]">
             <ul className="flex flex-wrap gap-x-6 text-base text-text-secondary">
               {[["Terms", "/terms"], ["Privacy", "/privacy"], ["About", "/about"]].map(([name, href]) => <li key={href}><Link href={href!} className="flex min-h-11 items-center underline decoration-1 underline-offset-[5px] hover:decoration-2">{name}</Link></li>)}
             </ul>
