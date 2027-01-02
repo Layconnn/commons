@@ -17,9 +17,10 @@ off. A page that needs its own colour is a mistake.
 
 Two tests hold the rules. `components/theme/BrandTokens.test.tsx` checks every
 value and every pair of colours for contrast, in both themes.
-`components/theme/LookRules.test.tsx` checks the source for hex colours, old fonts, glass,
-corners and small type. Its `SWEPT` list names the folders already checked for
-corners and small type set by hand: add yours when you have swept it.
+`components/theme/LookRules.test.tsx` checks every component and page for hex
+colours, old fonts, glass, corners, small type and capitals set by hand. Its
+`SHOWS_CODE` list names the places that show real code values: add yours there
+only when a person copies the value or a machine reads it.
 
 ## Rules
 
@@ -126,7 +127,6 @@ Prime and the other alphabets load when a page uses them.
 | `glass-float` | Menus, popovers, composers, action bars: a field with an edge |
 | `glass-sheet` | Dialogs and the command palette |
 | `canopy-scrim` | The layer behind a dialog, `--scrim`, with no blur |
-| `glass` | A flat card on the developers page, not rebuilt yet; use `Card` |
 
 The names are from the earlier look. They stay so that 20 files did not have to
 change with the colours. `shadow-card` and `shadow-lift` are empty;
@@ -178,6 +178,26 @@ line saying who and when, the title in Besley, the words themselves, and its
 actions, with a line under it. One row at most is a coral band, and only for what
 is due. Side sections have a `type-card-title` and rows under lines. Rows ask the
 width of their column (`@container`), not of the window.
+
+## Conversations
+
+- A channel's or a person's name is the serif title, with the topic under it. The
+  actions are underlined words (`textAction`), and the top bar names the section.
+- Days and "New messages" are words on a line. Message text stops at 72 characters.
+- A reply thread reads oldest first, with the newest just above the reply box.
+- A framed field is `canopy-field-frame` on the frame and `canopy-inset` on the
+  field. Attach files and the send buttons share one line at its foot.
+- An empty list is `EmptyState`: words between lines, no box and no icon tile.
+
+## Tables and settings
+
+- A table uses `tableClasses.table`, which keeps words whole. A code value in a cell
+  also takes `whitespace-nowrap`, in a box that scrolls sideways.
+- Rows and tables ask the width of their container (`@container`), because the side
+  menu takes part of the window. Without room, each row stacks.
+- Facts on one line go in `metaLine`, so a wrapped line never ends with a dot.
+- Sections of one page have the same title style: `type-card-title` in settings.
+- One line under the page header. The first list does not add a second.
 
 ## Public pages
 

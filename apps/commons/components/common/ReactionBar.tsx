@@ -83,7 +83,7 @@ export function ReactionBar({ workspaceId, discussionId, commentId, reactions, d
           buttons[(index + (event.key === "ArrowRight" ? 1 : buttons.length - 1)) % buttons.length]?.focus();
         }
       }}
-      className="absolute bottom-full left-0 z-20 mb-1 flex gap-0.5 rounded-md border border-border bg-surface p-1 shadow-lg"
+      className="absolute bottom-full left-0 z-20 mb-1 flex gap-0.5 rounded-sm border border-control-border bg-surface p-1 shadow-float"
     >
       {REACTION_EMOJI.map((emoji) => {
         const mine = reactions.some((item) => item.emoji === emoji && item.mine);

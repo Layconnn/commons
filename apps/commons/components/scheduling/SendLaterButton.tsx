@@ -47,7 +47,7 @@ function SendLaterDialog({ workspaceId, target, body, onClose, onScheduled }: Om
   const error = schedulingError(create.error, "The message could not be scheduled. Please try again.");
   return <DialogLayer><Modal title="Send later" description="Pick when to send it. It's posted as you, at that time." onClose={onClose} busy={busy} initialFocus="input[type=radio]:checked">
     <form onSubmit={(event) => { event.preventDefault(); submit(); }} noValidate>
-      <blockquote className="mb-4 line-clamp-3 wrap-anywhere rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-2.5 text-sm text-text-secondary">{body}</blockquote>
+      <blockquote className="m-0 mb-4 line-clamp-3 wrap-anywhere border-l-2 border-border pl-3.5 text-base text-text-secondary">{body}</blockquote>
       <TimePicker legend="When" presets={presets} choice={choice} onChange={setChoice} timeZone={timeZone} bounds={SEND_LATER_BOUNDS} now={now} disabled={busy} showProblem={attempted} />
       {error ? <p role="alert" className="mt-3 rounded-sm border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
       <div className="mt-6 flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">

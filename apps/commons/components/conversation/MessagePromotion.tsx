@@ -83,17 +83,17 @@ function LoadedMessageSource({ workspaceId, source, onRemove, onQuestion, disabl
     </p>;
   }
   const at = message.data ? new Date(message.data.createdAt) : null;
-  return <figure aria-label="Source of this proposal" className="rounded-xl border border-border-subtle bg-surface-subtle px-4 py-3">
-    <figcaption className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
+  return <figure aria-label="Source of this proposal" className="m-0 border-y border-border py-3">
+    <figcaption className="flex flex-wrap items-center justify-between gap-2 text-sm text-text-secondary">
       <span className="inline-flex items-center gap-1.5">
         <Quote size={13} aria-hidden="true" />
         {message.data && at ? <>From a message by <strong className="font-semibold text-text-primary">{message.data.author.label}</strong> · <time dateTime={at.toISOString()}>{new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(at)}</time></> : "From a message"}
       </span>
-      <button type="button" onClick={onRemove} disabled={disabled} className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60">
+      <button type="button" onClick={onRemove} disabled={disabled} className="inline-flex min-h-9 items-center gap-1 rounded-sm px-2 font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60">
         <X size={13} aria-hidden="true" /> Remove source
       </button>
     </figcaption>
-    <blockquote className="mt-2 border-l-2 border-brand-link pl-3 text-sm leading-6 whitespace-pre-wrap wrap-anywhere text-text-secondary">
+    <blockquote className="mt-2 border-l-2 border-brand-link pl-3 leading-6 max-w-[72ch] whitespace-pre-wrap wrap-anywhere text-text-secondary">
       {quote || <span className="text-text-muted">Loading the message...</span>}
     </blockquote>
   </figure>;
@@ -147,12 +147,12 @@ export function PromoteSelectionBar({ workspaceId, conversationId }: { workspace
     };
   }, []);
   if (!picked) return null;
-  return <div ref={barRef} role="toolbar" aria-label="Selected text" className="canopy-pop fixed z-40 flex items-center gap-1 rounded-xl border border-border bg-surface p-1 shadow-float" style={{ top: picked.top, left: picked.left }}>
+  return <div ref={barRef} role="toolbar" aria-label="Selected text" className="canopy-pop fixed z-40 flex items-center gap-1 rounded-sm border border-control-border bg-surface p-1 shadow-float" style={{ top: picked.top, left: picked.left }}>
     <button
       type="button"
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => { const chosen = picked; setPicked(null); router.push(messagePromoteHref(workspaceId, conversationId, chosen.messageId, chosen.text), { scroll: false }); }}
-      className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring"
+      className="inline-flex min-h-10 items-center gap-2 rounded-sm px-3 text-sm font-semibold text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring"
     >
       <GitPullRequestArrow size={15} aria-hidden="true" /> Promote selection
     </button>
@@ -184,14 +184,14 @@ function MessageSourceRecord({ workspaceId, source }: { workspaceId: string; sou
   const deleted = Boolean(message.data?.deletedAt) || (source.visible && !source.messageId);
   return <section aria-labelledby="decision-message-source-heading" className="min-w-0">
     <h2 id="decision-message-source-heading" className={recordHeading}>Source</h2>
-    <figure className="mt-2.5 rounded-xl border border-border-subtle bg-surface-subtle px-4 py-3">
-      <figcaption className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-text-muted">
+    <figure className="m-0 mt-2.5 border-y border-border py-3">
+      <figcaption className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-text-secondary">
         <Quote size={13} aria-hidden="true" />
         {!source.visible
           ? <span>From a private conversation</span>
           : <span>From a message in <strong className="font-semibold text-text-primary">{source.title}</strong>{author ? <> by <strong className="font-semibold text-text-primary">{author}</strong></> : null}{deleted ? " · The message was deleted" : null}</span>}
       </figcaption>
-      {source.quote ? <blockquote className="mt-2 border-l-2 border-brand-link pl-3 text-sm leading-6 whitespace-pre-wrap wrap-anywhere text-text-secondary">{source.quote}</blockquote> : null}
+      {source.quote ? <blockquote className="mt-2 border-l-2 border-brand-link pl-3 leading-6 max-w-[72ch] whitespace-pre-wrap wrap-anywhere text-text-secondary">{source.quote}</blockquote> : null}
       {source.visible && source.conversationId && source.messageId && !deleted
         ? <Link href={`/workspace/${workspaceId}/c/${source.conversationId}?m=${source.messageId}`} className="mt-2 inline-flex min-h-10 items-center text-sm font-semibold text-brand-link hover:text-brand-link-hover hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">View the message</Link>
         : null}

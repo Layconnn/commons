@@ -16,8 +16,8 @@ export function GitHubSettingsLink({ workspaceId }: { workspaceId: string }) {
       : data.connections.length ? data.connections.map((item) => `${item.accountLogin} (${item.repositoryCount === 1 ? "1 repository" : `${item.repositoryCount} repositories`})`).join(", ")
         : "Not connected yet.";
   return <section aria-labelledby="github-settings-title" className="mt-8">
-    <h2 id="github-settings-title" className="type-section-title m-0">GitHub</h2>
-    <Link href={`/workspace/${workspaceId}/settings/github`} className="mt-3 flex min-h-14 items-center justify-between gap-3 border-y border-border py-4 focus-visible:outline-2 focus-visible:outline-focus-ring ">
+    <h2 id="github-settings-title" className="type-card-title m-0">GitHub</h2>
+    <Link href={`/workspace/${workspaceId}/settings/github`} className="mt-3 flex min-h-14 items-center justify-between gap-3 border-y border-border py-4 focus-visible:outline-2 focus-visible:outline-focus-ring">
       <span className="min-w-0">
         <span className="block text-sm font-medium text-text-primary">GitHub settings</span>
         <span className="block text-sm leading-6 text-text-muted wrap-anywhere">{summary}</span>

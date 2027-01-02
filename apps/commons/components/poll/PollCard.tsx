@@ -52,8 +52,8 @@ const absolute = (value: Date | string) => new Intl.DateTimeFormat("en", { month
 
 function OptionResult({ option, id, anonymous }: { option: PollOptionView; id: string; anonymous: boolean }) {
   return <span className="mt-1 block min-w-0">
-    <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-surface-active">
-      <span className={`block h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none ${option.mine ? "bg-brand-action" : "bg-brand-link"}`} style={{ width: `${option.percent}%` }} />
+    <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-sm bg-surface-active">
+      <span className={`block h-full transition-[width] duration-300 ease-out motion-reduce:transition-none ${option.mine ? "bg-brand-action" : "bg-brand-link"}`} style={{ width: `${option.percent}%` }} />
     </span>
     <span id={id} className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs text-text-muted">
       <span className="font-medium tabular-nums text-text-secondary">{votesLabel(option.votes)} · {option.percent}%</span>
@@ -85,15 +85,15 @@ export function PollCard({ workspaceId, pollId, showQuestion = true, privateSour
   if (!data) {
     if (poll.error) {
       const gone = poll.error.data?.code === "NOT_FOUND";
-      return <p className="mt-2 rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-3 text-sm text-text-muted">
+      return <p className="mt-2 border-y border-border py-3 text-sm text-text-secondary">
         {gone ? "This poll is no longer available." : "The poll could not be loaded."}
         {gone ? null : <button type="button" onClick={() => void poll.refetch()} className="ml-2 font-semibold text-brand-link underline focus-visible:outline-2 focus-visible:outline-focus-ring">Try again</button>}
       </p>;
     }
-    return <div role="status" aria-label="Loading poll" className="mt-2 w-full max-w-[36rem] space-y-2 rounded-xl border border-border-subtle bg-surface p-4">
+    return <div role="status" aria-label="Loading poll" className="mt-2 w-full max-w-[36rem] space-y-2 rounded-sm border border-border bg-surface p-4">
       <span className="block h-3 w-24 animate-pulse rounded-sm bg-surface-active motion-reduce:animate-none" />
-      <span className="block h-9 animate-pulse rounded-lg bg-surface-subtle motion-reduce:animate-none" />
-      <span className="block h-9 animate-pulse rounded-lg bg-surface-subtle motion-reduce:animate-none" />
+      <span className="block h-9 animate-pulse rounded-sm bg-surface-subtle motion-reduce:animate-none" />
+      <span className="block h-9 animate-pulse rounded-sm bg-surface-subtle motion-reduce:animate-none" />
     </div>;
   }
 
@@ -112,23 +112,23 @@ export function PollCard({ workspaceId, pollId, showQuestion = true, privateSour
   const actionError = vote.error ?? close.error;
   const status = data.convertedTo ? "Converted to a decision" : closed ? "Closed" : closesText(closesAt);
 
-  return <section aria-labelledby={questionId} className="mt-2 w-full max-w-[36rem] min-w-0 rounded-xl border border-border-subtle bg-surface p-3.5 shadow-card sm:p-4">
+  return <section aria-labelledby={questionId} className="mt-2 w-full max-w-[36rem] min-w-0 rounded-sm border border-border bg-surface px-4 py-3.5 sm:px-[18px]">
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
       <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-secondary"><ChartColumnBig size={13} aria-hidden="true" />Poll</span>
       {data.multiple ? <StatusPill tone="neutral">Multiple choice</StatusPill> : null}
       {data.anonymous ? <StatusPill tone="neutral"><Lock size={11} aria-hidden="true" />Anonymous</StatusPill> : null}
       {data.convertedTo ? <StatusPill tone="decided">Converted</StatusPill> : closed ? <StatusPill tone="replaced">Closed</StatusPill> : <StatusPill tone="proposal">Open</StatusPill>}
     </div>
-    <h3 id={questionId} className={showQuestion ? "mt-2 wrap-anywhere text-[0.9375rem] font-semibold leading-snug text-text-primary" : "sr-only"}>{showQuestion ? data.question : `Poll: ${data.question}`}</h3>
+    <h3 id={questionId} className={showQuestion ? "type-card-title m-0 mt-2 wrap-anywhere" : "sr-only"}>{showQuestion ? data.question : `Poll: ${data.question}`}</h3>
 
     {data.can.vote ? <fieldset className="mt-3 min-w-0" disabled={vote.isPending}>
       <legend className="sr-only">{data.multiple ? "Choose one or more options" : "Choose one option"}</legend>
-      <ul className="space-y-2">
+      <ul className="m-0 list-none divide-y divide-border border-t border-border p-0">
         {data.options.map((option) => {
           const resultId = `${id}-option-${option.position}`;
           const selected = chosen(option);
           return <li key={option.id}>
-            <label className={`block cursor-pointer rounded-lg border px-3 py-2 transition-colors duration-150 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-focus-ring ${selected ? "border-brand-link bg-surface-subtle" : "border-border-subtle hover:border-text-muted hover:bg-surface-hover"}`}>
+            <label className={`-mx-2 block cursor-pointer px-2 py-2.5 transition-colors duration-150 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-focus-ring ${selected ? "bg-surface-active" : "hover:bg-surface-hover"}`}>
               <span className="flex min-w-0 items-center gap-2.5">
                 {/* Named by the option alone; the result is its description. */}
                 <input type={data.multiple ? "checkbox" : "radio"} name={`${id}-choice`} checked={selected} onChange={() => toggle(option)} aria-labelledby={`${resultId}-label`} aria-describedby={resultId} className="size-4 shrink-0 accent-[var(--color-brand-action)]" />
@@ -139,14 +139,14 @@ export function PollCard({ workspaceId, pollId, showQuestion = true, privateSour
           </li>;
         })}
       </ul>
-    </fieldset> : <ul aria-label="Results" className="mt-3 space-y-2.5">
-      {data.options.map((option) => <li key={option.id} className="rounded-lg border border-border-subtle px-3 py-2">
+    </fieldset> : <ul aria-label="Results" className="m-0 mt-3 list-none divide-y divide-border border-t border-border p-0">
+      {data.options.map((option) => <li key={option.id} className="py-2.5">
         <span className="block wrap-anywhere text-sm text-text-primary">{option.label}</span>
         <OptionResult option={option} id={`${id}-option-${option.position}`} anonymous={data.anonymous} />
       </li>)}
     </ul>}
 
-    <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border-subtle pt-3">
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border pt-3">
       <p className="min-w-0 text-xs text-text-muted">
         <span className="tabular-nums">{data.voterCount} {data.voterCount === 1 ? "voter" : "voters"}</span>
         {status ? <> · {closesAt && !closed ? <time dateTime={new Date(closesAt).toISOString()} title={absolute(closesAt)}>{status}</time> : status}</> : null}

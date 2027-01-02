@@ -30,15 +30,13 @@ const components = files("components", /\.tsx?$/);
 const pages = files("app", /\.tsx?$/);
 const styles = [...files("app", /\.css$/), ...files("styles", /\.css$/), ...files("components", /\.css$/)];
 
-// Folders whose pages have been swept: no corner, small size or capitals set by
-// hand. Each row of the delivery plan adds its folders; the last one (B9) turns
-// this into every component.
-const SWEPT = ["components/ui/", "components/permissions/", "components/audit/", "components/premises/curate/", "components/premises/public/", "components/home/",
-  "components/teams/", "components/two-step/", "components/settings/TwoStepSettings.tsx", "components/marketing/premises/",
-  "components/shell/", "components/workspace/WorkspaceNavigation.tsx", "components/guests/GuestNavigation.tsx", "components/channel/ChannelsNav.tsx", "components/direct/DirectMessagesNav.tsx",
-  "components/saved-views/", "components/pages/PagesNav.tsx", "components/pages/PageTree.tsx", "components/notification/", "components/intelligence/catch-up/CatchUpButton.tsx", "components/theme/", "components/presence/StatusMenu.tsx", "components/auth/SignOutButton.tsx",
-  "components/arches/", "components/decision/", "components/premises/record/", "components/work/adr/", "components/work/delivery/", "app/(workspace)/workspace/[workspaceId]/decisions/"];
-const swept = [...components, ...pages].filter((path) => SWEPT.some((folder) => path.startsWith(folder)));
+// Code is set in Courier Prime, and only what a person copies or a machine reads
+// is code: keys, tokens, addresses, DNS records, requests. Anything else here is
+// a label in the wrong face.
+const SHOWS_CODE = ["components/integrations/", "components/sso/", "components/marketing/WebhookDocs.tsx", "app/(marketing)/developers/page.tsx",
+  "components/auth/LoginForm.tsx", "components/guests/InviteGuestDialog.tsx", "components/workspace/InviteLinks.tsx",
+  "components/settings/AccountId.tsx", "components/settings/EmailChangeSettings.tsx", "components/settings/YourDataSettings.tsx"];
+const everywhere = [...components, ...pages];
 
 // Every colour in the mock-ups.
 const MOCK_UP = /#(f7f7f2|ffffff|192d20|4b5650|bfc6bd|7c887f|db7a6d|8f3026|255a3a|eee5d2|0f1b13|16251b|b9c2b8|3a4d40|7f9385|eba598|9fd3b4|6fae8a|5f7a66|fff8e9|12221a|a9bbae|c9d3cb|d5d8cb|a9b3a9)\b/i;
@@ -54,7 +52,6 @@ describe("the look's rules", () => {
     expect(components.length).toBeGreaterThan(200);
     expect(pages.length).toBeGreaterThan(50);
     expect(styles).toContain("styles/globals.css");
-    expect(swept).toContain("components/ui/Button.tsx");
   });
 
   it("FR-1: no component writes out a colour from the mock-ups", () => {
@@ -72,7 +69,7 @@ describe("the look's rules", () => {
 
   it("FR-4: nothing behind a surface shows through it, and nothing is blurred", () => {
     expect(lines(styles, /backdrop-filter|\bblur\(/)).toEqual([]);
-    expect(lines([...components, ...pages], /backdrop-(blur|saturate|filter|brightness|opacity)|backdropFilter/)).toEqual([]);
+    expect(lines(everywhere, /backdrop-(blur|saturate|filter|brightness|opacity)|backdropFilter/)).toEqual([]);
   });
 
   it("FR-4: no tilt, glow or drifting light, and the scroll animation is still there", () => {
@@ -86,9 +83,13 @@ describe("the look's rules", () => {
     expect(read("app/globals.css")).toContain("--text-xs: max(13px, 0.8125rem);");
   });
 
-  it("FR-3 and FR-5: swept folders set no corner, small size, capitals or wide spacing by hand", () => {
-    expect(lines(swept, /rounded-(\w+-)?\[/)).toEqual([]);
-    expect(lines(swept, /text-\[(\d|1[0-2])(\.\d+)?px\]|text-\[0\.([0-7]\d*|80\d*|81[01]\d*)rem\]/)).toEqual([]);
-    expect(lines(swept, /\buppercase\b|tracking-\[0\.\d+em\]|font-mono/)).toEqual([]);
+  it("FR-3 and FR-5: no component sets a corner, small size, capitals or wide spacing by hand", () => {
+    expect(lines(everywhere, /rounded-(\w+-)?\[/)).toEqual([]);
+    expect(lines(everywhere, /text-\[(\d|1[0-2])(\.\d+)?px\]|text-\[0\.([0-7]\d*|80\d*|81[01]\d*)rem\]/)).toEqual([]);
+    expect(lines(everywhere, /\buppercase\b|tracking-\[0\.\d+em\]/)).toEqual([]);
+  });
+
+  it("FR-2: the code face is for code", () => {
+    expect(lines(everywhere.filter((path) => !SHOWS_CODE.some((place) => path.startsWith(place))), /font-mono/)).toEqual([]);
   });
 });

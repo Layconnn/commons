@@ -24,10 +24,11 @@ type Shown = "active" | "archived";
 
 function TeamCard({ workspaceId, team }: { workspaceId: string; team: TeamListItem }) {
   return <article className="relative flex h-full min-w-0 flex-col gap-3 border-t border-border py-5">
-    <div className="flex min-w-0 items-start gap-3">
-      <div className="min-w-0 flex-1">
+    {/* The label goes under a name that needs the room, so no name is split. */}
+    <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-1.5">
+      <div className="min-w-0 max-w-full flex-auto">
         <h3 className="type-card-title m-0">
-          <Link href={`/workspace/${workspaceId}/teams/${team.handle}`} className="wrap-anywhere underline-offset-4 after:absolute after:inset-0 after:rounded-sm after:content-[''] hover:underline focus-visible:after:outline-2 focus-visible:after:outline-focus-ring">{team.name}</Link>
+          <Link href={`/workspace/${workspaceId}/teams/${team.handle}`} className="wrap-break-word underline-offset-4 after:absolute after:inset-0 after:rounded-sm after:content-[''] hover:underline focus-visible:after:outline-2 focus-visible:after:outline-focus-ring">{team.name}</Link>
         </h3>
         <p className="m-0 truncate text-xs text-text-muted">@{team.handle}</p>
       </div>

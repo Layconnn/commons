@@ -148,7 +148,7 @@ export function DraftSheet({ sheet, onRetry }: { sheet: DraftSheetState; onRetry
             <SectionLabel as="p">Draft a decision</SectionLabel>
             <h2 id={titleId} className={`${dialogTitleClasses} mt-1`}>Draft from {sheet.source.kind === "discussion" ? "this discussion" : sheet.source.kind === "message" ? "this thread" : sheet.source.kind === "page" ? "this page" : "the selection"}</h2>
           </div>
-          <button type="button" onClick={closeDraft} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-lg text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"><X size={18} aria-hidden="true" /></button>
+          <button type="button" onClick={closeDraft} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"><X size={18} aria-hidden="true" /></button>
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7">
