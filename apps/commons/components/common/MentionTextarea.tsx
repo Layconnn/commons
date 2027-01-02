@@ -220,7 +220,7 @@ export function MentionTextarea({ as = "textarea", workspaceId, registration, va
       {as === "input" ? <input {...editorProps} /> : <textarea {...editorProps} rows={rows} />}
       {open && panelPlacement ? createPortal(
         <div id={`${id}-list`} role="listbox" aria-label="Workspace members and teams" style={panelPlacement} className="fixed z-50 min-w-0 overflow-y-auto rounded-sm border border-control-border bg-surface p-1 shadow-lg">
-          <p className="px-2 py-1 text-[0.7rem] font-semibold uppercase text-text-muted">Mention a person or a team</p>
+          <p className="px-2 py-1 text-xs font-semibold text-text-secondary">Mention a person or a team</p>
           {!ready || searching ? <p role="status" className="px-2 py-2 text-sm text-text-secondary">Searching members...</p> : null}
           {ready && people && members.isError ? <p role="alert" className="px-2 py-2 text-sm text-danger">Members unavailable. Try typing again.</p> : null}
           {ready && !searching && !(people && members.isError) && !options.length && !tooLarge.length ? <p className="px-2 py-2 text-sm text-text-secondary">No matching members.</p> : null}

@@ -7,7 +7,7 @@ import { useGuestDirectory } from "@/components/guests/GuestContext";
 // so, or when the workspace on screen lists them as one.
 
 export function GuestChip({ className = "" }: { className?: string }) {
-  return <span className={`mx-1 inline-flex shrink-0 items-center self-center rounded-sm border border-control-border px-1.5 align-middle text-[11px] font-semibold leading-4 text-text-secondary ${className}`}>Guest</span>;
+  return <span className={`mx-1 inline-flex shrink-0 items-center self-center rounded-sm border border-control-border px-1.5 align-middle text-xs font-semibold leading-4 text-text-secondary ${className}`}>Guest</span>;
 }
 
 export function GuestLabel({ workspaceId, member }: {

@@ -98,8 +98,10 @@ test("a reply is promoted to a decision that quotes it, and the reply shows it l
   await expect(record.getByRole("link", { name: "View the comment" })).toBeVisible();
 
   await expectLive(sam.page, async () => {
-    await expect(samsComment(sam.page).getByText("Promoted to a decision")).toBeVisible({ timeout: LIVE_WITHIN });
-    await expect(samsComment(sam.page).getByRole("link", { name: "Ship 2.0 on Tuesday" })).toBeVisible();
+    // The open proposal stands under the reply (arch redesign FR-28).
+    const card = sam.page.getByRole("region", { name: "Ship 2.0 on Tuesday" });
+    await expect(card.getByText("A decision was proposed from this message")).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(card.getByRole("link", { name: "Open the proposal" })).toBeVisible();
   });
   const decision = await prisma.decision.findFirstOrThrow({ where: { question: "Ship 2.0 on Tuesday" }, select: { sourceCommentId: true, sourceQuote: true } });
   expect(decision.sourceQuote).toContain("Should we ship on Friday?");

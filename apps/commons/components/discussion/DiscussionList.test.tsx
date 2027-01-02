@@ -88,7 +88,7 @@ describe("DiscussionList", () => {
 
     expect(screen.getByRole("link", { name: /Keep onboarding decisions together/ })).toBeTruthy();
     const row = screen.getByRole("listitem");
-    expect(row.textContent).toContain("Maya Chen·opened Oct 1, 2026");
+    expect(row.textContent).toContain("Maya Chen·opened 1 October 2026");
     expect(within(row).getByText("Decided").className).toContain("bg-status-decided");
     expect(within(row).getByText("4 replies")).toBeTruthy();
     expect(within(row).getByRole("img", { name: "Sam Adeyemi" })).toBeTruthy();
