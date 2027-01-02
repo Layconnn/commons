@@ -38,8 +38,8 @@ export function SecretDialog({ host, secret, rotated, onClose }: { host: string;
           {copy === "copied" ? "Signing secret copied." : copy === "failed" ? "Copying didn't work. The secret is selected; copy it with your keyboard." : ""}
         </p>
       </div>
-      <p id={ids.warning} className="m-0 rounded-sm border-l-2 border-attention bg-attention-soft px-3 py-2 text-sm text-attention-text">You won&rsquo;t see this again. Keep it somewhere safe, like your server&rsquo;s secret store.</p>
-      <div className="flex justify-end border-t border-border-subtle pt-4">
+      <p id={ids.warning} className="m-0 border-l-[3px] border-attention bg-attention-soft px-3 py-2 text-sm text-attention-text">You won&rsquo;t see this again. Keep it somewhere safe, like your server&rsquo;s secret store.</p>
+      <div className="flex pt-1">
         <Button variant="primary" onClick={onClose}>Done</Button>
       </div>
     </div>

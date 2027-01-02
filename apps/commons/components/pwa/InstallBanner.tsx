@@ -57,18 +57,18 @@ export function InstallBanner() {
     setEligible(false);
   };
 
-  return <aside aria-label="Install Commons" className="fixed inset-x-4 bottom-4 z-40 mx-auto max-w-md rounded-2xl border border-border-subtle bg-surface p-4 shadow-card sm:left-auto sm:right-6 sm:mx-0">
+  return <aside aria-label="Install Commons" className="fixed inset-x-4 bottom-4 z-40 mx-auto max-w-md sm:left-auto sm:right-6 sm:mx-0">
     <div className="flex items-start gap-3">
-      <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-callout text-brand-link"><Download size={17} /></span>
+      <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center text-text-secondary"><Download size={17} /></span>
       <div className="min-w-0 flex-1">
-        <p className="text-[0.9375rem] font-medium text-text-primary">Install Commons</p>
-        <p className="mt-0.5 text-[0.8125rem] leading-snug text-text-muted">Open it from your dock or home screen, and get push for messages and mentions.</p>
+        <p className="text-sm font-semibold text-text-primary">Install Commons</p>
+        <p className="mt-0.5 text-xs leading-snug text-text-muted">Open it from your dock or home screen, and get push for messages and mentions.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button variant="primary" size="sm" onClick={() => void prompt().finally(close)}>Install</Button>
           <Button variant="ghost" size="sm" onClick={close}>Not now</Button>
         </div>
       </div>
-      <button type="button" onClick={close} aria-label="Dismiss" className="grid size-8 shrink-0 place-items-center rounded-lg text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">
+      <button type="button" onClick={close} aria-label="Dismiss" className="grid size-8 shrink-0 place-items-center rounded-sm text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">
         <X size={16} aria-hidden="true" />
       </button>
     </div>

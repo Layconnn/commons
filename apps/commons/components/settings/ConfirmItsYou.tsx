@@ -51,16 +51,16 @@ export function ConfirmItsYou({ action }: { action: string }) {
   };
 
   if (connections.data?.confirmed) {
-    return <p role="status" className="m-0 flex items-center gap-2 rounded-[10px] border-l-2 border-success bg-callout px-3 py-2 text-sm text-text-primary"><Check size={15} aria-hidden="true" className="shrink-0 text-success" />You confirmed it’s you. You can {action} for the next 10 minutes.</p>;
+    return <p role="status" className="m-0 flex items-center gap-2 border-l-[3px] border-success bg-callout px-3 py-2 text-sm text-text-primary"><Check size={15} aria-hidden="true" className="shrink-0 text-success" />You confirmed it’s you. You can {action} for the next 10 minutes.</p>;
   }
   return (
-    <div className="rounded-[10px] border border-border-subtle bg-surface-subtle p-4">
+    <div className="border-y border-border py-4">
       <p className="m-0 flex items-center gap-2 text-sm font-semibold text-text-primary"><ShieldCheck size={16} aria-hidden="true" />Confirm it’s you</p>
       <p className="m-0 mt-1 text-sm text-text-secondary">Your account has no password, so sign in again with an account you connected before you {action}.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {providers.map((provider) => (
           <button key={provider} type="button" disabled={chosen !== null} onClick={() => void go(provider)}
-            className={`inline-flex min-h-10 items-center gap-2 rounded-[10px] border px-3.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-60 ${provider === "google" ? "provider-google" : "border-control-border bg-surface text-text-primary hover:bg-surface-hover"}`}>
+            className={`inline-flex min-h-10 items-center gap-2 rounded-sm border px-3.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-60 ${provider === "google" ? "provider-google" : "border-control-border bg-surface text-text-primary hover:bg-surface-hover"}`}>
             {chosen === provider ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : provider === "google" ? <GoogleMark size={16} /> : <GitHubMark size={16} />}
             Confirm with {PROVIDER_LABEL[provider]}
           </button>

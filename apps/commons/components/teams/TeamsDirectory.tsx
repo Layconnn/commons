@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Search, UsersRound } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
@@ -23,19 +23,18 @@ import { TeamDialog } from "./TeamDialog";
 type Shown = "active" | "archived";
 
 function TeamCard({ workspaceId, team }: { workspaceId: string; team: TeamListItem }) {
-  return <article className="canopy-lift relative flex h-full min-w-0 flex-col gap-3 rounded-sm border border-border-subtle bg-surface p-4 transition-colors duration-150 hover:border-border">
+  return <article className="relative flex h-full min-w-0 flex-col gap-3 border-t border-border py-5">
     <div className="flex min-w-0 items-start gap-3">
-      <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-sm bg-surface-subtle text-text-muted"><UsersRound size={18} /></span>
       <div className="min-w-0 flex-1">
-        <h3 className="m-0 text-sm font-semibold leading-6 text-text-primary">
+        <h3 className="type-card-title m-0">
           <Link href={`/workspace/${workspaceId}/teams/${team.handle}`} className="wrap-anywhere underline-offset-4 after:absolute after:inset-0 after:rounded-sm after:content-[''] hover:underline focus-visible:after:outline-2 focus-visible:after:outline-focus-ring">{team.name}</Link>
         </h3>
         <p className="m-0 truncate text-xs text-text-muted">@{team.handle}</p>
       </div>
       {team.mine ? <StatusPill tone="neutral">Your team</StatusPill> : null}
     </div>
-    {team.description ? <p className="m-0 line-clamp-2 wrap-anywhere text-xs leading-5 text-text-secondary">{team.description}</p> : null}
-    <div className="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3 text-xs text-text-secondary">
+    {team.description ? <p className="m-0 line-clamp-2 wrap-anywhere text-sm text-text-secondary">{team.description}</p> : null}
+    <div className="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs text-text-secondary">
       <span>{peopleCount(team.memberCount)}</span>
       {team.leads.length ? <span className="inline-flex items-center gap-2">{team.leads.length === 1 ? "Lead" : "Leads"}<AvatarStack names={team.leads.map((lead) => lead.label)} /></span> : <span className="text-text-muted">No lead</span>}
     </div>
@@ -60,7 +59,7 @@ export function TeamsDirectory({ workspaceId }: { workspaceId: string }) {
       <label className="inline-flex min-h-9 min-w-0 flex-[1_1_12rem] items-center gap-2 rounded-sm border border-control-border bg-surface pl-2.5 canopy-field-frame sm:max-w-xs">
         <span className="sr-only">Find a team</span>
         <Search size={14} aria-hidden="true" className="shrink-0 text-text-muted" />
-        <input type="search" value={text} maxLength={60} onChange={(event) => setText(event.target.value)} placeholder="Find a team" className="min-h-9 w-full min-w-0 rounded-sm bg-transparent pr-2.5 text-xs text-text-primary placeholder:text-text-muted canopy-inset" />
+        <input type="search" value={text} maxLength={60} onChange={(event) => setText(event.target.value)} placeholder="Find a team" className="min-h-9 w-full min-w-0 rounded-sm bg-transparent pr-2.5 text-sm text-text-primary placeholder:text-text-muted canopy-inset" />
       </label>
       <SegmentedControl<Shown> label="Teams shown" value={shown} onChange={setShown} options={[{ value: "active", label: "Active" }, { value: "archived", label: "Archived" }]} />
       {create ? <div className="ml-auto">{create}</div> : null}
@@ -72,7 +71,7 @@ export function TeamsDirectory({ workspaceId }: { workspaceId: string }) {
       {teams.data && !list.length ? query ? <EmptyState title="No teams match." description="Try another name or handle." />
         : shown === "archived" ? <EmptyState title="No archived teams." />
           : <EmptyState title="No teams yet." description="Teams let you mention a group, give it a channel and see what it owns." /> : null}
-      {list.length ? <ul aria-labelledby={`${id}-list`} className="canopy-stagger m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+      {list.length ? <ul aria-labelledby={`${id}-list`} className="canopy-stagger m-0 grid list-none grid-cols-1 gap-x-12 border-b border-border p-0 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {list.map((team) => <li key={team.id} className="min-w-0"><TeamCard workspaceId={workspaceId} team={team} /></li>)}
       </ul> : null}
     </section>

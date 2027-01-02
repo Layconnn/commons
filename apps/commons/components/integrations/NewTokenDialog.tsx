@@ -15,7 +15,7 @@ export type NewToken<Scope extends ApiScope> = { name: string; scopes: Scope[]; 
 const field = "mt-1.5 min-h-10 w-full pointer-coarse:min-h-11 rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary disabled:opacity-60";
 const choice = "flex min-w-0 cursor-pointer items-start gap-3 px-3.5 py-3 has-disabled:cursor-not-allowed has-disabled:opacity-60";
 const box = "mt-0.5 size-4 shrink-0 accent-[var(--brand-action)]";
-const group = "mt-1.5 divide-y divide-border-subtle rounded-sm border border-border-subtle";
+const group = "mt-1.5 divide-y divide-border rounded-sm border border-border";
 
 // Creating a token (H7 FRD, F6.1): its name, where it works, what it may do
 // and when it ends; then the token itself, once. Personal tokens choose their
@@ -76,7 +76,7 @@ export function NewTokenDialog<Scope extends ApiScope>({ title, description, sco
             <input type="checkbox" checked={everywhere} onChange={() => setEverywhere(!everywhere)} className={box} />
             <span className="min-w-0 text-sm text-text-primary">All your workspaces<span className="mt-0.5 block text-xs leading-5 text-text-muted">Including ones you join later.</span></span>
           </label>
-          {everywhere ? null : <div className="max-h-44 divide-y divide-border-subtle overflow-y-auto">
+          {everywhere ? null : <div className="max-h-44 divide-y divide-border overflow-y-auto">
             {workspaces.map((workspace) => <label key={workspace.id} className={choice}>
               <input type="checkbox" checked={workspaceIds.includes(workspace.id)} onChange={() => setWorkspaceIds(toggle(workspaceIds, workspace.id))} className={box} />
               <span className="min-w-0 wrap-anywhere text-sm text-text-primary">{workspace.name}</span>

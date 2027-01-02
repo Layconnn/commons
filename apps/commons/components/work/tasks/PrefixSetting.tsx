@@ -11,8 +11,8 @@ import { taskError, useTaskActions, useTaskPrefix } from "@/hooks/useTask";
 // Everyone sees it; owners and admins change it. Old prefixes keep working
 // as aliases (Cmd-K, search, GitHub), so links and branch names never break.
 
-const field = "min-h-10 w-full rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary !outline-none focus-visible:border-focus-ring disabled:opacity-70";
-const notice = "rounded-sm border-l-2 px-3 py-2 text-sm";
+const field = "min-h-10 w-full rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary focus-visible:border-focus-ring disabled:opacity-70";
+const notice = "border-l-[3px] px-3 py-2 text-sm";
 
 export function PrefixSetting({ workspaceId, canManage }: { workspaceId: string; canManage: boolean }) {
   const prefix = useTaskPrefix(workspaceId);
@@ -38,7 +38,7 @@ export function PrefixSetting({ workspaceId, canManage }: { workspaceId: string;
   const aliases = prefix.data?.aliases ?? [];
 
   return <WorkspaceSection id="task-prefix-title" title="Task keys" intro="Tasks are numbered in order with this prefix, like COM-42. Keys never change number; an old prefix keeps working everywhere.">
-    <form onSubmit={submit} noValidate aria-label="Task prefix" className="border-t border-border pt-6">
+    <form onSubmit={submit} noValidate aria-label="Task prefix">
       <label htmlFor={ids.input} className="text-sm font-semibold text-text-primary">Prefix</label>
       <div className="mt-1.5 flex flex-wrap items-center gap-3">
         <input
@@ -53,7 +53,7 @@ export function PrefixSetting({ workspaceId, canManage }: { workspaceId: string;
           aria-invalid={Boolean(problem)}
           className={`${field} max-w-[9rem]`}
         />
-        <span aria-hidden="true" className="text-sm text-text-muted">{(value.trim() || "COM").toUpperCase()}-42</span>
+        <span aria-hidden="true" className="text-sm text-text-secondary">{(value.trim() || "COM").toUpperCase()}-42</span>
       </div>
       <p id={ids.hint} className="m-0 mt-1.5 text-xs text-text-muted">
         2 to 5 letters or digits, starting with a letter.{prefix.data && !prefix.data.prefix ? " Set when the first task is created." : ""}
@@ -62,8 +62,8 @@ export function PrefixSetting({ workspaceId, canManage }: { workspaceId: string;
       {shown ? <p id={ids.problem} role="alert" className={`${notice} mt-3 border-danger bg-surface-subtle text-danger`}>{shown}</p> : null}
       {saved && !shown ? <p role="status" className={`${notice} mt-3 border-success bg-callout text-text-primary`}>Saved. New keys use {current}; old ones still open.</p> : null}
       {canManage
-        ? <div className="mt-4 flex justify-end border-t border-border-subtle pt-4"><Button type="submit" variant="primary" disabled={setPrefix.isPending || !changed}>{setPrefix.isPending ? "Saving..." : "Save prefix"}</Button></div>
-        : <p className="m-0 mt-4 border-t border-border-subtle pt-4 text-sm text-text-muted">Only admins and the owner can change the prefix.</p>}
+        ? <div className="mt-4 flex pt-1"><Button type="submit" variant="primary" disabled={setPrefix.isPending || !changed}>{setPrefix.isPending ? "Saving..." : "Save prefix"}</Button></div>
+        : <p className="m-0 mt-4 border-t border-border pt-4 text-xs text-text-muted">Only admins and the owner can change the prefix.</p>}
     </form>
   </WorkspaceSection>;
 }

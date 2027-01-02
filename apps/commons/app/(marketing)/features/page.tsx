@@ -38,7 +38,7 @@ const PILLARS: Pillar[] = [
   },
   {
     id: "decisions", name: "Decisions", title: "The reason Commons exists.", shot: "decision",
-    alt: "A proposal with its outcome, rationale and alternatives, and a review with one of two approvals",
+    alt: "A proposal with its outcome and the reason it rests on, and a review with one of two approvals",
     items: [
       { icon: Scale, title: "Decision records", body: "Question, outcome, rationale, alternatives and follow-up, linked to the discussion." },
       { icon: Users, title: "Reviews", body: "Ask named reviewers; require everyone, or at least a set number, to approve." },

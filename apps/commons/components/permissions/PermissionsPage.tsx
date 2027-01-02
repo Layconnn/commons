@@ -7,7 +7,6 @@ import type { CapabilityGrantView, CapabilityKey, CapabilityRole, CapabilityRow 
 
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { Button } from "@/components/ui/Button";
-import { SectionLabel } from "@/components/ui/Canopy";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { LOWEST_LABELS } from "@/lib/enterprise/capabilities";
 import { ExplainPanel } from "./ExplainPanel";
@@ -75,7 +74,7 @@ export function PermissionsPage({ workspaceId }: { workspaceId: string }) {
   return <><div className="@container min-w-0"><div className="flex min-w-0 flex-col gap-8 @5xl:flex-row @5xl:items-start">
     <section aria-labelledby="capabilities-title" className="@container min-w-0 flex-1">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <SectionLabel id="capabilities-title">Who can do what</SectionLabel>
+        <h2 id="capabilities-title" className="type-card-title m-0">Who can do what</h2>
         <p className="m-0 text-xs text-text-muted">{grantCount} of {grantLimit} grants</p>
       </div>
       <p className="m-0 mt-1.5 max-w-[70ch] text-sm leading-6 text-text-muted">
@@ -83,15 +82,15 @@ export function PermissionsPage({ workspaceId }: { workspaceId: string }) {
           : "Only the workspace owner can change permissions. The owner always holds every permission; guests hold none."}
       </p>
       <div aria-live="polite" className="empty:hidden">
-        {saved && !problem ? <p role="status" className="m-0 mt-3 rounded-sm border-l-2 border-success bg-callout px-3 py-2 text-sm text-text-primary">{SAVED}</p> : null}
+        {saved && !problem ? <p role="status" className="m-0 mt-3 border-l-[3px] border-success bg-callout px-3 py-2 text-sm text-text-primary">{SAVED}</p> : null}
       </div>
-      {problem ? <p role="alert" className="m-0 mt-3 rounded-sm border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{problem}</p> : null}
+      {problem ? <p role="alert" className="m-0 mt-3 border-l-[3px] border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{problem}</p> : null}
 
-      <div className="mt-4 overflow-hidden rounded-sm border border-border bg-surface">
-        <table role="table" className="w-full border-collapse text-sm @max-2xl:block">
+      <div className="mt-4 border-y border-border">
+        <table role="table" className="w-full border-collapse text-sm wrap-break-word @max-2xl:block">
           <caption className="sr-only">Permissions, the lowest role that holds each one, and the teams and people it is granted to</caption>
           <thead role="rowgroup" className="@max-2xl:sr-only">
-            <tr role="row" className="bg-surface-subtle">
+            <tr role="row">
               <th role="columnheader" scope="col" className="w-[36%] px-4 py-2.5 text-left text-xs font-semibold text-text-secondary">Permission</th>
               <th role="columnheader" scope="col" className="w-[16rem] px-4 py-2.5 text-left text-xs font-semibold text-text-secondary">Lowest role</th>
               <th role="columnheader" scope="col" className="px-4 py-2.5 text-left text-xs font-semibold text-text-secondary">Also granted to</th>
@@ -102,7 +101,7 @@ export function PermissionsPage({ workspaceId }: { workspaceId: string }) {
               // The choice shows at once and settles to the saved value.
               const saving = setLowestRole.isPending && setLowestRole.variables?.capability === row.capability;
               const value = saving ? setLowestRole.variables!.lowestRole : row.lowestRole;
-              return <tr key={row.capability} role="row" className="border-t border-border @max-2xl:block @max-2xl:px-4 @max-2xl:py-4 @max-2xl:first:border-t-0">
+              return <tr key={row.capability} role="row" className="border-t border-border @max-2xl:block @max-2xl:py-4 @max-2xl:first:border-t-0">
                 <th role="rowheader" scope="row" className="px-4 py-3.5 text-left align-top font-normal @max-2xl:block @max-2xl:p-0">
                   <span className="block font-semibold text-text-primary">{row.label}</span>
                   <span className="mt-0.5 block max-w-[46ch] text-xs leading-5 text-text-muted">{row.description}</span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Plus, Webhook } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -21,8 +21,8 @@ import { When } from "./times";
 // list, so an endpoint that starts failing says so in every open tab.
 
 function EndpointRow({ workspaceId, endpoint }: { workspaceId: string; endpoint: WebhookEndpointView }) {
-  return <li className="canopy-row relative border-t border-border-subtle first:border-t-0 hover:bg-surface-subtle">
-    <div className="flex min-w-0 items-center gap-3 px-4 py-4 sm:px-5">
+  return <li className="canopy-row relative border-t border-border first:border-t-0 hover:bg-surface-hover">
+    <div className="flex min-w-0 items-center gap-3 py-4">
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
           <h3 className="m-0 min-w-0 text-sm font-semibold">
@@ -55,25 +55,24 @@ export function WebhooksPage({ workspaceId }: { workspaceId: string }) {
     {webhooks.error && !endpoints ? <ErrorState title="Could not load endpoints" description="Please try again in a moment." onRetry={() => void webhooks.refetch()} retrying={webhooks.isFetching} /> : null}
     {endpoints ? <>
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
-        <h2 id="webhooks-title" className="type-canopy-label m-0">{endpoints.length ? `Endpoints · ${endpoints.length} of ${ENDPOINTS_PER_WORKSPACE}` : "Endpoints"}</h2>
+        <h2 id="webhooks-title" className="type-card-title m-0">{endpoints.length ? `Endpoints · ${endpoints.length} of ${ENDPOINTS_PER_WORKSPACE}` : "Endpoints"}</h2>
         {endpoints.length ? add : null}
       </div>
-      {full ? <p className="m-0 mt-2 text-[0.8125rem] text-text-muted">This workspace has the most endpoints it can. Delete one to add another.</p> : null}
-      {endpoints.length ? <ul aria-label="Webhook endpoints" className="m-0 mt-3 list-none overflow-hidden rounded-sm border border-border-subtle bg-surface p-0 shadow-card">
+      {full ? <p className="m-0 mt-2 text-xs text-text-muted">This workspace has the most endpoints it can. Delete one to add another.</p> : null}
+      {endpoints.length ? <ul aria-label="Webhook endpoints" className="m-0 mt-3 list-none border-y border-border p-0">
         {endpoints.map((endpoint) => <EndpointRow key={endpoint.id} workspaceId={workspaceId} endpoint={endpoint} />)}
-      </ul> : <div className="mt-3 flex flex-col items-center gap-3 rounded-sm border border-dashed border-border px-6 py-14 text-center">
-        <span aria-hidden="true" className="grid size-11 place-items-center rounded-xl bg-surface-subtle text-text-muted"><Webhook size={20} /></span>
-        <p className="m-0 max-w-[46ch] text-sm leading-6 text-text-secondary">No endpoints yet. Webhooks tell your systems when something happens in Commons.</p>
+      </ul> : <div className="mt-3 flex flex-col items-start gap-4 border-y border-border py-8">
+        <p className="m-0 max-w-[60ch] text-text-secondary">No endpoints yet. Webhooks tell your systems when something happens in Commons.</p>
         {add}
       </div>}
-      <div className="mt-8 grid gap-3 md:grid-cols-3">
+      <div className="mt-10 grid gap-x-10 gap-y-6 md:grid-cols-3">
         {[
           ["Signed", "Every delivery carries a signature made with the endpoint’s secret, so your system can check it came from Commons."],
           ["Names and links, not content", "Events say who did what, with titles and links. Text, emails and anything private stay in Commons."],
           ["Retried", "A delivery that fails is tried up to 6 times over about 18 hours. An endpoint that keeps failing is turned off."],
-        ].map(([title, text]) => <div key={title} className="rounded-xl border border-border-subtle bg-surface p-4">
-          <h3 className="m-0 text-sm font-medium text-text-primary">{title}</h3>
-          <p className="m-0 mt-1 text-[0.8125rem] leading-6 text-text-muted">{text}</p>
+        ].map(([title, text]) => <div key={title} className="border-t border-border pt-3">
+          <h3 className="type-card-title m-0">{title}</h3>
+          <p className="m-0 mt-1.5 text-sm text-text-secondary">{text}</p>
         </div>)}
       </div>
     </> : null}

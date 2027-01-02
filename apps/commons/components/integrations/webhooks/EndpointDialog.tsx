@@ -86,7 +86,7 @@ export function EndpointDialog({ workspaceId, endpoint, onCreated, onClose }: {
           <label className="inline-flex min-h-10 cursor-pointer pointer-coarse:min-h-11 items-center gap-2.5 text-sm text-text-primary"><input type="radio" name={ids.scope} className={CHOICE} checked={all} onChange={() => { setAll(true); clear(); }} /> All events</label>
           <label className="inline-flex min-h-10 cursor-pointer pointer-coarse:min-h-11 items-center gap-2.5 text-sm text-text-primary"><input type="radio" name={ids.scope} className={CHOICE} checked={!all} onChange={() => { setAll(false); clear(); }} /> Choose events</label>
         </div>
-        {all ? <p className="m-0 mt-1 text-xs leading-5 text-text-muted">Includes events Commons adds later.</p> : <div className="mt-2 divide-y divide-border-subtle rounded-sm border border-border-subtle">
+        {all ? <p className="m-0 mt-1 text-xs leading-5 text-text-muted">Includes events Commons adds later.</p> : <div className="mt-2 divide-y divide-border rounded-sm border border-border">
           {CATALOG_BY_AREA.map(({ area, label, entries }) => {
             const types = entries.map((entry) => entry.type as ChosenType);
             const every = types.every((type) => events.has(type));
@@ -101,7 +101,7 @@ export function EndpointDialog({ workspaceId, endpoint, onCreated, onClose }: {
                 {entries.map((entry) => <li key={entry.type}>
                   <label className="flex min-h-9 cursor-pointer pointer-coarse:min-h-11 items-start gap-2.5 py-1.5">
                     <input type="checkbox" className={`${CHOICE} mt-0.5`} checked={events.has(entry.type as ChosenType)} onChange={(event) => toggle([entry.type as ChosenType], event.target.checked)} />
-                    <span className="min-w-0 text-[0.8125rem] leading-5"><span className="font-mono text-xs text-text-primary">{entry.type}</span> <span className="block text-xs text-text-muted">{entry.description}</span></span>
+                    <span className="min-w-0 text-xs leading-5"><span className="font-mono text-xs text-text-primary">{entry.type}</span> <span className="block text-xs text-text-muted">{entry.description}</span></span>
                   </label>
                 </li>)}
               </ul>
@@ -110,7 +110,7 @@ export function EndpointDialog({ workspaceId, endpoint, onCreated, onClose }: {
         </div>}
       </fieldset>
       {shown ? <p id={ids.problem} role="alert" className="m-0 text-sm text-danger wrap-anywhere">{shown}</p> : null}
-      <div className="flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
         <Button type="submit" variant="primary" disabled={busy}>{busy ? "Checking the address…" : endpoint ? "Save changes" : "Add endpoint"}</Button>
       </div>

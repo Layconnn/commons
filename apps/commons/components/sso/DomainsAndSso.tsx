@@ -8,7 +8,7 @@ import type { DomainView, SsoView } from "@repo/validators/enterprise";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { ConfirmDialog } from "@/components/integrations/webhooks/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
-import { SectionLabel, StatusPill } from "@/components/ui/Canopy";
+import { StatusPill } from "@/components/ui/Canopy";
 import { DOMAINS_PER_WORKSPACE } from "@/lib/enterprise/limits";
 import { SSO_FAILURES, isSsoFailure } from "@/lib/enterprise/sso-messages";
 import { ConnectionForm } from "./ConnectionForm";
@@ -52,11 +52,11 @@ function Domains({ view }: { view: SsoView }) {
 
   return <section aria-labelledby={`${id}-title`} className="@container min-w-0">
     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <SectionLabel id={`${id}-title`}>Verified domains</SectionLabel>
+      <h2 id={`${id}-title`} className="type-card-title m-0">Verified domains</h2>
       <p className="m-0 text-xs text-text-muted">{view.domains.length} of {DOMAINS_PER_WORKSPACE}</p>
     </div>
     <p className="m-0 mt-1.5 max-w-[70ch] text-sm leading-6 text-text-muted">Prove that your organization owns its email domain. Single sign-on works only for addresses at a verified domain.</p>
-    {view.domains.length ? <ul aria-label="Domains" className="m-0 mt-4 list-none overflow-hidden rounded-sm border border-border-subtle bg-surface p-0 shadow-card">
+    {view.domains.length ? <ul aria-label="Domains" className="m-0 mt-4 list-none border-y border-border p-0">
       {view.domains.map((domain) => {
         const mine = checkDomain.variables?.domainId === domain.id;
         return <DomainRow key={domain.id} domain={domain} now={now} checking={mine && checkDomain.isPending} checked={mine && checkDomain.isSuccess}
@@ -83,13 +83,13 @@ function Domains({ view }: { view: SsoView }) {
 }
 
 function Step({ title, state, children }: { title: string; state: ReactNode; children: ReactNode }) {
-  return <li className="border-t border-border-subtle px-4 py-4 first:border-t-0 sm:px-5">
+  return <li className="border-t border-border py-4 first:border-t-0">
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h3 className="m-0 text-sm font-semibold text-text-primary">{title}</h3>{state}</div>
     {children}
   </li>;
 }
 
-const stepText = "m-0 mt-1 max-w-[60ch] text-[0.8125rem] leading-6 text-text-secondary";
+const stepText = "m-0 mt-1 max-w-[60ch] text-xs leading-6 text-text-secondary";
 
 // Test, turn on, require, in that order (F9.2, F9.3).
 function Steps({ view, result, onStale }: { view: SsoView; result: string | null; onStale: () => void }) {
@@ -120,13 +120,13 @@ function Steps({ view, result, onStale }: { view: SsoView; result: string | null
   const failure = isSsoFailure(result) ? SSO_FAILURES[result] : null;
 
   return <section aria-labelledby={`${id}-title`} className="min-w-0">
-    <SectionLabel id={`${id}-title`}>Turn it on</SectionLabel>
+    <h2 id={`${id}-title`} className="type-card-title m-0">Turn it on</h2>
     <div aria-live="polite" className="empty:hidden">
-      {passed ? <p role="status" className="m-0 mt-3 rounded-sm border-l-2 border-success bg-callout px-3 py-2 text-sm text-text-primary wrap-anywhere">Test passed: signed in as {test.email}</p> : null}
+      {passed ? <p role="status" className="m-0 mt-3 border-l-[3px] border-success bg-callout px-3 py-2 text-sm text-text-primary wrap-anywhere">Test passed: signed in as {test.email}</p> : null}
     </div>
-    {failure ? <p role="alert" className="m-0 mt-3 rounded-sm border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">Test didn’t pass. {failure}</p> : null}
-    {problem ? <p role="alert" className="m-0 mt-3 rounded-sm border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{problem}</p> : null}
-    <ol className="m-0 mt-4 list-none overflow-hidden rounded-sm border border-border-subtle bg-surface p-0 shadow-card">
+    {failure ? <p role="alert" className="m-0 mt-3 border-l-[3px] border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">Test didn’t pass. {failure}</p> : null}
+    {problem ? <p role="alert" className="m-0 mt-3 border-l-[3px] border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{problem}</p> : null}
+    <ol className="m-0 mt-4 list-none border-y border-border p-0">
       <Step title="Test sign-in" state={<StatusPill tone={test ? "decided" : "neutral"}>{test ? "Passed" : "Not tested"}</StatusPill>}>
         <p className={stepText}>{test ? <>Signed in as <span className="wrap-anywhere">{test.email}</span>, tested by {test.testedBy.label} on <time dateTime={new Date(test.testedAt).toISOString()}>{time.format(new Date(test.testedAt))}</time>.</>
           : waits ?? "Opens your identity provider in this tab and comes back with the result. Nobody is signed in or created."}</p>
@@ -173,7 +173,7 @@ export function DomainsAndSso({ workspaceId }: { workspaceId: string }) {
       <div className="min-w-0 space-y-10">
         <Domains view={view} />
         <section aria-labelledby="sso-connection" className="@container min-w-0">
-          <SectionLabel id="sso-connection">Identity provider</SectionLabel>
+          <h2 id="sso-connection" className="type-card-title m-0">Identity provider</h2>
           <p className="m-0 mb-4 mt-1.5 max-w-[70ch] text-sm leading-6 text-text-muted">One OpenID Connect connection, for example Okta, Microsoft Entra ID or Google Workspace.</p>
           <ConnectionForm view={view} onSaved={() => setStale(true)} onRemove={() => { removeConnection.reset(); setRemoving(true); }} />
         </section>

@@ -20,7 +20,7 @@ const toggled = <T extends string>(values: readonly T[], value: T) => (values.in
 const summary = (values: readonly string[], name: (value: string) => string, all: string) =>
   !values.length ? all : values.length === 1 ? name(values[0]!) : `${name(values[0]!)} +${values.length - 1}`;
 
-const dateClasses = "min-h-9 pointer-coarse:min-h-11 rounded-sm border border-control-border bg-surface px-2 text-sm text-text-primary !outline-none focus-visible:border-focus-ring";
+const dateClasses = "min-h-9 pointer-coarse:min-h-11 rounded-sm border border-control-border bg-surface px-2 text-sm text-text-primary focus-visible:border-focus-ring";
 
 export function AuditFilterBar({ view, options, onChange }: { view: AuditView; options: AuditFilterOptions | undefined; onChange: (view: AuditView) => void }) {
   const [text, setText] = useState(view.item ?? "");
@@ -51,7 +51,7 @@ export function AuditFilterBar({ view, options, onChange }: { view: AuditView; o
       <span className="sr-only">Filter by item</span>
       <Search size={14} aria-hidden="true" className="shrink-0 text-text-muted" />
       <input type="search" value={text} onChange={(event) => setText(event.target.value)} placeholder="Filter by item" maxLength={200}
-        className="min-h-9 pointer-coarse:min-h-11 w-full min-w-0 rounded-sm bg-transparent pr-2.5 text-sm text-text-primary placeholder:text-text-muted !outline-none" />
+        className="min-h-9 pointer-coarse:min-h-11 w-full min-w-0 rounded-sm bg-transparent pr-2.5 text-sm text-text-primary placeholder:text-text-muted" />
     </label>
     <ListboxMenu<string>
       label={`People filter: ${summary(view.people, personName, "Anyone")}`}

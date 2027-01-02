@@ -23,7 +23,7 @@ const ROLE_LABELS: Readonly<Record<string, string>> = { OWNER: "Owner", ADMIN: "
 const dayFormat = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" });
 const timeFormat = new Intl.DateTimeFormat("en", { hour: "2-digit", minute: "2-digit", hour12: false });
 
-const chip = "inline-flex max-w-full items-center rounded-sm border border-border-subtle px-1.5 py-px text-xs text-text-secondary";
+const chip = "inline-flex max-w-full items-center rounded-sm border border-border px-1.5 py-px text-xs text-text-secondary";
 
 function Actor({ entry }: { entry: AuditEntry }) {
   const { actor, via } = entry;
@@ -34,12 +34,12 @@ function Actor({ entry }: { entry: AuditEntry }) {
       ? <UserAvatar name={actor.label} photo={actor.avatarKey} className="size-8 text-xs" />
       : <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-active text-text-secondary"><Machine size={14} /></span>}
     <div className="min-w-0">
-      <span className="block wrap-anywhere font-medium text-text-primary">{actor.label}</span>
+      <span className="block font-medium text-text-primary">{actor.label}</span>
       <span className="mt-1 flex flex-wrap items-center gap-1">
         {role ? <span className={chip}>{ROLE_LABELS[role] ?? role}{actor.role ? null : <span className="whitespace-pre text-text-muted"> now</span>}</span> : null}
-        {actor.guest && actor.emailDomain ? <span className="wrap-anywhere text-xs text-text-muted">{actor.emailDomain}</span> : null}
+        {actor.guest && actor.emailDomain ? <span className="text-xs text-text-muted">{actor.emailDomain}</span> : null}
         {!role && actor.id ? <span className="text-xs text-text-muted">No longer a member</span> : null}
-        {actor.teams.map((team) => <span key={team.id} className={`${chip} wrap-anywhere`}>@{team.handle}</span>)}
+        {actor.teams.map((team) => <span key={team.id} className={chip}>@{team.handle}</span>)}
       </span>
     </div>
   </div>;
@@ -61,40 +61,41 @@ function Row({ entry }: { entry: AuditEntry }) {
   const [open, setOpen] = useState(false);
   const detailsId = useId();
   const at = new Date(entry.at);
-  const cell = `${tableClasses.td} max-md:block max-md:px-0 max-md:py-0`;
+  const cell = `${tableClasses.td} @max-3xl:block @max-3xl:px-0 @max-3xl:py-0`;
   return <Fragment>
-    <tr role="row" className={`${tableClasses.row} max-md:flex max-md:flex-col max-md:gap-2.5 max-md:px-1 max-md:py-4`}>
+    <tr role="row" className={`${tableClasses.row} @max-3xl:flex @max-3xl:flex-col @max-3xl:gap-2.5 @max-3xl:px-0 @max-3xl:py-4`}>
       <td role="cell" className={`${cell} whitespace-nowrap`}>
         <time dateTime={at.toISOString()} className="text-text-primary">
-          {dayFormat.format(at)}<span className="text-text-muted max-md:ml-1.5 md:block">{timeFormat.format(at)}</span>
+          {dayFormat.format(at)}<span className="text-text-muted @max-3xl:ml-1.5 @3xl:block">{timeFormat.format(at)}</span>
         </time>
       </td>
       <td role="cell" className={cell}><Actor entry={entry} /></td>
-      <td role="cell" className={`${cell} wrap-anywhere text-text-secondary`}><span className="md:sr-only">How: </span>{viaLabel(entry.via.kind, entry.via.label)}</td>
-      <td role="cell" className={`${cell} wrap-anywhere leading-6 text-text-secondary md:py-3`}><Sentence entry={entry} /></td>
-      <td role="cell" className={`${cell} md:text-right ${entry.details ? "" : "max-md:hidden"}`}>
+      <td role="cell" className={`${cell} text-text-secondary`}><span className="@3xl:sr-only">How: </span>{viaLabel(entry.via.kind, entry.via.label)}</td>
+      <td role="cell" className={`${cell} leading-6 text-text-secondary @3xl:py-3`}><Sentence entry={entry} /></td>
+      <td role="cell" className={`${cell} @3xl:text-right ${entry.details ? "" : "@max-3xl:hidden"}`}>
         {entry.details ? <button
           type="button"
           aria-expanded={open}
           aria-controls={detailsId}
           onClick={() => setOpen((value) => !value)}
-          className="inline-flex min-h-7 pointer-coarse:min-h-11 items-center gap-1 rounded-sm px-1.5 text-xs font-medium text-brand-link hover:bg-surface-hover max-md:-ml-1.5"
+          className="inline-flex min-h-7 pointer-coarse:min-h-11 items-center gap-1 rounded-sm px-1.5 text-xs font-medium text-brand-link hover:bg-surface-hover @max-3xl:-ml-1.5"
         >
           Details<ChevronDown size={13} aria-hidden="true" className={`transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
         </button> : null}
       </td>
     </tr>
-    {entry.details ? <tr role="row" id={detailsId} hidden={!open} className={open ? "max-md:block" : undefined}>
-      <td role="cell" colSpan={5} className="px-4 pb-4 max-md:block max-md:px-1">{open ? <AuditDetails details={entry.details} /> : null}</td>
+    {entry.details ? <tr role="row" id={detailsId} hidden={!open} className={open ? "@max-3xl:block" : undefined}>
+      <td role="cell" colSpan={5} className="px-4 pb-4 @max-3xl:block @max-3xl:px-0">{open ? <AuditDetails details={entry.details} /> : null}</td>
     </tr> : null}
   </Fragment>;
 }
 
 export function AuditTable({ entries }: { entries: AuditEntry[] }) {
   const th = `${tableClasses.th} whitespace-nowrap`;
-  return <table role="table" className={`${tableClasses.table} max-md:block`}>
+  // The columns need the room, not the window: beside the side menu a tablet has too little.
+  return <div className="@container"><table role="table" className={`${tableClasses.table} table-fixed @max-3xl:block`}>
     <caption className="sr-only">Audit log, newest first</caption>
-    <thead role="rowgroup" className="bg-surface-subtle max-md:sr-only">
+    <thead role="rowgroup" className="@max-3xl:sr-only">
       <tr role="row">
         <th role="columnheader" scope="col" className={`${th} w-[8.5rem]`}>Time</th>
         <th role="columnheader" scope="col" className={`${th} w-[24%]`}>Who</th>
@@ -103,8 +104,8 @@ export function AuditTable({ entries }: { entries: AuditEntry[] }) {
         <th role="columnheader" scope="col" className={`${th} w-[7rem]`}><span className="sr-only">Details</span></th>
       </tr>
     </thead>
-    <tbody role="rowgroup" className="max-md:block">
+    <tbody role="rowgroup" className="@max-3xl:block">
       {entries.map((entry) => <Row key={`${entry.source}:${entry.id}`} entry={entry} />)}
     </tbody>
-  </table>;
+  </table></div>;
 }

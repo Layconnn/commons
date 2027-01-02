@@ -143,7 +143,7 @@ export function CreateWorkspaceForm() {
         </p>
         <div className="mt-2 flex h-12 min-w-0 items-center rounded-sm border border-control-border bg-surface focus-within:border-focus-ring focus-within:ring-2 focus-within:ring-focus-ring/25 hover:border-text-muted">
           <span
-            className="shrink-0 border-r border-border-subtle px-3 text-xs text-text-muted"
+            className="shrink-0 border-r border-border px-3 text-xs text-text-muted"
             aria-hidden="true"
           >
             commons /
@@ -186,7 +186,7 @@ export function CreateWorkspaceForm() {
           {rootError}
         </p>
       ) : null}
-      <div className="border-t border-border-subtle pt-5">
+      <div className="border-t border-border pt-5">
         {busy ? <span role="status" className="sr-only">{redirecting ? "Opening workspace..." : "Creating workspace..."}</span> : null}
         <button
           type="submit"

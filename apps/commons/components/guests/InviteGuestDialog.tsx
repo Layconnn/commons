@@ -109,6 +109,6 @@ function InviteSent({ result, to, onClose }: { result: GuestInviteResult; to: st
       <Button data-copy="" onClick={() => void copy()} icon={copied === "copied" ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}>Copy link</Button>
     </div>
     <p role="status" className="mt-2 text-xs leading-5 text-text-muted">{copied === "copied" ? "Copied." : copied === "failed" ? "Could not copy. Select the link and copy it." : `It works once, for ${GUEST_INVITE_LIFETIME_DAYS} days. You won't see it again.`}</p>
-    <div className="mt-5 flex justify-end border-t border-border pt-4"><Button variant="primary" onClick={onClose}>Done</Button></div>
+    <div className="mt-5 flex pt-1"><Button variant="primary" onClick={onClose}>Done</Button></div>
   </Modal>;
 }

@@ -21,7 +21,7 @@ export function RequireSsoDialog({ domains, affected, busy, error, onConfirm, on
         <li>You keep your usual sign-in as the owner, so a problem at your provider can’t lock you out.</li>
       </ul>
       {error ? <p role="alert" className="m-0 text-sm text-danger">{error}</p> : null}
-      <div className="flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <Button data-cancel="" variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
         <Button variant="primary" onClick={onConfirm} disabled={busy}>{busy ? "Requiring SSO…" : "Require SSO"}</Button>
       </div>

@@ -7,6 +7,7 @@ import type { PushDevice } from "@repo/validators/push";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { SettingsGroup, SettingsHeader, SettingsRow } from "@/components/settings/SettingsFrame";
 import { Button } from "@/components/ui/Button";
+import { StatusPill } from "@/components/ui/Canopy";
 import { currentSubscription, ensureRegistration, subscriptionKeys } from "@/lib/pwa/browser";
 import { base64UrlToBytes, deviceLabel, minuteToTime, pushSupport, timeToMinute, type PushSupport } from "@/lib/pwa/device";
 import { isStandalone } from "@/lib/pwa/install";
@@ -30,7 +31,7 @@ export const PUSH_SETTINGS_COPY = {
 } as const;
 
 const DEFAULT_QUIET = { start: 22 * 60, end: 7 * 60 };
-const notice = "rounded-[10px] border-l-2 px-3 py-2 text-sm";
+const notice = "border-l-[3px] px-3 py-2 text-sm";
 const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const dateTimeFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -163,19 +164,19 @@ export function PushSettings() {
   const listedHere = Boolean(currentId);
   const enabled = config.data?.enabled ?? false;
 
-  return <div className="min-w-0 max-w-[48rem]">
+  return <div className="min-w-0">
     <SettingsHeader title="Devices and push" intro="Push notifications on this and your other devices, for direct messages, mentions, reminders and the other kinds you choose." back={{ href: "/settings/notifications", label: "Notifications" }} />
 
     <SettingsGroup label="This device">
-      <div className="px-5 py-4">
+      <div className="py-4">
         {config.isLoading || browser.support === null ? <p className="text-sm text-text-muted">Checking this browser…</p>
           : !enabled ? <p role="status" className={`${notice} border-attention bg-surface-subtle text-text-primary`}>{PUSH_SETTINGS_COPY.notSetUp}</p>
             : browser.support === "unsupported" ? <p role="status" className={`${notice} border-attention bg-surface-subtle text-text-primary`}>{PUSH_SETTINGS_COPY.unsupported}</p>
               : browser.support === "ios-needs-install" ? <p role="status" className={`${notice} border-attention bg-surface-subtle text-text-primary`}>{PUSH_SETTINGS_COPY.iphone}</p>
                 : browser.permission === "denied" ? <p role="status" className={`${notice} border-attention bg-surface-subtle text-text-primary`}>{PUSH_SETTINGS_COPY.blocked}</p>
                   : <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="flex items-center gap-2.5 text-[0.9375rem] text-text-primary">
-                      <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-callout text-brand-link"><BellRing size={17} /></span>
+                    <p className="flex items-center gap-2.5 text-sm text-text-primary">
+                      <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center text-text-secondary"><BellRing size={17} /></span>
                       {listedHere ? PUSH_SETTINGS_COPY.on : PUSH_SETTINGS_COPY.off}
                     </p>
                     {listedHere
@@ -210,21 +211,21 @@ function DeviceList({ devices, currentId, canTest }: { devices: DevicesQuery; cu
     });
   };
 
-  return <section aria-labelledby={headingId} className="mt-7">
-    <h2 id={headingId} className="type-canopy-label m-0 mb-2.5">Your devices</h2>
-    <div className="overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card">
+  return <section aria-labelledby={headingId} className="mt-9">
+    <h2 id={headingId} className="type-card-title m-0 mb-2.5">Your devices</h2>
+    <div className="border-y border-border">
       {devices.data ? devices.data.length ? <ul aria-labelledby={headingId}>
         {devices.data.map((device) => {
           const phone = /iPhone|iPad|Android/.test(device.deviceLabel);
           const Icon = phone ? Smartphone : Laptop;
-          return <li key={device.id} className="canopy-row flex flex-col gap-3 border-t border-border-subtle px-5 py-4 first:border-t-0 sm:flex-row sm:items-center">
-            <span aria-hidden="true" className="hidden size-9 shrink-0 place-items-center rounded-[10px] bg-callout text-brand-link sm:grid"><Icon size={17} /></span>
+          return <li key={device.id} className="canopy-row flex flex-col gap-3 border-t border-border py-4 first:border-t-0 sm:flex-row sm:items-center">
+            <span aria-hidden="true" className="hidden size-6 shrink-0 place-items-center text-text-secondary sm:grid"><Icon size={17} /></span>
             <span className="min-w-0 flex-1">
-              <span className="flex flex-wrap items-center gap-2 text-[0.9375rem] font-medium text-text-primary">
+              <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-text-primary">
                 {device.deviceLabel}
-                {device.id === currentId ? <span className="rounded-full bg-callout px-2 py-0.5 text-xs font-medium text-brand-link">This device</span> : null}
+                {device.id === currentId ? <StatusPill tone="decided">This device</StatusPill> : null}
               </span>
-              <span className="mt-0.5 block text-[0.8125rem] text-text-muted">
+              <span className="mt-0.5 block text-xs text-text-muted">
                 Added {dateFormat.format(new Date(device.createdAt))} · {device.lastSuccessAt ? `Last used ${dateTimeFormat.format(new Date(device.lastSuccessAt))}` : "Not used yet"}
               </span>
             </span>
@@ -234,9 +235,9 @@ function DeviceList({ devices, currentId, canTest }: { devices: DevicesQuery; cu
             </span>
           </li>;
         })}
-      </ul> : <p className="px-5 py-4 text-sm text-text-muted">{PUSH_SETTINGS_COPY.noDevices}</p>
-        : devices.error ? <div className="p-4"><ErrorState title="Could not load your devices" description="Please try again in a moment." onRetry={() => void devices.refetch()} retrying={devices.isFetching} /></div>
-          : <div className="p-4"><LoadingState label="Loading your devices…" /></div>}
+      </ul> : <p className="py-4 text-sm text-text-muted">{PUSH_SETTINGS_COPY.noDevices}</p>
+        : devices.error ? <div className="py-4"><ErrorState title="Could not load your devices" description="Please try again in a moment." onRetry={() => void devices.refetch()} retrying={devices.isFetching} /></div>
+          : <div className="py-4"><LoadingState label="Loading your devices…" /></div>}
     </div>
     {result ? <p role={result.ok ? "status" : "alert"} className={`mt-3 ${notice} ${result.ok ? "border-success bg-callout text-text-primary" : "border-danger bg-surface-subtle text-danger"}`}>{result.text}</p> : null}
     {remove.error ? <p role="alert" className={`mt-3 ${notice} border-danger bg-surface-subtle text-danger`}>{remove.error.message}</p> : null}
@@ -245,17 +246,17 @@ function DeviceList({ devices, currentId, canTest }: { devices: DevicesQuery; cu
 
 function SwitchRow({ label, description, checked, onChange, disabled }: { label: string; description: string; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }) {
   const id = useId();
-  return <label htmlFor={id} className="canopy-row flex cursor-pointer items-center gap-4 border-t border-border-subtle px-5 py-4 first:border-t-0 hover:bg-surface-subtle focus-within:bg-surface-subtle">
+  return <label htmlFor={id} className="canopy-row flex cursor-pointer items-center gap-4 py-4 hover:bg-surface-hover focus-within:bg-surface-hover">
     <span className="min-w-0 flex-1">
-      <span id={`${id}-label`} className="block text-[0.9375rem] font-medium text-text-primary">{label}</span>
-      <span id={`${id}-description`} className="mt-0.5 block text-[0.8125rem] text-text-muted">{description}</span>
+      <span id={`${id}-label`} className="block text-sm font-semibold text-text-primary">{label}</span>
+      <span id={`${id}-description`} className="mt-0.5 block text-xs text-text-muted">{description}</span>
     </span>
     <input id={id} type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} aria-labelledby={`${id}-label`} aria-describedby={`${id}-description`} className="peer sr-only" />
     <span aria-hidden="true" className="relative h-6 w-10 shrink-0 rounded-full bg-control-border transition-colors peer-checked:bg-brand-action peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus-ring motion-reduce:transition-none after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-surface after:shadow-sm after:transition-transform peer-checked:after:translate-x-4" />
   </label>;
 }
 
-const timeField = "mt-1.5 min-h-10 w-full rounded-[10px] border border-control-border bg-surface px-3 text-sm text-text-primary !outline-none focus-visible:ring-2 focus-visible:ring-focus-ring";
+const timeField = "mt-1.5 min-h-10 w-full rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary focus-visible:ring-2 focus-visible:ring-focus-ring";
 
 // Previews and quiet hours (FR-60, FR-61).
 export function PushOptions() {
@@ -290,18 +291,18 @@ export function PushOptions() {
         disabled={save.isPending} onChange={(on) => save.mutate({ pushPreviews: on })} />
       <SwitchRow label="Quiet hours" description={`No push between these times, in your time zone (${zone}). Notifications still reach your Inbox.`} checked={quietOn}
         disabled={save.isPending} onChange={(on) => save.mutate(on ? { quietStart: DEFAULT_QUIET.start, quietEnd: DEFAULT_QUIET.end } : { quietStart: null, quietEnd: null })} />
-      {quietOn ? <form className="border-t border-border-subtle px-5 py-4" onSubmit={(event) => {
+      {quietOn ? <form className="max-w-[40rem] py-4" onSubmit={(event) => {
         event.preventDefault();
         if (invalid || start === null || end === null) return;
         save.mutate({ quietStart: start, quietEnd: end });
       }}>
         <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <div>
-            <label htmlFor={ids.start} className="text-sm font-medium text-text-primary">From</label>
+            <label htmlFor={ids.start} className="text-sm font-semibold text-text-primary">From</label>
             <input id={ids.start} type="time" value={shown.start} onChange={(event) => setDraft({ ...shown, start: event.target.value })} className={timeField} required />
           </div>
           <div>
-            <label htmlFor={ids.end} className="text-sm font-medium text-text-primary">Until</label>
+            <label htmlFor={ids.end} className="text-sm font-semibold text-text-primary">Until</label>
             <input id={ids.end} type="time" value={shown.end} onChange={(event) => setDraft({ ...shown, end: event.target.value })} className={timeField} required />
           </div>
           <Button type="submit" variant="primary" disabled={!draft || Boolean(invalid) || save.isPending}>{save.isPending ? "Saving…" : "Save quiet hours"}</Button>

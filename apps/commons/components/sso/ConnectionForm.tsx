@@ -45,10 +45,10 @@ export function ConnectionForm({ view, onRemove, onSaved }: { view: SsoView; onR
   };
   const problem = missing ?? ssoError(saveConnection.error, "Could not save the connection. Please try again.");
 
-  return <form onSubmit={submit} noValidate aria-label="OpenID Connect connection" className="rounded-sm border border-border-subtle bg-surface p-4 shadow-card sm:p-5">
+  return <form onSubmit={submit} noValidate aria-label="OpenID Connect connection" className="">
     <CopyField label="Redirect URI" value={view.redirectUri} copyLabel="Copy redirect URI" />
     <p className="m-0 mt-1.5 text-xs leading-5 text-text-muted">Create a web application with OpenID Connect at your identity provider and paste this address as its sign-in redirect URI.</p>
-    <div className="mt-5 grid gap-4 border-t border-border-subtle pt-5 @2xl:grid-cols-2">
+    <div className="mt-5 grid gap-4 border-t border-border pt-5 @2xl:grid-cols-2">
       <div className="min-w-0 @2xl:col-span-2">
         <label htmlFor={ids.issuer} className="text-sm font-semibold text-text-primary">Issuer URL</label>
         <input id={ids.issuer} type="url" inputMode="url" autoComplete="off" spellCheck={false} maxLength={500} value={issuer} disabled={busy} onChange={(event) => change({ issuer: event.target.value })}
@@ -82,9 +82,9 @@ export function ConnectionForm({ view, onRemove, onSaved }: { view: SsoView; onR
         </div>
       </div>
     </div>
-    {resets && (view.enabled || view.test) ? <p className="m-0 mt-4 rounded-sm border-l-2 border-attention bg-attention-soft px-3 py-2 text-sm text-attention-text">{view.enabled ? `Saving this turns SSO off${view.required ? " and stops requiring it" : ""} until you pass a new test sign-in.` : "Saving this asks for a new test sign-in."}</p> : null}
+    {resets && (view.enabled || view.test) ? <p className="m-0 mt-4 border-l-[3px] border-attention bg-attention-soft px-3 py-2 text-sm text-attention-text">{view.enabled ? `Saving this turns SSO off${view.required ? " and stops requiring it" : ""} until you pass a new test sign-in.` : "Saving this asks for a new test sign-in."}</p> : null}
     {problem ? <p id={ids.problem} role="alert" className="m-0 mt-4 text-sm text-danger wrap-anywhere">{problem}</p> : null}
-    <div className="mt-5 flex flex-wrap gap-2 border-t border-border-subtle pt-4">
+    <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
       <Button type="submit" variant="primary" disabled={busy || !dirty}>{busy ? "Checking the issuer…" : "Save connection"}</Button>
       {connection ? <Button variant="ghost" disabled={busy} onClick={onRemove}>Remove connection</Button> : null}
     </div>

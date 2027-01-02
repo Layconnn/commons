@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { DecisionStatus } from "@/components/decision/decisionUI";
-import { CountBadge, SectionLabel } from "@/components/ui/Canopy";
+import { CountBadge } from "@/components/ui/Canopy";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { useSharedWithMe } from "@/hooks/useGuests";
 
@@ -59,7 +59,7 @@ export function SharedWithMe({ workspaceId }: { workspaceId: string }) {
 function Group({ id, title, items }: { id: string; title: string; items: Array<{ key: string; href: string; icon: ReactNode; title: string; aside: ReactNode }> }) {
   if (!items.length) return null;
   return <section aria-labelledby={id} className="min-w-0">
-    <SectionLabel id={id}>{title}</SectionLabel>
+    <h2 id={id} className="type-card-title m-0">{title}</h2>
     <ul className="mt-3 border-t border-border">
       {items.map((item) => <li key={item.key} className="border-b border-border">
         <Link href={item.href} className="flex min-h-12 min-w-0 items-center gap-3 px-2 py-2.5 text-sm text-text-primary hover:bg-surface-hover focus-visible:outline-[3px] focus-visible:-outline-offset-2 focus-visible:outline-focus-ring">

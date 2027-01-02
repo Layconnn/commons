@@ -21,7 +21,7 @@ function AddPeople({ team, onClose }: { team: TeamView; onClose: () => void }) {
   return <Modal title={`Add people to ${team.name}`} description={team.channels.length ? "They also join the team's channels." : undefined} onClose={onClose} busy={addMembers.isPending}>
     <PeoplePicker workspaceId={team.workspaceId} chosen={people} onChange={(next) => { addMembers.reset(); setPeople(next); }} memberIds={team.members.map((member) => member.userId)} disabled={addMembers.isPending} />
     {error ? <p role="alert" className="mt-3 text-sm text-danger">{error}</p> : null}
-    <div className="mt-4 flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
+    <div className="mt-4 flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
       <Button variant="ghost" onClick={onClose} disabled={addMembers.isPending}>Cancel</Button>
       <Button variant="primary" disabled={!people.length || addMembers.isPending}
         onClick={() => addMembers.mutate({ teamId: team.id, userIds: people.map((person) => person.id) }, { onSuccess: onClose })}>
@@ -48,11 +48,11 @@ export function TeamMembers({ team }: { team: TeamView }) {
       {canChange ? <Button onClick={() => setAdding(true)}>Add people</Button> : null}
     </div>
     {error ? <p role="alert" className="mt-3 text-sm text-danger">{error}</p> : null}
-    {team.members.length ? <ul aria-label="Team members" className="m-0 mt-3 list-none rounded-sm border border-border-subtle bg-surface p-0">
-      {team.members.map((member) => <li key={member.userId} className="flex min-h-14 min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-border-subtle px-4 py-2.5 first:border-t-0">
+    {team.members.length ? <ul aria-label="Team members" className="m-0 mt-3 list-none border-y border-border p-0">
+      {team.members.map((member) => <li key={member.userId} className="flex min-h-14 min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-border py-2.5 first:border-t-0">
         <UserAvatar name={member.label} photo={member.avatarKey} className="size-8" />
         <span className="min-w-0 flex-[1_1_9rem]">
-          <span className="flex min-w-0 items-center gap-2"><span className="truncate text-sm font-medium text-text-primary">{member.label}{member.userId === user?.id ? " (you)" : ""}</span>{member.isLead ? <StatusPill tone="decided">Lead</StatusPill> : null}</span>
+          <span className="flex min-w-0 items-center gap-2"><span className="truncate text-sm font-semibold text-text-primary">{member.label}{member.userId === user?.id ? " (you)" : ""}</span>{member.isLead ? <StatusPill tone="decided">Lead</StatusPill> : null}</span>
           <span className="block truncate text-xs text-text-muted">@{member.username}</span>
         </span>
         {canChange ? <span className="ml-auto flex shrink-0 gap-1.5">

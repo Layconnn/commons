@@ -50,7 +50,7 @@ export function GuestAccessDrawer({ workspaceId, guest, onClose }: { workspaceId
         onPick={(target) => share(target.kind, target.id, target.title)} />
       <p role="status" className="text-sm text-text-secondary empty:hidden">{status}</p>
       {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
-      <div className="flex justify-end border-t border-border pt-4"><Button variant="primary" onClick={onClose}>Done</Button></div>
+      <div className="flex pt-1"><Button variant="primary" onClick={onClose}>Done</Button></div>
     </div>
   </Modal>;
 }

@@ -7,7 +7,7 @@ import Image from "next/image";
 // column, at a size that can be read, instead of the whole screen in miniature.
 // `topOnly` leaves out the empty lower half of a short screen.
 export function ProductShot({ name, alt, eager = false, phoneCrop = false, topOnly = false }: { name: "home" | "decision" | "discussion" | "replaced" | "revisions" | "search" | "history" | "sessions"; alt: string; eager?: boolean; phoneCrop?: boolean; topOnly?: boolean }) {
-  const image = `block w-full rounded-sm border border-text-primary ${phoneCrop ? "aspect-[4/5] h-auto object-cover object-[91%_0] sm:aspect-auto" : topOnly ? "aspect-[9/4] h-auto object-cover object-top" : "h-auto"}`;
+  const image = `block w-full rounded-sm border border-text-primary ${phoneCrop ? "aspect-[4/5] h-auto object-cover object-[36%_0] sm:aspect-auto" : topOnly ? "aspect-[9/4] h-auto object-cover object-top" : "h-auto"}`;
   const loading = eager ? "eager" : "lazy";
   const sizes = phoneCrop ? "(min-width: 640px) 100vw, 200vw" : "(min-width: 1180px) 1116px, 100vw";
   return <div className="mk-parallax">

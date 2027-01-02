@@ -8,7 +8,7 @@ import { TextReveal } from "@/components/marketing/TextReveal";
 // The sign-in and sign-up pages (arch redesign FRD, FR-20): the form on paper,
 // and beside it, where there is room, a discussion on forest over the bridge.
 
-const Avatar = ({ children }: { children: string }) => <span className="grid size-9 shrink-0 place-items-center rounded-full bg-mint text-[0.8125rem] font-semibold text-on-mint">{children}</span>;
+const Avatar = ({ children }: { children: string }) => <span className="grid size-9 shrink-0 place-items-center rounded-full bg-mint text-xs font-semibold text-on-mint">{children}</span>;
 
 function Post({ initials, name, note, children }: { initials: string; name: string; note?: string; children: ReactNode }) {
   return <div className="flex gap-3.5">
@@ -95,7 +95,7 @@ export function AuthLayout({
               </div>
             </>}
           </div>
-          <p className="mt-3 text-[0.9375rem] text-[var(--editorial-stage-muted)]">An example. The names and the discussion are invented.</p>
+          <p className="mt-3 text-sm text-[var(--editorial-stage-muted)]">An example. The names and the discussion are invented.</p>
         </div>
         <Viaduct className="[@media(max-height:820px)]:hidden" />
       </aside>

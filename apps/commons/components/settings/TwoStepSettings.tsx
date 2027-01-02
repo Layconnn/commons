@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Download, KeyRound, ShieldCheck, Smartphone } from "lucide-react";
+import { Check, Copy, Download, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { encode } from "uqr";
@@ -16,10 +16,10 @@ import { trpc } from "@/lib/trpc/api-client";
 // authenticator app, recovery codes shown once, and turning it off with the
 // password and a code.
 
-const field = "mt-1.5 min-h-10 w-full rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary !outline-none";
+const field = "mt-1.5 min-h-10 w-full rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary";
 const codeField = `${field} tabular-nums tracking-wide`;
-const card = "rounded-sm border border-border-subtle bg-surface p-5 sm:p-6";
-const notice = "rounded-sm border-l-2 px-3 py-2 text-sm";
+const card = "border-t border-border pt-6";
+const notice = "border-l-[3px] px-3 py-2 text-sm";
 
 const fullDate = (value: Date | string) => new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long", year: "numeric" }).format(new Date(value));
 const sixDigits = (value: string) => /^\d{6}$/.test(value.replace(/\s/g, ""));
@@ -68,18 +68,18 @@ export function RecoveryCodes({ codes, onDone, doneLabel = "Done", busy = false 
     link.click();
     URL.revokeObjectURL(url);
   };
-  return <section aria-labelledby="recovery-codes-title" className={`mt-7 ${card}`}>
-    <h2 id="recovery-codes-title" className="m-0 text-base font-semibold text-text-primary">Save your recovery codes</h2>
+  return <section aria-labelledby="recovery-codes-title" className="mt-7 max-w-[48rem]">
+    <h2 id="recovery-codes-title" className="type-card-title m-0">Save your recovery codes</h2>
     <p className="m-0 mt-1.5 max-w-[60ch] text-sm text-text-secondary">If you lose your phone, each of these signs you in once instead of a code. Keep them somewhere safe, like a password manager. This is the only time they’re shown.</p>
-    <ol aria-label="Recovery codes" className="m-0 mt-5 grid list-none grid-cols-2 gap-x-6 gap-y-2 rounded-sm bg-surface-subtle p-4 text-[0.9375rem] tabular-nums text-text-primary sm:grid-cols-[repeat(2,max-content)]">
+    <ol aria-label="Recovery codes" className="m-0 mt-5 grid list-none grid-cols-2 gap-x-6 gap-y-2 rounded-sm bg-surface-subtle p-4 text-sm tabular-nums text-text-primary sm:grid-cols-[repeat(2,max-content)]">
       {codes.map((code) => <li key={code}>{code}</li>)}
     </ol>
     <div className="mt-4 flex flex-wrap gap-2">
       <CopyButton text={codes.join("\n")} label="Copy codes" done="Copied" />
       <Button size="sm" variant="secondary" icon={<Download size={14} aria-hidden="true" />} onClick={download}>Download</Button>
     </div>
-    <label className="mt-5 flex items-center gap-2.5 border-t border-border-subtle pt-4 text-sm text-text-primary">
-      <input type="checkbox" checked={saved} onChange={(event) => setSaved(event.target.checked)} className="size-4 accent-[var(--color-brand-action)] !outline-none" />
+    <label className="mt-5 flex items-center gap-2.5 border-t border-border pt-4 text-sm text-text-primary">
+      <input type="checkbox" checked={saved} onChange={(event) => setSaved(event.target.checked)} className="size-4 accent-[var(--color-brand-action)]" />
       I’ve saved my recovery codes
     </label>
     <div className="mt-4 flex justify-end"><Button variant="primary" disabled={!saved || busy} onClick={onDone}>{doneLabel}</Button></div>
@@ -116,13 +116,13 @@ export function SetUp({ onCancel, onEnabled }: { onCancel: () => void; onEnabled
   if (!begin.data) return <div className="mt-7"><LoadingState label="Preparing your setup key…" /></div>;
   const groupedKey = begin.data.secret.match(/.{1,4}/g)!.join(" ");
 
-  return <form onSubmit={submit} noValidate aria-label="Set up two-step sign-in" className={`mt-7 ${card}`}>
+  return <form onSubmit={submit} noValidate aria-label="Set up two-step sign-in" className="mt-7 max-w-[48rem]">
     <ol className="m-0 list-none space-y-6 p-0">
       <li className="flex flex-wrap gap-5">
         <QrCode value={begin.data.otpauthUrl} label="QR code to add Commons to your authenticator app" />
         <div className="min-w-0 flex-1 basis-60">
           <p className="m-0 text-sm font-semibold text-text-secondary">Step 1</p>
-          <h2 className="m-0 mt-1 text-base font-semibold text-text-primary">Scan this with your authenticator app</h2>
+          <h2 className="type-card-title m-0 mt-1">Scan this with your authenticator app</h2>
           <p className="m-0 mt-1.5 text-sm text-text-secondary">Google Authenticator, Microsoft Authenticator, 1Password, Authy, or any app that shows 6-digit codes.</p>
           <p className="m-0 mt-4 text-sm text-text-secondary">Can’t scan it? Enter this key instead:</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -131,7 +131,7 @@ export function SetUp({ onCancel, onEnabled }: { onCancel: () => void; onEnabled
           </div>
         </div>
       </li>
-      <li className="border-t border-border-subtle pt-5">
+      <li className="border-t border-border pt-5">
         <p className="m-0 text-sm font-semibold text-text-secondary">Step 2</p>
         <label htmlFor={ids.code} className="mt-1 block text-base font-semibold text-text-primary">Enter the 6-digit code it shows</label>
         <input id={ids.code} value={code} onChange={(event) => { setCode(event.target.value); setProblem(null); }} inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="123456"
@@ -139,7 +139,7 @@ export function SetUp({ onCancel, onEnabled }: { onCancel: () => void; onEnabled
       </li>
     </ol>
     {shown ? <p id={ids.problem} role="alert" className={`mt-4 ${notice} border-danger bg-surface-subtle text-danger`}>{shown}</p> : null}
-    <div className="mt-5 flex justify-end gap-2 border-t border-border-subtle pt-4">
+    <div className="mt-5 flex justify-end gap-2 border-t border-border pt-4">
       <Button variant="ghost" onClick={onCancel}>Cancel</Button>
       <Button type="submit" variant="primary" disabled={enable.isPending || !code}>{enable.isPending ? "Turning on..." : "Turn on"}</Button>
     </div>
@@ -161,7 +161,7 @@ function NewCodes({ onCodes }: { onCodes: (codes: string[]) => void }) {
   const shown = problem ?? problemOf(regenerate.error, "Could not make new codes. Try again.");
   return <form onSubmit={submit} noValidate aria-label="Get new recovery codes" className="mt-4 flex flex-wrap items-end gap-3">
     <div className="min-w-0 basis-48">
-      <label htmlFor={ids.code} className="text-sm font-medium text-text-primary">Code from your app</label>
+      <label htmlFor={ids.code} className="text-sm font-semibold text-text-primary">Code from your app</label>
       <input id={ids.code} value={code} onChange={(event) => { setCode(event.target.value); setProblem(null); }} inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="123456"
         className={codeField} aria-describedby={shown ? ids.problem : undefined} aria-invalid={shown ? true : undefined} />
     </div>
@@ -193,11 +193,11 @@ function TurnOff({ losing, onOff }: { losing: string[]; onOff: () => void }) {
     {confirmation.hasPassword ? null : <ConfirmItsYou action="turn off two-step sign-in" />}
     <div className={`grid gap-4 ${confirmation.hasPassword ? "sm:grid-cols-2" : ""}`}>
       {confirmation.hasPassword ? <div className="min-w-0">
-        <label htmlFor={ids.password} className="text-sm font-medium text-text-primary">Password</label>
+        <label htmlFor={ids.password} className="text-sm font-semibold text-text-primary">Password</label>
         <input id={ids.password} type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value); setProblem(null); }} className={field} aria-describedby={shown ? ids.problem : undefined} />
       </div> : null}
       <div className="min-w-0">
-        <label htmlFor={ids.code} className="text-sm font-medium text-text-primary">Code from your app or a recovery code</label>
+        <label htmlFor={ids.code} className="text-sm font-semibold text-text-primary">Code from your app or a recovery code</label>
         <input id={ids.code} value={code} onChange={(event) => { setCode(event.target.value); setProblem(null); }} autoComplete="one-time-code" autoCapitalize="off" spellCheck={false} maxLength={24} placeholder="123456"
           className={codeField} aria-describedby={shown ? ids.problem : undefined} />
       </div>
@@ -218,7 +218,7 @@ export function TwoStepSettings() {
 
   const header = <SettingsHeader title="Two-step sign-in" intro="After your password, Commons asks for a code from an app on your phone. Someone who learns your password still can’t get in." back={{ href: "/settings/security", label: "Security" }} />;
   if (!status.data) {
-    return <div className="min-w-0 max-w-[48rem]">{header}<div className="mt-7">{status.error
+    return <div className="min-w-0">{header}<div className="mt-7">{status.error
       ? <ErrorState title="Could not load two-step sign-in" description="Please try again in a moment." onRetry={() => void status.refetch()} retrying={status.isFetching} />
       : <LoadingState label="Loading…" />}</div></div>;
   }
@@ -227,26 +227,24 @@ export function TwoStepSettings() {
   const owned = data.requiredBy.filter((workspace) => workspace.owner);
   const losing = data.requiredBy.map((workspace) => workspace.name);
 
-  return <div className="min-w-0 max-w-[48rem]">
+  return <div className="min-w-0">
     {header}
     {mode === "codes" ? <>
       {done ? <p role="status" className={`mt-7 ${notice} border-success bg-callout text-text-primary`}>{done}</p> : null}
       <RecoveryCodes codes={codes} onDone={() => { setCodes([]); setMode("idle"); setDone(null); }} />
     </> : mode === "setup" ? <SetUp onCancel={() => setMode("idle")} onEnabled={(next) => showCodes(next, "Two-step sign-in is on.")} />
       : data.enabled ? <>
-        <section aria-label="Status" className={`mt-7 flex flex-wrap items-center gap-4 ${card}`}>
-          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-sm bg-callout text-brand-link"><ShieldCheck size={18} /></span>
+        <section aria-label="Status" className="flex flex-wrap items-center gap-4 pt-6">
           <div className="min-w-0 flex-1">
-            <p className="m-0 flex flex-wrap items-center gap-2 text-[0.9375rem] font-medium text-text-primary">Authenticator app <StatusPill tone="decided" className="!py-px">On</StatusPill></p>
-            <p className="m-0 mt-0.5 text-[0.8125rem] text-text-muted">Turned on {data.enabledAt ? fullDate(data.enabledAt) : ""}</p>
+            <p className="type-card-title m-0 flex flex-wrap items-center gap-2">Authenticator app <StatusPill tone="decided" className="font-sans">On</StatusPill></p>
+            <p className="m-0 mt-1 text-sm text-text-secondary">Turned on {data.enabledAt ? fullDate(data.enabledAt) : ""}</p>
           </div>
         </section>
-        <section aria-labelledby="codes-title" className={`mt-4 ${card}`}>
+        <section aria-labelledby="codes-title" className={`mt-7 ${card}`}>
           <div className="flex flex-wrap items-start gap-4">
-            <span aria-hidden="true" className={`grid size-10 shrink-0 place-items-center rounded-sm ${data.recoveryCodesLeft <= 3 ? "bg-attention-soft text-attention" : "bg-callout text-brand-link"}`}><KeyRound size={18} /></span>
             <div className="min-w-0 flex-1">
-              <h2 id="codes-title" className="m-0 text-[0.9375rem] font-medium text-text-primary">Recovery codes</h2>
-              <p className={`m-0 mt-0.5 text-[0.8125rem] ${data.recoveryCodesLeft <= 3 ? "text-attention" : "text-text-muted"}`}>
+              <h2 id="codes-title" className="type-card-title m-0">Recovery codes</h2>
+              <p className={`m-0 mt-1 text-sm ${data.recoveryCodesLeft <= 3 ? "text-attention-text" : "text-text-secondary"}`}>
                 {data.recoveryCodesLeft === 0 ? "None left. Get new codes now." : `${data.recoveryCodesLeft} of 10 left${data.recoveryCodesLeft <= 3 ? ". Get new codes soon." : ""}`}
               </p>
             </div>
@@ -254,11 +252,11 @@ export function TwoStepSettings() {
           </div>
           {mode === "new-codes" ? <NewCodes onCodes={(next) => showCodes(next, "Your old recovery codes no longer work.")} /> : null}
         </section>
-        <section aria-labelledby="off-title" className={`mt-4 ${card}`}>
+        <section aria-labelledby="off-title" className={`mt-7 ${card}`}>
           <div className="flex flex-wrap items-start gap-4">
             <div className="min-w-0 flex-1">
-              <h2 id="off-title" className="m-0 text-[0.9375rem] font-medium text-text-primary">Turn off two-step sign-in</h2>
-              <p className="m-0 mt-0.5 text-[0.8125rem] text-text-muted">Your password alone will sign you in. Your recovery codes stop working.</p>
+              <h2 id="off-title" className="type-card-title m-0">Turn off two-step sign-in</h2>
+              <p className="m-0 mt-1 text-sm text-text-secondary">Your password alone will sign you in. Your recovery codes stop working.</p>
               {owned.length ? <p className="m-0 mt-2 text-sm text-text-primary wrap-anywhere">You own {listNames(owned.map((workspace) => workspace.name))}, which {owned.length === 1 ? "requires" : "require"} two-step sign-in. Turn off the rule first: {owned.map((workspace, index) => <span key={workspace.id}>{index ? ", " : ""}<Link href={`/workspace/${workspace.id}/settings/two-step`} className="text-brand-link underline underline-offset-2 hover:decoration-2">{workspace.name} two-step rule</Link></span>)}.</p>
                 : losing.length ? <p className="m-0 mt-2 text-sm text-text-primary wrap-anywhere">{listNames(losing)} {losing.length === 1 ? "requires" : "require"} it.</p> : null}
             </div>
@@ -266,15 +264,14 @@ export function TwoStepSettings() {
           </div>
           {mode === "turn-off" && !owned.length ? <TurnOff losing={losing} onOff={() => { setMode("idle"); setDone("Two-step sign-in is off."); void refresh(); }} /> : null}
         </section>
-      </> : <section aria-label="Status" className={`mt-7 ${card}`}>
+      </> : <section aria-label="Status" className="max-w-[48rem] pt-6">
         <div className="flex flex-wrap items-start gap-4">
-          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-sm bg-surface-subtle text-text-secondary"><Smartphone size={18} /></span>
           <div className="min-w-0 flex-1">
-            <p className="m-0 flex flex-wrap items-center gap-2 text-[0.9375rem] font-medium text-text-primary">Authenticator app <StatusPill tone="neutral" className="!py-px">Off</StatusPill></p>
+            <p className="type-card-title m-0 flex flex-wrap items-center gap-2">Authenticator app <StatusPill tone="neutral" className="font-sans">Off</StatusPill></p>
             <p className="m-0 mt-1 max-w-[56ch] text-sm text-text-secondary">You’ll need an authenticator app on your phone. Setting up takes about a minute, and you’ll get ten recovery codes for when your phone isn’t with you.</p>
           </div>
         </div>
-        <div className="mt-5 flex justify-end border-t border-border-subtle pt-4">
+        <div className="mt-5 flex pt-1">
           <Button variant="primary" icon={<ShieldCheck size={15} aria-hidden="true" />} onClick={() => { setDone(null); setMode("setup"); }}>Set up two-step sign-in</Button>
         </div>
       </section>}

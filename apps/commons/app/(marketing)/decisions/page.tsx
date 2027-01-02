@@ -71,7 +71,7 @@ export default function Decisions() {
         <h2 id="replace-title" className={sectionTitle}>Change your mind in the open.</h2>
         <Ticks items={["Replace a decision with a new one and record why", "The old record stays readable, marked as replaced", "The replacement history shows the whole chain, from either end"]} />
       </div>
-      <div className="lg:order-1"><ProductShot name="replaced" alt="A replaced decision, 'Use BullMQ for notifications', showing what replaced it, the reason, who authorized it, and the replacement history" /></div>
+      <div className="lg:order-1"><ProductShot name="replaced" alt="A replaced decision, 'Use BullMQ for notifications', showing what replaced it and why, who authorized it, the reason that is no longer true, an objection and its history" /></div>
     </section>
 
     <section aria-labelledby="history-title" className={`${wrap} ${room} grid items-center gap-x-16 gap-y-10 lg:grid-cols-[1fr_1.25fr]`}>
