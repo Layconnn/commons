@@ -1,17 +1,24 @@
 "use client";
 
-import { CalendarDays, Circle, CircleCheck, CircleDashed, CircleDot, CircleEllipsis, CircleX, FolderKanban, GitMerge, GitPullRequest, ListPlus, Plus, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Circle, CircleCheck, CircleDashed, CircleDot, CircleEllipsis, CircleX, ExternalLink, FolderKanban, GitMerge, GitPullRequest, Link2, ListPlus, Plus, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
-import type { DeliveryLinkItem, DeliveryView, TaskListItem, TaskStatusValue } from "@repo/validators/task";
+import type { DeliveryView, TaskStatusValue } from "@repo/validators/task";
 import { ErrorState } from "@/components/common/StateNotice";
 import { recordHeading } from "@/components/decision/recordStyles";
+import { projectHref, useProjectMenu } from "@/components/work/projects/ProjectActions";
+import { taskHref, taskName, useTaskMenu } from "@/components/work/tasks/TaskActions";
+import { TaskTitle } from "@/components/work/tasks/TaskTable";
+import { useCopyLink } from "@/components/work/useCopyLink";
+import { linkLabel } from "@/components/work/github/linkLabel";
 import { GitHubLinks } from "@/components/work/github/GitHubLinks";
 import { TaskForm } from "@/components/work/tasks/TaskForm";
 import { Button } from "@/components/ui/Button";
-import { SectionLabel, StatusPill } from "@/components/ui/Canopy";
-import { EMPTY_COPY, linkStateLabel, PROJECT_STATUS_LABELS, STATUS_LABELS } from "@/lib/work/labels";
+import { SectionLabel } from "@/components/ui/Canopy";
+import { DataTable, RowTitle } from "@/components/ui/DataTable";
+import { EMPTY_COPY, linkStateLabel, PRIORITY_LABELS, PROJECT_STATUS_LABELS, STATUS_LABELS } from "@/lib/work/labels";
+import { githubRefLabel } from "@/lib/work/github-urls";
 import { BOARD_STATUS_ORDER } from "@/lib/work/statuses";
 
 import { DeliveryChipView } from "./DeliveryChip";
@@ -56,47 +63,14 @@ export function StatusLabel({ status }: { status: TaskStatusValue }) {
   </span>;
 }
 
-function TaskRow({ task, workspaceId }: { task: TaskListItem; workspaceId: string }) {
-  const closed = task.status === "DONE" || task.status === "CANCELED";
-  return <li className="canopy-row grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 border-t border-border-subtle px-4 py-2.5 first:border-t-0 sm:grid-cols-[4.5rem_minmax(0,1fr)_9rem_7.5rem_5rem] sm:items-center">
-    <span className="text-xs text-text-muted">{task.key}</span>
-    <Link href={`/workspace/${workspaceId}/tasks/${encodeURIComponent(task.key)}`} className={`min-w-0 wrap-anywhere text-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring ${closed ? "text-text-muted" : "font-medium text-text-primary"}`}>
-      {task.title}
-    </Link>
-    <span className="col-start-2 min-w-0 truncate text-xs text-text-secondary sm:col-start-auto">
-      <span className="sr-only">Assignee: </span>{task.assignee ? (task.assignee.member ? task.assignee.label : "Former member") : <span className="text-text-muted">No assignee</span>}
-    </span>
-    <span className="col-start-2 sm:col-start-auto"><span className="sr-only">Status: </span><StatusLabel status={task.status} /></span>
-    <span className="col-start-2 text-xs text-text-muted sm:col-start-auto">
-      {task.dueOn ? <span className="inline-flex items-center gap-1"><CalendarDays size={12} aria-hidden="true" /><span className="sr-only">Due </span><time dateTime={new Date(task.dueOn).toISOString().slice(0, 10)}>{dayMonth(task.dueOn)}</time></span> : null}
-    </span>
-  </li>;
-}
-
-function LinkRow({ link }: { link: DeliveryLinkItem }) {
-  const Icon = link.state === "MERGED" ? GitMerge : GitPullRequest;
-  const ref = link.number ? `${link.repoFullName}#${link.number}` : `${link.repoFullName}@${(link.sha ?? "").slice(0, 7)}`;
-  return <li className="flex min-w-0 items-start gap-2.5 border-t border-border-subtle px-4 py-2.5 first:border-t-0">
-    <Icon size={15} aria-hidden="true" className={`mt-0.5 shrink-0 ${link.state === "MERGED" ? "text-brand-link" : "text-text-muted"}`} />
-    <div className="min-w-0 flex-1">
-      <a href={link.url} target="_blank" rel="noreferrer" className="wrap-anywhere text-sm font-medium text-text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{link.title || ref}</a>
-      <p className="m-0 mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-text-muted">
-        <span>{ref}</span>
-        {link.author.member || link.author.login ? <span>by {link.author.member?.label ?? link.author.login}</span> : null}
-        {link.taskKey ? <span>· {link.taskKey}</span> : null}
-      </p>
-    </div>
-    <StatusPill tone={link.state === "MERGED" ? "decided" : link.state === "OPEN" || link.state === "DRAFT" ? "proposal" : "neutral"} className="!py-px">
-      {linkStateLabel(link.state, link.reviewRequested)}
-    </StatusPill>
-  </li>;
-}
-
 export function DeliveryPanel({ workspaceId, decisionId }: DeliveryPanelProps) {
   const view = useDeliveryView(workspaceId, decisionId);
   const replaced = view.data?.decision.status === "SUPERSEDED";
   const candidates = useFollowUpCandidates(workspaceId, decisionId, Boolean(view.data) && !replaced);
   const [adding, setAdding] = useState(false);
+  const taskMenu = useTaskMenu();
+  const projectMenu = useProjectMenu(workspaceId);
+  const { copyLink, notice } = useCopyLink();
   const [followUps, setFollowUps] = useState(false);
 
   if (view.isLoading) {
@@ -161,33 +135,71 @@ export function DeliveryPanel({ workspaceId, decisionId }: DeliveryPanelProps) {
       </div>}
     </div>}
 
-    {tasks.length ? <ul aria-label="Tasks serving this decision" className="m-0 mt-3 flex list-none flex-col overflow-hidden rounded-sm border border-border-subtle bg-surface p-0">
-      {tasks.map((task) => <TaskRow key={task.id} task={task} workspaceId={workspaceId} />)}
-    </ul> : null}
+    {tasks.length ? <div className="mt-3"><DataTable
+      label="Tasks serving this decision"
+      rows={tasks}
+      rowKey={(task) => task.id}
+      rowName={taskName}
+      button={taskMenu.openTask}
+      actions={taskMenu.actions}
+      columns={[
+        { key: "task", header: "Task", cell: (task) => <TaskTitle task={task} /> },
+        { key: "status", header: "Status", width: "w-32", from: "sm", cell: (task) => <StatusLabel status={task.status} /> },
+        { key: "assignee", header: "Assignee", width: "w-36", from: "lg", cell: (task) => task.assignee ? (task.assignee.member ? task.assignee.label : "Former member") : <span className="text-text-muted">No assignee</span> },
+        { key: "due", header: "Due", width: "w-20", from: "lg", cell: (task) => task.dueOn ? <time dateTime={new Date(task.dueOn).toISOString().slice(0, 10)}>{dayMonth(task.dueOn)}</time> : <span className="text-text-muted">None</span> },
+        { key: "priority", header: "Priority", from: "details", cell: (task) => PRIORITY_LABELS[task.priority] },
+      ]}
+    /></div> : null}
     {summary.total > tasks.length ? <p className="m-0 mt-2 text-xs text-text-muted">Showing {tasks.length} of {plural(summary.total, "task")}. <Link href={`/workspace/${workspaceId}/tasks`} className="font-medium text-brand-link hover:underline">Open Tasks</Link></p> : null}
 
     {projects.length ? <div className="mt-5">
       <SectionLabel as="h3">Projects</SectionLabel>
-      <ul aria-label="Projects serving this decision" className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0">
-        {projects.map((project) => <li key={project.id}>
-          <Link href={`/workspace/${workspaceId}/projects/${project.id}`} className="inline-flex min-h-8 items-center gap-2 rounded-sm border border-border-subtle bg-surface px-3 text-sm text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
-            {project.icon ? <span aria-hidden="true">{project.icon}</span> : <FolderKanban size={14} aria-hidden="true" className="text-text-muted" />}
-            <span className="font-medium">{project.name}</span>
-            <span className="text-xs text-text-muted">{PROJECT_STATUS_LABELS[project.status as keyof typeof PROJECT_STATUS_LABELS] ?? project.status} · {project.done} of {plural(project.total, "task")}</span>
-          </Link>
-        </li>)}
-      </ul>
+      <div className="mt-2"><DataTable
+        label="Projects serving this decision"
+        rows={projects}
+        rowKey={(project) => project.id}
+        rowName={(project) => project.name}
+        button={projectMenu.openProject}
+        actions={projectMenu.actions}
+        columns={[
+          { key: "project", header: "Project", cell: (project) => <RowTitle icon={project.icon ? <span aria-hidden="true">{project.icon}</span> : <FolderKanban size={15} aria-hidden="true" />}>
+            <Link href={projectHref(workspaceId, project.id)} className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring">{project.name}</Link>
+          </RowTitle> },
+          { key: "status", header: "Status", width: "w-28", from: "sm", cell: (project) => PROJECT_STATUS_LABELS[project.status as keyof typeof PROJECT_STATUS_LABELS] ?? project.status },
+          { key: "progress", header: "Progress", width: "w-32", from: "lg", cell: (project) => `${project.done} of ${plural(project.total, "task")}` },
+        ]}
+      /></div>
     </div> : null}
 
     {taskLinks.length ? <div className="mt-5">
       <SectionLabel as="h3">Pull requests from its tasks</SectionLabel>
-      <ul aria-label="Pull requests from its tasks" className="m-0 mt-2 flex list-none flex-col overflow-hidden rounded-sm border border-border-subtle bg-surface p-0">
-        {taskLinks.map((link) => <LinkRow key={link.id} link={link} />)}
-      </ul>
+      <div className="mt-2"><DataTable
+        label="Pull requests from its tasks"
+        rows={taskLinks}
+        rowKey={(link) => link.id}
+        rowName={linkLabel}
+        button={(link) => ({ key: "open", label: "Open on GitHub", icon: ExternalLink, href: link.url, external: true })}
+        actions={(link) => [
+          ...(link.taskKey ? [{ key: "task", label: "Open task", icon: ArrowUpRight, href: taskHref({ workspaceId, key: link.taskKey }) }] : []),
+          { key: "copy", label: "Copy link", icon: Link2, onSelect: () => void copyLink(link.url) },
+        ]}
+        columns={[
+          { key: "title", header: "Pull request", cell: (link) => <RowTitle icon={link.state === "MERGED" ? <GitMerge size={15} aria-hidden="true" /> : <GitPullRequest size={15} aria-hidden="true" />}>
+            <a href={link.url} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring">{linkLabel(link)}</a>
+          </RowTitle> },
+          { key: "state", header: "State", width: "w-28", from: "sm", cell: (link) => linkStateLabel(link.state, link.reviewRequested) },
+          { key: "task", header: "Task", width: "w-24", from: "lg", cell: (link) => link.taskKey },
+          { key: "author", header: "Author", width: "w-32", from: "lg", cell: (link) => link.author.member?.label ?? link.author.login ?? "Unknown" },
+          { key: "ref", header: "Repository", from: "details", cell: (link) => githubRefLabel(link) },
+        ]}
+      /></div>
     </div> : null}
     {/* H5 row 7: the decision's own GitHub links and "Add link". */}
     <div className="mt-8 empty:hidden"><GitHubLinks workspaceId={workspaceId} target={{ decisionId }} /></div>
 
+    {taskMenu.dialogs}
+    {projectMenu.dialogs}
+    {notice}
     {/* Stays mounted, so its "Created" notice outlives the dialog. */}
     <TaskForm workspaceId={workspaceId} open={adding} onClose={() => setAdding(false)} defaults={{ decisionId }} />
     {followUps ? <FollowUpsDialog workspaceId={workspaceId} decisionId={decisionId} onClose={() => setFollowUps(false)} /> : null}

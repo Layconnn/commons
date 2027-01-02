@@ -13,8 +13,8 @@ import { RowButton, RowMenu, type RowAction } from "./RowMenu";
 // that has no room leaves the row, never wraps, and is in the details too.
 // Each row ends with its most used action and a menu of all of them.
 
-/** The list's width, not the window's, from which a column shows. */
-export type ColumnFrom = "sm" | "md" | "lg" | "xl";
+/** The list's width, not the window's, from which a column shows. "details" keeps it to "View details". */
+export type ColumnFrom = "sm" | "md" | "lg" | "xl" | "details";
 
 export type DataColumn<Row> = {
   key: string;
@@ -28,6 +28,8 @@ export type DataColumn<Row> = {
   align?: "right";
   /** Show no name above the column (a small icon or state). It is still read aloud. */
   quiet?: boolean;
+  /** The cell holds a control that opens its own list, so nothing may cut it. It keeps itself to one line. */
+  plain?: boolean;
 };
 
 const shown: Record<ColumnFrom, string> = {
@@ -35,12 +37,15 @@ const shown: Record<ColumnFrom, string> = {
   md: "hidden @min-[42rem]:table-cell",
   lg: "hidden @min-[56rem]:table-cell",
   xl: "hidden @min-[70rem]:table-cell",
+  details: "hidden",
 };
 
 // Gives a cut-off value its full text on hover, and only then.
 function showFull(event: { currentTarget: HTMLElement }) {
   const box = event.currentTarget;
-  const text = box.scrollWidth > box.clientWidth ? box.textContent?.trim() : "";
+  // A title beside an icon is cut inside the cell (RowTitle).
+  const cut = [box, ...box.querySelectorAll<HTMLElement>(".truncate")].some((part) => part.scrollWidth > part.clientWidth);
+  const text = cut ? box.textContent?.trim() : "";
   if (text) box.title = text; else box.removeAttribute("title");
 }
 
@@ -67,6 +72,8 @@ export function DataTable<Row>({ label, columns, rows, rowKey, rowName, button, 
   // Follows the list, so an item that goes away closes its details.
   const open = openKey === null ? undefined : rows.find((row) => rowKey(row) === openKey);
   const hasButton = rows.some((row) => button?.(row));
+  // Widths are on the cells too: a hidden header does not size the columns.
+  const actionsWidth = hasButton ? "w-11 @min-[42rem]:w-52" : "w-11";
   const hasMenu = details || Boolean(actions) || hasButton;
 
   return <div className="@container min-w-0">
@@ -76,7 +83,7 @@ export function DataTable<Row>({ label, columns, rows, rowKey, rowName, button, 
           {columns.map((column) => <th key={column.key} scope="col" className={`truncate py-2.5 pr-4 text-xs font-semibold text-text-secondary ${column.align === "right" ? "text-right" : "text-left"} ${column.width ?? ""} ${column.from ? shown[column.from] : ""}`}>
             {column.quiet ? <span className="sr-only">{column.header}</span> : column.header}
           </th>)}
-          {hasMenu ? <th scope="col" className={hasButton ? "w-11 @min-[42rem]:w-52" : "w-11"}><span className="sr-only">Actions</span></th> : null}
+          {hasMenu ? <th scope="col" className={actionsWidth}><span className="sr-only">Actions</span></th> : null}
         </tr>
       </thead>
       <tbody>
@@ -92,11 +99,11 @@ export function DataTable<Row>({ label, columns, rows, rowKey, rowName, button, 
           return <tr key={rowKey(row)} className={`canopy-row h-14 border-t border-border hover:bg-surface-hover ${className}`} {...rest}>
             {columns.map((column, index) => {
               const Cell = index === 0 ? "th" : "td";
-              return <Cell key={column.key} {...(index === 0 ? { scope: "row" as const } : {})} className={`py-1.5 pr-4 align-middle font-normal ${column.align === "right" ? "text-right tabular-nums" : "text-left"} ${index === 0 ? "text-text-primary" : "text-text-secondary"} ${column.from ? shown[column.from] : ""}`}>
-                <div onMouseEnter={showFull} className="truncate">{column.cell(row)}</div>
+              return <Cell key={column.key} {...(index === 0 ? { scope: "row" as const } : {})} className={`py-1.5 pr-4 align-middle font-normal ${column.align === "right" ? "text-right tabular-nums" : "text-left"} ${index === 0 ? "text-text-primary" : "text-text-secondary"} ${column.width ?? ""} ${column.from ? shown[column.from] : ""}`}>
+                <div onMouseEnter={showFull} className={column.plain ? "min-w-0" : "truncate"}>{column.cell(row)}</div>
               </Cell>;
             })}
-            {hasMenu ? <td className="py-1.5 align-middle">
+            {hasMenu ? <td className={`py-1.5 align-middle ${actionsWidth}`}>
               <div className="flex items-center justify-end gap-1">
                 {first ? <RowButton name={name} action={first} className="!hidden @min-[42rem]:!inline-flex" /> : null}
                 <RowMenu name={name} actions={menu} />

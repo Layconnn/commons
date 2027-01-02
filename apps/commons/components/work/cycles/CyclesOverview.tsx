@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowUpRight, ChartColumnBig, Link2, Settings } from "lucide-react";
 import Link from "next/link";
 import { useId } from "react";
 
@@ -7,7 +8,10 @@ import type { CycleListItem } from "@repo/validators/cycle";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { ButtonLink } from "@/components/ui/Button";
 import { metaDot, metaLine } from "@/components/ui/metaLine";
-import { LiveDot, StatusPill, TableFrame, tableClasses } from "@/components/ui/Canopy";
+import { LiveDot, StatusPill } from "@/components/ui/Canopy";
+import { DataTable, type DataColumn } from "@/components/ui/DataTable";
+import type { RowAction } from "@/components/ui/RowMenu";
+import { useCopyLink } from "@/components/work/useCopyLink";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { EMPTY_COPY } from "@/lib/work/labels";
 import { trpc } from "@/lib/trpc/api-client";
@@ -65,47 +69,49 @@ function CurrentCycle({ workspaceId, cycle, timeZone }: { workspaceId: string; c
   </section>;
 }
 
-function Upcoming({ workspaceId, cycles, timeZone }: { workspaceId: string; cycles: CycleListItem[]; timeZone: string | null }) {
+type CycleMenu = (cycle: CycleListItem) => RowAction[];
+
+// Cycles as a table: each opens, shows its report and has a link to share.
+function CycleTable({ label, workspaceId, cycles, menu, columns }: { label: string; workspaceId: string; cycles: CycleListItem[]; menu: CycleMenu; columns: DataColumn<CycleListItem>[] }) {
+  return <DataTable
+    label={label}
+    rows={cycles}
+    rowKey={(cycle) => cycle.id}
+    rowName={(cycle) => cycleName(cycle.number)}
+    columns={[
+      { key: "cycle", header: "Cycle", cell: (cycle) => <Link href={`/workspace/${workspaceId}/cycles/${cycle.number}`} className="font-semibold text-text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring">{cycleName(cycle.number)}</Link> },
+      ...columns,
+    ]}
+    button={(cycle) => ({ key: "open", label: "Open", icon: ArrowUpRight, href: `/workspace/${workspaceId}/cycles/${cycle.number}` })}
+    actions={menu}
+  />;
+}
+
+type ListProps = { workspaceId: string; cycles: CycleListItem[]; timeZone: string | null; menu: CycleMenu };
+
+function Upcoming({ workspaceId, cycles, timeZone, menu }: ListProps) {
   const titleId = useId();
   if (!cycles.length) return null;
   return <section aria-labelledby={titleId} className="min-w-0">
     <h2 id={titleId} className="type-section-title m-0 mb-3">Upcoming · {cycles.length}</h2>
-    <ul aria-label="Upcoming cycles" className="m-0 list-none border-y border-border p-0">
-      {cycles.map((cycle) => <li key={cycle.id} className="canopy-row min-w-0 border-t border-border py-4 first:border-t-0">
-        <div className="flex items-baseline justify-between gap-2">
-          <Link href={`/workspace/${workspaceId}/cycles/${cycle.number}`} className="text-base font-semibold text-text-primary underline-offset-4 hover:underline">{cycleName(cycle.number)}</Link>
-          <span className="text-sm text-text-muted">{startsInLabel(cycle.startsAt)}</span>
-        </div>
-        <p className="m-0 mt-1 text-sm text-text-secondary">{cycleDates(cycle.startsAt, cycle.endsAt, timeZone)} · {cycle.scope === 1 ? "1 task planned" : `${cycle.scope} tasks planned`}</p>
-      </li>)}
-    </ul>
+    <CycleTable label="Upcoming cycles" workspaceId={workspaceId} cycles={cycles} menu={menu} columns={[
+      { key: "starts", header: "Starts", width: "w-32", from: "sm", cell: (cycle) => startsInLabel(cycle.startsAt) },
+      { key: "dates", header: "Dates", width: "w-40", from: "lg", cell: (cycle) => cycleDates(cycle.startsAt, cycle.endsAt, timeZone) },
+      { key: "scope", header: "Planned", width: "w-32", from: "lg", cell: (cycle) => cycle.scope === 1 ? "1 task planned" : `${cycle.scope} tasks planned` },
+    ]} />
   </section>;
 }
 
-function Past({ workspaceId, cycles, timeZone }: { workspaceId: string; cycles: CycleListItem[]; timeZone: string | null }) {
+function Past({ workspaceId, cycles, timeZone, menu }: ListProps) {
   const titleId = useId();
   return <section aria-labelledby={titleId} className="min-w-0">
     <h2 id={titleId} className="type-section-title m-0 mb-3">Completed · {cycles.length}</h2>
     {cycles.length
-      ? <div className="border-y border-border"><TableFrame label="Completed cycles">
-        <table className={tableClasses.table}>
-          <thead><tr>
-            <th scope="col" className={`${tableClasses.th} !pl-0`}>Cycle</th>
-            <th scope="col" className={`${tableClasses.th} hidden sm:table-cell`}>Dates</th>
-            <th scope="col" className={`${tableClasses.th} text-right`}>Tasks completed</th>
-            <th scope="col" className={`${tableClasses.th} text-right`}>Decisions delivered</th>
-          </tr></thead>
-          <tbody>{cycles.map((cycle) => <tr key={cycle.id} className={tableClasses.row}>
-            <th scope="row" className={`${tableClasses.td} !pl-0 text-left font-normal`}>
-              <Link href={`/workspace/${workspaceId}/cycles/${cycle.number}`} className="whitespace-nowrap font-medium text-text-primary underline-offset-4 hover:text-brand-link hover:underline">{cycleName(cycle.number)}</Link>
-              <span className="mt-0.5 block text-xs text-text-muted sm:hidden">{cycleDates(cycle.startsAt, cycle.endsAt, timeZone)}</span>
-            </th>
-            <td className={`${tableClasses.td} hidden text-text-secondary sm:table-cell`}>{cycleDates(cycle.startsAt, cycle.endsAt, timeZone)}</td>
-            <td className={`${tableClasses.td} text-right tabular-nums`}>{cycle.completed}<span className="text-text-muted"> / {cycle.scope}</span></td>
-            <td className={`${tableClasses.td} text-right tabular-nums`}>{cycle.decisionsDelivered}</td>
-          </tr>)}</tbody>
-        </table>
-      </TableFrame></div>
+      ? <CycleTable label="Completed cycles" workspaceId={workspaceId} cycles={cycles} menu={menu} columns={[
+        { key: "dates", header: "Dates", width: "w-40", from: "lg", cell: (cycle) => cycleDates(cycle.startsAt, cycle.endsAt, timeZone) },
+        { key: "tasks", header: "Tasks done", width: "w-24", from: "sm", align: "right", cell: (cycle) => <>{cycle.completed}<span className="text-text-muted"> / {cycle.scope}</span></> },
+        { key: "decisions", header: "Decisions delivered", width: "w-40", from: "lg", align: "right", cell: (cycle) => cycle.decisionsDelivered },
+      ]} />
       : <p className="m-0 border-y border-border py-5 text-text-secondary">No completed cycles yet. The first report appears when the current cycle ends.</p>}
   </section>;
 }
@@ -128,6 +134,15 @@ export function CyclesOverview({ workspaceId }: { workspaceId: string }) {
   const list = useCycleList(workspaceId);
   const settings = useCycleSettings(workspaceId);
   const data = list.data;
+  const { copyLink, notice } = useCopyLink();
+  const menu: CycleMenu = (cycle) => {
+    const href = `/workspace/${workspaceId}/cycles/${cycle.number}`;
+    return [
+      { key: "report", label: "View report", icon: ChartColumnBig, href: `${href}?view=report` },
+      { key: "copy", label: "Copy link", icon: Link2, onSelect: () => void copyLink(href) },
+      ...(settings.data?.canManage && cycle.state !== "completed" ? [{ key: "settings", label: "Cycle settings", icon: Settings, href: `/workspace/${workspaceId}/settings#cycles-title` }] : []),
+    ];
+  };
   const meta = data?.enabled && settings.data
     ? <div className={metaLine}>
       <StatusPill tone="decided" className="!py-px text-xs">On</StatusPill>
@@ -157,8 +172,9 @@ export function CyclesOverview({ workspaceId }: { workspaceId: string }) {
             <div className="flex min-w-0 flex-col gap-12">
               {!data.enabled ? <p role="status" className="m-0 border-y border-border py-4 text-text-primary">{EMPTY_COPY.cyclesOff} Past reports stay readable.</p> : null}
               {data.current ? <CurrentCycle workspaceId={workspaceId} cycle={data.current} timeZone={data.timeZone} /> : null}
-              <Upcoming workspaceId={workspaceId} cycles={data.upcoming} timeZone={data.timeZone} />
-              <Past workspaceId={workspaceId} cycles={data.past} timeZone={data.timeZone} />
+              <Upcoming workspaceId={workspaceId} cycles={data.upcoming} timeZone={data.timeZone} menu={menu} />
+              <Past workspaceId={workspaceId} cycles={data.past} timeZone={data.timeZone} menu={menu} />
+              {notice}
             </div>
             <div className="min-w-0"><Trend workspaceId={workspaceId} timeZone={data.timeZone} /></div>
           </div>}

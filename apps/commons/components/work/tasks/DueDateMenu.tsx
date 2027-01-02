@@ -23,7 +23,7 @@ export function dueText(dueOn: Date | string | null, today = localToday()): stri
   return formatDue(dueOn, today);
 }
 
-export function DueDateMenu({ dueOn, onChange, disabled, label = "Due date", variant = "chip", iconOnly = false, menuRef, open = false }: {
+export function DueDateMenu({ dueOn, onChange, disabled, label = "Due date", variant = "chip", iconOnly = false, menuRef, open = false, align }: {
   dueOn: Date | string | null;
   onChange: (dueOn: string | null) => void;
   disabled?: boolean;
@@ -33,6 +33,7 @@ export function DueDateMenu({ dueOn, onChange, disabled, label = "Due date", var
   menuRef?: Ref<ListboxMenuHandle>;
   // Overdue only counts for open tasks.
   open?: boolean;
+  align?: "start" | "end";
 }) {
   const id = useId();
   const today = localToday();
@@ -60,6 +61,7 @@ export function DueDateMenu({ dueOn, onChange, disabled, label = "Due date", var
     disabled={disabled}
     variant={variant}
     menuRef={menuRef}
+    align={align}
     trigger={<>
       <CalendarDays size={14} aria-hidden="true" className={`shrink-0 ${overdue ? "text-danger" : "text-text-muted"}`} />
       {iconOnly ? null : <span className={`truncate ${overdue ? "text-danger" : ""}`}>{words}</span>}

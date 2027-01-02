@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { chooseRowAction } from "../helpers/rowActions";
 
 // Automations, row 9 (H5 TDD, test plan; FRD F15, FR-61 to FR-70, FR-78,
 // NFR-6): Sam (a member) watches the Automations page while Ada (the owner)
@@ -19,7 +20,7 @@ const PHONE = { width: 390, height: 844 };
 const board = (page: Page) => page.getByRole("region", { name: /board, grouped by status/ });
 const column = (page: Page, name: string) => board(page).getByRole("region", { name, exact: true });
 const card = (page: Page, key: string) => board(page).getByRole("article", { name: key, exact: true });
-const rules = (page: Page) => page.getByRole("list", { name: "Rules" });
+const rules = (page: Page) => page.getByRole("table", { name: "Rules" });
 const noPageScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 
 async function openBoard(page: Page, path: string) {
@@ -59,15 +60,19 @@ test("automations: a rule built by a manager arrives live, and its change and ru
   await builder.getByRole("checkbox", { name: "Turn it on when saved" }).check();
   await builder.getByRole("button", { name: "Save rule" }).click();
   await expect(builder).toBeHidden();
-  await expect(rules(ada.page).getByRole("article", { name: "Hand to review", exact: true }).getByText("On", { exact: true })).toBeVisible();
+  await expect(rules(ada.page).getByRole("button", { name: "Hand to review", exact: true })).toBeVisible();
+  await expect(ada.page.getByRole("region", { name: "Hand to review", exact: true }).getByRole("switch")).toBeChecked();
 
   // Sam's list follows (automation.changed), read only.
   await expectLive(sam.page, async () => {
-    const item = rules(sam.page).getByRole("article", { name: "Hand to review", exact: true });
+    const item = rules(sam.page).getByRole("row").filter({ hasText: "Hand to review" });
     await expect(item).toBeVisible({ timeout: LIVE_WITHIN });
     await expect(item.getByText("When a task's status changes to In progress, then set status to In review.")).toBeVisible();
-    await expect(item.getByRole("switch")).toHaveCount(0);
+    await expect(item.getByText("On", { exact: true })).toBeVisible();
   });
+  await sam.page.getByRole("button", { name: "Actions for Hand to review", exact: true }).click();
+  await expect(sam.page.getByRole("menuitem")).toHaveText(["View rule", "View log", "Copy link"]);
+  await sam.page.keyboard.press("Escape");
   const automation = await prisma.automation.findFirstOrThrow({ where: { workspaceId: workspace.id, name: "Hand to review" } });
   expect(automation.enabled).toBe(true);
 
@@ -92,8 +97,10 @@ test("automations: a rule built by a manager arrives live, and its change and ru
   await waitUntilLive(ada.page);
 
   // Ada moves LCH-1 to In progress; the rule takes it on to In review (FR-66).
-  await card(ada.page, "LCH-1").getByRole("button", { name: "Move LCH-1 to…" }).click();
-  await ada.page.getByRole("menuitem", { name: /^In progress/ }).click();
+  await chooseRowAction(ada.page, "LCH-1 Write the launch post", "Move on the board");
+  const moving = ada.page.getByRole("dialog", { name: "Move LCH-1" });
+  await moving.getByRole("combobox", { name: "Column", exact: true }).selectOption("IN_PROGRESS");
+  await moving.getByRole("button", { name: "Move", exact: true }).click();
   await expectLive(sam.page, async () => {
     await expect(column(sam.page, "In review").getByRole("article", { name: "LCH-1", exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
   });
@@ -104,7 +111,7 @@ test("automations: a rule built by a manager arrives live, and its change and ru
     const row = detail.getByRole("row").filter({ hasText: "LCH-1" });
     await expect(row).toBeVisible({ timeout: LIVE_WITHIN });
     await expect(row.getByText("Done", { exact: true })).toBeVisible();
-    await expect(row.getByText("Set status to In review")).toBeVisible();
+    await expect(row).toContainText("Set status to In review");
   });
   const history = await prisma.taskEvent.findMany({ where: { task: { workspaceId: workspace.id }, field: "status" }, orderBy: { createdAt: "asc" } });
   expect(history.map((row) => row.actorLabel)).toEqual(["Ada", "Commons automation · Hand to review"]);

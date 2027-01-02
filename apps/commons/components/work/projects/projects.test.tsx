@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ProjectDetail, ProjectListItem } from "@repo/validators/project";
 import { buildCommands } from "@/components/command/commandItems";
+import { chooseRowAction, openRowMenu } from "@/components/ui/rowMenu.testing";
 import { uiSystem } from "@/lib/ui-system";
 
 const W = "c000000000000000000000001";
@@ -13,6 +14,9 @@ const mocks = vi.hoisted(() => ({
   list: [] as unknown[],
   listInputs: [] as unknown[],
   complete: vi.fn(),
+  update: vi.fn(),
+  remove: vi.fn(),
+  detail: null as unknown,
   create: vi.fn(),
   push: vi.fn(),
   replace: vi.fn(),
@@ -32,7 +36,9 @@ vi.mock("@/lib/trpc/api-client", () => {
         list: { useQuery: (input: unknown) => { mocks.listInputs.push(input); return { data: mocks.list, isLoading: false, error: null, isFetching: false, refetch: vi.fn() }; } },
         complete: { useMutation: () => ({ mutate: mocks.complete, isPending: false }) },
         create: { useMutation: () => ({ mutateAsync: mocks.create, isPending: false }) },
-        update: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) },
+        update: { useMutation: () => ({ mutate: mocks.update, mutateAsync: vi.fn(), isPending: false, error: null }) },
+        get: { useQuery: () => ({ data: mocks.detail, error: null, isFetching: false, refetch: vi.fn() }) },
+        delete: { useMutation: () => ({ mutate: mocks.remove, isPending: false, error: null }) },
         setDecisions: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) },
       },
       workspace: {
@@ -47,7 +53,6 @@ vi.mock("@/lib/trpc/api-client", () => {
 });
 
 import { CompleteProjectDialog, openTaskCount } from "./CompleteProjectDialog";
-import { ProjectCard } from "./ProjectCard";
 import { ProjectsPage } from "./ProjectsPage";
 import { isLate, progressLabel, progressPercent } from "./projectUI";
 
@@ -82,34 +87,38 @@ describe("project helpers (FR-30)", () => {
   });
 });
 
-describe("ProjectCard (F8.1)", () => {
-  afterEach(cleanup);
-
-  it("shows status, progress, overdue, decisions, lead and target date, and opens the project", () => {
-    wrap(<ProjectCard workspaceId={W} project={project()} />);
-    expect(screen.getByRole("link", { name: "Search revamp" }).getAttribute("href")).toBe(`/workspace/${W}/projects/${P}`);
-    expect(screen.getByText("Active")).toBeTruthy();
-    expect(screen.getByRole("progressbar", { name: "Search revamp progress" }).getAttribute("aria-valuetext")).toBe("3 of 8 tasks");
-    expect(screen.getByText("2 overdue")).toBeTruthy();
-    expect(within(screen.getByRole("list", { name: "Decisions served" })).getByText("Use PostgreSQL for search?")).toBeTruthy();
-    expect(screen.getByText("Ada Lovelace")).toBeTruthy();
-    expect(screen.getByRole("article").textContent).toContain("Target date Mar 31, 2099");
-  });
-});
-
 describe("ProjectsPage (F8.1, FR-29, FR-30)", () => {
-  beforeEach(() => { mocks.params = ""; mocks.list = [project()]; mocks.listInputs = []; mocks.create.mockReset(); });
+  beforeEach(() => { mocks.params = ""; mocks.list = [project()]; mocks.listInputs = []; mocks.create.mockReset(); mocks.detail = detail();
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  });
   afterEach(cleanup);
 
   it("lists projects, filters by status and lead, and starts on open projects", () => {
     wrap(<ProjectsPage workspaceId={W} />);
     expect(screen.getByRole("heading", { level: 1, name: "Projects" })).toBeTruthy();
-    expect(within(screen.getByRole("list", { name: "Projects" })).getAllByRole("article")).toHaveLength(1);
+    const table = screen.getByRole("table", { name: "Projects" });
+    expect(within(table).getAllByRole("row")).toHaveLength(2);
+    expect(within(table).getByRole("link", { name: "Search revamp" }).getAttribute("href")).toBe(`/workspace/${W}/projects/${P}`);
+    for (const words of ["Active", "3 of 8 tasks", "2 overdue,", "Mar 31, 2099", "Ada Lovelace", "D7 · Use PostgreSQL for search?"]) expect(within(table).getByText(words)).toBeTruthy();
     expect(mocks.listInputs).toContainEqual({ workspaceId: W, statuses: ["PLANNED", "ACTIVE", "PAUSED"] });
     fireEvent.click(screen.getByRole("button", { name: "Completed" }));
     expect(mocks.listInputs).toContainEqual({ workspaceId: W, statuses: ["COMPLETED"] });
     fireEvent.change(screen.getByRole("combobox", { name: "Lead" }), { target: { value: "none" } });
     expect(mocks.listInputs).toContainEqual({ workspaceId: W, statuses: ["COMPLETED"], leadId: "none" });
+  });
+
+  it("has every action in a project's menu, each with its dialog", async () => {
+    wrap(<ProjectsPage workspaceId={W} />);
+    expect(within(await openRowMenu("Search revamp")).getAllByRole("menuitem").map((entry) => entry.textContent?.trim())).toEqual(["Open", "View details", "Edit", "Change status", "Change lead", "Change target date", "Complete", "Copy link", "Delete"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Change status" }));
+    const status = await screen.findByRole("dialog", { name: "Change status" });
+    fireEvent.change(within(status).getByRole("combobox", { name: "Status" }), { target: { value: "PAUSED" } });
+    fireEvent.click(within(status).getByRole("button", { name: "Save" }));
+    expect(mocks.update.mock.calls[0]![0]).toEqual({ workspaceId: W, projectId: P, status: "PAUSED" });
+    fireEvent.click(within(status).getByRole("button", { name: "Cancel" }));
+    await chooseRowAction("Search revamp", "Delete");
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Delete project" })).getByRole("button", { name: "Delete project" }));
+    expect(mocks.remove.mock.calls[0]![0]).toEqual({ workspaceId: W, projectId: P });
   });
 
   it("says what projects are for when there are none", () => {

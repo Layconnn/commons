@@ -4,7 +4,8 @@ import { ListChecks } from "lucide-react";
 
 import { recordHeading } from "@/components/decision/recordStyles";
 
-import { ActionItemRow } from "./ActionItemRow";
+import { useActionItemMenu } from "./ActionItemActions";
+import { ActionItemTable } from "./ActionItemTable";
 import { useDecisionFollowUps } from "./useMeeting";
 
 // A decision record's "Follow-ups" (knowledge FRD, F14 step 4; FR-68): action
@@ -17,6 +18,7 @@ export type DecisionFollowUpsProps = { workspaceId: string; decisionId: string }
 
 export function DecisionFollowUps({ workspaceId, decisionId }: DecisionFollowUpsProps) {
   const followUps = useDecisionFollowUps(workspaceId, decisionId);
+  const menu = useActionItemMenu();
   const items = followUps.data ?? [];
   if (!items.length) return null;
   const done = items.filter((item) => item.checked).length;
@@ -25,10 +27,7 @@ export function DecisionFollowUps({ workspaceId, decisionId }: DecisionFollowUps
       <h2 id="decision-follow-ups-heading" className={recordHeading}>Follow-ups · {done} of {items.length} done</h2>
       <ListChecks size={15} aria-hidden="true" className="text-text-muted" />
     </div>
-    <ul aria-label="Follow-ups" className="mt-2.5 flex list-none flex-col border-y border-border p-0">
-      {items.map((item) => <li key={item.id} className="border-t border-border-subtle px-4 py-3 first:border-t-0">
-        <ActionItemRow item={item} page />
-      </li>)}
-    </ul>
+    <div className="mt-2.5"><ActionItemTable label="Follow-ups" items={items} menu={menu} showOwner /></div>
+    {menu.dialogs}
   </section>;
 }

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RULE_TRIGGERS, type AutomationRunView, type AutomationView } from "@repo/validators/automation";
+import { chooseRowAction, openRowMenu } from "@/components/ui/rowMenu.testing";
 import { uiSystem } from "@/lib/ui-system";
 
 // The Automations page, builder, log and template offer (work FRD, F15,
@@ -186,19 +187,25 @@ describe("AutomationsPage (F15.1, FR-61)", () => {
     expect(screen.getByText(/Owners and admins create rules\./)).toBeTruthy();
   });
 
-  it("lists rules with their summary, state and runs; managers switch, reorder and open one", () => {
+  it("lists rules with their summary, state and runs; managers switch, reorder and open one", async () => {
     mocks.rules = [rule(), rule({ id: "c000000000000000000000078", name: "Triage", enabled: false, trigger: "TASK_CREATED", summary: "When a task is created, then set priority to High.", runs30d: 0 })];
     wrap(<AutomationsPage workspaceId={W} />);
-    const list = screen.getByRole("list", { name: "Rules" });
-    const first = within(list).getByRole("article", { name: "Done on merge" });
+    const table = screen.getByRole("table", { name: "Rules" });
+    const first = within(table).getAllByRole("row")[1]!;
     expect(within(first).getByText("On")).toBeTruthy();
-    expect(within(first).getByText("3 runs in 30 days")).toBeTruthy();
     expect(within(first).getByText("Hasn't run yet")).toBeTruthy();
+    expect(within(table).getByText("When a task is created, then set priority to High.")).toBeTruthy();
+    expect(within(await openRowMenu("Done on merge")).getAllByRole("menuitem").map((entry) => entry.textContent?.trim())).toEqual(["View rule", "View log", "Edit", "Turn off", "Change run order", "Copy link", "Delete"]);
 
-    fireEvent.click(within(first).getByRole("switch", { name: "Done on merge on" }));
-    expect(mocks.setEnabled).toHaveBeenCalledWith({ workspaceId: W, automationId: RULE, enabled: false });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Turn off" }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Turn off this rule?" })).getByRole("button", { name: "Turn off" }));
+    expect(mocks.setEnabled.mock.calls[0]![0]).toEqual({ workspaceId: W, automationId: RULE, enabled: false });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
-    fireEvent.click(within(list).getByRole("button", { name: "Move Triage up" }));
+    await chooseRowAction("Triage", "Change run order");
+    const order = await screen.findByRole("dialog", { name: "Change run order" });
+    fireEvent.change(within(order).getByRole("combobox", { name: "Runs" }), { target: { value: "0" } });
+    fireEvent.click(within(order).getByRole("button", { name: "Save order" }));
     expect(mocks.reorder).toHaveBeenCalledWith({ workspaceId: W, automationId: "c000000000000000000000078", beforeId: null, afterId: RULE });
     expect(screen.getByText("Triage moved to position 1 of 2.")).toBeTruthy();
 

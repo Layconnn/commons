@@ -89,9 +89,12 @@ test("action items: ticked in My action items, unticked on the decision's Follow
   await sam.page.goto("/action-items");
   await waitUntilLive(sam.page);
   await expect(sam.page.getByRole("heading", { level: 1, name: "My action items" })).toBeVisible();
-  const overdue = sam.page.getByRole("list", { name: "Overdue" });
+  const overdue = sam.page.getByRole("table", { name: "Overdue" });
   await expect(overdue.getByRole("checkbox", { name: /Done: .*book the venue/ })).toBeVisible();
-  await expect(overdue.getByRole("link", { name: "Launch sync" })).toBeVisible();
+  // The page is in the menu where its column has no room.
+  await overdue.getByRole("button", { name: /^Actions for .*book the venue/ }).click();
+  await expect(sam.page.getByRole("menuitem", { name: "Open in page" })).toHaveAttribute("href", /\/pages\/.+#b-t1$/);
+  await sam.page.keyboard.press("Escape");
   await expect(sam.page.getByText("Salary notes")).toHaveCount(0);
   expect(await noHorizontalScroll(sam.page)).toBe(true);
 
@@ -102,17 +105,17 @@ test("action items: ticked in My action items, unticked on the decision's Follow
 
   // Sam ticks it; Ada's Follow-ups follow without a reload.
   await overdue.getByRole("checkbox", { name: /Done: .*book the venue/ }).check();
-  await expect(sam.page.getByRole("list", { name: "Overdue" })).toHaveCount(0);
+  await expect(sam.page.getByRole("table", { name: "Overdue" })).toHaveCount(0);
   await expectLive(ada.page, async () => {
     await expect(ada.page.getByRole("heading", { name: "Follow-ups · 1 of 1 done" })).toBeVisible({ timeout: LIVE_WITHIN });
   });
 
   // Ada (an editor of the page) unticks it there; it comes back on Sam's list.
-  const followUps = ada.page.getByRole("list", { name: "Follow-ups" });
+  const followUps = ada.page.getByRole("table", { name: "Follow-ups" });
   await followUps.getByRole("checkbox", { name: /Done: .*book the venue/ }).uncheck();
   await expect(ada.page.getByRole("heading", { name: "Follow-ups · 0 of 1 done" })).toBeVisible();
   await expectLive(sam.page, async () => {
-    await expect(sam.page.getByRole("list", { name: "Overdue" }).getByRole("checkbox", { name: /Done: .*book the venue/ })).not.toBeChecked({ timeout: LIVE_WITHIN });
+    await expect(sam.page.getByRole("table", { name: "Overdue" }).getByRole("checkbox", { name: /Done: .*book the venue/ })).not.toBeChecked({ timeout: LIVE_WITHIN });
   });
 
   // Needs you on Home shows the overdue item with Done; Done ticks it, and Ada sees it.

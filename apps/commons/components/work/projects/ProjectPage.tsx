@@ -2,21 +2,24 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, CheckCircle2, ChevronLeft, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowUpRight, CalendarDays, CheckCircle2, ChevronLeft, Link2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useCallback, useId, useState } from "react";
 
 import type { ProjectDetail, ProjectStatusValue } from "@repo/validators/project";
 import { TASK_STATUSES, type BoardGroup } from "@repo/validators/task";
+import { ActionModal } from "@/components/common/ActionModal";
 import { Markdown } from "@/components/common/Markdown";
 import { Modal } from "@/components/common/Modal";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/Button";
+import { DataTable } from "@/components/ui/DataTable";
 import { metaDot, metaLine } from "@/components/ui/metaLine";
 import { ContextPanel, StatusPill } from "@/components/ui/Canopy";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Board } from "@/components/work/board/Board";
 import { DeliveryChip } from "@/components/work/delivery/DeliveryChip";
+import { useCopyLink } from "@/components/work/useCopyLink";
 import { TaskForm, useCreateTaskShortcut } from "@/components/work/tasks/TaskForm";
 import { PROJECT_STATUS_LABELS, STATUS_LABELS } from "@/lib/work/labels";
 import { trpc } from "@/lib/trpc/api-client";
@@ -64,6 +67,19 @@ function ProgressByStatus({ project }: { project: ProjectDetail }) {
   </div>;
 }
 
+function UnlinkDialog({ workspaceId, project, decision, onClose }: { workspaceId: string; project: ProjectDetail; decision: ProjectDetail["decisions"][number]; onClose: () => void }) {
+  const utils = trpc.useUtils();
+  const setDecisions = trpc.project.setDecisions.useMutation({
+    onSuccess: () => {
+      void utils.project.get.invalidate({ workspaceId, projectId: project.id });
+      void utils.project.list.invalidate({ workspaceId });
+    },
+  });
+  return <ActionModal title="Remove this decision from the project?" description={<>“{decision.question}” stays as it is, and so do its tasks. {project.name} no longer says it serves it.</>}
+    confirmLabel="Remove decision" busyLabel="Removing…" danger busy={setDecisions.isPending} error={setDecisions.error?.message} onClose={onClose}
+    onConfirm={() => setDecisions.mutate({ workspaceId, projectId: project.id, decisionIds: project.decisions.filter((item) => item.id !== decision.id).map((item) => item.id) }, { onSuccess: onClose })} />;
+}
+
 function ProjectView({ workspaceId, project }: { workspaceId: string; project: ProjectDetail }) {
   const id = useId();
   const router = useRouter();
@@ -75,6 +91,9 @@ function ProjectView({ workspaceId, project }: { workspaceId: string; project: P
   const [completing, setCompleting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [creatingTask, setCreatingTask] = useState(false);
+  const [unlinking, setUnlinking] = useState<ProjectDetail["decisions"][number] | null>(null);
+  const { copyLink, notice } = useCopyLink();
+  const chipOf = (decisionId: string) => project.decisionChips.find((candidate) => candidate.decisionId === decisionId) ?? null;
   const [statusError, setStatusError] = useState<string | null>(null);
   const update = trpc.project.update.useMutation({
     onSuccess: () => { setStatusError(null); void utils.project.list.invalidate({ workspaceId }); },
@@ -158,17 +177,25 @@ function ProjectView({ workspaceId, project }: { workspaceId: string; project: P
         </section>
         <section aria-labelledby={`${id}-decisions`}>
           <h2 id={`${id}-decisions`} className="type-section-title m-0">Decisions served</h2>
-          {project.decisions.length ? <ul className="m-0 mt-3 list-none border-y border-border p-0">
-            {project.decisions.map((decision) => {
-              const chip = project.decisionChips.find((candidate) => candidate.decisionId === decision.id) ?? null;
-              return <li key={decision.id} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 border-t border-border py-4 first:border-t-0">
-                  {decision.number ? <span className="shrink-0 text-sm tabular-nums text-text-muted">D{decision.number}</span> : null}
-                  <Link href={`/workspace/${workspaceId}/decisions/${decision.id}`} className="min-w-0 flex-[1_1_14rem] wrap-anywhere text-base font-medium text-text-primary underline-offset-4 hover:underline">{decision.question}</Link>
-                  <DeliveryChip workspaceId={workspaceId} decisionId={decision.id} chip={chip} />
-                  {chip ? <span className="text-sm tabular-nums text-text-muted">{chip.done} of {chip.total - chip.canceled} done</span> : null}
-              </li>;
-            })}
-          </ul> : <p className="m-0 mt-3 text-text-secondary">This project doesn&apos;t name the decisions it serves. <button type="button" onClick={() => setEditing(true)} className="text-brand-link underline-offset-4 hover:underline">Link decisions</button></p>}
+          {project.decisions.length ? <div className="mt-3"><DataTable
+            label="Decisions served"
+            rows={project.decisions}
+            rowKey={(decision) => decision.id}
+            rowName={(decision) => decision.question}
+            button={(decision) => ({ key: "open", label: "Open", icon: ArrowUpRight, href: `/workspace/${workspaceId}/decisions/${decision.id}` })}
+            actions={(decision) => [
+              { key: "copy", label: "Copy link", icon: Link2, onSelect: () => void copyLink(`/workspace/${workspaceId}/decisions/${decision.id}`) },
+              { key: "remove", label: "Remove from project", icon: X, danger: true, onSelect: () => setUnlinking(decision) },
+            ]}
+            columns={[
+              { key: "decision", header: "Decision", cell: (decision) => <span className="flex min-w-0 items-center gap-2">
+                {decision.number ? <span className="shrink-0 tabular-nums text-text-muted">D{decision.number}</span> : null}
+                <Link href={`/workspace/${workspaceId}/decisions/${decision.id}`} className="min-w-0 truncate font-semibold text-text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring">{decision.question}</Link>
+              </span> },
+              { key: "delivery", header: "Delivery", width: "w-28", from: "sm", cell: (decision) => <DeliveryChip workspaceId={workspaceId} decisionId={decision.id} chip={chipOf(decision.id)} /> },
+              { key: "tasks", header: "Tasks done", width: "w-28", from: "lg", cell: (decision) => { const chip = chipOf(decision.id); return chip ? `${chip.done} of ${chip.total - chip.canceled}` : ""; } },
+            ]}
+          /></div> : <p className="m-0 mt-3 text-text-secondary">This project doesn&apos;t name the decisions it serves. <button type="button" onClick={() => setEditing(true)} className="text-brand-link underline-offset-4 hover:underline">Link decisions</button></p>}
         </section>
       </div>
       <ContextPanel label="Project details">
@@ -191,6 +218,8 @@ function ProjectView({ workspaceId, project }: { workspaceId: string; project: P
       <Board workspaceId={workspaceId} filters={{ project: project.id }} group={group} showCanceled={showCanceled} newTaskDefaults={taskDefaults} label={`${project.name} board`} />
     </div>}
 
+    {notice}
+    {unlinking ? <UnlinkDialog workspaceId={workspaceId} project={project} decision={unlinking} onClose={() => setUnlinking(null)} /> : null}
     {editing ? <ProjectForm workspaceId={workspaceId} project={project} onClose={() => setEditing(false)} /> : null}
     {completing ? <CompleteProjectDialog workspaceId={workspaceId} project={project} onClose={() => setCompleting(false)} /> : null}
     {creatingTask ? <TaskForm workspaceId={workspaceId} open onClose={() => setCreatingTask(false)} defaults={taskDefaults} /> : null}

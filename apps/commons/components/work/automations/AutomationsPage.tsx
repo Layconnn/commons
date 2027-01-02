@@ -1,36 +1,39 @@
 "use client";
 
-import { AlertTriangle, ArrowDown, ArrowUp, LayoutTemplate, Pencil, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowUpDown, LayoutTemplate, Link2, PanelRightOpen, Pencil, Plus, Power, ScrollText, Trash2, X, Zap, ZapOff } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 
 import type { AutomationTemplate, AutomationView, RuleDefinition } from "@repo/validators/automation";
 import { timeAgo } from "@/components/activity/RecentActivity";
-import { Modal } from "@/components/common/Modal";
+import { ActionModal } from "@/components/common/ActionModal";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { Button } from "@/components/ui/Button";
+import { DataTable, RowTitle } from "@/components/ui/DataTable";
+import type { RowAction } from "@/components/ui/RowMenu";
 import { metaDot, metaLine } from "@/components/ui/metaLine";
 import { StatusPill } from "@/components/ui/Canopy";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { SelectField } from "@/components/work/RowFields";
+import { useCopyLink } from "@/components/work/useCopyLink";
 import { EMPTY_COPY, ERROR_COPY } from "@/lib/work/labels";
 import { FAILURE_STREAK_OFF } from "@/lib/work/limits";
 import { actionPhrase, conditionPhrase, summarizeRule } from "@/lib/work/rule-summary";
 import { trpc } from "@/lib/trpc/api-client";
 
-import { iconButtonClasses } from "./ConditionRow";
 import { RuleBuilder } from "./RuleBuilder";
 import { RuleLog } from "./RuleLog";
 import { TemplateGallery } from "./TemplateGallery";
 import { useRuleOptions } from "./useRuleOptions";
 
 // The Automations page (work FRD, F15, FR-61 to FR-69): the workspace's
-// rules in run order, each with its plain-language summary, on or off, last
-// run and runs in the last 30 days; the chosen rule (?rule=<id>, which the
+// rules in run order as a table, each with its plain-language summary, on or
+// off, last run and menu of actions; the chosen rule (?rule=<id>, which the
 // activity feed and managers' notices link to) beside the list with its
 // sentence and its log. Managers create (New rule, From a template), edit,
 // reorder, turn on and off and delete; everyone else reads. Full width: list
-// and detail side by side on wide screens, stacked on phones.
+// and detail side by side on wide screens once a rule is chosen, stacked on phones.
 //
 // Live: automation.changed refetches automation.list, automation.get and
 // automation.runs (lib/live/rules.ts), so another manager's edit or a rule
@@ -77,44 +80,32 @@ export function RuleSwitch({ rule, workspaceId, disabled }: { rule: AutomationVi
   </span>;
 }
 
-function RuleCard({ rule, index, count, selected, workspaceId, canManage, onSelect, onMove }: {
-  rule: AutomationView;
-  index: number;
-  count: number;
-  selected: boolean;
-  workspaceId: string;
-  canManage: boolean;
-  onSelect: () => void;
-  onMove: (delta: -1 | 1) => void;
-}) {
-  const attention = rule.problems.length > 0 || isTurnedOff(rule);
-  return <article
-    aria-label={rule.name}
-    className={`canopy-row flex min-w-0 gap-3 py-4 transition-colors ${selected ? "-mx-3 border-l-[3px] border-brand-action bg-surface px-3 pl-[9px]" : ""}`}
-  >
-    <span aria-hidden="true" className="mt-0.5 hidden w-5 shrink-0 text-sm tabular-nums text-text-muted sm:block">{index + 1}</span>
-    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-      <h3 className="m-0 min-w-0 text-base font-semibold">
-        <button type="button" onClick={onSelect} aria-current={selected ? "true" : undefined} className="max-w-full wrap-anywhere text-left text-text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">
-          {rule.name}
-        </button>
-      </h3>
-      <p className="m-0 line-clamp-2 text-sm text-text-secondary">{rule.summary}</p>
-      <div className={`text-xs text-text-muted ${metaLine}`}>
-        <StatusPill tone={rule.enabled ? "decided" : "neutral"}>{rule.enabled ? "On" : "Off"}</StatusPill>
-        <span>{lastRunLabel(rule)}</span>
-        <span className={metaDot}>{rule.runs30d} {rule.runs30d === 1 ? "run" : "runs"} in 30 days</span>
-        {attention ? <span className="inline-flex items-center gap-1 font-medium text-attention-text"><AlertTriangle size={13} aria-hidden="true" />{isTurnedOff(rule) ? "Turned off after failures" : "Needs a fix"}</span> : null}
-      </div>
-    </div>
-    {canManage ? <div className="flex shrink-0 flex-col items-end gap-2">
-      <RuleSwitch rule={rule} workspaceId={workspaceId} />
-      <div className="flex items-center">
-        <button type="button" onClick={() => onMove(-1)} disabled={index === 0} aria-label={`Move ${rule.name} up`} className={iconButtonClasses}><ArrowUp size={15} aria-hidden="true" /></button>
-        <button type="button" onClick={() => onMove(1)} disabled={index === count - 1} aria-label={`Move ${rule.name} down`} className={iconButtonClasses}><ArrowDown size={15} aria-hidden="true" /></button>
-      </div>
-    </div> : null}
-  </article>;
+// On or off from the list, with what it means, in its own dialog.
+function ToggleRuleDialog({ rule, workspaceId, onClose }: { rule: AutomationView; workspaceId: string; onClose: () => void }) {
+  const utils = trpc.useUtils();
+  const setEnabled = trpc.automation.setEnabled.useMutation({
+    onSuccess: () => {
+      void utils.automation.list.invalidate({ workspaceId });
+      void utils.automation.get.invalidate({ workspaceId, automationId: rule.id });
+    },
+  });
+  const verb = rule.enabled ? "Turn off" : "Turn on";
+  return <ActionModal title={`${verb} this rule?`} description={<>&ldquo;{rule.name}&rdquo; {rule.enabled ? "stops running. Its log stays, and you can turn it on again." : "runs from now on. Nothing that already happened is changed."}</>}
+    confirmLabel={verb} busy={setEnabled.isPending} error={setEnabled.error?.message} onClose={onClose}
+    onConfirm={() => setEnabled.mutate({ workspaceId, automationId: rule.id, enabled: !rule.enabled }, { onSuccess: onClose })} />;
+}
+
+function OrderDialog({ rule, rules, onMove, onClose }: { rule: AutomationView; rules: AutomationView[]; onMove: (rule: AutomationView, target: number) => void; onClose: () => void }) {
+  const index = rules.findIndex((item) => item.id === rule.id);
+  const [target, setTarget] = useState(String(index));
+  const place = (position: number) => {
+    const before = rules.filter((item) => item.id !== rule.id)[position - 1];
+    return position === 0 ? "First" : before ? `${position + 1}, after ${before.name}` : String(position + 1);
+  };
+  return <ActionModal title="Change run order" description={<>Rules run from first to last. &ldquo;{rule.name}&rdquo; is number {index + 1} of {rules.length}.</>} confirmLabel="Save order" disabled={Number(target) === index} onClose={onClose}
+    onConfirm={() => { onMove(rule, Number(target)); onClose(); }}>
+    <SelectField label="Runs" value={target} onChange={setTarget} options={rules.map((_, position) => ({ value: String(position), label: place(position) }))} />
+  </ActionModal>;
 }
 
 function DeleteRuleDialog({ rule, workspaceId, onClose, onDeleted }: { rule: AutomationView; workspaceId: string; onClose: () => void; onDeleted: () => void }) {
@@ -126,20 +117,15 @@ function DeleteRuleDialog({ rule, workspaceId, onClose, onDeleted }: { rule: Aut
       onClose();
     },
   });
-  return <Modal title="Delete this rule?" description={<>&ldquo;{rule.name}&rdquo; stops running and its log is deleted. Changes it already made stay.</>} onClose={onClose} busy={remove.isPending}>
-    {remove.error ? <p role="alert" className="m-0 mb-3 text-sm text-danger">{remove.error.message}</p> : null}
-    <div className="flex flex-wrap justify-end gap-2">
-      <Button variant="ghost" onClick={onClose} disabled={remove.isPending}>Cancel</Button>
-      <Button variant="danger" icon={<Trash2 size={15} aria-hidden="true" />} disabled={remove.isPending} onClick={() => remove.mutate({ workspaceId, automationId: rule.id })}>{remove.isPending ? "Deleting…" : "Delete rule"}</Button>
-    </div>
-  </Modal>;
+  return <ActionModal title="Delete this rule?" description={<>&ldquo;{rule.name}&rdquo; stops running and its log is deleted. Changes it already made stay.</>} confirmLabel="Delete rule" busyLabel="Deleting…" danger
+    busy={remove.isPending} error={remove.error?.message} onClose={onClose} onConfirm={() => remove.mutate({ workspaceId, automationId: rule.id })} />;
 }
 
 type DetailTab = "rule" | "log";
 
-function RuleDetail({ rule, workspaceId, canManage, onEdit, onDelete }: { rule: AutomationView; workspaceId: string; canManage: boolean; onEdit: () => void; onDelete: () => void }) {
+function RuleDetail({ rule, workspaceId, canManage, initialTab, onEdit, onDelete, onClose }: { rule: AutomationView; workspaceId: string; canManage: boolean; initialTab: DetailTab; onEdit: () => void; onDelete: () => void; onClose: () => void }) {
   const id = useId();
-  const [tab, setTab] = useState<DetailTab>("rule");
+  const [tab, setTab] = useState<DetailTab>(initialTab);
   const { names } = useRuleOptions(workspaceId);
   const conditions = rule.conditions.map((condition) => conditionPhrase(condition, names)).filter((phrase): phrase is string => Boolean(phrase));
   // "A task's status changes from Todo to In review": the trigger with its from and to.
@@ -156,6 +142,7 @@ function RuleDetail({ rule, workspaceId, canManage, onEdit, onDelete }: { rule: 
           <Button size="sm" variant="secondary" icon={<Pencil size={14} aria-hidden="true" />} onClick={onEdit}>Edit</Button>
           <Button size="sm" variant="ghost" icon={<Trash2 size={14} aria-hidden="true" />} onClick={onDelete} aria-label={`Delete ${rule.name}`}>Delete</Button>
         </> : <StatusPill tone={rule.enabled ? "decided" : "neutral"}>{rule.enabled ? "On" : "Off"}</StatusPill>}
+        <Button size="sm" variant="ghost" icon={<X size={15} aria-hidden="true" />} onClick={onClose}>Close</Button>
       </div>
     </header>
 
@@ -191,7 +178,9 @@ export function AutomationsPage({ workspaceId }: { workspaceId: string }) {
   const reorder = trpc.automation.reorder.useMutation({ onSettled: () => void utils.automation.list.invalidate({ workspaceId }) });
   const [editing, setEditing] = useState<Editing>(null);
   const [gallery, setGallery] = useState(false);
-  const [deleting, setDeleting] = useState<AutomationView | null>(null);
+  const [dialog, setDialog] = useState<{ kind: "toggle" | "order" | "delete"; rule: AutomationView } | null>(null);
+  const [detailTab, setDetailTab] = useState<DetailTab>("rule");
+  const { copyLink, notice } = useCopyLink();
   const [announcement, setAnnouncement] = useState("");
 
   const list = rules.data ?? [];
@@ -201,27 +190,34 @@ export function AutomationsPage({ workspaceId }: { workspaceId: string }) {
   const selected = list.find((rule) => rule.id === requested) ?? null;
   const on = list.filter((rule) => rule.enabled).length;
 
-  const select = (automationId: string | null) => {
+  const select = (automationId: string | null, tab: DetailTab = "rule") => {
+    setDetailTab(tab);
     router.replace(`/workspace/${workspaceId}/automations${automationId ? `?rule=${automationId}` : ""}`, { scroll: false });
   };
 
   // A rule deleted elsewhere leaves the detail.
   useEffect(() => {
-    if (requested && rules.data && !selected) select(null);
+    if (requested && rules.data && !selected) router.replace(`/workspace/${workspaceId}/automations`, { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requested, rules.data, selected]);
 
-  const move = (index: number, delta: -1 | 1) => {
-    const rule = list[index];
-    const target = index + delta;
-    if (!rule || target < 0 || target >= list.length) return;
+  const move = (rule: AutomationView, target: number) => {
     // beforeId is the rule that ends up just above, afterId the one just below.
     const others = list.filter((item) => item.id !== rule.id);
-    const above = others[target - 1] ?? null;
-    const below = others[target] ?? null;
-    reorder.mutate({ workspaceId, automationId: rule.id, beforeId: above?.id ?? null, afterId: below?.id ?? null });
+    reorder.mutate({ workspaceId, automationId: rule.id, beforeId: others[target - 1]?.id ?? null, afterId: others[target]?.id ?? null });
     setAnnouncement(`${rule.name} moved to position ${target + 1} of ${list.length}.`);
   };
+
+  const actionsOf = (rule: AutomationView): RowAction[] => [
+    { key: "log", label: "View log", icon: ScrollText, onSelect: () => select(rule.id, "log") },
+    ...(canManage ? [
+      { key: "edit", label: "Edit", icon: Pencil, onSelect: () => setEditing({ mode: "edit" as const, rule }) },
+      { key: "toggle", label: rule.enabled ? "Turn off" : "Turn on", icon: Power, onSelect: () => setDialog({ kind: "toggle" as const, rule }) },
+      ...(list.length > 1 ? [{ key: "order", label: "Change run order", icon: ArrowUpDown, onSelect: () => setDialog({ kind: "order" as const, rule }) }] : []),
+    ] : []),
+    { key: "copy", label: "Copy link", icon: Link2, onSelect: () => void copyLink(`/workspace/${workspaceId}/automations?rule=${rule.id}`) },
+    ...(canManage ? [{ key: "delete", label: "Delete", icon: Trash2, danger: true, onSelect: () => setDialog({ kind: "delete" as const, rule }) }] : []),
+  ];
 
   const pickTemplate = (template: AutomationTemplate) => {
     setGallery(false);
@@ -258,39 +254,43 @@ export function AutomationsPage({ workspaceId }: { workspaceId: string }) {
         </div> : null}
       </div> : null}
 
-      {list.length ? <div className="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
+      {list.length ? <div className={`grid min-w-0 grid-cols-1 gap-8 ${selected ? "lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]" : ""}`}>
         <section aria-labelledby="rules-heading" className="flex min-w-0 flex-col gap-3">
           <div className="flex items-baseline justify-between gap-2">
             <h2 id="rules-heading" className="type-card-title m-0">Rules, in run order</h2>
             <span className="text-sm text-text-muted">{list.length} of 25</span>
           </div>
-          <ul aria-label="Rules" className="canopy-stagger m-0 list-none border-y border-border p-0">
-            {list.map((rule, index) => <li key={rule.id} className="min-w-0 border-t border-border first:border-t-0">
-              <RuleCard
-                rule={rule}
-                index={index}
-                count={list.length}
-                selected={rule.id === selected?.id}
-                workspaceId={workspaceId}
-                canManage={canManage}
-                onSelect={() => select(rule.id)}
-                onMove={(delta) => move(index, delta)}
-              />
-            </li>)}
-          </ul>
+          <DataTable
+            label="Rules"
+            rows={list}
+            rowKey={(rule) => rule.id}
+            rowName={(rule) => rule.name}
+            button={(rule) => ({ key: "view", label: "View rule", icon: PanelRightOpen, onSelect: () => select(rule.id) })}
+            details={false}
+            actions={actionsOf}
+            rowProps={(rule) => ({ className: rule.id === selected?.id ? "bg-surface-hover shadow-[inset_3px_0_0_var(--color-brand-action)]" : "", "aria-current": rule.id === selected?.id ? "true" : undefined })}
+            columns={[
+              { key: "rule", header: "Rule", cell: (rule) => <RowTitle icon={<span className={rule.id === selected?.id ? "pl-3" : ""}>{rule.problems.length || isTurnedOff(rule)
+                ? <><AlertTriangle size={15} aria-hidden="true" className="text-attention-text" /><span className="sr-only">{isTurnedOff(rule) ? "Turned off after failures" : "Needs a fix"}: </span></>
+                : rule.enabled ? <Zap size={15} aria-hidden="true" /> : <ZapOff size={15} aria-hidden="true" />}</span>}>
+                <button type="button" onClick={() => select(rule.id)} className="max-w-full truncate align-bottom underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring">{rule.name}</button>
+              </RowTitle> },
+              { key: "state", header: "State", width: "w-16", from: "sm", cell: (rule) => rule.enabled ? "On" : "Off" },
+              { key: "does", header: "What it does", width: "w-80", from: "lg", cell: (rule) => rule.summary },
+              { key: "last", header: "Last run", width: "w-36", from: "xl", cell: (rule) => lastRunLabel(rule) },
+            ]}
+          />
         </section>
-        <div className="min-w-0">
-          {selected ? <RuleDetail
-            key={selected.id}
+        {selected ? <div className="min-w-0"><RuleDetail
+            key={`${selected.id}-${detailTab}`}
+            initialTab={detailTab}
+            onClose={() => select(null)}
             rule={selected}
             workspaceId={workspaceId}
             canManage={canManage}
             onEdit={() => setEditing({ mode: "edit", rule: selected })}
-            onDelete={() => setDeleting(selected)}
-          /> : <div className="lg:border-l lg:border-border lg:py-2 lg:pl-8">
-            <p className="m-0 max-w-[48ch] text-text-secondary">Choose a rule to see what it does and its log.</p>
-          </div>}
-        </div>
+            onDelete={() => setDialog({ kind: "delete", rule: selected })}
+          /></div> : null}
       </div> : null}
     </div>
 
@@ -302,6 +302,9 @@ export function AutomationsPage({ workspaceId }: { workspaceId: string }) {
       onClose={() => setEditing(null)}
       onSaved={(automationId) => select(automationId)}
     /> : null}
-    {deleting ? <DeleteRuleDialog rule={deleting} workspaceId={workspaceId} onClose={() => setDeleting(null)} onDeleted={() => select(null)} /> : null}
+    {notice}
+    {dialog?.kind === "toggle" ? <ToggleRuleDialog rule={dialog.rule} workspaceId={workspaceId} onClose={() => setDialog(null)} /> : null}
+    {dialog?.kind === "order" ? <OrderDialog rule={dialog.rule} rules={list} onMove={move} onClose={() => setDialog(null)} /> : null}
+    {dialog?.kind === "delete" ? <DeleteRuleDialog rule={dialog.rule} workspaceId={workspaceId} onClose={() => setDialog(null)} onDeleted={() => { if (dialog.rule.id === selected?.id) select(null); }} /> : null}
   </div>;
 }
