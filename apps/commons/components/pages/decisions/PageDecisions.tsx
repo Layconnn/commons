@@ -59,7 +59,7 @@ function PageDecisionTable({ workspaceId, items }: { workspaceId: string; items:
       rowName={(item) => item.decision.question ?? "Decision"}
       columns={[
         { key: "question", header: "Decision", cell: (item) => <RowTitle icon={<Gavel size={15} aria-hidden="true" />}><RowLink href={href(item)}>{item.decision.question ?? "Decision"}</RowLink></RowTitle> },
-        { key: "status", header: "Status", width: "w-28", from: "sm", cell: (item) => item.decision.status ? <DecisionStatus status={item.decision.status} /> : "Unknown" },
+        { key: "status", header: "Status", width: "w-24 @min-[30rem]:w-28", cell: (item) => item.decision.status ? <DecisionStatus status={item.decision.status} /> : "Unknown" },
         { key: "how", header: "How", width: "w-32", from: "lg", cell: (item) => item.sourced ? "Proposed here" : "Embedded" },
         { key: "owner", header: "Owner", width: "w-32", from: "lg", cell: (item) => item.decision.owner?.label ?? "No owner" },
         { key: "reviews", header: "Reviews", width: "w-36", from: "xl", cell: (item) => reviewProgress(item.decision.reviews) ?? "No reviewers" },

@@ -125,7 +125,7 @@ export function Timeline({ workspaceId }: { workspaceId: string }) {
               <RowLink href={`/workspace/${workspaceId}/decisions/${item.id}`} className={item.status === "SUPERSEDED" ? "text-text-muted line-through decoration-text-muted/60" : ""}>{item.question}</RowLink>
             </RowTitle> },
             { key: "day", header: "Day", width: "w-20", from: "sm", cell: (item) => <time dateTime={new Date(item.at).toISOString()}>{dayLabel(item.at)}</time> },
-            { key: "status", header: "Status", width: "w-28", from: "sm", cell: (item) => <DecisionStatus status={item.status} /> },
+            { key: "status", header: "Status", width: "w-24 @min-[30rem]:w-28", cell: (item) => <DecisionStatus status={item.status} /> },
             { key: "type", header: "Type", width: "w-28", from: "xl", cell: (item) => DECISION_TYPE_LABELS[item.type] },
             { key: "owner", header: "Owner", width: "w-32", from: "lg", cell: (item) => item.owner?.label ?? <span className="text-attention-text">No owner</span> },
             { key: "confidence", header: "Confidence", width: "w-40", from: "xl", cell: (item) => item.confidence ? CONFIDENCE_LABELS[item.confidence] : "Not set" },

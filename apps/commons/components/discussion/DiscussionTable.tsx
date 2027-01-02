@@ -58,7 +58,7 @@ export function DiscussionTable({ workspaceId, label, discussions, canManage }: 
           const author = resolveUserIdentity(item.author);
           return <RowTitle icon={<UserAvatar name={author.avatarName} photo={author.photo} className="size-8" />}><RowLink href={href(item)}>{item.title}</RowLink></RowTitle>;
         } },
-        { key: "decision", header: "Decision", width: "w-28", from: "sm", cell: (item) => item.decision ? <DecisionStatus status={item.decision.status} /> : "None yet" },
+        { key: "decision", header: "Decision", width: "w-24 @min-[30rem]:w-28", cell: (item) => item.decision ? <DecisionStatus status={item.decision.status} /> : "None yet" },
         { key: "replies", header: "Replies", width: "w-20", from: "md", align: "right", cell: (item) => item.replies },
         { key: "last", header: "Last reply", width: "w-36", from: "lg", cell: (item) => item.lastReplyAt ? <time dateTime={new Date(item.lastReplyAt).toISOString()}>{timeAgo(item.lastReplyAt)}</time> : "No replies yet" },
         { key: "by", header: "Started by", width: "w-36", from: "xl", cell: (item) => resolveUserIdentity(item.author).label },

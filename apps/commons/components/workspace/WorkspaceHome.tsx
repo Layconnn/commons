@@ -145,7 +145,7 @@ function LatestDecisions({ workspaceId }: { workspaceId: string }) {
         { key: "question", header: "Decision", cell: (decision) => <RowTitle>
           <RowLink href={`/workspace/${workspaceId}/decisions/${decision.id}`} className={decision.status === "SUPERSEDED" ? "text-text-secondary line-through decoration-text-muted/60" : ""}>{decision.question}</RowLink>
         </RowTitle> },
-        { key: "status", header: "Status", width: "w-28", from: "sm", cell: (decision) => <DecisionStatus status={decision.status} /> },
+        { key: "status", header: "Status", width: "w-24 @min-[30rem]:w-28", cell: (decision) => <DecisionStatus status={decision.status} /> },
         { key: "by", header: "Proposed by", width: "w-32", from: "lg", cell: (decision) => decision.createdByLabel },
         { key: "updated", header: "Updated", width: "w-32", from: "lg", cell: (decision) => timeAgo(decision.updatedAt) },
       ]}

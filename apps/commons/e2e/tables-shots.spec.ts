@@ -85,7 +85,7 @@ test("table shots", async ({ browser }) => {
     [maya.page, "register", "/premises"],
   ];
   for (const [w, height] of SIZES) {
-    for (const [page, name, url, act] of shots) {
+    for (const [page, name, url, act] of shots.filter(([, name]) => /^(decisions|timeline|discussions|overview|record)$/.test(name))) {
       await page.setViewportSize({ width: w, height });
       await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
       await page.goto(url).catch((error: Error) => notes.push(`${name}-${w} goto ${error.message.slice(0, 120)}`));

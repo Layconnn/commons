@@ -79,17 +79,17 @@ export function DataTable<Row>({ label, columns, rows, rowKey, rowName, button, 
   const hasButton = details === "button" || rows.some((row) => button?.(row));
   const hasMenu = details || Boolean(actions) || hasButton;
 
-  // Widths are on the cells too: a hidden header does not size the columns.
+  // The first row sizes the columns, so a hidden header stays in the table, with no height.
   const actionsWidth = hasButton ? "w-11 @min-[42rem]:w-52" : "w-11";
 
   return <div className="@container min-w-0">
     <table aria-label={label} className="w-full table-fixed border-collapse border-b border-border text-sm">
-      <thead className={hideHeader ? "sr-only" : undefined}>
+      <thead>
         <tr>
-          {columns.map((column) => <th key={column.key} scope="col" className={`truncate py-2.5 pr-4 text-xs font-semibold text-text-secondary ${column.align === "right" ? "text-right" : "text-left"} ${column.width ?? ""} ${column.from ? shown[column.from] : ""}`}>
-            {column.quiet ? <span className="sr-only">{column.header}</span> : column.header}
+          {columns.map((column) => <th key={column.key} scope="col" className={`truncate ${hideHeader ? "p-0" : "py-2.5 pr-4"} text-xs font-semibold text-text-secondary ${column.align === "right" ? "text-right" : "text-left"} ${column.width ?? ""} ${column.from ? shown[column.from] : ""}`}>
+            {column.quiet || hideHeader ? <span className="sr-only">{column.header}</span> : column.header}
           </th>)}
-          {hasMenu ? <th scope="col" className={actionsWidth}><span className="sr-only">Actions</span></th> : null}
+          {hasMenu ? <th scope="col" className={`p-0 ${actionsWidth}`}><span className="sr-only">Actions</span></th> : null}
         </tr>
       </thead>
       <tbody>
