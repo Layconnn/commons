@@ -56,7 +56,7 @@ export function WorkspaceStorage({ workspaceId }: { workspaceId: string }) {
     </div>
 
     <div className={card}>
-      <h3 className="m-0 text-base font-semibold text-text-primary">Largest files</h3>
+      <h3 className="m-0 font-serif text-lg leading-snug text-text-primary">Largest files</h3>
       {largest.length ? <ol aria-label="Largest files" className="m-0 mt-3 list-none p-0">
         {largest.map((file) => <li key={file.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 border-t border-border py-3 first:border-t-0 first:pt-0">
           <span className="min-w-0 flex-1 basis-56 truncate text-sm font-semibold text-text-primary" title={file.fileName}>{file.fileName}</span>

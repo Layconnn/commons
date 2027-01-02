@@ -35,9 +35,11 @@ async function shoot(page: Page, name: string, url: string) {
       const wide = await page.evaluate(() => {
         const out = [...document.querySelectorAll("main *")].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 1 && b.right > innerWidth + 1 && !e.closest(".overflow-x-auto, .overflow-auto, .overflow-hidden"); }).slice(0, 3).map((e) => `${e.tagName}.${String(e.className).slice(0, 60)}`);
         const small = [...document.querySelectorAll("main *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim()) && e.getBoundingClientRect().width > 1 && parseFloat(getComputedStyle(e).fontSize) < 13).slice(0, 4).map((e) => `${getComputedStyle(e).fontSize} ${e.textContent?.slice(0, 30)}`);
-        return { sideways: document.documentElement.scrollWidth - innerWidth, out, small };
+        // A word, up to its hyphens and dots, whose letters sit on more than one line.
+        const broken = [...document.querySelectorAll("table *, [role=table] *, main li *")].flatMap((e) => [...e.childNodes].filter((n) => n.nodeType === 3).flatMap((n) => [...(n.textContent ?? "").matchAll(/[A-Za-z0-9]+/g)].filter((m) => { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); return r.getClientRects().length > 1; }).map((m) => m[0]))).slice(0, 8);
+        return { broken, sideways: document.documentElement.scrollWidth - innerWidth, out, small };
       });
-      if (wide.sideways > 0 || wide.out.length || wide.small.length) log[`${name}-${w}`] = wide;
+      if (wide.sideways > 0 || wide.out.length || wide.small.length || wide.broken.length) log[`${name}-${w}`] = wide;
     }
   } catch (error) { log[`${name}-error`] = String(error).slice(0, 400); }
   writeFileSync(`${OUT}/log-${test.info().title.replaceAll(" ", "-")}.json`, JSON.stringify(log, null, 1));

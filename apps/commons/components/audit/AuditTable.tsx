@@ -34,12 +34,12 @@ function Actor({ entry }: { entry: AuditEntry }) {
       ? <UserAvatar name={actor.label} photo={actor.avatarKey} className="size-8 text-xs" />
       : <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-active text-text-secondary"><Machine size={14} /></span>}
     <div className="min-w-0">
-      <span className="block wrap-anywhere font-medium text-text-primary">{actor.label}</span>
+      <span className="block font-medium text-text-primary">{actor.label}</span>
       <span className="mt-1 flex flex-wrap items-center gap-1">
         {role ? <span className={chip}>{ROLE_LABELS[role] ?? role}{actor.role ? null : <span className="whitespace-pre text-text-muted"> now</span>}</span> : null}
-        {actor.guest && actor.emailDomain ? <span className="wrap-anywhere text-xs text-text-muted">{actor.emailDomain}</span> : null}
+        {actor.guest && actor.emailDomain ? <span className="text-xs text-text-muted">{actor.emailDomain}</span> : null}
         {!role && actor.id ? <span className="text-xs text-text-muted">No longer a member</span> : null}
-        {actor.teams.map((team) => <span key={team.id} className={`${chip} wrap-anywhere`}>@{team.handle}</span>)}
+        {actor.teams.map((team) => <span key={team.id} className={chip}>@{team.handle}</span>)}
       </span>
     </div>
   </div>;
@@ -70,8 +70,8 @@ function Row({ entry }: { entry: AuditEntry }) {
         </time>
       </td>
       <td role="cell" className={cell}><Actor entry={entry} /></td>
-      <td role="cell" className={`${cell} wrap-anywhere text-text-secondary`}><span className="@3xl:sr-only">How: </span>{viaLabel(entry.via.kind, entry.via.label)}</td>
-      <td role="cell" className={`${cell} wrap-anywhere leading-6 text-text-secondary @3xl:py-3`}><Sentence entry={entry} /></td>
+      <td role="cell" className={`${cell} text-text-secondary`}><span className="@3xl:sr-only">How: </span>{viaLabel(entry.via.kind, entry.via.label)}</td>
+      <td role="cell" className={`${cell} leading-6 text-text-secondary @3xl:py-3`}><Sentence entry={entry} /></td>
       <td role="cell" className={`${cell} @3xl:text-right ${entry.details ? "" : "@max-3xl:hidden"}`}>
         {entry.details ? <button
           type="button"
@@ -93,7 +93,7 @@ function Row({ entry }: { entry: AuditEntry }) {
 export function AuditTable({ entries }: { entries: AuditEntry[] }) {
   const th = `${tableClasses.th} whitespace-nowrap`;
   // The columns need the room, not the window: beside the side menu a tablet has too little.
-  return <div className="@container"><table role="table" className={`${tableClasses.table} wrap-break-word @max-3xl:block`}>
+  return <div className="@container"><table role="table" className={`${tableClasses.table} table-fixed @max-3xl:block`}>
     <caption className="sr-only">Audit log, newest first</caption>
     <thead role="rowgroup" className="@max-3xl:sr-only">
       <tr role="row">

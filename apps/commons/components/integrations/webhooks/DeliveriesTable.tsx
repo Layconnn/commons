@@ -26,14 +26,14 @@ export function DeliveriesTable({ workspaceId, endpointId, enabled }: { workspac
   return <section aria-labelledby="deliveries-title" className="mt-9 min-w-0">
     <h3 id="deliveries-title" className="type-card-title m-0">Deliveries</h3>
     <p className="m-0 mt-1.5 text-xs text-text-muted">The last 30 days, newest first.</p>
-    <div className="mt-3">
+    <div className="@container mt-3">
       {query.isLoading ? <LoadingState label="Loading deliveries…" /> : null}
       {query.error && !query.data ? <ErrorState title="Could not load deliveries" description="Please try again in a moment." onRetry={() => void query.refetch()} retrying={query.isFetching} /> : null}
       {query.data && !deliveries.length ? <p className="m-0 border-y border-border py-6 text-sm text-text-secondary">
         Nothing sent yet. {enabled ? "Send a test event to check the address." : "Turn the endpoint on to receive events."}
       </p> : null}
       {deliveries.length ? <>
-        <div className="border-y border-border max-sm:hidden">
+        <div className="border-y border-border @max-3xl:hidden">
           <TableFrame label="Deliveries">
             <table className={`${tableClasses.table} min-w-[44rem]`}>
               <caption className="sr-only">Deliveries to this endpoint, newest first</caption>
@@ -54,7 +54,7 @@ export function DeliveriesTable({ workspaceId, endpointId, enabled }: { workspac
             </table>
           </TableFrame>
         </div>
-        <ul aria-label="Deliveries" className="m-0 list-none divide-y divide-border border-y border-border p-0 sm:hidden">
+        <ul aria-label="Deliveries" className="m-0 list-none divide-y divide-border border-y border-border p-0 @3xl:hidden">
           {deliveries.map((delivery) => <li key={delivery.id} className="py-3.5">
             <div className="flex items-center justify-between gap-3">
               <button type="button" className={`min-h-9 min-w-0 wrap-anywhere pointer-coarse:min-h-11 ${openClasses}`} onClick={() => setOpen(delivery.id)}>{delivery.eventType}<span className="sr-only"> details</span></button>

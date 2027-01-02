@@ -65,9 +65,9 @@ const cellName = "w-24 shrink-0 text-xs font-semibold leading-5 text-text-muted 
 
 function GuestTable({ workspaceId, viewerRole, guests, canPromote, onOpen }: { workspaceId: string; viewerRole: string | undefined; guests: GuestView[]; canPromote: boolean; onOpen: (kind: "access" | "ends" | "promote" | "remove", userId: string) => void }) {
   return <div className="@container mt-4 min-w-0"><TableFrame label="Guests">
-    <table className={`${tableClasses.table} wrap-break-word @max-5xl:block`}>
+    <table className={`${tableClasses.table} @5xl:table-fixed @max-5xl:block`}>
       <thead className="@max-5xl:sr-only">
-        <tr>{["Guest", "Invited by", "Can open", "Ends", "Last active"].map((name) => <th key={name} scope="col" className={`${tableClasses.th} whitespace-nowrap`}>{name}</th>)}<th scope="col" className={tableClasses.th}><span className="sr-only">Actions</span></th></tr>
+        <tr>{[["Guest", ""], ["Invited by", "w-[12%]"], ["Can open", "w-[20%]"], ["Ends", "w-28"], ["Last active", "w-32"]].map(([name, width]) => <th key={name} scope="col" className={`${tableClasses.th} whitespace-nowrap ${width}`}>{name}</th>)}<th scope="col" className={`${tableClasses.th} w-64`}><span className="sr-only">Actions</span></th></tr>
       </thead>
       <tbody className="@max-5xl:block">
         {guests.map((guest) => <tr key={guest.userId} className={`${tableClasses.row} @max-5xl:block @max-5xl:py-3.5`}>
@@ -75,18 +75,18 @@ function GuestTable({ workspaceId, viewerRole, guests, canPromote, onOpen }: { w
             <span className="flex min-w-0 items-center gap-3">
               <UserAvatar name={guest.label} photo={guest.avatarKey} className="size-9" />
               <span className="min-w-0">
-                <span className="block wrap-anywhere font-semibold text-text-primary">{guest.label}</span>
-                <span className="block wrap-anywhere text-xs text-text-muted">@{guest.username}{guest.emailDomain ? ` · ${guest.emailDomain}` : ""}</span>
+                <span className="block font-semibold text-text-primary">{guest.label}</span>
+                <span className="block text-xs text-text-muted">@{guest.username}{guest.emailDomain ? ` · ${guest.emailDomain}` : ""}</span>
                 <NoTwoStep workspaceId={workspaceId} userId={guest.userId} viewerRole={viewerRole} />
               </span>
             </span>
           </th>
           <td className={cell}><span aria-hidden="true" className={cellName}>Invited by</span><span className="text-text-secondary">{guest.invitedBy?.label ?? "Unknown"}</span></td>
-          <td className={cell}><span aria-hidden="true" className={cellName}>Can open</span><span className="min-w-0 wrap-anywhere text-text-secondary">{sharedSummary(guest)}</span></td>
+          <td className={cell}><span aria-hidden="true" className={cellName}>Can open</span><span className="min-w-0 text-text-secondary">{sharedSummary(guest)}</span></td>
           <td className={cell}><span aria-hidden="true" className={cellName}>Ends</span><span className="whitespace-nowrap text-text-secondary">{guest.expiresAt ? dayLabel(guest.expiresAt) : "No end date"}</span></td>
           <td className={cell}><span aria-hidden="true" className={cellName}>Last active</span><span className="whitespace-nowrap text-text-secondary">{guest.lastActiveAt ? timeAgo(guest.lastActiveAt) : "Not yet"}</span></td>
           <td className={`${tableClasses.td} @max-5xl:block @max-5xl:px-0 @max-5xl:pb-0 @max-5xl:pt-2`}>
-            <span className="flex flex-wrap gap-1 @5xl:max-w-64 @5xl:justify-end @7xl:max-w-none @7xl:flex-nowrap">
+            <span className="flex flex-wrap gap-1 @5xl:justify-end">
               <Button size="sm" aria-label={`Edit access for ${guest.label}`} onClick={() => onOpen("access", guest.userId)}>Edit access</Button>
               <Button size="sm" variant="ghost" aria-label={`Change end date for ${guest.label}`} onClick={() => onOpen("ends", guest.userId)}>Change end date</Button>
               {canPromote ? <Button size="sm" variant="ghost" aria-label={`Make member: ${guest.label}`} onClick={() => onOpen("promote", guest.userId)}>Make member</Button> : null}
@@ -116,7 +116,7 @@ function PendingInvites({ workspaceId, pending }: { workspaceId: string; pending
     <ul className="mt-3 border-t border-border">
       {pending.map((invite) => <li key={invite.inviteId} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border py-3 text-sm">
         <span className="min-w-0">
-          <span className="block wrap-anywhere font-semibold text-text-primary">{invite.label}</span>
+          <span className="block font-semibold text-text-primary">{invite.label}</span>
           <span className="block text-xs text-text-muted">{invite.grantCount === 1 ? "1 item" : `${invite.grantCount} items`} · link works until {dayLabel(invite.expiresAt)}</span>
         </span>
         <Button size="sm" variant="ghost" disabled={revokeInvite.isPending} aria-label={`Revoke the invite for ${invite.label}`} onClick={() => revokeInvite.mutate({ workspaceId, inviteId: invite.inviteId })}>Revoke</Button>

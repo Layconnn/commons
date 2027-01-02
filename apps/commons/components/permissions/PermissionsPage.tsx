@@ -87,7 +87,7 @@ export function PermissionsPage({ workspaceId }: { workspaceId: string }) {
       {problem ? <p role="alert" className="m-0 mt-3 border-l-[3px] border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{problem}</p> : null}
 
       <div className="mt-4 border-y border-border">
-        <table role="table" className="w-full border-collapse text-sm @max-2xl:block">
+        <table role="table" className="w-full border-collapse text-sm wrap-break-word @max-2xl:block">
           <caption className="sr-only">Permissions, the lowest role that holds each one, and the teams and people it is granted to</caption>
           <thead role="rowgroup" className="@max-2xl:sr-only">
             <tr role="row">

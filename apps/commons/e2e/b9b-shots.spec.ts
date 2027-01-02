@@ -1,6 +1,6 @@
 // TEMPORARY: pictures of settings, people, sign-in and public pages. Removed before merge.
 import { mkdirSync, writeFileSync } from "node:fs";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { test, type Page } from "@playwright/test";
 import { db, sharedWorkspace, signUp } from "./helpers/live";
 import { motionSettled } from "./helpers/motion";
@@ -36,9 +36,11 @@ async function shoot(page: Page, name: string, url: string, prepare?: () => Prom
       const wide = await page.evaluate(() => {
         const out = [...document.querySelectorAll("main *")].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 1 && b.right > innerWidth + 1 && !e.closest(".overflow-x-auto, .overflow-auto, .overflow-hidden"); }).slice(0, 3).map((e) => `${e.tagName}.${String(e.className).slice(0, 60)}`);
         const small = [...document.querySelectorAll("main *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim()) && e.getBoundingClientRect().width > 1 && parseFloat(getComputedStyle(e).fontSize) < 13).slice(0, 4).map((e) => `${getComputedStyle(e).fontSize} ${e.textContent?.slice(0, 30)}`);
-        return { sideways: document.documentElement.scrollWidth - innerWidth, out, small };
+        // A word, up to its hyphens and dots, whose letters sit on more than one line.
+        const broken = [...document.querySelectorAll("table *, [role=table] *, main li *")].flatMap((e) => [...e.childNodes].filter((n) => n.nodeType === 3).flatMap((n) => [...(n.textContent ?? "").matchAll(/[A-Za-z0-9]+/g)].filter((m) => { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); return r.getClientRects().length > 1; }).map((m) => m[0]))).slice(0, 8);
+        return { broken, sideways: document.documentElement.scrollWidth - innerWidth, out, small };
       });
-      if (wide.sideways > 0 || wide.out.length || wide.small.length) log[`${name}-${w}`] = wide;
+      if (wide.sideways > 0 || wide.out.length || wide.small.length || wide.broken.length) log[`${name}-${w}`] = wide;
     }
   } catch (error) { log[`${name}-error`] = String(error).slice(0, 400); }
   writeFileSync(`${OUT}/log-${test.info().title.replaceAll(" ", "-")}.json`, JSON.stringify(log, null, 1));
@@ -61,7 +63,7 @@ test("personal and public", async ({ browser, page }) => {
   await page.goto("/login");
   log["login-preloads"] = await page.evaluate(() => [...document.querySelectorAll("link[rel=preload][as=font]")].map((e) => e.getAttribute("href")));
   log["login-fonts"] = await page.evaluate(() => performance.getEntriesByType("resource").filter((e) => /woff2?/.test(e.name)).map((e) => e.name.split("/").at(-1)));
-  const token = randomUUID().replaceAll("-", "");
+  const token = randomBytes(32).toString("base64url");
   await prisma.workspaceInvite.create({ data: { workspaceId: ws.id, createdById: maya.id, tokenHash: createHash("sha256").update(token).digest("hex"), role: "MEMBER", name: "Design team", expiresAt: ahead(7) } });
   await prisma.apiToken.create({ data: { id: `p${randomUUID().slice(0, 11)}`, kind: "PERSONAL", name: "Release notes script", userId: maya.id, allWorkspaces: true, scopes: ["read", "decisions:write"], secretHash: randomUUID(), lastFour: "x7Qk", expiresAt: ahead(30), createdById: maya.id, createdByLabel: "Maya Okafor" } });
   for (const [name, url] of [["login", "/login"], ["login-message", "/login?error=cancelled&provider=google"], ["register", "/register"], ["join-bad", "/join/not-a-real-token"], ["unsubscribe", "/unsubscribe/not-a-real-token"], ["developers", "/developers"], ["offline", "/offline"], ["landing", "/"]] as const) await shoot(page, name, url);
