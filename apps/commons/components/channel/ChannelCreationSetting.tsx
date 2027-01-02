@@ -33,18 +33,18 @@ export function ChannelCreationSetting({ workspaceId, canManage }: ChannelCreati
   const error = channelError(setCreationPolicy.error, "Could not save. Please try again.");
   // The same section shape as the rest of workspace settings.
   return <section aria-labelledby="channel-creation-title" className="mt-8">
-    <h2 id="channel-creation-title" className="type-canopy-label m-0">Channels</h2>
-    <p className="m-0 mt-1.5 max-w-[60ch] text-sm leading-6 text-text-muted">Who can create channels in this workspace.</p>
-    <fieldset className="mt-3 rounded-sm border border-border bg-surface p-5 sm:p-6">
+    <h2 id="channel-creation-title" className="type-card-title m-0">Channels</h2>
+    <p className="m-0 mt-1.5 max-w-[60ch] text-sm leading-6 text-text-secondary">Who can create channels in this workspace.</p>
+    <fieldset className="mt-3 min-w-0">
       <legend className="sr-only">Who can create channels</legend>
-      <div className="space-y-2">
+      <div className="divide-y divide-border border-y border-border">
         {OPTIONS.map((option) => {
           const checked = current === option.value;
-          return <label key={option.value} className={`flex min-h-11 items-start gap-3 rounded-sm border px-3 py-2.5 ${checked ? "border-brand-link bg-callout" : "border-border"} ${editable ? "cursor-pointer hover:bg-surface-hover" : ""}`}>
+          return <label key={option.value} className={`flex min-h-11 items-start gap-3 py-3 ${editable ? "cursor-pointer hover:bg-surface-hover" : ""}`}>
             <input type="radio" name={name} value={option.value} checked={checked} disabled={!editable || setCreationPolicy.isPending}
               onChange={() => { setChoosing(option.value); setCreationPolicy.mutate({ workspaceId, policy: option.value }, { onSettled: () => setChoosing(null) }); }} className="mt-0.5 size-4 accent-[var(--color-brand-action)]" />
             <span className="min-w-0 text-sm">
-              <span className="block font-medium text-text-primary">{option.label}</span>
+              <span className="block font-semibold text-text-primary">{option.label}</span>
               <span className="block text-xs leading-5 text-text-muted">{option.hint}</span>
             </span>
           </label>;
@@ -52,7 +52,7 @@ export function ChannelCreationSetting({ workspaceId, canManage }: ChannelCreati
       </div>
       {error ? <p role="alert" className="mt-3 text-sm text-danger">{error}</p> : null}
       {setCreationPolicy.isSuccess && !error ? <p role="status" className="mt-3 text-sm text-text-secondary">Saved. Everyone&rsquo;s Add channel menu follows it.</p> : null}
-      {!editable ? <p className="m-0 mt-3 border-t border-border pt-3 text-sm text-text-muted">Only admins and the owner can change this.</p> : null}
+      {!editable ? <p className="m-0 mt-3 text-sm text-text-muted">Only admins and the owner can change this.</p> : null}
     </fieldset>
   </section>;
 }

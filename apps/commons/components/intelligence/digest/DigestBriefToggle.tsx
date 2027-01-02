@@ -17,17 +17,17 @@ export function DigestBriefToggle() {
   // Show the change at once while it saves.
   const checked = save.isPending && typeof save.variables?.aiDigest === "boolean" ? save.variables.aiDigest : query.data.aiDigest;
   return <section aria-labelledby={`${id}-title`} className="mt-7">
-    <h2 id={`${id}-title`} className="type-canopy-label m-0 mb-2.5">AI summary</h2>
-    <div className="overflow-hidden rounded-sm border border-border bg-surface">
-      <label htmlFor={id} className="canopy-row flex cursor-pointer items-center gap-4 px-5 py-4 hover:bg-surface-subtle focus-within:bg-surface-subtle">
+    <h2 id={`${id}-title`} className="type-card-title m-0 mb-2.5">AI summary</h2>
+    <div className="border-y border-border">
+      <label htmlFor={id} className="canopy-row flex cursor-pointer items-center gap-4 py-3.5 hover:bg-surface-hover focus-within:bg-surface-hover">
         <span className="min-w-0 flex-1">
-          <span id={`${id}-label`} className="block text-base font-medium text-text-primary">AI summary in my daily digest</span>
-          <span id={`${id}-description`} className="mt-0.5 block text-sm text-text-muted">Starts the email with “In brief”: a few sentences on each workspace with AI on, with links to what they cite. Written only from what every member can read.</span>
+          <span id={`${id}-label`} className="block text-sm font-semibold text-text-primary">AI summary in my daily digest</span>
+          <span id={`${id}-description`} className="mt-0.5 block text-xs leading-5 text-text-muted">Starts the email with “In brief”: a few sentences on each workspace with AI on, with links to what they cite. Written only from what every member can read.</span>
         </span>
         <input id={id} type="checkbox" role="switch" checked={checked} onChange={(event) => save.mutate({ aiDigest: event.target.checked })} aria-labelledby={`${id}-label`} aria-describedby={`${id}-description`} className="peer sr-only" />
         <span aria-hidden="true" className="relative h-6 w-10 shrink-0 rounded-full bg-control-border transition-colors peer-checked:bg-brand-action peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus-ring motion-reduce:transition-none after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-surface after:shadow-sm after:transition-transform peer-checked:after:translate-x-4" />
       </label>
     </div>
-    {save.error ? <p role="alert" className="mt-2 rounded-sm border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">Could not save. Try again.</p> : null}
+    {save.error ? <p role="alert" className="mt-2 border-l-[3px] border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">Could not save. Try again.</p> : null}
   </section>;
 }
