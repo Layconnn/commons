@@ -65,7 +65,7 @@ function EditableField({ label, value, empty, canEdit, multiline = false, maxLen
     onSave(text, () => setEditing(false));
   };
   if (!editing) {
-    return <div className="flex items-start justify-between gap-3 border-t border-border-subtle py-3.5 first:border-t-0">
+    return <div className="flex items-start justify-between gap-3 border-t border-border py-3.5 first:border-t-0">
       <div className="min-w-0">
         <p className="m-0 text-xs font-medium text-text-muted">{label}</p>
         <p className={`m-0 mt-1 whitespace-pre-wrap wrap-anywhere text-sm leading-6 ${value ? "text-text-primary" : "text-text-muted"}`}>{value ? `${prefix ?? ""}${value}` : empty}</p>
@@ -74,7 +74,7 @@ function EditableField({ label, value, empty, canEdit, multiline = false, maxLen
     </div>;
   }
   const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") { event.stopPropagation(); setEditing(false); } };
-  return <form onSubmit={submit} onKeyDown={onKeyDown} aria-label={`Edit ${label.toLowerCase()}`} className="border-t border-border-subtle py-3.5 first:border-t-0">
+  return <form onSubmit={submit} onKeyDown={onKeyDown} aria-label={`Edit ${label.toLowerCase()}`} className="border-t border-border py-3.5 first:border-t-0">
     <label htmlFor={id} className="block text-xs font-medium text-text-muted">{label}</label>
     {multiline
       ? <textarea id={id} autoFocus value={text} maxLength={maxLength} rows={3} onChange={(event) => { setText(event.target.value); setProblem(null); }}
@@ -106,7 +106,7 @@ function AboutTab({ workspaceId, conversation }: { workspaceId: string; conversa
       onSave={save("topic")} saving={update.isPending && field === "topic"} error={field === "topic" ? error : null} />
     <EditableField label="Description" value={conversation.description ?? ""} empty="No description yet." canEdit={conversation.can.editTopic} multiline maxLength={CHANNEL_DESCRIPTION_MAX}
       onSave={save("description")} saving={update.isPending && field === "description"} error={field === "description" ? error : null} />
-    <div className="border-t border-border-subtle py-3.5">
+    <div className="border-t border-border py-3.5">
       <p className="m-0 text-xs font-medium text-text-muted">Created</p>
       <p className="m-0 mt-1 text-sm text-text-primary">By {conversation.createdByLabel} on {dateOf(conversation.createdAt)}</p>
     </div>
@@ -132,10 +132,10 @@ function PeopleTab({ workspaceId, conversation, onAddPeople }: { workspaceId: st
     {/* H7 slots (channel people): enterprise rows fill their own component's body. */}
     <AddTeamToChannel workspaceId={workspaceId} conversationId={conversation.id} canManage={canRemove} />
     {/* /H7 slots */}
-    <ul aria-label="People in this channel" className="max-h-[50dvh] overflow-y-auto rounded-xl border border-border-subtle">
+    <ul aria-label="People in this channel" className="max-h-[50dvh] overflow-y-auto rounded-sm border border-border">
       {(members.data ?? []).map((member) => {
         const self = member.id === user?.id;
-        return <li key={member.id} className="flex min-h-12 items-center gap-3 border-t border-border-subtle px-3 py-2 first:border-t-0">
+        return <li key={member.id} className="flex min-h-12 items-center gap-3 border-t border-border px-3 py-2 first:border-t-0">
           <UserAvatar name={member.label} photo={member.avatarKey} className="size-8" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium text-text-primary">{member.label}{self ? " (you)" : ""}</span>
@@ -177,7 +177,7 @@ function SettingsTab({ workspaceId, conversation, onLeft }: { workspaceId: strin
     {conversation.participant ? <fieldset>
       <legend className="text-sm font-medium text-text-primary">Notify me about</legend>
       <div className="mt-2 space-y-1.5">
-        {LEVELS.map((option) => <label key={option.value} className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-[10px] px-2 py-2 hover:bg-surface-hover">
+        {LEVELS.map((option) => <label key={option.value} className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-sm px-2 py-2 hover:bg-surface-hover">
           <input type="radio" name={levelName} value={option.value} checked={level === option.value} disabled={setLevel.isPending}
             onChange={() => { setChoosing(option.value); setLevel.mutate({ ...ref, level: option.value }, { onSettled: () => setChoosing(null) }); }} className="mt-0.5 size-4 accent-[var(--color-brand-action)]" />
           <span className="min-w-0 text-sm">
@@ -188,7 +188,7 @@ function SettingsTab({ workspaceId, conversation, onLeft }: { workspaceId: strin
       </div>
     </fieldset> : null}
     {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
-    <div className="space-y-3 border-t border-border-subtle pt-4">
+    <div className="space-y-3 border-t border-border pt-4">
       {conversation.can.leave && !conversation.isGeneral ? <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="m-0 max-w-[36ch] text-sm text-text-secondary">{conversation.kind === "PRIVATE_CHANNEL" ? "Leave this channel. Someone in it has to add you back." : "Leave this channel. You can join again from Browse."}</p>
         <Button variant="secondary" disabled={leave.isPending} onClick={() => leave.mutate(ref, { onSuccess: onLeft })}>{leave.isPending ? "Leaving..." : "Leave channel"}</Button>
@@ -238,7 +238,7 @@ export function ChannelDetails({ workspaceId, conversation, initialTab = "about"
     tabRefs.current[next]?.focus();
   };
   return <Modal title={`#${conversation.name ?? ""}`} description={conversation.kind === "PRIVATE_CHANNEL" ? "Private channel" : "Public channel"} onClose={onClose} initialFocus="[role=tab][aria-selected=true]">
-    <div role="tablist" aria-label="Channel details" onKeyDown={onTabKey} className="flex gap-1 border-b border-border-subtle">
+    <div role="tablist" aria-label="Channel details" onKeyDown={onTabKey} className="flex gap-1 border-b border-border">
       {TABS.map((item, index) => {
         const selected = item.value === tab;
         return <button key={item.value} ref={(node) => { tabRefs.current[index] = node; }} type="button" role="tab" id={`${baseId}-${item.value}`}

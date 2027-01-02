@@ -22,7 +22,7 @@ export function Attachments({ attachments }: { attachments: PublicAttachment[] |
   return <div className="mt-3 min-w-0 space-y-2">
     {images.length ? <ul aria-label="Images" className={images.length === 1 ? "max-w-md" : "grid max-w-xl grid-cols-2 gap-2 sm:grid-cols-3"}>
       {images.map((image, index) => <li key={image.id} className="min-w-0">
-        <button type="button" onClick={() => setOpen(index)} aria-label={`Open ${image.fileName}`} className="block w-full overflow-hidden rounded-sm border border-border-subtle bg-surface-subtle focus-visible:outline-2 focus-visible:outline-focus-ring">
+        <button type="button" onClick={() => setOpen(index)} aria-label={`Open ${image.fileName}`} className="block w-full overflow-hidden rounded-sm border border-border bg-surface-subtle focus-visible:outline-2 focus-visible:outline-focus-ring">
           {/* eslint-disable-next-line @next/next/no-img-element -- a signed, short-lived redirect; not optimisable */}
           <img src={fileUrl(image.id)} alt={image.fileName} loading="lazy" className={images.length === 1 ? "max-h-80 w-auto max-w-full object-contain" : "aspect-[4/3] w-full object-cover"} />
         </button>
@@ -30,7 +30,7 @@ export function Attachments({ attachments }: { attachments: PublicAttachment[] |
     </ul> : null}
     {others.length ? <ul aria-label="Files" className="flex flex-wrap gap-2">
       {others.map((file) => <li key={file.id} className="min-w-0 max-w-full">
-        <a href={fileUrl(file.id)} className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-sm border border-border-subtle bg-surface px-3 py-1.5 hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
+        <a href={fileUrl(file.id)} className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-sm border border-border bg-surface px-3 py-1.5 hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
           <FileText size={18} aria-hidden="true" className="shrink-0 text-text-secondary" />
           <span className="min-w-0">
             <span className="block truncate text-sm font-medium text-text-primary">{file.fileName}</span>

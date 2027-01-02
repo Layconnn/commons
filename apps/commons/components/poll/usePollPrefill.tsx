@@ -61,7 +61,7 @@ export function PollSourceNote({ source, disabled }: { source: PollPrefill; disa
 
   const code = draft.error?.data?.code;
   const problem = code === "CONFLICT" ? "This poll was already converted to a decision." : code === "FORBIDDEN" ? "Only the poll's creator or a workspace manager can convert it." : code === "NOT_FOUND" ? "This poll is no longer available." : draft.error ? "The poll could not be loaded." : null;
-  return <div className="flex min-w-0 items-start gap-3 rounded-xl border border-border-subtle bg-surface-subtle px-4 py-3">
+  return <div className="flex min-w-0 items-start gap-3 rounded-sm border border-border bg-surface-subtle px-4 py-3">
     <ChartColumnBig size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-brand-link" />
     <div className="min-w-0 flex-1 text-sm">
       <p className="text-xs text-text-muted">From a poll · Proposing closes it and links it here</p>
@@ -69,6 +69,6 @@ export function PollSourceNote({ source, disabled }: { source: PollPrefill; disa
         ? <p role="alert" className="mt-1 text-danger">{problem}</p>
         : <p className="mt-1 wrap-anywhere font-medium text-text-primary">{draft.data?.question ?? "Counting the votes…"}</p>}
     </div>
-    <button type="button" onClick={source.remove} disabled={disabled} aria-label="Don't link the poll" className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50"><X size={15} aria-hidden="true" /></button>
+    <button type="button" onClick={source.remove} disabled={disabled} aria-label="Don't link the poll" className="inline-flex size-9 shrink-0 items-center justify-center rounded-sm text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50"><X size={15} aria-hidden="true" /></button>
   </div>;
 }

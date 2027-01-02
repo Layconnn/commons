@@ -4,6 +4,7 @@ import type { SlashPlace } from "@repo/validators/slash";
 import { Modal } from "@/components/common/Modal";
 import { DialogLayer } from "@/components/scheduling/DialogLayer";
 import { Button } from "@/components/ui/Button";
+import { Kbd } from "@/components/ui/Canopy";
 import { SLASH_GROUPS, SLASH_REGISTRY, usage } from "@/lib/slash/registry";
 
 // /help (FR-54): every command with its arguments and examples, grouped.
@@ -18,7 +19,7 @@ const PLACE_NOTE: Record<SlashPlace, string> = {
 export function SlashHelpDialog({ place, onClose }: { place: SlashPlace; onClose: () => void }) {
   return <DialogLayer><Modal
     title="Slash commands"
-    description={<>Type <kbd className="rounded border border-border-subtle bg-surface-subtle px-1 font-mono text-xs">/</kbd> at the start of a message. Start with <kbd className="rounded border border-border-subtle bg-surface-subtle px-1 font-mono text-xs">{"//"}</kbd> to send text that begins with a slash.</>}
+    description={<>Type <Kbd>/</Kbd> at the start of a message. Start with <Kbd>{"//"}</Kbd> to send text that begins with a slash.</>}
     onClose={onClose}
     initialFocus="[data-autofocus]"
   >
@@ -26,18 +27,18 @@ export function SlashHelpDialog({ place, onClose }: { place: SlashPlace; onClose
       {SLASH_GROUPS.map((group) => {
         const commands = SLASH_REGISTRY.filter((command) => command.group === group);
         return <section key={group} aria-labelledby={`slash-help-${group.replace(/\W+/g, "-")}`}>
-          <h3 id={`slash-help-${group.replace(/\W+/g, "-")}`} className="m-0 font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted">{group}</h3>
-          <dl className="m-0 mt-2 divide-y divide-border-subtle rounded-xl border border-border-subtle">
+          <h3 id={`slash-help-${group.replace(/\W+/g, "-")}`} className="type-card-title m-0">{group}</h3>
+          <dl className="m-0 mt-2 divide-y divide-border border-y border-border">
             {commands.map((command) => {
               const here = command.places.includes(place);
-              return <div key={command.name} className="min-w-0 px-3.5 py-2.5">
+              return <div key={command.name} className="min-w-0 py-3">
                 <dt className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <code className="font-mono text-[0.8125rem] font-semibold text-text-primary wrap-anywhere">{usage(command)}</code>
+                  <code className="text-sm font-semibold text-text-primary wrap-anywhere">{usage(command)}</code>
                   {here ? null : <span className="text-xs text-text-muted">Not available {PLACE_NOTE[place]}</span>}
                 </dt>
                 <dd className="m-0 mt-0.5 text-sm leading-6 text-text-secondary">
                   {command.description}
-                  <span className="mt-0.5 block font-mono text-xs text-text-muted wrap-anywhere">{command.examples.join("  ·  ")}</span>
+                  <span className="mt-0.5 block text-xs text-text-muted wrap-anywhere"><code>{command.examples.join("  ·  ")}</code></span>
                 </dd>
               </div>;
             })}
@@ -45,7 +46,7 @@ export function SlashHelpDialog({ place, onClose }: { place: SlashPlace; onClose
         </section>;
       })}
     </div>
-    <div className="mt-6 flex justify-end border-t border-border-subtle pt-4">
+    <div className="mt-6 flex justify-end border-t border-border pt-4">
       <Button variant="primary" onClick={onClose} data-autofocus>Done</Button>
     </div>
   </Modal></DialogLayer>;

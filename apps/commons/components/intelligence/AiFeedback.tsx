@@ -20,7 +20,7 @@ export const FEEDBACK_REASONS: { value: AiFeedbackReason; label: string }[] = [
 
 type Choice = { usageId: string; rating: AiRating; reason: AiFeedbackReason | null };
 
-const toggle = "inline-flex min-h-8 items-center gap-1.5 rounded-[9px] border px-2.5 text-xs font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-55";
+const toggle = "inline-flex min-h-9 items-center gap-1.5 rounded-sm border px-2.5 text-sm pointer-coarse:min-h-11 font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-55";
 
 export function AiFeedback({ usageId, feature }: { usageId: string | null; feature: AiFeature }) {
   const reasonName = useId();
@@ -38,21 +38,21 @@ export function AiFeedback({ usageId, feature }: { usageId: string | null; featu
 
   return <div className="min-w-0" role="group" aria-label={`Rate this ${FEATURE_LABELS[feature].toLowerCase()} output`}>
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-xs text-text-muted">Was this useful?</span>
+      <span className="text-sm text-text-secondary">Was this useful?</span>
       {([["HELPFUL", "Helpful", ThumbsUp], ["NOT_HELPFUL", "Not helpful", ThumbsDown]] as const).map(([rating, label, Icon]) => {
         const pressed = current?.rating === rating;
         return <button key={rating} type="button" aria-pressed={pressed} disabled={send.isPending}
           onClick={() => rate(rating, rating === "NOT_HELPFUL" ? current?.reason ?? null : null)}
-          className={`${toggle} ${pressed ? "border-transparent bg-brand-action text-on-brand-action" : "border-border bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary"}`}>
+          className={`${toggle} ${pressed ? "border-transparent bg-brand-action text-on-brand-action" : "border-control-border bg-surface text-text-primary hover:bg-surface-hover"}`}>
           <Icon size={13} aria-hidden="true" />{label}
         </button>;
       })}
     </div>
     {current?.rating === "NOT_HELPFUL" ? <fieldset className="m-0 mt-2 min-w-0 border-0 p-0">
-      <legend className="float-left mr-2 py-1.5 text-xs text-text-muted">What was wrong? (optional)</legend>
+      <legend className="float-left mr-2 py-1.5 text-sm text-text-secondary">What was wrong? (optional)</legend>
       <div className="flex flex-wrap gap-1.5">
         {FEEDBACK_REASONS.map((reason) => <label key={reason.value}
-          className={`${toggle} cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus-ring ${current.reason === reason.value ? "border-brand-action bg-callout text-text-primary" : "border-border-subtle bg-surface text-text-secondary hover:bg-surface-hover"}`}>
+          className={`${toggle} cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus-ring ${current.reason === reason.value ? "border-brand-action bg-brand-action text-on-brand-action" : "border-control-border bg-surface text-text-primary hover:bg-surface-hover"}`}>
           <input type="radio" name={reasonName} value={reason.value} checked={current.reason === reason.value} onChange={() => rate("NOT_HELPFUL", reason.value)} className="sr-only" />
           {reason.label}
         </label>)}

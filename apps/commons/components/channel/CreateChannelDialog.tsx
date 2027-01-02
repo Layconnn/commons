@@ -51,15 +51,15 @@ export function CreateChannelDialog({ workspaceId, onClose }: { workspaceId: str
     <form onSubmit={submit} noValidate aria-label="Create a channel" className="space-y-5">
       <div>
         <label htmlFor={ids.name} className="block text-sm font-medium text-text-primary">Name</label>
-        <div className="mt-1.5 flex min-w-0 items-center rounded-[10px] border border-control-border bg-surface focus-within:border-focus-ring focus-within:ring-2 focus-within:ring-focus-ring/25">
+        <div className="mt-1.5 flex min-w-0 items-center rounded-sm border border-control-border bg-surface canopy-field-frame">
           <Hash aria-hidden="true" className="ml-3 size-4 shrink-0 text-text-muted" />
           <input id={ids.name} ref={nameRef} value={name} maxLength={100} autoComplete="off" spellCheck={false} placeholder="design-reviews"
             onChange={(event) => { setName(event.target.value); setProblem(null); create.reset(); }}
             aria-invalid={Boolean(problem)} aria-describedby={[ids.nameHint, error ? ids.problem : null].filter(Boolean).join(" ")}
-            className="min-h-10 w-full min-w-0 bg-transparent px-2 text-sm text-text-primary placeholder:text-text-muted !outline-none" />
+            className="canopy-inset min-h-10 w-full min-w-0 bg-transparent px-2 text-sm text-text-primary placeholder:text-text-muted" />
         </div>
         <p id={ids.nameHint} className="m-0 mt-1.5 text-xs text-text-muted">
-          {preview && preview !== name.trim() ? <>Will be <span className="font-mono text-text-secondary">#{preview}</span>. </> : null}
+          {preview && preview !== name.trim() ? <>Will be <span className="font-semibold text-text-secondary">#{preview}</span>. </> : null}
           Lowercase letters, numbers, hyphens and underscores.
         </p>
       </div>
@@ -73,7 +73,7 @@ export function CreateChannelDialog({ workspaceId, onClose }: { workspaceId: str
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {VISIBILITY.map((option) => {
             const checked = visibility === option.value;
-            return <label key={option.value} className={`flex min-h-11 cursor-pointer items-start gap-2.5 rounded-[10px] border px-3 py-2.5 text-sm transition-colors duration-150 ${checked ? "border-brand-link bg-callout" : "border-border-subtle hover:bg-surface-hover"}`}>
+            return <label key={option.value} className={`flex min-h-11 cursor-pointer items-start gap-2.5 rounded-sm border px-3 py-2.5 text-sm transition-colors duration-150 ${checked ? "border-brand-link bg-callout" : "border-border hover:bg-surface-hover"}`}>
               <input type="radio" name={ids.visibility} value={option.value} checked={checked} onChange={() => setVisibility(option.value)} className="mt-0.5 size-4 accent-[var(--color-brand-action)]" />
               <span className="min-w-0">
                 <span className="flex items-center gap-1.5 font-medium text-text-primary">
@@ -87,7 +87,7 @@ export function CreateChannelDialog({ workspaceId, onClose }: { workspaceId: str
         </div>
       </fieldset>
       {error ? <p id={ids.problem} role="alert" className="text-sm text-danger">{error}</p> : null}
-      <div className="flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <Button variant="ghost" onClick={onClose} disabled={create.isPending}>Cancel</Button>
         <Button type="submit" variant="primary" disabled={create.isPending}>{create.isPending ? "Creating..." : "Create"}</Button>
       </div>

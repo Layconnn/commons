@@ -6,10 +6,10 @@ import { useState } from "react";
 import { CATCH_UP_WINDOWS, type CatchUpWindow } from "@repo/validators/intelligence";
 
 import { ErrorState } from "@/components/common/StateNotice";
+import { sectionTitle } from "@/components/home/styles";
 import { NeedList, type NeedItem } from "@/components/home/NeedItems";
 import { IntelligenceShell } from "@/components/intelligence/IntelligenceShell";
 import { Button } from "@/components/ui/Button";
-import { SectionLabel } from "@/components/ui/Canopy";
 import { useDismissNeeds } from "@/hooks/useHome";
 import { trpc } from "@/lib/trpc/api-client";
 
@@ -23,7 +23,7 @@ import { WhatChanged } from "./WhatChanged";
 // catchUp.cachedBrief follow every change they list, and catchup.changed
 // (personal) refreshes every tab of the member when they catch up.
 
-const fieldClasses = "min-h-9 min-w-0 rounded-[9px] border border-control-border bg-surface px-3 py-1.5 text-[0.8125rem] text-text-primary focus-visible:border-focus-ring focus-visible:!outline-none focus-visible:ring-2 focus-visible:ring-focus-ring/25";
+const fieldClasses = "min-h-10 min-w-0 rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary";
 
 // The chosen window is kept for the session (FR-18), per workspace.
 const storageKey = (workspaceId: string) => `catchUp:window:${workspaceId}`;
@@ -55,8 +55,8 @@ function NeedsYouHere({ workspaceId, now }: { workspaceId: string; now: number }
   const items = ((needs.data?.items ?? []) as NeedItem[]).filter((item) => item.workspace.id === workspaceId);
   const done = (item: NeedItem) => { if (item.notificationId) dismiss.mutate({ notificationIds: [item.notificationId] }); };
   // The list keeps a review just answered here, so it stays mounted when nothing else is waiting.
-  return <section aria-labelledby={items.length ? "catch-up-needs-heading" : undefined} className="min-w-0 pt-2 empty:hidden">
-    {items.length ? <SectionLabel id="catch-up-needs-heading">Needs you · {items.length}</SectionLabel> : null}
+  return <section aria-labelledby={items.length ? "catch-up-needs-heading" : undefined} className="@container min-w-0 pb-12 empty:hidden">
+    {items.length ? <h2 id="catch-up-needs-heading" className={sectionTitle}>Needs you · {items.length}</h2> : null}
     <NeedList items={items} now={now} onDone={done} doneDisabled={dismiss.isPending} />
   </section>;
 }

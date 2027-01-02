@@ -18,7 +18,7 @@ export type ChannelJoinBarProps = {
   conversation: ConversationDetail;
 };
 
-const barClasses = "flex min-w-0 flex-col gap-3 rounded-2xl border border-border-subtle bg-surface-subtle px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between";
+const barClasses = "flex min-w-0 flex-col gap-3 rounded-sm border border-control-border bg-surface px-[18px] py-3.5 sm:flex-row sm:items-center sm:justify-between";
 
 export function ChannelJoinBar({ workspaceId, conversation }: ChannelJoinBarProps) {
   const { join, unarchive } = useChannelActions(workspaceId);
@@ -29,7 +29,7 @@ export function ChannelJoinBar({ workspaceId, conversation }: ChannelJoinBarProp
   if (conversation.archivedAt) {
     const error = channelError(unarchive.error, "Could not unarchive the channel. Please try again.");
     return <div role="region" aria-label="Archived channel" className={barClasses}>
-      <p className="m-0 flex items-center gap-2 text-sm text-text-secondary">
+      <p className="m-0 flex items-center gap-2 text-text-secondary">
         <Archive size={16} aria-hidden="true" className="shrink-0" />
         {conversation.can.archive ? ERROR_COPY.archivedSteward : ERROR_COPY.archived}
       </p>
@@ -43,7 +43,7 @@ export function ChannelJoinBar({ workspaceId, conversation }: ChannelJoinBarProp
   if (conversation.participant || !conversation.can.join) return null;
   const error = channelError(join.error, "Could not join the channel. Please try again.");
   return <div role="region" aria-label="Join channel" className={barClasses}>
-    <p className="m-0 flex min-w-0 items-center gap-2 text-sm text-text-secondary">
+    <p className="m-0 flex min-w-0 items-center gap-2 text-text-secondary">
       <Hash size={16} aria-hidden="true" className="shrink-0" />
       <span className="min-w-0 wrap-anywhere">You&rsquo;re reading <span className="font-medium text-text-primary">#{conversation.name}</span>. Join to post and get its unread counts.</span>
     </p>

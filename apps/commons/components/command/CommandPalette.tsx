@@ -14,6 +14,7 @@ import { useUiStore } from "@/stores/ui.store";
 import { whyLinkCommandItem } from "@/components/work/why/WhyCommandItem";
 import { ASK_ABOUT_COMMAND_ID } from "@/components/intelligence/ask/askCommandItems";
 import { useAiState } from "@/components/intelligence/useAiState";
+import { Kbd } from "@/components/ui/Canopy";
 import { dialogPanelClasses, dialogTitleClasses, palettePanelClasses, scrimClasses } from "@/components/ui/overlay";
 import {
   buildCommands, isMacPlatform, matchCommands, readRecent, recentItems, rememberRecent,
@@ -196,34 +197,34 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
         placeholder="Type a command, a workspace or a page…"
         autoComplete="off"
         spellCheck={false}
-        className="h-14 w-full border-b border-border-subtle bg-transparent px-5 text-[0.9375rem] text-text-primary placeholder:text-text-muted focus:outline-none"
+        className="h-14 w-full border-b border-border bg-transparent px-5 text-[1.0625rem] text-text-primary placeholder:text-text-muted focus:outline-none"
       />
       <ul id={listId} role="listbox" aria-label="Commands" className="max-h-[50vh] overflow-y-auto p-2">
         {items.map((item, index) => {
           const heading = index === 0 || items[index - 1]?.group !== item.group ? item.group : null;
           return <li key={item.id} role="presentation">
-            {heading ? <div aria-hidden="true" className="px-3 pb-1.5 pt-3 font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted">{heading}</div> : null}
+            {heading ? <div aria-hidden="true" className="px-3 pb-1.5 pt-3 text-xs font-semibold text-text-secondary">{heading}</div> : null}
             <div
               id={optionId(index)}
               role="option"
               aria-selected={index === active}
               onMouseMove={() => setActive(index)}
               onClick={() => void run(item)}
-              className={`flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-[0.8125rem] transition-colors duration-100 ease-out ${index === active ? "bg-surface-active text-text-primary shadow-[inset_2px_0_0_var(--live)]" : "text-text-secondary"}`}
+              className={`flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-sm px-3 text-sm pointer-coarse:min-h-11 transition-colors duration-100 ease-out ${index === active ? "bg-surface-active font-semibold text-text-primary" : "text-text-secondary"}`}
             >
               <span className="flex min-w-0 items-center gap-2">
                 {item.userId && workspaceId ? <PresenceDot workspaceId={workspaceId} userId={item.userId} label={item.label} /> : null}
-                <span className="min-w-0 truncate font-medium">{item.label}</span>
-                {opening === item.id ? <span className="shrink-0 text-[11px] text-text-muted">Opening…</span> : null}
+                <span className="min-w-0 truncate">{item.label}</span>
+                {opening === item.id ? <span className="shrink-0 text-xs text-text-muted">Opening…</span> : null}
               </span>
-              {item.hint ? <span className="shrink-0 truncate font-mono text-[11px] text-text-muted">{item.hint}</span> : null}
+              {item.hint ? <span className="shrink-0 truncate text-xs text-text-muted">{item.hint}</span> : null}
             </div>
           </li>;
         })}
         {!items.length ? <li role="presentation" className="px-3 py-6 text-center text-sm text-text-muted">No matching commands.</li> : null}
       </ul>
-      <div className="flex items-center justify-between gap-3 border-t border-border-subtle px-4 py-2 font-mono text-[11px] text-text-muted">
-        <span>↑ ↓ to move · Enter to open · Esc to close</span>
+      <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-2.5 text-xs text-text-secondary max-sm:min-h-0 max-sm:border-t-0 max-sm:py-1">
+        <span className="max-sm:sr-only">↑ ↓ to move · Enter to open · Esc to close</span>
         <span role="status" aria-live="polite">{openError ?? (searching ? "Searching…" : search.error && searchable ? "Search unavailable" : "")}</span>
       </div>
     </div>
@@ -251,15 +252,15 @@ export function ShortcutsSheet() {
     ["Esc", "Close the palette or this sheet"],
   ];
   return <div className={`${scrimClasses} z-[60] flex items-center justify-center p-4`} onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }} onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
-    <div role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" className={`${dialogPanelClasses} w-full max-w-md !rounded-2xl p-5 sm:p-6`}>
+    <div role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" className={`${dialogPanelClasses} w-full max-w-md p-5 sm:p-6`}>
       <div className="flex items-center justify-between gap-3">
         <h2 id="shortcuts-title" className={dialogTitleClasses}>Keyboard shortcuts</h2>
-        <button ref={closeRef} type="button" onClick={() => setOpen(false)} className="min-h-9 rounded-lg px-3 text-[0.8125rem] font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">Close</button>
+        <button ref={closeRef} type="button" onClick={() => setOpen(false)} className="min-h-9 pointer-coarse:min-h-11 rounded-sm px-3 text-sm font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">Close</button>
       </div>
-      <dl className="mt-4 divide-y divide-border-subtle">
+      <dl className="mt-4 divide-y divide-border">
         {rows.map(([keys, label]) => <div key={keys} className="flex items-center justify-between gap-4 py-2.5 text-sm">
           <dt className="text-text-secondary">{label}</dt>
-          <dd><kbd className="rounded-md border border-border bg-surface-subtle px-2 py-0.5 font-mono text-[11px] text-text-primary">{keys}</kbd></dd>
+          <dd><Kbd>{keys}</Kbd></dd>
         </div>)}
       </dl>
     </div>

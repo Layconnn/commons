@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/Button";
 // /decide without a question (FR-49), and /remind with a time it could not
 // read (FR-51). Both keep what the member typed.
 
-const fieldClasses = "w-full min-w-0 rounded-[10px] border border-control-border bg-surface px-3 py-2 text-sm leading-6 text-text-primary placeholder:text-text-muted !outline-none focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25 disabled:opacity-60";
+const fieldClasses = "w-full min-w-0 rounded-sm border border-control-border bg-surface px-3 py-2 text-sm leading-6 text-text-primary placeholder:text-text-muted !outline-none disabled:opacity-60";
 
 export function DecideDialog({ where, busy, error, onClose, onPropose }: {
   // "#design", "this conversation" or "this discussion".
@@ -38,8 +38,8 @@ export function DecideDialog({ where, busy, error, onClose, onPropose }: {
       <input id={fieldId} value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={240} disabled={busy} placeholder="Ship the beta on Friday?"
         aria-invalid={attempted && Boolean(problem)} aria-describedby={attempted && problem ? `${fieldId}-problem` : undefined} className={fieldClasses} />
       {attempted && problem ? <p id={`${fieldId}-problem`} className="m-0 mt-1.5 text-sm text-danger">{problem}</p> : null}
-      {error ? <p role="alert" className="mt-3 rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
-      <div className="mt-6 flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
+      {error ? <p role="alert" className="mt-3 rounded-sm border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
+      <div className="mt-6 flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
         <Button type="submit" variant="primary" disabled={busy} icon={busy ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : <GitPullRequestArrow size={16} aria-hidden="true" />}>
           {busy ? "Proposing..." : "Propose"}
@@ -92,8 +92,8 @@ export function RemindPickerDialog({ target, unclear, text, timeZone, busy, erro
       <div className="mt-4">
         <TimePicker legend="When" presets={presets} choice={choice} onChange={setChoice} timeZone={timeZone} bounds={bounds} now={now} disabled={busy} showProblem={attempted} />
       </div>
-      {error ? <p role="alert" className="mt-3 rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
-      <div className="mt-6 flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
+      {error ? <p role="alert" className="mt-3 rounded-sm border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
+      <div className="mt-6 flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
         <Button type="submit" variant="primary" disabled={busy} icon={busy ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : <BellRing size={16} aria-hidden="true" />}>
           {busy ? "Saving..." : toChannel ? "Schedule message" : "Set reminder"}
