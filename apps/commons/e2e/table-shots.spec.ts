@@ -6,7 +6,7 @@ import { db, sharedWorkspace, signUp } from "./helpers/live";
 import { motionSettled } from "./helpers/motion";
 test.describe.configure({ retries: 0 });
 test.setTimeout(1_200_000);
-const OUT = "test-results-shots";
+const OUT = "test-results-shots/table-shots";
 const SIZES = [[390, 844], [1440, 900], [820, 1180], [1280, 800]] as const;
 const AGAIN = ["tasks", "tasks-menu", "my-tasks", "action-items", "notes", "database", "database-menu", "task-links", "project-tasks"];
 test("table shots", async ({ browser }) => {

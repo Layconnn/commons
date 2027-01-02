@@ -8,7 +8,7 @@ import { motionSettled } from "./helpers/motion";
 import { emptyRegister, expireRegister, seedRegister } from "./helpers/register";
 test.describe.configure({ retries: 0 });
 test.setTimeout(1_500_000);
-const OUT = "test-results-shots";
+const OUT = "test-results-shots/tables-shots";
 const SIZES = [[1440, 900], [1280, 800], [820, 1180], [390, 844]] as const;
 const LONG = "Turn off the session table in the database once every service has moved and nobody has signed in through the old path for thirty days";
 test("table shots", async ({ browser }) => {
