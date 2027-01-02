@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render as draw, screen, waitFor, within } from "@testing-library/react";
 import { UNDO_REASON, type CuratedPremise, type PremiseDraft, type PremiseFindingView } from "@repo/validators/premise";
 
 type Result = { data?: unknown; error?: { message: string; data: { code: string } } | null };
@@ -36,11 +36,17 @@ vi.mock("@/lib/trpc/api-client", async () => {
   } };
 });
 
+import { ChakraProvider } from "@chakra-ui/react";
+import { chooseRowAction } from "@/components/ui/rowMenu.testing";
+import { uiSystem } from "@/lib/ui-system";
 import { CuratorPage, importWords } from "./CuratorPage";
 import { FindingPage } from "./FindingPage";
 import { FindingsNeed } from "./FindingsNeed";
 import { wordsNeedALook } from "./Published";
 import { nextWords } from "./shared";
+
+// The row menus need the provider.
+const render = (ui: React.ReactElement) => draw(ui, { wrapper: ({ children }) => <ChakraProvider value={uiSystem}>{children}</ChakraProvider> });
 
 const refusal = (code: string, message: string) => Object.assign(new Error(message), { data: { code } });
 const draft = (number: number, data: Partial<PremiseDraft> = {}): PremiseDraft => ({
@@ -52,7 +58,7 @@ const fact = (number: number, data: Partial<CuratedPremise> = {}): CuratedPremis
 const show = (drafts: PremiseDraft[], published: CuratedPremise[] = []) => { mocks.queries = { queue: { data: { findings: [], drafts: drafts.length, published: published.length } }, drafts: { data: drafts }, published: { data: published }, impact: { data: { decisions: 2, workspaces: 1 } } }; };
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 
-beforeEach(() => { mocks.calls.length = 0; mocks.answers = {}; mocks.queries = {}; mocks.notFound.mockClear(); });
+beforeEach(() => { vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} }); mocks.calls.length = 0; mocks.answers = {}; mocks.queries = {}; mocks.notFound.mockClear(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("the drafts", () => {
@@ -60,8 +66,8 @@ describe("the drafts", () => {
     show([draft(31), draft(60)]);
     render(<CuratorPage />);
     expect(screen.queryByRole("button", { name: /^Publish/ })).toBeNull();
-    press(/Fact 31/);
-    const panel = screen.getByRole("region", { name: /Fact 31/ });
+    press("Read: Fact 31");
+    const panel = screen.getByRole("dialog", { name: "Fact 31" });
     for (const words of ["Fact 31 is no longer so.", "No longer true since 20 March 2024.", "Teams chose it freely.", "Version 7.2 keeps it.", "Check your version.", "“will be dual-licensed”"]) expect(within(panel).getByText(words)).toBeTruthy();
     const source = within(panel).getByRole("link", { name: /Open the source/ });
     expect([source.getAttribute("href"), source.getAttribute("rel")]).toEqual(["https://redis.io/blog/", "noopener noreferrer"]);
@@ -74,18 +80,18 @@ describe("the drafts", () => {
     show([draft(31), draft(60)]);
     mocks.answers.publish = { number: 31 };
     render(<CuratorPage />);
-    press(/Fact 31/);
+    press("Read: Fact 31");
     press("Publish P-0031");
     expect(mocks.calls).toEqual([["publish", { number: 31, contentHash: "hash-31" }]]);
     expect(screen.getByRole("status").textContent).toBe("P-0031 is published.");
-    expect(document.activeElement?.textContent).toContain("Fact 60");
-    expect(document.activeElement?.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Fact 60" }));
   });
 
   it("a text that changes while it is open cannot be published until it is read again", () => {
     show([draft(31)]);
     const view = render(<CuratorPage />);
-    press(/Fact 31/);
+    press("Read: Fact 31");
     show([draft(31, { contentHash: "newer", why: "Something else." })]);
     view.rerender(<CuratorPage />);
     expect(screen.getByRole("alert").textContent).toContain("This text changed while it was open.");
@@ -102,7 +108,7 @@ describe("the drafts", () => {
     show([draft(31)]);
     mocks.answers.publish = refusal("CONFLICT", "The text of P-0031 changed after you opened it.");
     render(<CuratorPage />);
-    press(/Fact 31/);
+    press("Read: Fact 31");
     press("Publish P-0031");
     expect(screen.getByRole("alert").textContent).toBe("The text of P-0031 changed after you opened it.");
   });
@@ -111,7 +117,7 @@ describe("the drafts", () => {
     show([draft(52, { answer: "HOLDS", until: "2028-04-30", blocked: "Nobody is watching it yet." })]);
     render(<CuratorPage />);
     expect(screen.getByRole("heading", { name: /Waiting for daily checks/ })).toBeTruthy();
-    press(/Fact 52/);
+    press("Read: Fact 52");
     expect(screen.queryByRole("button", { name: /^Publish/ })).toBeNull();
     expect(screen.getByText("Nobody is watching it yet.")).toBeTruthy();
     expect(screen.getByText("Still true, until 30 April 2028.")).toBeTruthy();
@@ -121,21 +127,22 @@ describe("the drafts", () => {
     show([draft(31)]);
     mocks.answers.sendBack = { number: 31 };
     render(<CuratorPage />);
-    press(/Fact 31/);
+    press("Read: Fact 31");
     press("Send back P-0031");
     const note = screen.getByLabelText("What should change?");
     expect(document.activeElement).toBe(note);
-    press("Send back");
+    const dialog = screen.getByRole("dialog", { name: "Send back P-0031" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Send back" }));
     expect(screen.getByRole("alert").textContent).toBe("Say what should change.");
     fireEvent.change(note, { target: { value: " The quote is wrong. " } });
-    press("Send back");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Send back" }));
     expect(mocks.calls).toEqual([["sendBack", { number: 31, note: "The quote is wrong." }]]);
   });
 
   it("a new text of a public fact is named as one", () => {
     show([draft(31, { published: true, changed: ["the quotes"] })]);
     render(<CuratorPage />);
-    press(/Fact 31/);
+    press("Read: Fact 31");
     expect(screen.getByText(/public already, with its earlier text. This one is different in: the quotes/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Publish the new text" })).toBeTruthy();
   });
@@ -158,7 +165,7 @@ describe("what is published", () => {
     show([], [fact(52)]);
     mocks.answers.changeByHand = changeOf(10);
     render(<CuratorPage />);
-    press("Change the answer to P-0052");
+    press("Change answer: Public 52");
     const dialog = screen.getByRole("dialog", { name: "Change the answer to P-0052" });
     expect(within(dialog).getByText(/2 decisions in 1 workspace rest on it/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Change and publish" }));
@@ -172,17 +179,21 @@ describe("what is published", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("Undo becomes Correct by itself when the 10 minutes have passed", () => {
-    vi.useFakeTimers();
-    show([], [fact(52, { answer: "NO_LONGER", lastChange: changeOf(10) })]);
+  it("Undo becomes Correct by itself when the 10 minutes have passed", async () => {
     mocks.answers.correct = { number: 52, answer: "HOLDS" };
-    render(<CuratorPage />);
+    show([], [fact(52, { answer: "NO_LONGER", lastChange: changeOf(10) })]);
+    const view = render(<CuratorPage />);
     expect(screen.getByText(/You can undo until/)).toBeTruthy();
-    press("Undo the change to P-0052");
+    await chooseRowAction("Public 52", "Undo the last change");
+    press("Undo the change");
     expect(mocks.calls).toEqual([["correct", { changeId: "c1", reason: UNDO_REASON }]]);
-    act(() => { vi.advanceTimersByTime(10 * 60_000 + 1); });
-    expect(screen.queryByRole("button", { name: /^Undo/ })).toBeNull();
-    press("Correct the last change to P-0052");
+    expect(screen.getByRole("status").textContent).toBe("The change to P-0052 is undone.");
+
+    // Another change, with a moment left.
+    show([], [fact(52, { answer: "NO_LONGER", lastChange: { ...changeOf(10), fanOutAt: new Date(Date.now() + 60) } })]);
+    view.rerender(<CuratorPage />);
+    await waitFor(() => expect(screen.queryByText(/You can undo until/)).toBeNull());
+    await chooseRowAction("Public 52", "Correct the last change");
     press("Correct it");
     expect(screen.getByRole("alert").textContent).toContain("at least 10 characters");
     fireEvent.change(screen.getByLabelText("What was wrong?"), { target: { value: "It was another version." } });
@@ -190,17 +201,19 @@ describe("what is published", () => {
     expect(mocks.calls.at(-1)).toEqual(["correct", { changeId: "c1", reason: "It was another version." }]);
   });
 
-  it("shows two counts, flags words that match too much, and switches notices off", () => {
+  it("shows two counts, flags words that match too much, and turns notices off", async () => {
     show([], [fact(52, { notices: { answered: 20, notAbout: 5 } }), fact(31, { answer: "NO_LONGER", blocked: "Nobody is watching it yet." })]);
     render(<CuratorPage />);
     expect(screen.getByText("20 notices answered, 5 “Not about this”")).toBeTruthy();
     expect(screen.getByText("Check these words")).toBeTruthy();
     expect(screen.getByText("Fewer than 10 notices answered")).toBeTruthy();
     expect([wordsNeedALook({ answered: 10, notAbout: 2 }), wordsNeedALook(null)]).toEqual([false, false]);
-    fireEvent.click(screen.getByRole("switch", { name: "Show notices for P-0052" }));
-    expect(mocks.calls).toEqual([["setMatching", { number: 52, on: false }]]);
     // Nothing turns it back to "Still true" while nobody would watch it.
-    expect(screen.queryByRole("button", { name: "Change the answer to P-0031" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Change answer: Public 31" })).toBeNull();
+    await chooseRowAction("Public 52", "Turn notices off");
+    press("Turn off");
+    expect(mocks.calls).toEqual([["setMatching", { number: 52, on: false }]]);
+    expect(screen.getByRole("status").textContent).toBe("Notices for P-0052 are off.");
   });
 });
 

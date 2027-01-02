@@ -1,19 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { ArrowUpRight, Search } from "lucide-react";
 import { useState } from "react";
 import type { inferRouterOutputs } from "@trpc/server";
-import type { DeliveryChip as DeliveryChipData } from "@repo/validators/task";
+import { CONFIDENCE_LABELS, DECISION_TYPE_LABELS, REVERSIBILITY_LABELS } from "@repo/validators/decision";
 
 import type { AppRouter } from "@/server/api/root";
 import { timeAgo } from "@/components/activity/RecentActivity";
 import { ErrorState } from "@/components/common/StateNotice";
-import { DecisionBadges } from "@/components/decision/DecisionBadges";
 import { reviewProgress } from "@/components/decision/DecisionReviews";
+import { DecisionStatus } from "@/components/decision/decisionUI";
+import { useDecisionRows } from "@/components/decision/useDecisionRows";
 import { DecisionFiltersBar } from "@/components/decision-insights/DecisionFiltersBar";
 import { Button } from "@/components/ui/Button";
-import { StatusPill } from "@/components/ui/Canopy";
+import { DataTable, RowLink, RowTitle } from "@/components/ui/DataTable";
 import { SavedViewNotice } from "@/components/saved-views/SavedViewNotice";
 import { SaveViewButton } from "@/components/saved-views/SaveViewButton";
 import { ExportAdrsButton } from "@/components/work/adr/ExportAdrsDialog";
@@ -40,35 +41,18 @@ export function groupOf(item: Pick<DecisionItem, "status" | "review">): GroupKey
   return item.status === "DECIDED" ? "decided" : "replaced";
 }
 
-function Item({ item, workspaceId, query, current, chip }: { item: DecisionItem; workspaceId: string; query: string; current: boolean; chip?: DeliveryChipData }) {
-  const replaced = item.status === "SUPERSEDED";
-  const detail = item.status === "PROPOSED"
-    ? `${item.createdByLabel} · ${item.review ? reviewProgress(item.review) : `open ${timeAgo(item.createdAt)}`}`
-    : item.decidedAt ? `${replaced ? "Replaced" : "Decided"} ${timeAgo(item.updatedAt)}` : timeAgo(item.updatedAt);
-  return <li>
-    <Link
-      href={`/workspace/${workspaceId}/decisions/${item.id}${query}`}
-      aria-current={current ? "page" : undefined}
-      className={`canopy-row block px-3 py-3 ${current ? "border-l-[3px] border-live bg-surface-active" : "hover:bg-surface-hover"}`}
-    >
-      <span className={`block wrap-anywhere leading-snug ${replaced ? "text-text-muted line-through decoration-text-muted/60" : "font-semibold text-text-primary"}`}>{item.question}</span>
-      <span className="mt-1.5 flex min-w-0 flex-wrap items-center gap-2 text-xs text-text-secondary">
-        {item.status === "PROPOSED" ? <StatusPill tone="proposal" className="!py-px">Proposal</StatusPill> : item.status === "DECIDED" ? <StatusPill tone="decided" className="!py-px">Decided</StatusPill> : null}
-        <span className="min-w-0 truncate">{detail}</span>
-      </span>
-      <DecisionBadges type={item.type} confidence={item.confidence} reversibility={item.reversibility} className="mr-1.5 mt-1.5" />
-      {/* H5 slots (decision list row): work rows replace their own placeholder with one line. */}
-      {item.status === "PROPOSED" && !chip?.total ? null : <DeliveryChip workspaceId={workspaceId} decisionId={item.id} chip={chip ?? null} className="mt-1.5" />}
-      {/* /H5 slots */}
-    </Link>
-  </li>;
+// Where the decision is: who has approved it, or when it was settled.
+function progressOf(item: DecisionItem) {
+  if (item.status === "PROPOSED") return item.review ? reviewProgress(item.review) : `Open ${timeAgo(item.createdAt)}`;
+  return `${item.status === "SUPERSEDED" ? "Replaced" : "Decided"} ${timeAgo(item.updatedAt)}`;
 }
 
 // The grouped list beside the record (dashboard redesign, Decisions v2):
 // what waits on the member first, then open proposals, decided and replaced.
 // The filter narrows the loaded records by their question; type, owner,
 // status, confidence and health filters (FR-34, FR-35) come from the address
-// and narrow the list on the server.
+// and narrow the list on the server. One table a group; beside a record there is
+// room for the question and its menu, and the group says where it stands.
 export function DecisionRail({ workspaceId, selectedId }: { workspaceId: string; selectedId?: string }) {
   const filterState = useDecisionFilters("DECISIONS");
   const filtered = hasFilters(filterState.filters);
@@ -87,6 +71,7 @@ export function DecisionRail({ workspaceId, selectedId }: { workspaceId: string;
     proposals: items.filter((item) => item.status === "PROPOSED").length,
     waiting: items.filter((item) => groupOf(item) === "waiting").length,
   };
+  const { actions, dialogs } = useDecisionRows(workspaceId);
   const more = decisions.hasNextPage ? "+" : "";
   const Title = selectedId ? "h2" : "h1";
 
@@ -132,17 +117,37 @@ export function DecisionRail({ workspaceId, selectedId }: { workspaceId: string;
     </div> : null}
     {items.length && !shown.length ? <p role="status" className="mt-5 text-sm text-text-secondary">No loaded decision matches &ldquo;{filter.trim()}&rdquo;.</p> : null}
 
-    {GROUPS.map((group) => {
-      const groupItems = shown.filter((item) => groupOf(item) === group.key);
-      if (!groupItems.length) return null;
+    {GROUPS.map((group) => ({ group, groupItems: shown.filter((item) => groupOf(item) === group.key) })).filter(({ groupItems }) => groupItems.length).map(({ group, groupItems }, index) => {
       return <section key={group.key} aria-labelledby={`rail-${group.key}`} className={selectedId ? "mt-5" : "mt-8"}>
         <h2 id={`rail-${group.key}`} className={`m-0 mb-1.5 ${selectedId ? "type-canopy-label" : "type-card-title"} ${group.attention ? "!text-attention-text" : ""}`}>{group.label} · {groupItems.length}</h2>
-        <ul className="divide-y divide-border border-y border-border">
-          {groupItems.map((item) => <Item key={item.id} item={item} workspaceId={workspaceId} query={address} current={item.id === selectedId} chip={chips.get(item.id)} />)}
-        </ul>
+        <DataTable
+          label={group.label}
+          hideHeader={Boolean(selectedId) || index > 0}
+          rows={groupItems}
+          rowKey={(item) => item.id}
+          rowName={(item) => item.question}
+          rowProps={(item) => item.id === selectedId ? { className: "bg-surface-active" } : {}}
+          columns={[
+            { key: "question", header: "Decision", cell: (item) => <RowTitle>
+              <RowLink href={`/workspace/${workspaceId}/decisions/${item.id}${address}`} aria-current={item.id === selectedId ? "page" : undefined}
+                className={item.status === "SUPERSEDED" ? "text-text-muted line-through decoration-text-muted/60" : ""}>{item.question}</RowLink>
+            </RowTitle> },
+            { key: "status", header: "Status", width: "w-28", from: "sm", cell: (item) => <DecisionStatus status={item.status} /> },
+            { key: "progress", header: "Progress", width: "w-44", from: "lg", cell: progressOf },
+            { key: "type", header: "Type", width: "w-28", from: "lg", cell: (item) => DECISION_TYPE_LABELS[item.type] },
+            // H5 row 4 (FR-22): a proposal without tasks has nothing to deliver yet.
+            { key: "delivery", header: "Delivery", width: "w-32", from: "xl", cell: (item) => item.status === "PROPOSED" && !chips.get(item.id)?.total ? "Not yet" : <DeliveryChip workspaceId={workspaceId} decisionId={item.id} chip={chips.get(item.id) ?? null} /> },
+            { key: "confidence", header: "Confidence", width: "w-40", from: "2xl", cell: (item) => item.confidence ? CONFIDENCE_LABELS[item.confidence] : "Not set" },
+            { key: "by", header: "Proposed by", width: "w-32", from: "2xl", cell: (item) => item.createdByLabel },
+            { key: "undo", header: "Undoing it", from: "details", cell: (item) => item.reversibility ? REVERSIBILITY_LABELS[item.reversibility] : "Not set" },
+          ]}
+          button={(item) => ({ key: "open", label: "Open", icon: ArrowUpRight, href: `/workspace/${workspaceId}/decisions/${item.id}${address}` })}
+          actions={(item) => actions(item)}
+        />
       </section>;
     })}
 
     {decisions.hasNextPage && !decisions.isFetchNextPageError ? <Button variant="ghost" className="mt-3 w-full" disabled={decisions.isFetchingNextPage} onClick={() => void decisions.fetchNextPage()}>{decisions.isFetchingNextPage ? "Loading..." : "Load more decisions"}</Button> : null}
+    {dialogs}
   </nav>;
 }

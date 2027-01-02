@@ -6,9 +6,9 @@ import { primary, sectionTitle, wrap } from "@/components/marketing/landing";
 import { PageHero } from "@/components/marketing/PublicPage";
 import { PREMISES_NAME, premiseNumber, premisePath } from "@/lib/premises/name";
 import { facts, standing, suggestUrl } from "@/lib/premises/register-words";
-import { premiseDayText } from "@/lib/premises/words";
+import { answerText, premiseDayText } from "@/lib/premises/words";
 
-import { link, OpenData, SourceLink } from "./shared";
+import { link, OpenData } from "./shared";
 
 // /premises (Public Premises FR-2): what is published, searched and filtered in
 // the address, so it works without JavaScript and can be shared. It never
@@ -32,21 +32,42 @@ export function registerHref({ query, answer, after }: RegisterView): string {
   return params.size ? `/premises?${params}` : "/premises";
 }
 
-function Fact({ fact }: { fact: PublicPremiseFact }) {
-  const gone = fact.answer === "NO_LONGER";
-  return <li className="grid gap-x-8 gap-y-2 border-t border-[var(--mk-line)] py-6 min-[900px]:grid-cols-[90px_minmax(0,1fr)_340px]">
-    <p className="font-semibold">{premiseNumber(fact.number)}</p>
-    <div className="min-w-0">
-      <h3 className="font-display text-[25px] leading-[1.25] tracking-[-0.01em] wrap-anywhere">
-        <Link href={premisePath(fact.number)} className={link}>{gone ? <s className="decoration-1">{fact.statement}</s> : fact.statement}</Link>
-      </h3>
-      <p className="mt-2 text-base text-[var(--mk-muted)]">Source: <SourceLink href={fact.sourceUrl}>{fact.sourceName}</SourceLink></p>
-    </div>
-    <div className="text-base">
-      <p className={`font-semibold ${gone ? "text-attention-text" : "text-[var(--mk-accent)]"}`}>{standing(fact)}</p>
-      <p className="mt-1 text-[var(--mk-muted)]">Confirmed by a person on {premiseDayText(fact.confirmedOn)}.</p>
-    </div>
-  </li>;
+// One line a fact: what does not fit ends with an ellipsis and is in full on
+// the fact's own page, which its name opens. Plain markup, no script.
+const cell = "py-3.5 pr-6 text-left align-middle";
+const cut = "block truncate";
+
+function FactTable({ items }: { items: PublicPremiseFact[] }) {
+  return <table aria-label="Published facts" className="m-0 mt-4 w-full table-fixed border-collapse border-b border-[var(--mk-line)] text-base">
+    <thead className="text-[var(--mk-muted)]">
+      <tr>
+        <th scope="col" className={`${cell} hidden w-24 font-semibold min-[640px]:table-cell`}>Number</th>
+        <th scope="col" className={`${cell} font-semibold`}>Fact</th>
+        <th scope="col" className={`${cell} w-36 font-semibold max-[639px]:pr-0 min-[1000px]:w-[21rem]`}>Answer</th>
+        <th scope="col" className={`${cell} hidden w-36 font-semibold min-[820px]:table-cell`}>Source</th>
+        <th scope="col" className={`${cell} hidden w-56 font-semibold min-[1280px]:table-cell`}>Confirmed by a person</th>
+        <th scope="col" className="hidden w-14 min-[640px]:table-cell"><span className="sr-only">Cite it</span></th>
+      </tr>
+    </thead>
+    <tbody>{items.map((fact) => {
+      const gone = fact.answer === "NO_LONGER";
+      return <tr key={fact.number} className="h-14 border-t border-[var(--mk-line)]">
+        <td className={`${cell} hidden min-[640px]:table-cell`}>{premiseNumber(fact.number)}</td>
+        <th scope="row" className={`${cell} font-semibold`}>
+          <Link href={premisePath(fact.number)} title={fact.statement} className={`${link} ${cut}`}>{gone ? <s className="decoration-1">{fact.statement}</s> : fact.statement}</Link>
+        </th>
+        <td className={`${cell} max-[639px]:pr-0`}>
+          <span className={`font-semibold ${gone ? "text-attention-text" : "text-[var(--mk-accent)]"}`}>
+            <span className={`${cut} min-[1000px]:hidden`}>{answerText(fact.answer)}</span>
+            <span title={standing(fact)} className="hidden truncate min-[1000px]:block">{standing(fact)}</span>
+          </span>
+        </td>
+        <td className={`${cell} hidden min-[820px]:table-cell`}><a href={fact.sourceUrl} rel="noopener" title={fact.sourceName} className={`${link} ${cut}`}>{fact.sourceName}</a></td>
+        <td className={`${cell} hidden min-[1280px]:table-cell`}><span className={cut}>{premiseDayText(fact.confirmedOn)}</span></td>
+        <td className="hidden py-3.5 text-right align-middle min-[640px]:table-cell"><Link href={`${premisePath(fact.number)}#cite-title`} className={link}>Cite<span className="sr-only"> {premiseNumber(fact.number)}</span></Link></td>
+      </tr>;
+    })}</tbody>
+  </table>;
 }
 
 function Register({ page, total, view }: { page: PublicPremiseFactPage; total: number; view: RegisterView }) {
@@ -74,7 +95,7 @@ function Register({ page, total, view }: { page: PublicPremiseFactPage; total: n
     </div>
     <p role="status" className="mt-8 min-h-7 text-[17px] text-[var(--mk-muted)]">{!filtered ? "" : page.total ? `${page.total} of ${facts(total)} match.` : "No published fact matches."}</p>
     {page.items.length
-      ? <ul className="m-0 mt-4 list-none border-b border-[var(--mk-line)] p-0">{page.items.map((fact) => <Fact key={fact.number} fact={fact} />)}</ul>
+      ? <FactTable items={page.items} />
       : <p className="mt-4"><Link href="/premises" scroll={false} className={link}>Show every fact</Link></p>}
     {page.nextCursor || view.after ? <nav aria-label="Pages" className="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-[17px]">
       {view.after ? <Link href={registerHref({ ...view, after: undefined })} className={`flex min-h-11 items-center ${link}`}>Back to the first facts</Link> : null}

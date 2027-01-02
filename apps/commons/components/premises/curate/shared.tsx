@@ -51,16 +51,16 @@ export function useRefreshCurator() {
   return () => Promise.all([utils.premiseCurator.invalidate(), utils.home.needsYou.invalidate()]);
 }
 
-// True once the moment has come, without a refresh.
-export function usePassed(at: Date | string | null): boolean {
-  const time = at ? new Date(at).getTime() : null;
-  const [passedAt, setPassedAt] = useState<number | null>(() => (time !== null && time <= Date.now() ? time : null));
+// Whether a moment is still to come, right without a refresh: it draws again as each one passes.
+export function useIsAhead(moments: (Date | string | null)[]): (at: Date | string | null) => boolean {
+  const [now, setNow] = useState(() => Date.now());
+  const next = Math.min(...moments.map((at) => (at ? new Date(at).getTime() : 0)).filter((time) => time > now));
   useEffect(() => {
-    if (time === null) return;
-    const timer = setTimeout(() => setPassedAt(time), Math.max(0, time - Date.now()));
+    if (!Number.isFinite(next)) return;
+    const timer = setTimeout(() => setNow(Math.max(next, Date.now())), Math.max(0, next - Date.now()));
     return () => clearTimeout(timer);
-  }, [time]);
-  return time !== null && passedAt === time;
+  }, [next]);
+  return (at) => at !== null && new Date(at).getTime() > now;
 }
 
 export const clock = (at: Date | string) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(at));

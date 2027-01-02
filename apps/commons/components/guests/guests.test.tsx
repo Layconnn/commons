@@ -149,15 +149,16 @@ describe("GuestsPage (FR-26)", () => {
 
 describe("a guest's home (F4.2, F4.3)", () => {
   const view = (over: Partial<SharedWithMeView> = {}): SharedWithMeView => ({ workspace: { id: "w1", name: "Acme" }, channels: [{ id: "c1", name: "launch", unread: 2 }], pages: [{ id: "p1", title: "", icon: null, access: "COMMENT" }], decisions: [{ id: "d1", number: 3, question: "Which vendor?", status: "DECIDED" }], expiresAt: null, ...over });
-  const show = (ui: React.ReactNode) => render(<GuestContext.Provider value={directory(true)}>{ui}</GuestContext.Provider>);
+  const show = (ui: React.ReactNode) => render(<ChakraProvider value={uiSystem}><GuestContext.Provider value={directory(true)}>{ui}</GuestContext.Provider></ChakraProvider>);
 
   it("lists what is shared by kind, each opening as usual", () => {
     mocks.shared = { ...mocks.shared, data: view() };
     show(<SharedWithMe workspaceId="w1" />);
     expect(screen.getByRole("heading", { level: 1, name: "Shared with you" })).toBeTruthy();
-    expect(within(screen.getByRole("region", { name: "Channels" })).getByRole("link").getAttribute("href")).toBe("/workspace/w1/c/c1");
-    expect(within(screen.getByRole("region", { name: "Pages" })).getByRole("link", { name: /Untitled/ }).textContent).toContain("Read and comment");
-    expect(within(screen.getByRole("region", { name: "Decisions" })).getByRole("link", { name: /Which vendor/ }).getAttribute("href")).toBe("/workspace/w1/decisions/d1");
+    expect(within(screen.getByRole("region", { name: "Channels" })).getByRole("link", { name: "launch" }).getAttribute("href")).toBe("/workspace/w1/c/c1");
+    expect(screen.getByText("2 unread")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Pages" })).getByRole("row", { name: /Untitled/ }).textContent).toContain("Read and comment");
+    expect(within(screen.getByRole("region", { name: "Decisions" })).getByRole("link", { name: "Which vendor?" }).getAttribute("href")).toBe("/workspace/w1/decisions/d1");
   });
 
   it("says plainly when nothing is shared", () => {

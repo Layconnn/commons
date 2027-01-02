@@ -1,7 +1,13 @@
+import { ChakraProvider } from "@chakra-ui/react";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render as renderPlain, screen, waitFor } from "@testing-library/react";
 
 import type { BacklinkItem, DecisionCard, DecisionPages, PageDecisionItem, PageMeta } from "@repo/validators/page";
+
+import { uiSystem } from "@/lib/ui-system";
+
+const render = (view: ReactElement) => renderPlain(view, { wrapper: ({ children }) => <ChakraProvider value={uiSystem}>{children}</ChakraProvider> });
 
 type Query<T> = { data?: T; error: null | { data: { code: string } }; isLoading: boolean; isFetching: boolean; refetch: () => void };
 const mocks = vi.hoisted(() => ({
@@ -30,6 +36,9 @@ vi.mock("@/lib/trpc/api-client", () => ({
   },
 }));
 vi.mock("@/hooks/useWorkspace", () => ({ useWorkspaceDetail: () => ({ data: { name: "Acme" } }) }));
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "cuser1" } }) }));
+vi.mock("@/hooks/useCapabilities", () => ({ useCapabilities: () => ({ can: () => false }) }));
+vi.mock("@/hooks/useSaved", () => ({ useSavedIds: () => ({ data: undefined }), useSetSaved: () => ({ mutate: vi.fn() }), isSaved: () => false }));
 vi.mock("@/hooks/useAttachments", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/useAttachments")>()),
   useAttachmentConfig: () => ({ data: { enabled: false } }),
@@ -121,10 +130,10 @@ describe("PageDecisions", () => {
     render(<PageDecisions page={meta()} />);
     expect(screen.getByRole("heading", { name: "Decisions from this page" })).toBeTruthy();
     expect(screen.getByText("2 decisions · 1 decided")).toBeTruthy();
-    const list = screen.getByRole("list", { name: "Decisions from this page" });
-    expect(list.querySelectorAll("li")).toHaveLength(2);
+    const list = screen.getByRole("table", { name: "Decisions from this page" });
+    expect(list.querySelectorAll("tbody tr")).toHaveLength(2);
     expect(list.textContent).toContain("Proposed here");
-    expect(list.textContent).toContain("Owner Ada Lovelace");
+    expect(list.textContent).toContain("Ada Lovelace");
     expect(list.textContent).toContain("1 of 2 approved");
     expect(list.textContent).toContain("Embedded");
     expect(list.textContent).toContain("No owner");
@@ -182,10 +191,11 @@ describe("Backlinks", () => {
     ]);
     render(<Backlinks page={meta()} />);
     expect(screen.getByRole("heading", { name: "Linked from · 2" })).toBeTruthy();
-    const links = screen.getByRole("list", { name: "Pages linking here" }).querySelectorAll("a");
+    const rows = screen.getByRole("table", { name: "Pages linking here" }).querySelectorAll("tbody tr");
+    const links = [...rows].map((row) => row.querySelector("a")!);
     expect(links[0].getAttribute("href")).toBe(`/workspace/${workspaceId}/pages/cpage000000000000000000002#b-p4`);
     expect(links[0].textContent).toContain("Weekly sync");
-    expect(links[0].textContent).toContain("See the launch plan for dates");
+    expect(rows[0].textContent).toContain("See the launch plan for dates");
     expect(links[1].textContent).toContain("Untitled");
   });
 
@@ -204,7 +214,7 @@ describe("DecisionPagesPanel", () => {
     render(<DecisionPagesPanel workspaceId={workspaceId} decisionId={decisionId} />);
     expect(screen.getByRole("heading", { name: "Pages · 2" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Launch plan" }).getAttribute("href")).toBe(`/workspace/${workspaceId}/pages/${pageId}#b-b1`);
-    expect(screen.getByRole("list", { name: "Pages mentioning this decision" }).textContent).toContain("Agreed in the sync");
+    expect(screen.getByRole("table", { name: "Pages mentioning this decision" }).textContent).toContain("Agreed in the sync");
   });
 
   it("says From a private page to everyone but its creator, and shows nothing when no page touches the decision", () => {

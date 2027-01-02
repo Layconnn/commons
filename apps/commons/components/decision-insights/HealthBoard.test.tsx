@@ -1,5 +1,10 @@
+import { ChakraProvider } from "@chakra-ui/react";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render as renderPlain, screen, within } from "@testing-library/react";
+import { uiSystem } from "@/lib/ui-system";
+
+const render = (view: ReactElement) => renderPlain(view, { wrapper: ({ children }) => <ChakraProvider value={uiSystem}>{children}</ChakraProvider> });
 
 const zero = { overdueRevisits: 0, waitingReviews: 0, failedAssumptions: 0, openQuestions: 0, outcomeReviewsDue: 0, noOwner: 0, decidedNoPlan: 0 };
 
@@ -33,7 +38,7 @@ describe("HealthBoard", () => {
     render(<HealthBoard workspaceId={workspaceId} />);
     expect(screen.getByRole("heading", { level: 1, name: "Decision health" })).toBeTruthy();
     expect(screen.getByText("Everything is in order: no overdue revisits, waiting reviews or open questions.")).toBeTruthy();
-    expect(screen.getAllByRole("listitem")).toHaveLength(7);
+    expect(screen.getAllByRole("rowheader")).toHaveLength(7);
   });
 
   it("shows each count opening its filtered list", () => {
@@ -41,13 +46,13 @@ describe("HealthBoard", () => {
     render(<HealthBoard workspaceId={workspaceId} />);
     expect(screen.queryByText(/Everything is in order:/)).toBeNull();
     expect(screen.getByText("6 things to look at")).toBeTruthy();
-    const overdue = screen.getByRole("link", { name: /Overdue revisits/ });
-    expect(overdue.getAttribute("href")).toBe(`/workspace/${workspaceId}/decisions?health=overdue-revisit`);
+    const overdue = screen.getByRole("row", { name: /Overdue revisits/ });
+    expect(within(overdue).getByRole("link", { name: "Overdue revisits" }).getAttribute("href")).toBe(`/workspace/${workspaceId}/decisions?health=overdue-revisit`);
     expect(within(overdue).getByText("2")).toBeTruthy();
     expect(within(overdue).getByText("Needs attention")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Open questions/ }).getAttribute("href")).toBe(`/workspace/${workspaceId}/discussions`);
-    expect(screen.getByRole("link", { name: /No owner/ }).getAttribute("href")).toBe(`/workspace/${workspaceId}/decisions?health=no-owner`);
-    expect(within(screen.getByRole("link", { name: /Waiting on review/ })).getByText("In order")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open questions" }).getAttribute("href")).toBe(`/workspace/${workspaceId}/discussions`);
+    expect(screen.getByRole("link", { name: "No owner" }).getAttribute("href")).toBe(`/workspace/${workspaceId}/decisions?health=no-owner`);
+    expect(within(screen.getByRole("row", { name: /Waiting on review/ })).getByText("In order")).toBeTruthy();
   });
 });
 

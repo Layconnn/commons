@@ -46,6 +46,8 @@ vi.mock("@/hooks/useAttachments", async (importOriginal) => ({
   useAttachmentConfig: () => ({ data: { enabled: false } }),
   useUploader: () => ({ items: [], notice: null, add: () => {}, remove: () => {}, retry: () => {}, reset: () => {}, attachmentIds: [], uploading: false, failed: false }),
 }));
+// What can be done to a decision from the list has its own test (useDecisionRows.test.tsx).
+vi.mock("@/components/decision/useDecisionRows", () => ({ useDecisionRows: () => ({ actions: () => [], dialogs: null }) }));
 vi.mock("@/components/common/SaveButton", () => ({ SaveButton: () => null }));
 // AI availability has its own tests (components/intelligence).
 vi.mock("@/components/intelligence/useAiState", () => ({ useAiState: () => ({ data: undefined }) }));
@@ -148,25 +150,25 @@ describe("decision frontend flow", () => {
 
   it("lists decisions beside the record, groups them, filters by question, and paginates", () => {
     mocks.listNext = true;
-    render(<DecisionsLayout><p>Record</p></DecisionsLayout>);
+    render(<ChakraProvider value={uiSystem}><DecisionsLayout><p>Record</p></DecisionsLayout></ChakraProvider>);
     const rail = screen.getByRole("navigation", { name: "Decision list" });
-    const link = within(rail).getByRole("link", { name: /Which stack?/ });
+    const link = within(rail).getByRole("link", { name: "Which stack?" });
     expect(link.getAttribute("aria-current")).toBe("page");
     expect(within(rail).getByRole("heading", { name: "Proposals · 1" })).toBeTruthy();
     expect(rail.textContent).toContain("1 record+ · 1 proposal");
     expect(screen.getByText("Record")).toBeTruthy();
     fireEvent.change(within(rail).getByLabelText("Filter decisions"), { target: { value: "budget" } });
-    expect(within(rail).queryByRole("link", { name: /Which stack?/ })).toBeNull();
+    expect(within(rail).queryByRole("link", { name: "Which stack?" })).toBeNull();
     expect(within(rail).getByRole("status").textContent).toContain("No loaded decision matches");
     fireEvent.change(within(rail).getByLabelText("Filter decisions"), { target: { value: "STACK" } });
-    expect(within(rail).getByRole("link", { name: /Which stack?/ })).toBeTruthy();
+    expect(within(rail).getByRole("link", { name: "Which stack?" })).toBeTruthy();
     fireEvent.click(within(rail).getByRole("button", { name: "Load more decisions" }));
     expect(mocks.listNextPage).toHaveBeenCalledTimes(1);
   });
 
   it("hides cached list content after access denial", () => {
     mocks.workspaceError = { data: { code: "FORBIDDEN" } };
-    render(<DecisionsLayout><p>Record</p></DecisionsLayout>);
+    render(<ChakraProvider value={uiSystem}><DecisionsLayout><p>Record</p></DecisionsLayout></ChakraProvider>);
     expect(screen.getByText("Decision access restricted")).toBeTruthy();
     expect(screen.queryByText("Which stack?")).toBeNull();
     expect(screen.queryByText("Record")).toBeNull();
@@ -418,10 +420,10 @@ describe("decision frontend flow", () => {
 
   it("puts proposals waiting for my review first, with their progress", () => {
     (mocks.decision as Record<string, unknown>).review = { rule: "ALL", needed: 2, active: 2, approved: 0, objected: 0, pending: 2, met: false, waitingForMe: true };
-    render(<DecisionsLayout><p>Record</p></DecisionsLayout>);
+    render(<ChakraProvider value={uiSystem}><DecisionsLayout><p>Record</p></DecisionsLayout></ChakraProvider>);
     const rail = screen.getByRole("navigation", { name: "Decision list" });
     const waiting = within(rail).getByRole("region", { name: "Waiting on you · 1" });
-    expect(within(waiting).getByRole("link").textContent).toContain("Maya · 0 of 2 approved");
+    expect(within(waiting).getByRole("row", { name: /Which stack/ }).textContent).toContain("0 of 2 approved");
     expect(rail.textContent).toContain("1 waiting on you");
     expect(mocks.listArgs).toEqual([mocks.workspaceId, {}]);
     delete (mocks.decision as Record<string, unknown>).review;

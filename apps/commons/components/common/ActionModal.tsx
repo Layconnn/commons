@@ -2,13 +2,15 @@
 
 import type { ReactNode } from "react";
 
+import { DialogLayer } from "@/components/scheduling/DialogLayer";
 import { Button } from "@/components/ui/Button";
 
 import { Modal } from "./Modal";
 
 // The dialog behind one action on one item: what will happen, any fields it
 // needs, and a button that says what it does ("Remove guest", not "OK").
-// It stays open with the error when the action fails.
+// It stays open with the error when the action fails. It is drawn over the
+// whole page, also from inside another dialog or a column of its own.
 export function ActionModal({ title, description, confirmLabel, busyLabel, danger = false, busy = false, disabled = false, error, onConfirm, onClose, children }: {
   title: string;
   description?: ReactNode;
@@ -24,7 +26,7 @@ export function ActionModal({ title, description, confirmLabel, busyLabel, dange
   onClose: () => void;
   children?: ReactNode;
 }) {
-  return <Modal title={title} description={description} onClose={onClose} busy={busy} initialFocus={children ? undefined : danger ? "[data-cancel]" : "[data-confirm]"}>
+  return <DialogLayer><Modal title={title} description={description} onClose={onClose} busy={busy} initialFocus={children ? undefined : danger ? "[data-cancel]" : "[data-confirm]"}>
     <form noValidate onSubmit={(event) => { event.preventDefault(); if (!busy && !disabled) onConfirm(); }}>
       {children}
       {error ? <p role="alert" className="m-0 mt-3 text-sm text-danger">{error}</p> : null}
@@ -33,5 +35,5 @@ export function ActionModal({ title, description, confirmLabel, busyLabel, dange
         <Button data-confirm="" type="submit" variant={danger ? "danger" : "primary"} disabled={busy || disabled}>{busy ? busyLabel ?? "Saving…" : confirmLabel}</Button>
       </div>
     </form>
-  </Modal>;
+  </Modal></DialogLayer>;
 }

@@ -56,7 +56,7 @@ export function groupLinks(items: LinkItem[]) {
   return [...groups.entries()].sort(([a], [b]) => GROUP_ORDER.indexOf(a) - GROUP_ORDER.indexOf(b));
 }
 
-function linkError(error: { data?: { code?: string } | null; message?: string } | null | undefined, fallback: string) {
+export function linkError(error: { data?: { code?: string } | null; message?: string } | null | undefined, fallback: string) {
   if (!error) return null;
   const code = error.data?.code;
   if (code === "CONFLICT" || code === "BAD_REQUEST" || code === "NOT_FOUND") return error.message || fallback;

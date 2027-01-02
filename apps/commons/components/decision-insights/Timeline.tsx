@@ -1,20 +1,22 @@
 "use client";
 
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import type { inferRouterOutputs } from "@trpc/server";
 import { CONFIDENCE_LABELS, DECISION_TYPE_LABELS, REVERSIBILITY_LABELS } from "@repo/validators/decision";
 import { OUTCOME_RESULT_LABELS, type OutcomeResult, type RevisitChoice } from "@repo/validators/follow-through";
-import type { DeliveryChip as DeliveryChipData } from "@repo/validators/task";
 
 import type { AppRouter } from "@/server/api/root";
 import { ErrorState } from "@/components/common/StateNotice";
+import { DecisionStatus } from "@/components/decision/decisionUI";
+import { useDecisionRows } from "@/components/decision/useDecisionRows";
 import { DecisionFiltersBar } from "@/components/decision-insights/DecisionFiltersBar";
 import { SavedViewNotice } from "@/components/saved-views/SavedViewNotice";
 import { SaveViewButton } from "@/components/saved-views/SaveViewButton";
 import { TopBarActions } from "@/components/shell/TopBarActions";
 import { Button } from "@/components/ui/Button";
 import { metaDot, metaLine } from "@/components/ui/metaLine";
-import { StatusPill } from "@/components/ui/Canopy";
+import { DataTable, RowLink, RowTitle } from "@/components/ui/DataTable";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { DeliveryChip } from "@/components/work/delivery/DeliveryChip";
 import { useDeliveryChips } from "@/components/work/delivery/useDelivery";
@@ -63,43 +65,7 @@ export function groupByMonth(items: TimelineItem[]) {
   return groups;
 }
 
-function StatusOf({ status }: { status: TimelineItem["status"] }) {
-  if (status === "PROPOSED") return <StatusPill tone="proposal" className="!py-px">Proposal</StatusPill>;
-  if (status === "DECIDED") return <StatusPill tone="decided" className="!py-px">Decided</StatusPill>;
-  return <StatusPill tone="replaced" className="!py-px">Replaced</StatusPill>;
-}
-
-function Entry({ item, workspaceId, chip }: { item: TimelineItem; workspaceId: string; chip?: DeliveryChipData }) {
-  const replaced = item.status === "SUPERSEDED";
-  const dot = item.status === "PROPOSED" ? "bg-on-status-proposal" : replaced ? "bg-on-status-replaced" : "bg-live";
-  return <li className="relative min-w-0">
-    <span aria-hidden="true" className={`absolute -left-[25px] top-[1.6rem] size-[9px] ring-[3px] ring-canvas ${dot}`} />
-    <article className="min-w-0 border-b border-border py-5">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-text-muted">
-        <span className="text-text-secondary">{DECISION_TYPE_LABELS[item.type]}</span>
-        <StatusOf status={item.status} />
-        <time dateTime={new Date(item.at).toISOString()}>{item.status === "PROPOSED" ? "Proposed" : "Decided"} {dayLabel(item.at)}</time>
-      </div>
-      <h3 className="type-card-title m-0 mt-2">
-        <Link href={`/workspace/${workspaceId}/decisions/${item.id}`} className={`wrap-anywhere underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring ${replaced ? "text-text-muted line-through decoration-text-muted/60" : ""}`}>{item.question}</Link>
-      </h3>
-      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-sm text-text-secondary">
-        <span>{item.owner ? <>Owner: <span className="font-medium text-text-primary">{item.owner.label}</span></> : <span className="text-attention-text">No owner</span>}</span>
-        {item.confidence ? <StatusPill tone="neutral" className="!py-px">{CONFIDENCE_LABELS[item.confidence]}</StatusPill> : null}
-        {item.reversibility ? <StatusPill tone="neutral" className="!py-px">{REVERSIBILITY_LABELS[item.reversibility]}</StatusPill> : null}
-        {/* H5 slots (timeline row): work rows replace their own placeholder with one line. */}
-        {item.status === "PROPOSED" && !chip?.total ? null : <DeliveryChip workspaceId={workspaceId} decisionId={item.id} chip={chip ?? null} />}
-        {/* /H5 slots */}
-      </div>
-      {item.events.length ? <ul aria-label="This month" className="mt-3 flex min-w-0 flex-wrap gap-x-4 gap-y-1 p-0 text-sm text-text-muted">
-        {item.events.map((event, index) => <li key={`${event.kind}-${index}`} className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className="size-1.5 bg-control-border" />
-          <span>{eventLabel(event)} · <time dateTime={new Date(event.at).toISOString()}>{dayLabel(event.at)}</time></span>
-        </li>)}
-      </ul> : null}
-    </article>
-  </li>;
-}
+const eventLine = (event: TimelineEvent) => `${eventLabel(event)} ${dayLabel(event.at)}`;
 
 // Decisions → Timeline (FRD F11, FR-33, FR-34): grouped by month of the
 // decided date (created, for proposals), newest first, 50 at a time.
@@ -112,6 +78,7 @@ export function Timeline({ workspaceId }: { workspaceId: string }) {
   // H5 row 4: one delivery.chips query for the loaded decisions (FR-22).
   const chips = useDeliveryChips(workspaceId, items.map((item) => item.id));
   const groups = groupByMonth(items);
+  const { actions, dialogs } = useDecisionRows(workspaceId);
   const filtered = hasFilters(filters);
   const more = timeline.hasNextPage ? "+" : "";
   const shown = timeline.data ? `${plural(items.length, "decision")}${more}` : undefined;
@@ -145,16 +112,37 @@ export function Timeline({ workspaceId }: { workspaceId: string }) {
     </div> : null}
 
     {groups.length ? <div className="canopy-stagger mt-8 flex flex-col gap-12">
-      {groups.map((group) => <section key={group.month} aria-labelledby={`month-${group.month}`} className="min-w-0">
+      {groups.map((group, index) => <section key={group.month} aria-labelledby={`month-${group.month}`} className="min-w-0">
         <h2 id={`month-${group.month}`} className="type-section-title m-0 mb-1">{monthLabel(group.month)} · {group.items.length}</h2>
-        <ol className="m-0 ml-1 list-none border-l border-border p-0 pl-5">
-          {group.items.map((item) => <Entry key={item.id} item={item} workspaceId={workspaceId} chip={chips.get(item.id)} />)}
-        </ol>
+        <DataTable
+          label={monthLabel(group.month)}
+          hideHeader={index > 0}
+          rows={group.items}
+          rowKey={(item) => item.id}
+          rowName={(item) => item.question}
+          columns={[
+            { key: "question", header: "Decision", cell: (item) => <RowTitle>
+              <RowLink href={`/workspace/${workspaceId}/decisions/${item.id}`} className={item.status === "SUPERSEDED" ? "text-text-muted line-through decoration-text-muted/60" : ""}>{item.question}</RowLink>
+            </RowTitle> },
+            { key: "day", header: "Day", width: "w-20", from: "sm", cell: (item) => <time dateTime={new Date(item.at).toISOString()}>{dayLabel(item.at)}</time> },
+            { key: "status", header: "Status", width: "w-28", from: "sm", cell: (item) => <DecisionStatus status={item.status} /> },
+            { key: "type", header: "Type", width: "w-28", from: "xl", cell: (item) => DECISION_TYPE_LABELS[item.type] },
+            { key: "owner", header: "Owner", width: "w-32", from: "lg", cell: (item) => item.owner?.label ?? <span className="text-attention-text">No owner</span> },
+            { key: "confidence", header: "Confidence", width: "w-40", from: "xl", cell: (item) => item.confidence ? CONFIDENCE_LABELS[item.confidence] : "Not set" },
+            { key: "undo", header: "Undoing it", width: "w-36", from: "2xl", cell: (item) => item.reversibility ? REVERSIBILITY_LABELS[item.reversibility] : "Not set" },
+            // H5 row 4 (FR-22): a proposal without tasks has nothing to deliver yet.
+            { key: "delivery", header: "Delivery", width: "w-32", from: "2xl", cell: (item) => item.status === "PROPOSED" && !chips.get(item.id)?.total ? "Not yet" : <DeliveryChip workspaceId={workspaceId} decisionId={item.id} chip={chips.get(item.id) ?? null} /> },
+            { key: "events", header: "This month", from: "details", cell: (item) => item.events.map(eventLine).join(", ") || "Nothing else" },
+          ]}
+          button={(item) => ({ key: "open", label: "Open", icon: ArrowUpRight, href: `/workspace/${workspaceId}/decisions/${item.id}` })}
+          actions={(item) => actions(item)}
+        />
       </section>)}
     </div> : null}
 
     {timeline.hasNextPage && !timeline.isFetchNextPageError ? <Button variant="secondary" className="mt-6" disabled={timeline.isFetchingNextPage} onClick={() => void timeline.fetchNextPage()}>
       {timeline.isFetchingNextPage ? "Loading..." : "Load 50 more"}
     </Button> : null}
+    {dialogs}
   </div>;
 }

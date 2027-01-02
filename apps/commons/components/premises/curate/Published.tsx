@@ -1,64 +1,74 @@
 "use client";
 
+import { ArrowUpRight, Bell, BellOff, ExternalLink, PencilLine, RefreshCw, Undo2 } from "lucide-react";
 import { useState } from "react";
 import type { CuratedPremise } from "@repo/validators/premise";
 
-import { Button } from "@/components/ui/Button";
+import { ActionModal } from "@/components/common/ActionModal";
 import { StatusPill } from "@/components/ui/Canopy";
-import { premiseNumber } from "@/lib/premises/name";
+import { DataTable, RowLink, RowTitle } from "@/components/ui/DataTable";
+import { premiseNumber, premisePath } from "@/lib/premises/name";
 import { premiseDayText } from "@/lib/premises/words";
 import { trpc } from "@/lib/trpc/api-client";
 import { ChangeDialog } from "./ChangeDialog";
-import { LastChange } from "./LastChange";
-import { AnswerPill, problemText, SourceLink, useRefreshCurator } from "./shared";
+import { CorrectDialog, UndoDialog, undoUntil, untilWords } from "./LastChange";
+import { AnswerPill, problemText, useIsAhead, useRefreshCurator } from "./shared";
 
 // More than one in five "Not about this": the words match too much (TDD, "For the curator").
 export const wordsNeedALook = (notices: CuratedPremise["notices"]) => notices !== null && notices.notAbout / notices.answered > 0.2;
 
-function Matching({ premise }: { premise: CuratedPremise }) {
-  const refresh = useRefreshCurator();
-  const save = trpc.premiseCurator.setMatching.useMutation({ onSettled: () => refresh() });
-  const on = save.isPending ? save.variables.on : premise.matchingOn;
-  return <div className="min-w-0">
-    <div className="flex min-h-9 items-center gap-2.5 text-sm">
-      <button type="button" role="switch" aria-checked={on} aria-label={`Show notices for ${premiseNumber(premise.number)}`} disabled={save.isPending} onClick={() => save.mutate({ number: premise.number, on: !premise.matchingOn })}
-        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border border-control-border transition-colors duration-150 motion-reduce:transition-none ${on ? "bg-brand-action" : "bg-surface-active"}`}>
-        <span aria-hidden="true" className={`inline-block size-4 rounded-full transition-transform duration-150 motion-reduce:transition-none ${on ? "translate-x-[23px] bg-on-brand-action" : "translate-x-[3px] bg-text-secondary"}`} />
-      </button>
-      <span aria-hidden="true" className="text-text-secondary">{on ? "Notices on" : "Notices off"}</span>
-    </div>
-    {save.error ? <p role="alert" className="mt-1 text-sm text-danger">{problemText(save.error, "Could not save this. Try again.")}</p> : null}
-  </div>;
-}
+const answered = ({ notices }: CuratedPremise) => notices ? `${notices.answered} notices answered, ${notices.notAbout} “Not about this”` : "Fewer than 10 notices answered";
 
 export function Published({ premises, onMessage }: { premises: CuratedPremise[]; onMessage: (message: string) => void }) {
-  const [changing, setChanging] = useState<number | null>(null);
-  const target = premises.find((premise) => premise.number === changing);
+  const [dialog, setDialog] = useState<{ kind: "change" | "last" | "notices"; number: number } | null>(null);
+  const target = premises.find((premise) => premise.number === dialog?.number);
+  const close = () => setDialog(null);
+  const done = (message: string) => { close(); onMessage(message); };
+  // Undo turns into Correct by itself when its 10 minutes have passed.
+  const isAhead = useIsAhead(premises.map((premise) => undoUntil(premise.lastChange)));
+  const undoable = (premise: CuratedPremise) => isAhead(undoUntil(premise.lastChange));
+  const last = target?.lastChange;
+
   return <>
     {premises.some((premise) => premise.blocked) ? <p className="mt-2 max-w-[72ch] text-sm text-text-muted">An answer can go back to “Still true” only while a daily check watches it. If a fact here is wrong, switch its notices off.</p> : null}
-    <ul aria-label="Published facts" className="m-0 mt-4 list-none border border-border bg-surface p-0">
-      {premises.map((premise) => <li key={premise.number} className="grid min-w-0 gap-x-6 gap-y-3 border-t border-border px-4 py-4 first:border-t-0 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center min-[1400px]:grid-cols-[minmax(0,1fr)_15rem_9.5rem_minmax(11rem,auto)]">
-        <div className="min-w-0">
-          <h3 className="m-0 text-base font-semibold text-text-primary wrap-anywhere">{premise.statement}</h3>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-text-muted">
-            <span>{premiseNumber(premise.number)}</span><AnswerPill answer={premise.answer} />
-            {premise.changedOn ? <span>since {premiseDayText(premise.changedOn)}</span> : null}
-            <SourceLink href={premise.sourceUrl}>Source<span className="sr-only"> of {premiseNumber(premise.number)}</span></SourceLink>
-          </p>
-        </div>
-        <div className="min-w-0 text-sm text-text-secondary">
-          {premise.notices ? <>
-            <p>{premise.notices.answered} notices answered, {premise.notices.notAbout} “Not about this”</p>
-            {wordsNeedALook(premise.notices) ? <StatusPill tone="attention" className="mt-1.5">Check these words</StatusPill> : null}
-          </> : <p className="text-text-muted">Fewer than 10 notices answered</p>}
-        </div>
-        <Matching premise={premise} />
-        <div className="flex min-w-0 flex-wrap items-center gap-2 lg:justify-end">
-          {premise.lastChange ? <LastChange key={premise.lastChange.changeId} change={premise.lastChange} onDone={onMessage} /> : null}
-          {premise.blocked ? null : <Button size="sm" onClick={() => setChanging(premise.number)}>Change the answer<span className="sr-only"> to {premiseNumber(premise.number)}</span></Button>}
-        </div>
-      </li>)}
-    </ul>
-    {target ? <ChangeDialog premise={target} onClose={() => setChanging(null)} onDone={(message) => { setChanging(null); onMessage(message); }} /> : null}
+    <div className="mt-4"><DataTable
+      label="Published facts"
+      rows={premises}
+      rowKey={(premise) => String(premise.number)}
+      rowName={(premise) => premise.statement}
+      columns={[
+        { key: "fact", header: "Fact", cell: (premise) => <RowTitle><RowLink href={premisePath(premise.number)}>{premise.statement}</RowLink></RowTitle> },
+        { key: "number", header: "Number", width: "w-24", from: "md", cell: (premise) => premiseNumber(premise.number) },
+        { key: "answer", header: "Answer", width: "w-36", from: "sm", cell: (premise) => <AnswerPill answer={premise.answer} /> },
+        { key: "last", header: "Last change", width: "w-52", from: "lg", cell: (premise) => undoable(premise) && premise.lastChange ? untilWords(premise.lastChange) : premise.changedOn ? `Since ${premiseDayText(premise.changedOn)}` : "None" },
+        { key: "notices", header: "Notices", width: "w-48", from: "xl", cell: (premise) => <span className="flex items-center gap-2">{premise.matchingOn ? "On" : "Off"}{wordsNeedALook(premise.notices) ? <StatusPill tone="attention">Check these words</StatusPill> : null}</span> },
+        { key: "answered", header: "Answers", width: "w-60", from: "2xl", cell: answered },
+      ]}
+      button={(premise) => premise.blocked
+        ? { key: "open", label: "Open", icon: ArrowUpRight, href: premisePath(premise.number) }
+        : { key: "change", label: "Change answer", icon: PencilLine, onSelect: () => setDialog({ kind: "change", number: premise.number }) }}
+      actions={(premise) => [
+        ...(premise.blocked ? [] : [{ key: "open", label: "Open the public page", icon: ArrowUpRight, href: premisePath(premise.number) }]),
+        ...(premise.sourceUrl.startsWith("https://") ? [{ key: "source", label: "Open the source", icon: ExternalLink, href: premise.sourceUrl, external: true }] : []),
+        ...(premise.lastChange ? [undoable(premise)
+          ? { key: "undo", label: "Undo the last change", icon: Undo2, onSelect: () => setDialog({ kind: "last", number: premise.number }) }
+          : { key: "correct", label: "Correct the last change", icon: RefreshCw, onSelect: () => setDialog({ kind: "last", number: premise.number }) }] : []),
+        { key: "notices", label: premise.matchingOn ? "Turn notices off" : "Turn notices on", icon: premise.matchingOn ? BellOff : Bell, onSelect: () => setDialog({ kind: "notices", number: premise.number }) },
+      ]}
+    /></div>
+    {target && dialog?.kind === "change" ? <ChangeDialog premise={target} onClose={close} onDone={done} /> : null}
+    {target && last && dialog?.kind === "last" ? undoable(target) ? <UndoDialog change={last} onClose={close} onDone={done} /> : <CorrectDialog change={last} onClose={close} onDone={done} /> : null}
+    {target && dialog?.kind === "notices" ? <NoticesDialog premise={target} onClose={close} onDone={done} /> : null}
   </>;
+}
+
+function NoticesDialog({ premise, onClose, onDone }: { premise: CuratedPremise; onClose: () => void; onDone: (message: string) => void }) {
+  // What was asked for when it opened, also if another tab switches it meanwhile.
+  const [on] = useState(!premise.matchingOn);
+  const code = premiseNumber(premise.number);
+  const refresh = useRefreshCurator();
+  const save = trpc.premiseCurator.setMatching.useMutation({ onSuccess: () => onDone(`Notices for ${code} are ${on ? "on" : "off"}.`), onSettled: () => refresh() });
+  return <ActionModal title={`Turn notices ${on ? "on" : "off"}?`} description={on ? `People who write about ${code} are told of it again: “${premise.statement}”.` : `Nobody who writes about ${code} is told of it any more: “${premise.statement}”. Its public page stays.`}
+    confirmLabel={on ? "Turn on" : "Turn off"} busy={save.isPending} error={problemText(save.error, "Could not save this. Try again.")} onClose={onClose}
+    onConfirm={() => save.mutate({ number: premise.number, on })} />;
 }

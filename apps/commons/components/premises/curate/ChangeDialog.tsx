@@ -4,6 +4,7 @@ import { useId, useState, type FormEvent } from "react";
 import type { CuratedPremise } from "@repo/validators/premise";
 
 import { Modal } from "@/components/common/Modal";
+import { DialogLayer } from "@/components/scheduling/DialogLayer";
 import { Button } from "@/components/ui/Button";
 import { premiseNumber } from "@/lib/premises/name";
 import { trpc } from "@/lib/trpc/api-client";
@@ -34,7 +35,7 @@ export function ChangeDialog({ premise, onClose, onDone }: { premise: CuratedPre
     else focusNext(`${id}-${firstProblem(checked.problems)}`);
   };
 
-  return <Modal title={`Change the answer to ${premiseNumber(premise.number)}`} description={premise.statement} onClose={onClose} busy={change.isPending}>
+  return <DialogLayer><Modal title={`Change the answer to ${premiseNumber(premise.number)}`} description={premise.statement} onClose={onClose} busy={change.isPending}>
     <form onSubmit={submit} noValidate aria-label="Change the answer">
       <dl className="mb-5 grid grid-cols-2 gap-4 text-sm">
         <div><dt className="text-text-muted">Answer now</dt><dd className="mt-1"><AnswerPill answer={from} /></dd></div>
@@ -48,5 +49,5 @@ export function ChangeDialog({ premise, onClose, onDone }: { premise: CuratedPre
         <Button type="submit" variant="primary" disabled={change.isPending}>{change.isPending ? "Changing..." : "Change and publish"}</Button>
       </div>
     </form>
-  </Modal>;
+  </Modal></DialogLayer>;
 }

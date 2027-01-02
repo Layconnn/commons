@@ -1,12 +1,15 @@
 "use client";
 
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
+import { useListNotice } from "@/components/common/useListNotice";
 import { DecisionStatus } from "@/components/decision/decisionUI";
-import { CountBadge } from "@/components/ui/Canopy";
+import { DataTable, RowLink, RowTitle, type DataColumn } from "@/components/ui/DataTable";
 import { PageIntro } from "@/components/ui/PageIntro";
+import type { RowAction } from "@/components/ui/RowMenu";
 import { useSharedWithMe } from "@/hooks/useGuests";
 
 import { useViewerIsGuest } from "./GuestContext";
@@ -18,6 +21,7 @@ import { accessLabel, dayLabel } from "./guestUI";
 export function SharedWithMe({ workspaceId }: { workspaceId: string }) {
   const shared = useSharedWithMe(workspaceId);
   const guest = useViewerIsGuest();
+  const { copyAction, notice } = useListNotice();
   const base = `/workspace/${workspaceId}`;
   const data = shared.data;
 
@@ -40,32 +44,42 @@ export function SharedWithMe({ workspaceId }: { workspaceId: string }) {
       : empty
         ? <p className="mt-7 text-sm leading-6 text-text-secondary">Nothing is shared with you here right now.</p>
         : <div className="mt-7 flex min-w-0 flex-col gap-9">
-          <Group id="shared-channels" title="Channels" items={data.channels.map((channel) => ({
-            key: channel.id, href: `${base}/c/${channel.id}`, icon: <KindIcon kind="CHANNEL" />, title: channel.name,
-            aside: <CountBadge count={channel.unread} label={`${channel.unread} unread`} />,
-          }))} />
-          <Group id="shared-pages" title="Pages" items={data.pages.map((page) => ({
-            key: page.id, href: `${base}/pages/${page.id}`, icon: page.icon ? <span aria-hidden="true" className="w-4 text-center leading-none">{page.icon}</span> : <KindIcon kind="PAGE" />, title: page.title.trim() || "Untitled",
-            aside: <span className="text-xs text-text-muted">{accessLabel("PAGE", page.access)}</span>,
-          }))} />
-          <Group id="shared-decisions" title="Decisions" items={data.decisions.map((decision) => ({
-            key: decision.id, href: `${base}/decisions/${decision.id}`, icon: <KindIcon kind="DECISION" />, title: decision.question,
-            aside: <DecisionStatus status={decision.status} />,
-          }))} />
+          <Group id="shared-channels" title="Channels" base={`${base}/c`} copyAction={copyAction} items={data.channels} name={(channel) => channel.name} icon={() => <KindIcon kind="CHANNEL" />} columns={[
+            { key: "unread", header: "Unread", width: "w-28", cell: (channel) => channel.unread ? `${channel.unread} unread` : "All read" },
+          ]} />
+          <Group id="shared-pages" title="Pages" base={`${base}/pages`} copyAction={copyAction} items={data.pages} name={(page) => page.title.trim() || "Untitled"} icon={(page) => page.icon ? <span aria-hidden="true" className="w-4 text-center leading-none">{page.icon}</span> : <KindIcon kind="PAGE" />} columns={[
+            { key: "access", header: "You can", width: "w-44", from: "sm", cell: (page) => accessLabel("PAGE", page.access) },
+          ]} />
+          <Group id="shared-decisions" title="Decisions" base={`${base}/decisions`} copyAction={copyAction} items={data.decisions} name={(decision) => decision.question} icon={() => <KindIcon kind="DECISION" />} columns={[
+            { key: "status", header: "Status", width: "w-28", cell: (decision) => <DecisionStatus status={decision.status} /> },
+          ]} />
         </div>}
+    {notice}
   </div>;
 }
 
-function Group({ id, title, items }: { id: string; title: string; items: Array<{ key: string; href: string; icon: ReactNode; title: string; aside: ReactNode }> }) {
+function Group<Item extends { id: string }>({ id, title, base, items, name, icon, columns, copyAction }: {
+  id: string;
+  title: string;
+  base: string;
+  items: Item[];
+  name: (item: Item) => string;
+  icon: (item: Item) => ReactNode;
+  columns: DataColumn<Item>[];
+  copyAction: (path: string) => RowAction;
+}) {
   if (!items.length) return null;
+  const href = (item: Item) => `${base}/${item.id}`;
   return <section aria-labelledby={id} className="min-w-0">
-    <h2 id={id} className="type-card-title m-0">{title}</h2>
-    <ul className="mt-3 border-t border-border">
-      {items.map((item) => <li key={item.key} className="border-b border-border">
-        <Link href={item.href} className="flex min-h-12 min-w-0 items-center gap-3 px-2 py-2.5 text-sm text-text-primary hover:bg-surface-hover focus-visible:outline-[3px] focus-visible:-outline-offset-2 focus-visible:outline-focus-ring">
-          {item.icon}<span className="min-w-0 flex-1 wrap-anywhere font-semibold">{item.title}</span>{item.aside}
-        </Link>
-      </li>)}
-    </ul>
+    <h2 id={id} className="type-card-title m-0 mb-3">{title}</h2>
+    <DataTable
+      label={title}
+      rows={items}
+      rowKey={(item) => item.id}
+      rowName={name}
+      columns={[{ key: "name", header: "Name", cell: (item) => <RowTitle icon={icon(item)}><RowLink href={href(item)}>{name(item)}</RowLink></RowTitle> }, ...columns]}
+      button={(item) => ({ key: "open", label: "Open", icon: ArrowUpRight, href: href(item) })}
+      actions={(item) => [copyAction(href(item))]}
+    />
   </section>;
 }

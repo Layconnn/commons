@@ -1,5 +1,11 @@
+import { ChakraProvider } from "@chakra-ui/react";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render as renderPlain, screen, within } from "@testing-library/react";
+import { chooseRowAction } from "@/components/ui/rowMenu.testing";
+import { uiSystem } from "@/lib/ui-system";
+
+const render = (view: ReactElement) => renderPlain(view, { wrapper: ({ children }) => <ChakraProvider value={uiSystem}>{children}</ChakraProvider> });
 
 const mocks = vi.hoisted(() => ({
   params: "",
@@ -17,6 +23,8 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mocks.replace }),
   usePathname: () => "/workspace/c000000000000000000000001/decisions/timeline",
 }));
+// What can be done to a decision from a list has its own test (components/decision/useDecisionRows.test.tsx).
+vi.mock("@/components/decision/useDecisionRows", () => ({ useDecisionRows: () => ({ actions: () => [], dialogs: null }) }));
 // Saved views have their own tests (components/saved-views).
 vi.mock("@/components/saved-views/SaveViewButton", () => ({ SaveViewButton: () => <button type="button">Save view</button> }));
 vi.mock("@/components/saved-views/SavedViewNotice", () => ({ SavedViewNotice: () => null }));
@@ -86,12 +94,13 @@ describe("timeline helpers", () => {
 
 describe("Timeline", () => {
   beforeEach(() => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
     mocks.params = ""; mocks.items = []; mocks.hasNextPage = false; mocks.error = null; mocks.timelineFilters = null;
     mocks.replace.mockReset(); mocks.fetchNextPage.mockReset();
   });
   afterEach(cleanup);
 
-  it("shows month groups with type, status, owner, badges and that month's events", () => {
+  it("shows month groups with type, status, owner, badges and that month's events", async () => {
     mocks.items = [
       item({}),
       item({ id: "c000000000000000000000003", question: "Adopt RFCs", type: "RFC", status: "PROPOSED", decidedAt: null, owner: null, confidence: null, reversibility: null, month: "2026-11", at: new Date("2026-11-12T10:00:00Z"), events: [] }),
@@ -103,7 +112,10 @@ describe("Timeline", () => {
     expect(within(december).getByText("High confidence")).toBeTruthy();
     expect(within(december).getByText("Costly to undo")).toBeTruthy();
     expect(within(december).getByText("Maya Okafor")).toBeTruthy();
-    expect(within(december).getByText(/Revisited: kept, next revisit set/)).toBeTruthy();
+    expect(within(december).getByText("Dec 3")).toBeTruthy();
+    // That month's events are in the details.
+    await chooseRowAction("Use PostgreSQL", "View details");
+    expect(screen.getByRole("dialog", { name: "Use PostgreSQL" }).textContent).toContain("Revisited: kept, next revisit set Dec 20");
     const november = screen.getByRole("region", { name: "November 2026 · 1" });
     expect(within(november).getByText("Proposal")).toBeTruthy();
     expect(within(november).getByText("No owner")).toBeTruthy();

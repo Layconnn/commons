@@ -18,6 +18,8 @@ export type RowAction = {
   href?: string;
   /** Opens in a new tab, for links that leave Commons. */
   external?: boolean;
+  /** The `href` is a file to download. */
+  download?: boolean;
   danger?: boolean;
   disabled?: boolean;
 };
@@ -51,7 +53,7 @@ export function RowMenu({ name, actions, className = "" }: {
             const inside = <><Icon size={15} aria-hidden="true" className="shrink-0" /> {action.label}</>;
             return action.href
               ? <Menu.Item key={action.key} value={action.key} disabled={action.disabled} asChild unstyled className={look}>
-                <Link href={action.href} {...(action.external ? { target: "_blank", rel: "noreferrer" } : {})}>{inside}</Link>
+                {action.download ? <a href={action.href} download>{inside}</a> : <Link href={action.href} {...(action.external ? { target: "_blank", rel: "noreferrer" } : {})}>{inside}</Link>}
               </Menu.Item>
               : <Menu.Item key={action.key} value={action.key} disabled={action.disabled} onSelect={() => { if (action.onSelect) afterMenu(action.onSelect); }} unstyled className={look}>{inside}</Menu.Item>;
           })}

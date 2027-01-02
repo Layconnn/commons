@@ -1,7 +1,6 @@
 "use client";
 
-import { BadgeCheck, FileText, Search, Table2 } from "lucide-react";
-import Link from "next/link";
+import { BadgeCheck, Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -9,7 +8,8 @@ import { PAGE_LIST_FILTERS, PAGE_LIST_SORTS, type PageListFilter, type PageListI
 import { timeAgo } from "@/components/activity/RecentActivity";
 import { EmptyState, ErrorState } from "@/components/common/StateNotice";
 import { Button } from "@/components/ui/Button";
-import { StatusPill, TableFrame, tableClasses } from "@/components/ui/Canopy";
+import { StatusPill } from "@/components/ui/Canopy";
+import { DataTable, RowLink, RowTitle } from "@/components/ui/DataTable";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useDebounced } from "@/hooks/useDebounced";
@@ -19,7 +19,8 @@ import { ACCESS_LABELS, BADGE_COPY, EMPTY_COPY, formatDay, pageTitleOrUntitled }
 
 import { NewPageMenu } from "./NewPageMenu";
 import { pageError, pageHref } from "./pageUI";
-import { TrashList } from "./TrashList";
+import { PageIcon, TrashList } from "./TrashList";
+import { usePageRows } from "./usePageRows";
 
 // The pages browser (knowledge FRD, F2, F4, FR-8 to FR-10): every page the
 // member can read, with icon, title, location, owner, last edit, access and
@@ -45,33 +46,35 @@ const selectClass = "min-h-9 pointer-coarse:min-h-11 rounded-sm border border-co
 
 function Verification({ item }: { item: PageListItem }) {
   if (item.verification?.expired) return <StatusPill tone="attention">{BADGE_COPY.needsReview}</StatusPill>;
-  if (item.verification) return <span className="inline-flex items-center gap-1 text-xs text-text-secondary"><BadgeCheck size={13} aria-hidden="true" className="text-status-decided" />Verified until {formatDay(item.verification.verifiedUntil)}</span>;
+  if (item.verification) return <span className="inline-flex items-center gap-1.5"><BadgeCheck size={14} aria-hidden="true" className="shrink-0 text-status-decided" />Verified until {formatDay(item.verification.verifiedUntil)}</span>;
   if (!item.owner && item.access !== "PRIVATE" && !item.databaseId) return <StatusPill tone="attention">{BADGE_COPY.needsOwner}</StatusPill>;
-  return <span className="text-xs text-text-muted">—</span>;
+  return <>Not verified</>;
 }
 
-function PageRow({ item }: { item: PageListItem }) {
-  const Icon = item.kind === "DATABASE" ? Table2 : FileText;
-  const title = pageTitleOrUntitled(item.title);
-  return <tr className={tableClasses.row}>
-    <td className={`${tableClasses.td} min-w-0`}>
-      <div className="flex min-w-0 items-start gap-2.5">
-        <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center text-lg leading-none">{item.icon ?? <Icon size={14} className="text-text-muted" />}</span>
-        <div className="min-w-0">
-          <Link href={pageHref(item.workspaceId, item.id)} className={`block truncate font-medium hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring ${item.title.trim() ? "text-text-primary" : "italic text-text-secondary"}`}>{title}</Link>
-          <p className="mt-0.5 truncate text-xs text-text-muted @2xl:hidden">{[item.location ? `in ${item.location}` : null, ACCESS_LABELS[item.access], item.lastEditedAt ? `edited ${timeAgo(item.lastEditedAt)}` : null].filter(Boolean).join(" · ")}</p>
-        </div>
-      </div>
-    </td>
-    <td className={`${tableClasses.td} hidden max-w-[14rem] truncate text-text-secondary @2xl:table-cell`}>{item.location ?? <span className="text-text-muted">Top level</span>}</td>
-    <td className={`${tableClasses.td} hidden text-text-secondary @4xl:table-cell`}>{item.owner?.label ?? <span className="text-text-muted">—</span>}</td>
-    <td className={`${tableClasses.td} hidden whitespace-nowrap text-text-secondary @2xl:table-cell`}>
-      {item.lastEditedAt ? <><time dateTime={new Date(item.lastEditedAt).toISOString()}>{timeAgo(item.lastEditedAt)}</time>{item.lastEditedLabel ? <span className="block text-xs text-text-muted">by {item.lastEditedLabel}</span> : null}</>
-        : <span className="text-text-muted">Not edited</span>}
-    </td>
-    <td className={`${tableClasses.td} hidden @2xl:table-cell`}><StatusPill tone="neutral">{item.isTemplate ? BADGE_COPY.template : ACCESS_LABELS[item.access]}</StatusPill></td>
-    <td className={`${tableClasses.td} hidden @4xl:table-cell`}><Verification item={item} /></td>
-  </tr>;
+function PageTable({ workspaceId, label, items }: { workspaceId: string; label: string; items: PageListItem[] }) {
+  const { shareAction, actions, dialogs } = usePageRows(workspaceId, items);
+  return <div className="canopy-rise">
+    <DataTable
+      label={label}
+      rows={items}
+      rowKey={(item) => item.id}
+      rowName={(item) => pageTitleOrUntitled(item.title)}
+      columns={[
+        { key: "title", header: "Title", cell: (item) => <RowTitle icon={<PageIcon item={item} />}>
+          <RowLink href={pageHref(item.workspaceId, item.id)} className={item.title.trim() ? "" : "italic text-text-secondary"}>{pageTitleOrUntitled(item.title)}</RowLink>
+        </RowTitle> },
+        { key: "location", header: "Location", width: "w-32", from: "lg", cell: (item) => item.location ?? "Top level" },
+        { key: "owner", header: "Owner", width: "w-32", from: "2xl", cell: (item) => item.owner?.label ?? "No owner" },
+        { key: "edited", header: "Last edited", width: "w-40", from: "lg", cell: (item) => item.lastEditedAt
+          ? <><time dateTime={new Date(item.lastEditedAt).toISOString()}>{timeAgo(item.lastEditedAt)}</time>{item.lastEditedLabel ? ` by ${item.lastEditedLabel}` : ""}</> : "Not edited" },
+        { key: "access", header: "Access", width: "w-28", from: "sm", cell: (item) => <StatusPill tone="neutral">{item.isTemplate ? BADGE_COPY.template : ACCESS_LABELS[item.access]}</StatusPill> },
+        { key: "verification", header: "Verification", width: "w-48", from: "xl", cell: (item) => <Verification item={item} /> },
+      ]}
+      button={shareAction}
+      actions={actions}
+    />
+    {dialogs}
+  </div>;
 }
 
 // "?new=1": create a page at once and open it (Cmd-K's New page, F1).
@@ -162,26 +165,10 @@ export function PagesBrowser({ workspaceId }: { workspaceId: string }) {
         <p className="m-0 mt-2 text-text-secondary">{query ? "Try another word from the title." : EMPTY[filter].description}</p>
       </div> : null}
 
-      {items.length && filter === "trash" ? <TrashList items={items} /> : null}
+      {items.length && filter === "trash" ? <TrashList workspaceId={workspaceId} items={items} /> : null}
       {items.length && filter !== "trash" ? <>
         <p role="status" className="mb-2 text-xs text-text-muted">{items.length}{list.hasNextPage ? "+" : ""} {items.length === 1 ? "page" : "pages"}</p>
-        <div className="canopy-rise @container border-y border-border">
-          <TableFrame label={`${filterLabel} pages`}>
-            <table className={`${tableClasses.table} table-fixed`}>
-              <thead>
-                <tr>
-                  <th scope="col" className={`${tableClasses.th} w-full @2xl:w-[30%]`}>Title</th>
-                  <th scope="col" className={`${tableClasses.th} hidden w-[14%] @2xl:table-cell`}>Location</th>
-                  <th scope="col" className={`${tableClasses.th} hidden w-[14%] @4xl:table-cell`}>Owner</th>
-                  <th scope="col" className={`${tableClasses.th} hidden w-[15%] @2xl:table-cell`}>Last edited</th>
-                  <th scope="col" className={`${tableClasses.th} hidden w-[13%] @2xl:table-cell`}>Access</th>
-                  <th scope="col" className={`${tableClasses.th} hidden w-[14%] @4xl:table-cell`}>Verification</th>
-                </tr>
-              </thead>
-              <tbody>{items.map((item) => <PageRow key={item.id} item={item} />)}</tbody>
-            </table>
-          </TableFrame>
-        </div>
+        <PageTable workspaceId={workspaceId} label={`${filterLabel} pages`} items={items} />
       </> : null}
       {list.hasNextPage ? <Button variant="secondary" className="mt-4" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>{list.isFetchingNextPage ? "Loading..." : "Load more"}</Button> : null}
     </section>

@@ -1,5 +1,6 @@
 "use client";
 
+import { MessageSquare, UserMinus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
@@ -10,10 +11,13 @@ import {
   type ConversationDetail,
   type ConversationNotifyLevel,
 } from "@repo/validators/conversation";
+import { ActionModal } from "@/components/common/ActionModal";
 import { Modal } from "@/components/common/Modal";
+import { directError, useOpenDirect } from "@/components/direct/useDirect";
 import { AddTeamToChannel } from "@/components/teams/AddTeamToChannel";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/Button";
+import { DataTable, RowTitle } from "@/components/ui/DataTable";
 import { useChannelActions, useChannelMembers } from "@/hooks/useChannels";
 import { useAuth } from "@/hooks/useAuth";
 import { trpc } from "@/lib/trpc/api-client";
@@ -28,7 +32,7 @@ const TABS: Array<{ value: ChannelDetailsTab; label: string }> = [
   { value: "settings", label: "Settings" },
 ];
 
-const LEVELS: Array<{ value: ConversationNotifyLevel; label: string; hint: string }> = [
+export const LEVELS: Array<{ value: ConversationNotifyLevel; label: string; hint: string }> = [
   { value: "ALL", label: "All messages", hint: "Every new message notifies you." },
   { value: "MENTIONS", label: "Mentions", hint: "Only @mentions of you, @channel and @here." },
   { value: "NOTHING", label: "Nothing", hint: "Muted: only mentions of you by name." },
@@ -113,46 +117,42 @@ function AboutTab({ workspaceId, conversation }: { workspaceId: string; conversa
   </div>;
 }
 
-function PeopleTab({ workspaceId, conversation, onAddPeople }: { workspaceId: string; conversation: ConversationDetail; onAddPeople: () => void }) {
+function PeopleTab({ workspaceId, conversation, onAddPeople, onOpened }: { workspaceId: string; conversation: ConversationDetail; onAddPeople: () => void; onOpened: () => void }) {
   const { user } = useAuth();
   const members = useChannelMembers(workspaceId, conversation.id);
   const { removeMember } = useChannelActions(workspaceId);
-  const [confirming, setConfirming] = useState<string | null>(null);
-  const error = channelError(removeMember.error, "Could not remove them. Please try again.");
+  const direct = useOpenDirect(workspaceId, onOpened);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const target = members.data?.find((member) => member.id === removing);
   const canRemove = conversation.can.removePeople && !conversation.isGeneral && !conversation.archivedAt;
   return <div>
     <div className="flex items-center justify-between gap-3 pb-3">
       <p className="m-0 text-sm text-text-secondary">{participantsLabel(members.data?.length ?? conversation.memberCount)}</p>
       {conversation.can.addPeople && !conversation.archivedAt ? <Button size="sm" variant="secondary" onClick={onAddPeople}>Add people</Button> : null}
     </div>
-    {error ? <p role="alert" className="mb-2 text-sm text-danger">{error}</p> : null}
     {members.isLoading ? <p role="status" className="text-sm text-text-muted">Loading people…</p> : null}
     {members.error ? <p role="alert" className="text-sm text-danger">{channelError(members.error, "Could not load people.")}</p> : null}
     {/* H7 slots (channel people): enterprise rows fill their own component's body. */}
     <AddTeamToChannel workspaceId={workspaceId} conversationId={conversation.id} canManage={canRemove} />
     {/* /H7 slots */}
-    <ul aria-label="People in this channel" className="max-h-[50dvh] overflow-y-auto rounded-sm border border-border">
-      {(members.data ?? []).map((member) => {
-        const self = member.id === user?.id;
-        return <li key={member.id} className="flex min-h-12 items-center gap-3 border-t border-border px-3 py-2 first:border-t-0">
-          <UserAvatar name={member.label} photo={member.avatarKey} className="size-8" />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium text-text-primary">{member.label}{self ? " (you)" : ""}</span>
-            <span className="block truncate text-xs text-text-muted">{member.username ? `@${member.username} · ` : ""}{ROLE_LABEL[member.role]}{member.steward && member.role === "MEMBER" ? " · Creator" : ""}{member.viaTeam ? ` · via @${member.viaTeam}` : ""}</span>
-          </span>
-          {canRemove && !self ? confirming === member.id
-            ? <span className="flex shrink-0 gap-1.5">
-              <Button size="sm" variant="ghost" onClick={() => setConfirming(null)} disabled={removeMember.isPending}>Keep</Button>
-              <Button size="sm" variant="danger" disabled={removeMember.isPending} aria-label={`Confirm removing ${member.label}`}
-                onClick={() => removeMember.mutate({ workspaceId, conversationId: conversation.id, userId: member.id }, { onSuccess: () => setConfirming(null) })}>
-                {removeMember.isPending ? "Removing..." : "Remove"}
-              </Button>
-            </span>
-            : <Button size="sm" variant="ghost" aria-label={`Remove ${member.label}`} onClick={() => { removeMember.reset(); setConfirming(member.id); }}>Remove</Button>
-            : null}
-        </li>;
-      })}
-    </ul>
+    {direct.error ? <p role="alert" className="mb-2 text-sm text-danger">{directError(direct.error, "Could not open the message. Please try again.")}</p> : null}
+    {members.data?.length ? <div className="max-h-[50dvh] overflow-y-auto"><DataTable
+      label="People in this channel"
+      rows={members.data}
+      rowKey={(member) => member.id}
+      rowName={(member) => member.label}
+      columns={[
+        { key: "name", header: "Name", cell: (member) => <RowTitle icon={<UserAvatar name={member.label} photo={member.avatarKey} className="size-8" />}>{member.label}{member.id === user?.id ? " (you)" : ""}</RowTitle> },
+        { key: "username", header: "Username", from: "details", cell: (member) => member.username ? `@${member.username}` : "None" },
+        { key: "role", header: "Role", width: "w-24", cell: (member) => member.steward && member.role === "MEMBER" ? "Creator" : ROLE_LABEL[member.role] },
+        { key: "team", header: "How they joined", from: "details", cell: (member) => member.viaTeam ? `via @${member.viaTeam}` : "By themselves, or added by someone" },
+      ]}
+      button={(member) => member.id === user?.id ? null : { key: "message", label: "Message", icon: MessageSquare, disabled: direct.isPending, onSelect: () => direct.open([member.id]) }}
+      actions={(member) => canRemove && member.id !== user?.id ? [{ key: "remove", label: "Remove from channel", icon: UserMinus, danger: true, onSelect: () => { removeMember.reset(); setRemoving(member.id); } }] : []}
+    /></div> : null}
+    {target ? <ActionModal title={`Remove ${target.label}?`} description={`They leave #${conversation.name}. ${conversation.kind === "PRIVATE_CHANNEL" ? "Someone in it has to add them back." : "They can join again."}`} confirmLabel="Remove" busyLabel="Removing…" danger
+      busy={removeMember.isPending} error={channelError(removeMember.error, "Could not remove them. Please try again.")} onClose={() => setRemoving(null)}
+      onConfirm={() => removeMember.mutate({ workspaceId, conversationId: conversation.id, userId: target.id }, { onSuccess: () => setRemoving(null) })} /> : null}
   </div>;
 }
 
@@ -249,7 +249,7 @@ export function ChannelDetails({ workspaceId, conversation, initialTab = "about"
     </div>
     <div role="tabpanel" id={`${baseId}-${tab}-panel`} aria-labelledby={`${baseId}-${tab}`} className="pt-4">
       {tab === "about" ? <AboutTab workspaceId={workspaceId} conversation={conversation} /> : null}
-      {tab === "people" ? <PeopleTab workspaceId={workspaceId} conversation={conversation} onAddPeople={onAddPeople} /> : null}
+      {tab === "people" ? <PeopleTab workspaceId={workspaceId} conversation={conversation} onAddPeople={onAddPeople} onOpened={onClose} /> : null}
       {tab === "settings" ? <SettingsTab workspaceId={workspaceId} conversation={conversation}
         onLeft={() => { onClose(); if (conversation.kind === "PRIVATE_CHANNEL") router.push(`/workspace/${workspaceId}/channels`); }} /> : null}
     </div>

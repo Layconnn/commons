@@ -1,9 +1,11 @@
 "use client";
 
 import { PanelRightOpen } from "lucide-react";
-import { useState, type HTMLAttributes, type ReactNode } from "react";
+import Link from "next/link";
+import { useState, type ComponentProps, type HTMLAttributes, type ReactNode } from "react";
 
 import { Modal } from "@/components/common/Modal";
+import { DialogLayer } from "@/components/scheduling/DialogLayer";
 
 import { RowButton, RowMenu, type RowAction } from "./RowMenu";
 
@@ -13,8 +15,9 @@ import { RowButton, RowMenu, type RowAction } from "./RowMenu";
 // that has no room leaves the row, never wraps, and is in the details too.
 // Each row ends with its most used action and a menu of all of them.
 
-/** The list's width, not the window's, from which a column shows. */
-export type ColumnFrom = "sm" | "md" | "lg" | "xl";
+/** The list's width, not the window's, from which a column shows. "details" is
+ * only ever in "View details". */
+export type ColumnFrom = "sm" | "md" | "lg" | "xl" | "2xl" | "details";
 
 export type DataColumn<Row> = {
   key: string;
@@ -35,6 +38,8 @@ const shown: Record<ColumnFrom, string> = {
   md: "hidden @min-[42rem]:table-cell",
   lg: "hidden @min-[56rem]:table-cell",
   xl: "hidden @min-[70rem]:table-cell",
+  "2xl": "hidden @min-[86rem]:table-cell",
+  details: "hidden",
 };
 
 // Gives a cut-off value its full text on hover, and only then.
@@ -107,14 +112,14 @@ export function DataTable<Row>({ label, columns, rows, rowKey, rowName, button, 
       </tbody>
     </table>
     {footer}
-    {open ? <Modal title={rowName(open)} onClose={() => setOpenKey(null)}>
+    {open ? <DialogLayer><Modal title={rowName(open)} onClose={() => setOpenKey(null)}>
       <dl className="m-0 border-t border-border text-sm">
         {columns.slice(1).map((column) => <div key={column.key} className="grid grid-cols-[8rem_minmax(0,1fr)] gap-4 border-b border-border py-3">
           <dt className="font-semibold text-text-secondary">{column.header}</dt>
           <dd className="m-0 min-w-0 wrap-anywhere text-text-primary">{(column.detail ?? column.cell)(open)}</dd>
         </div>)}
       </dl>
-    </Modal> : null}
+    </Modal></DialogLayer> : null}
   </div>;
 }
 
@@ -126,4 +131,10 @@ export function RowTitle({ icon, children, note }: { icon?: ReactNode; children:
     <span className="min-w-0 truncate font-semibold">{children}</span>
     {note ? <span className="hidden min-w-0 shrink-[2] truncate text-text-muted @min-[42rem]:block">{note}</span> : null}
   </span>;
+}
+
+// The linked name of an item that opens, inside a RowTitle. Its focus ring is
+// drawn inside, where the cut-off text can't hide it.
+export function RowLink({ className = "", ...props }: ComponentProps<typeof Link>) {
+  return <Link className={`block truncate rounded-sm hover:underline focus-visible:outline-[3px] focus-visible:-outline-offset-[3px] focus-visible:outline-focus-ring ${className}`} {...props} />;
 }
