@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
+import { renderUi as render } from "@/components/ui/rowMenu.testing";
 import userEvent from "@testing-library/user-event";
 
 import type { DomainView, SsoView } from "@repo/validators/enterprise";
@@ -48,10 +49,13 @@ describe("DomainsAndSso", () => {
     const user = userEvent.setup();
     show(view({ domains: [domain({ verifiedAt: null })], connection: null, test: null }));
     expect(screen.getByText("Waiting for DNS")).toBeTruthy();
-    expect((screen.getByLabelText("Record name") as HTMLInputElement).value).toBe("_commons-verify.acme.com");
-    expect((screen.getByLabelText("Record value") as HTMLInputElement).value).toBe("commons-verify=tok");
-    await user.click(screen.getByRole("button", { name: "Verify acme.com" }));
+    await user.click(screen.getByRole("button", { name: "Verify: acme.com" }));
+    const dialog = screen.getByRole("dialog", { name: "Verify acme.com" });
+    expect((within(dialog).getByLabelText("Record name") as HTMLInputElement).value).toBe("_commons-verify.acme.com");
+    expect((within(dialog).getByLabelText("Record value") as HTMLInputElement).value).toBe("commons-verify=tok");
+    await user.click(within(dialog).getByRole("button", { name: "Check now" }));
     expect(mocks.calls.checkDomain).toHaveBeenCalledWith({ workspaceId: "w1", domainId: "d1" });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await user.type(screen.getByLabelText("Add a domain"), "nope{Enter}");
     expect(screen.getByRole("alert").textContent).toContain("Enter a domain such as acme.com.");
     await user.clear(screen.getByLabelText("Add a domain"));

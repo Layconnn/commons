@@ -79,7 +79,7 @@ test("a guest joins by link, sees only what is shared, and follows sharing and u
   await gus.page.getByRole("button", { name: /^Join / }).click();
   await expect(gus.page).toHaveURL(new RegExp(`${base}/shared$`), { timeout: 20_000 });
   await expect(gus.page.getByRole("heading", { level: 1, name: "Shared with you" })).toBeVisible();
-  await expect(gus.page.getByRole("region", { name: "Channels" }).getByRole("link")).toHaveCount(1);
+  await expect(gus.page.getByRole("region", { name: "Channels" }).getByRole("rowheader")).toHaveCount(1);
   await expectLive(olu.page, async () => {
     await expect(olu.page.getByRole("row", { name: /Gus/ })).toContainText(label, { timeout: LIVE_WITHIN });
   });
@@ -92,7 +92,7 @@ test("a guest joins by link, sees only what is shared, and follows sharing and u
   for (const title of [page.title, decision.question]) {
     await access.getByRole("button", { name: `Share ${title}` }).click();
     await expectLive(gus.page, async () => {
-      await expect(gus.page.getByRole("main").getByRole("link", { name: new RegExp(title.replace("?", "\\?")) })).toBeVisible({ timeout: LIVE_WITHIN });
+      await expect(gus.page.getByRole("main").getByRole("link", { name: title, exact: true })).toBeVisible({ timeout: LIVE_WITHIN });
     });
   }
   await audit(gus.page);

@@ -24,7 +24,8 @@ export type DataColumn<Row> = {
   detail?: (row: Row) => ReactNode;
   /** A width class, such as "w-32". The first column takes what is left. */
   width?: string;
-  from?: ColumnFrom;
+  /** "details": never in the row, only in "View details". */
+  from?: ColumnFrom | "details";
   align?: "right";
   /** Show no name above the column (a small icon or state). It is still read aloud. */
   quiet?: boolean;
@@ -37,6 +38,8 @@ const shown: Record<ColumnFrom, string> = {
   xl: "hidden @min-[70rem]:table-cell",
 };
 
+const shownFrom = (from: DataColumn<never>["from"]) => (from && from !== "details" ? shown[from] : "");
+
 // Gives a cut-off value its full text on hover, and only then.
 function showFull(event: { currentTarget: HTMLElement }) {
   const box = event.currentTarget;
@@ -44,7 +47,7 @@ function showFull(event: { currentTarget: HTMLElement }) {
   if (text) box.title = text; else box.removeAttribute("title");
 }
 
-export function DataTable<Row>({ label, columns, rows, rowKey, rowName, button, actions, details = true, hideHeader = false, rowProps, footer }: {
+export function DataTable<Row>({ label, columns: all, rows, rowKey, rowName, button, actions, details = true, hideHeader = false, rowProps, footer }: {
   /** What the table lists: "Members". */
   label: string;
   columns: [DataColumn<Row>, ...DataColumn<Row>[]];
@@ -56,8 +59,9 @@ export function DataTable<Row>({ label, columns, rows, rowKey, rowName, button, 
   button?: (row: Row) => RowAction | null;
   /** Every other action, the destructive ones last. */
   actions?: (row: Row) => RowAction[];
-  /** "View details" in the menu. Off when opening the item says more. */
-  details?: boolean;
+  /** "View details" in the menu. Off when opening the item says more. "button"
+      also makes it the row's button where `button` gives none. */
+  details?: boolean | "button";
   /** For the later tables of a grouped list, which share the first one's columns. */
   hideHeader?: boolean;
   rowProps?: (row: Row) => HTMLAttributes<HTMLTableRowElement> & { [key: `data-${string}`]: string | undefined };
@@ -66,14 +70,17 @@ export function DataTable<Row>({ label, columns, rows, rowKey, rowName, button, 
   const [openKey, setOpenKey] = useState<string | null>(null);
   // Follows the list, so an item that goes away closes its details.
   const open = openKey === null ? undefined : rows.find((row) => rowKey(row) === openKey);
-  const hasButton = rows.some((row) => button?.(row));
+  const columns = all.filter((column) => column.from !== "details");
+  const hasButton = details === "button" || rows.some((row) => button?.(row));
   const hasMenu = details || Boolean(actions) || hasButton;
 
-  return <div className="@container min-w-0">
+  // The dialog stays outside the container, which older browsers would fit it to.
+  return <div className="min-w-0">
+    <div className="@container min-w-0">
     <table aria-label={label} className="w-full table-fixed border-collapse border-b border-border text-sm">
       <thead className={hideHeader ? "sr-only" : undefined}>
         <tr>
-          {columns.map((column) => <th key={column.key} scope="col" className={`truncate py-2.5 pr-4 text-xs font-semibold text-text-secondary ${column.align === "right" ? "text-right" : "text-left"} ${column.width ?? ""} ${column.from ? shown[column.from] : ""}`}>
+          {columns.map((column) => <th key={column.key} scope="col" className={`truncate py-2.5 pr-4 text-xs font-semibold text-text-secondary ${column.align === "right" ? "text-right" : "text-left"} ${column.width ?? ""} ${shownFrom(column.from)}`}>
             {column.quiet ? <span className="sr-only">{column.header}</span> : column.header}
           </th>)}
           {hasMenu ? <th scope="col" className={hasButton ? "w-11 @min-[42rem]:w-52" : "w-11"}><span className="sr-only">Actions</span></th> : null}
@@ -82,17 +89,19 @@ export function DataTable<Row>({ label, columns, rows, rowKey, rowName, button, 
       <tbody>
         {rows.map((row) => {
           const name = rowName(row);
-          const first = button?.(row) ?? null;
+          const view: RowAction = { key: "details", label: "View details", icon: PanelRightOpen, onSelect: () => setOpenKey(rowKey(row)) };
+          const own = button?.(row) ?? null;
+          const first = own ?? (details === "button" ? view : null);
           const menu = [
-            ...(first ? [first] : []),
-            ...(details ? [{ key: "details", label: "View details", icon: PanelRightOpen, onSelect: () => setOpenKey(rowKey(row)) }] : []),
+            ...(own ? [own] : []),
+            ...(details ? [view] : []),
             ...(actions?.(row) ?? []),
           ];
           const { className = "", ...rest } = rowProps?.(row) ?? {};
           return <tr key={rowKey(row)} className={`canopy-row h-14 border-t border-border hover:bg-surface-hover ${className}`} {...rest}>
             {columns.map((column, index) => {
               const Cell = index === 0 ? "th" : "td";
-              return <Cell key={column.key} {...(index === 0 ? { scope: "row" as const } : {})} className={`py-1.5 pr-4 align-middle font-normal ${column.align === "right" ? "text-right tabular-nums" : "text-left"} ${index === 0 ? "text-text-primary" : "text-text-secondary"} ${column.from ? shown[column.from] : ""}`}>
+              return <Cell key={column.key} {...(index === 0 ? { scope: "row" as const } : {})} className={`py-1.5 pr-4 align-middle font-normal ${column.align === "right" ? "text-right tabular-nums" : "text-left"} ${index === 0 ? "text-text-primary" : "text-text-secondary"} ${shownFrom(column.from)}`}>
                 <div onMouseEnter={showFull} className="truncate">{column.cell(row)}</div>
               </Cell>;
             })}
@@ -107,11 +116,12 @@ export function DataTable<Row>({ label, columns, rows, rowKey, rowName, button, 
       </tbody>
     </table>
     {footer}
+    </div>
     {open ? <Modal title={rowName(open)} onClose={() => setOpenKey(null)}>
       <dl className="m-0 border-t border-border text-sm">
-        {columns.slice(1).map((column) => <div key={column.key} className="grid grid-cols-[8rem_minmax(0,1fr)] gap-4 border-b border-border py-3">
+        {all.slice(1).map((column) => <div key={column.key} className="grid grid-cols-[8rem_minmax(0,1fr)] gap-4 border-b border-border py-3">
           <dt className="font-semibold text-text-secondary">{column.header}</dt>
-          <dd className="m-0 min-w-0 wrap-anywhere text-text-primary">{(column.detail ?? column.cell)(open)}</dd>
+          <dd className="m-0 min-w-0 wrap-anywhere text-text-primary empty:after:content-['—']">{(column.detail ?? column.cell)(open)}</dd>
         </div>)}
       </dl>
     </Modal> : null}

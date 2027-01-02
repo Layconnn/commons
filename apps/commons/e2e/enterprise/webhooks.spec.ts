@@ -4,6 +4,7 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { chooseRowAction } from "../helpers/rowActions";
 import { motionSettled } from "../helpers/motion";
 
 // Webhooks, row 7 (H7 TDD, test plan; FRD F7, FR-41, FR-46 to FR-48, FR-76,
@@ -97,14 +98,14 @@ test("webhooks: a new endpoint, a finalized decision's delivery and turning it o
   await ada.page.goto(`${base}/decisions/${decision.id}`);
   await ada.page.getByRole("button", { name: "Finalize decision" }).click({ timeout: 15_000 });
   await ada.page.getByRole("button", { name: "Confirm finalization" }).click();
-  const entry = sam.page.getByRole("button", { name: "decision.finalized details", exact: true });
+  const entry = sam.page.getByRole("button", { name: "Actions for decision.finalized", exact: true });
   await expectLive(sam.page, async () => {
     await expect(entry).toBeVisible({ timeout: LIVE_WITHIN });
     await expect(sam.page.getByText("Retrying", { exact: true }).filter({ visible: true })).toBeVisible({ timeout: LIVE_WITHIN });
   });
 
   // The details: names, never the text of the decision.
-  await entry.click();
+  await chooseRowAction(sam.page, "decision.finalized", "View details");
   const details = sam.page.getByRole("dialog", { name: "decision.finalized" });
   const body = details.getByRole("region", { name: "Request body" });
   await expect(body).toContainText("Adopt a queue");

@@ -1,11 +1,13 @@
 "use client";
 
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { DecisionStatus } from "@/components/decision/decisionUI";
 import { CountBadge } from "@/components/ui/Canopy";
+import { DataTable, RowTitle } from "@/components/ui/DataTable";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { useSharedWithMe } from "@/hooks/useGuests";
 
@@ -40,15 +42,15 @@ export function SharedWithMe({ workspaceId }: { workspaceId: string }) {
       : empty
         ? <p className="mt-7 text-sm leading-6 text-text-secondary">Nothing is shared with you here right now.</p>
         : <div className="mt-7 flex min-w-0 flex-col gap-9">
-          <Group id="shared-channels" title="Channels" items={data.channels.map((channel) => ({
+          <Group id="shared-channels" title="Channels" about="Unread" items={data.channels.map((channel) => ({
             key: channel.id, href: `${base}/c/${channel.id}`, icon: <KindIcon kind="CHANNEL" />, title: channel.name,
-            aside: <CountBadge count={channel.unread} label={`${channel.unread} unread`} />,
+            aside: channel.unread ? <CountBadge count={channel.unread} label={`${channel.unread} unread`} /> : "None",
           }))} />
-          <Group id="shared-pages" title="Pages" items={data.pages.map((page) => ({
+          <Group id="shared-pages" title="Pages" about="You can" items={data.pages.map((page) => ({
             key: page.id, href: `${base}/pages/${page.id}`, icon: page.icon ? <span aria-hidden="true" className="w-4 text-center leading-none">{page.icon}</span> : <KindIcon kind="PAGE" />, title: page.title.trim() || "Untitled",
             aside: <span className="text-xs text-text-muted">{accessLabel("PAGE", page.access)}</span>,
           }))} />
-          <Group id="shared-decisions" title="Decisions" items={data.decisions.map((decision) => ({
+          <Group id="shared-decisions" title="Decisions" about="Status" items={data.decisions.map((decision) => ({
             key: decision.id, href: `${base}/decisions/${decision.id}`, icon: <KindIcon kind="DECISION" />, title: decision.question,
             aside: <DecisionStatus status={decision.status} />,
           }))} />
@@ -56,16 +58,23 @@ export function SharedWithMe({ workspaceId }: { workspaceId: string }) {
   </div>;
 }
 
-function Group({ id, title, items }: { id: string; title: string; items: Array<{ key: string; href: string; icon: ReactNode; title: string; aside: ReactNode }> }) {
+type Item = { key: string; href: string; icon: ReactNode; title: string; aside: ReactNode };
+
+function Group({ id, title, about, items }: { id: string; title: string; about: string; items: Item[] }) {
   if (!items.length) return null;
   return <section aria-labelledby={id} className="min-w-0">
     <h2 id={id} className="type-card-title m-0">{title}</h2>
-    <ul className="mt-3 border-t border-border">
-      {items.map((item) => <li key={item.key} className="border-b border-border">
-        <Link href={item.href} className="flex min-h-12 min-w-0 items-center gap-3 px-2 py-2.5 text-sm text-text-primary hover:bg-surface-hover focus-visible:outline-[3px] focus-visible:-outline-offset-2 focus-visible:outline-focus-ring">
-          {item.icon}<span className="min-w-0 flex-1 wrap-anywhere font-semibold">{item.title}</span>{item.aside}
-        </Link>
-      </li>)}
-    </ul>
+    <div className="mt-3"><DataTable
+      label={title}
+      rows={items}
+      rowKey={(item) => item.key}
+      rowName={(item) => item.title}
+      columns={[
+        { key: "name", header: "Name", cell: (item) => <RowTitle icon={item.icon}><Link href={item.href} className="underline-offset-4 hover:underline">{item.title}</Link></RowTitle> },
+        { key: "about", header: about, width: "w-40", cell: (item) => item.aside },
+      ]}
+      details={false}
+      button={(item) => ({ key: "open", label: "Open", icon: ArrowUpRight, href: item.href })}
+    /></div>
   </section>;
 }

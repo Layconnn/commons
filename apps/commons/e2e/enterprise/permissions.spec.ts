@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
+import { chooseRowAction } from "../helpers/rowActions";
 
 // Roles and permissions, row 3 (H7 TDD, test plan; FRD F3, FR-15, FR-16,
 // FR-18, FR-19, FR-76, NFR-6). Olu (the owner) grants Ada's team finalize for
@@ -56,15 +57,16 @@ test("permissions: a team grant, the recorded authority, policy changes live, an
   // Olu grants the team finalize for its own decisions.
   await olu.page.goto(permissions);
   await expect(olu.page.getByRole("heading", { level: 1, name: "Permissions" })).toBeVisible({ timeout: 20_000 });
-  await olu.page.getByRole("button", { name: "Add grant for “Finalize decisions”", exact: true }).click();
+  await chooseRowAction(olu.page, "“Finalize decisions”", "Add grant");
   const dialog = olu.page.getByRole("dialog", { name: "Grant “Finalize decisions”" });
   await dialog.getByRole("combobox", { name: "Team", exact: true }).selectOption(team.id);
   await expect(dialog.getByRole("radio", { name: /^Only the team/ })).toBeChecked();
   await dialog.getByRole("button", { name: "Grant permission", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(olu.page.getByText("Permissions updated. Changes apply now.")).toBeVisible();
-  const chips = olu.page.getByRole("list", { name: "Granted “Finalize decisions”" });
-  await expect(chips.getByText(`@${team.handle} · own decisions`)).toBeVisible();
+  const grants = olu.page.getByRole("table", { name: "Grants", exact: true });
+  await expect(grants.getByRole("rowheader", { name: `@${team.handle}` })).toBeVisible();
+  const grantName = `“Finalize decisions” for @${team.handle} (own decisions)`;
 
   // Ada's open record offers Finalize at once, and her finalize names the grant.
   await expectLive(ada.page, async () => { await expect(finalize).toBeVisible({ timeout: LIVE_WITHIN }); });
@@ -77,18 +79,22 @@ test("permissions: a team grant, the recorded authority, policy changes live, an
   await ada.page.goto(`/workspace/${workspace.id}/decisions/${second.id}`);
   await expect(finalize).toBeVisible({ timeout: 20_000 });
   await waitUntilLive(ada.page);
-  await chips.getByRole("button", { name: /^Remove “Finalize decisions”/ }).click();
-  await expect(chips).toHaveCount(0);
+  await chooseRowAction(olu.page, grantName, "Remove grant");
+  await olu.page.getByRole("dialog", { name: `Remove ${grantName}?` }).getByRole("button", { name: "Remove grant", exact: true }).click();
+  await expect(grants).toHaveCount(0);
   await expectLive(ada.page, async () => { await expect(finalize).toHaveCount(0, { timeout: LIVE_WITHIN }); });
 
   // Ada reads the policy; Olu's change shows in it live.
   await ada.page.goto(permissions);
   await expect(ada.page.getByText(/Only the workspace owner can change permissions/)).toBeVisible({ timeout: 20_000 });
-  await expect(ada.page.getByRole("combobox", { name: /^Lowest role/ })).toHaveCount(0);
+  await expect(ada.page.getByRole("button", { name: /^Change role/ })).toHaveCount(0);
   const discussions = ada.page.getByRole("row").filter({ has: ada.page.getByRole("rowheader", { name: /^Start discussions/ }) });
   await expect(discussions.getByText("Members and above")).toBeVisible();
   await waitUntilLive(ada.page);
-  await olu.page.getByRole("combobox", { name: "Lowest role for “Start discussions”", exact: true }).selectOption("ADMIN");
+  await chooseRowAction(olu.page, "“Start discussions”", "Change role");
+  const lowest = olu.page.getByRole("dialog", { name: "Lowest role for “Start discussions”" });
+  await lowest.getByRole("combobox", { name: "Lowest role", exact: true }).selectOption("ADMIN");
+  await lowest.getByRole("button", { name: "Change role", exact: true }).click();
   await expectLive(ada.page, async () => { await expect(discussions.getByText("Admins and the owner")).toBeVisible({ timeout: LIVE_WITHIN }); });
   await ada.page.goto(`/workspace/${workspace.id}/discussions`);
   await expect(ada.page.getByRole("heading", { level: 1, name: "Discussions" })).toBeVisible({ timeout: 20_000 });
@@ -102,7 +108,7 @@ test("permissions: a team grant, the recorded authority, policy changes live, an
   // Ada's own list, in Settings.
   await forgetWorkspaceLists(ada.id);
   await ada.page.goto("/settings/workspaces");
-  await ada.page.getByRole("button", { name: `Your permissions in ${workspace.name}`, exact: true }).click();
+  await chooseRowAction(ada.page, workspace.name, "Your permissions");
   await expect(ada.page.getByRole("list", { name: `Your permissions in ${workspace.name}` }).getByRole("listitem").filter({ hasText: "Propose decisions" })).toContainText("Member role");
 
   // Three admin events, by Olu.
@@ -113,9 +119,9 @@ test("permissions: a team grant, the recorded authority, policy changes live, an
   await olu.page.goto(permissions);
   for (const viewport of [PHONE, { width: 820, height: 1180 }, { width: 1280, height: 720 }, { width: 1440, height: 900 }]) {
     await olu.page.setViewportSize(viewport);
-    await expect(olu.page.getByRole("combobox", { name: "Lowest role for “Finalize decisions”", exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(olu.page.getByRole("button", { name: "Actions for “Finalize decisions”", exact: true })).toBeVisible({ timeout: 20_000 });
     expect(await olu.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${viewport.width} px page`).toBe(true);
-    expect(await olu.page.getByRole("table").evaluate((table) => table.getBoundingClientRect().width <= table.parentElement!.clientWidth + 1), `${viewport.width} px table`).toBe(true);
+    expect(await olu.page.getByRole("table", { name: "Permissions", exact: true }).evaluate((table) => table.getBoundingClientRect().width <= table.parentElement!.clientWidth + 1), `${viewport.width} px table`).toBe(true);
   }
 
   await olu.context.close();

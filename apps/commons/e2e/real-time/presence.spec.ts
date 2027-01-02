@@ -15,7 +15,7 @@ const PRESENCE_WITHIN = 15_000;
 const LIVE_WITHIN = 5_000;
 const PHONE = { width: 390, height: 844 };
 
-const members = (page: Page) => page.getByRole("list", { name: "Members" });
+const members = (page: Page) => page.getByRole("table", { name: "Members" });
 const dotFor = (page: Page, name: RegExp) => members(page).getByRole("img", { name });
 
 async function openAccountMenu(page: Page) {
@@ -102,7 +102,7 @@ test("the status menu works at phone width", async ({ browser }) => {
   await dialog.getByRole("button", { name: "Use 🏠" }).click();
   await dialog.getByRole("button", { name: "Save status" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(members(maya.page).getByText("🏠 Working from home")).toBeVisible({ timeout: LIVE_WITHIN });
+  await expect(dotFor(maya.page, /🏠 Working from home$/)).toBeVisible({ timeout: LIVE_WITHIN });
   // No sideways scrolling at phone width.
   expect(await maya.page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(PHONE.width);
   await maya.context.close();

@@ -382,7 +382,7 @@ test("team screens meet WCAG 2.2 AA in light and dark", async ({ browser }) => {
     await expect(page.getByRole("dialog", { name: "New team" })).toBeVisible();
     report(`${colorScheme} new team`, await auditHere(page));
     await page.keyboard.press("Escape");
-    report(`${colorScheme} team`, await audit(page, `${base}/platform`, () => expect(page.getByRole("list", { name: "Team members" })).toBeVisible({ timeout: 15_000 })));
+    report(`${colorScheme} team`, await audit(page, `${base}/platform`, () => expect(page.getByRole("table", { name: "Team members" })).toBeVisible({ timeout: 15_000 })));
     for (const tab of ["Decisions", "Channels"]) {
       await page.getByRole("tab", { name: tab, exact: true }).click();
       await page.waitForTimeout(500);
@@ -755,20 +755,20 @@ test("enterprise screens meet WCAG 2.2 AA in light and dark: teams, permissions,
     { path: `${base}/teams`, heading: "Teams", shows: text("Architecture"), dialog: { open: button("New team"), name: "New team" } },
     { path: `${base}/teams/architecture`, heading: "Architecture", shows: text("Owns how the parts fit together.") },
     { path: `${settings}/teams`, heading: "Teams", shows: text("Architecture") },
-    { path: `${settings}/permissions`, heading: "Permissions", shows: (page) => page.getByRole("list", { name: "Granted “Finalize decisions”" }), dialog: { open: button("Add grant for “Finalize decisions”"), name: "Grant “Finalize decisions”" } },
+    { path: `${settings}/permissions`, heading: "Permissions", shows: (page) => page.getByRole("table", { name: "Grants", exact: true }), dialog: { open: button("Change role: “Finalize decisions”"), name: "Lowest role for “Finalize decisions”" } },
     { path: `${settings}/guests`, heading: "Guests", shows: button("Actions for Gus"), dialog: { open: button("Invite a guest"), name: "Invite a guest" } },
     { path: `${settings}/audit`, heading: "Audit log", shows: (page) => page.getByRole("table", { name: "Audit log, newest first" }) },
     { path: `${settings}/api`, heading: "API", shows: text("Reports"), dialog: { open: button("New workspace token"), name: "New workspace token" } },
-    { path: `${settings}/webhooks`, heading: "Webhooks", shows: (page) => page.getByRole("list", { name: "Webhook endpoints" }), dialog: { open: button("Add endpoint"), name: "Add an endpoint" } },
-    { path: `${settings}/webhooks/${endpoint.id}`, heading: "Webhooks", shows: (page) => page.getByRole("button", { name: "decision.finalized details", exact: true }) },
-    { path: `${settings}/imports`, heading: "Imports", shows: (page) => page.getByRole("list", { name: "Past imports" }), dialog: { open: button("New import"), name: "New import" } },
-    { path: `${settings}/sso`, heading: "Domains and SSO", shows: (page) => page.getByRole("button", { name: /^Verify next-/ }) },
+    { path: `${settings}/webhooks`, heading: "Webhooks", shows: (page) => page.getByRole("table", { name: "Webhook endpoints" }), dialog: { open: button("Add endpoint"), name: "Add an endpoint" } },
+    { path: `${settings}/webhooks/${endpoint.id}`, heading: "Webhooks", shows: (page) => page.getByRole("button", { name: "View details: decision.finalized", exact: true }) },
+    { path: `${settings}/imports`, heading: "Imports", shows: (page) => page.getByRole("table", { name: "Past imports" }), dialog: { open: button("New import"), name: "New import" } },
+    { path: `${settings}/sso`, heading: "Domains and SSO", shows: (page) => page.getByRole("button", { name: /^Verify: next-/ }) },
     { path: `${settings}/scim`, heading: "SCIM", shows: button("Copy base URL"), dialog: { open: button("New token"), name: "New SCIM token" } },
     { path: `${settings}/data`, heading: "Data", shows: (page) => page.getByRole("heading", { level: 3, name: "Message retention" }) },
     { path: "/settings/api-tokens", heading: "API tokens", dialog: { open: button("New token"), name: "New token" } },
   ];
   const guestScreens: Screen[] = [
-    { path: `${base}/shared`, heading: "Shared with you", shows: (page) => page.getByRole("region", { name: "Channels" }).getByRole("link") },
+    { path: `${base}/shared`, heading: "Shared with you", shows: (page) => page.getByRole("region", { name: "Channels" }).getByRole("rowheader") },
     { path: `${base}/c/${channel.id}`, shows: (page) => page.getByRole("textbox", { name: `Message #${channel.name}`, exact: true }) },
     { path: `${base}/pages/${kit.id}`, heading: "Press kit" },
     { path: `${base}/decisions/${decision.id}`, heading: "Which vendor?" },
@@ -828,7 +828,12 @@ test("a keyboard-only flow creates a team, grants it a capability and exports th
   await expect(page.getByRole("heading", { level: 1, name: "Architecture" })).toBeVisible({ timeout: 15_000 });
 
   await page.goto(`${base}/settings/permissions`);
-  await tabTo(page.getByRole("button", { name: "Add grant for “Finalize decisions”", exact: true }));
+  await tabTo(page.getByRole("button", { name: "Actions for “Finalize decisions”", exact: true }));
+  await press("Enter");
+  // The menu takes the focus; the arrows move through it.
+  const adding = page.getByRole("menuitem", { name: "Add grant", exact: true });
+  await expect(adding).toBeVisible();
+  for (let step = 0; step < 5 && !(await adding.evaluate((element) => element === document.activeElement || element.hasAttribute("data-highlighted"))); step += 1) await press("ArrowDown");
   await press("Enter");
   const granting = page.getByRole("dialog", { name: "Grant “Finalize decisions”" });
   const team = granting.getByRole("combobox", { name: "Team", exact: true });
@@ -839,7 +844,7 @@ test("a keyboard-only flow creates a team, grants it a capability and exports th
   await tabTo(granting.getByRole("button", { name: "Grant permission", exact: true }));
   await press("Enter");
   await expect(granting).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.getByRole("list", { name: "Granted “Finalize decisions”" })).toContainText("@architecture");
+  await expect(page.getByRole("table", { name: "Grants", exact: true })).toContainText("@architecture");
 
   await page.goto(`${base}/settings/audit`);
   await expect(page.getByRole("table", { name: "Audit log, newest first" })).toBeVisible({ timeout: 20_000 });

@@ -1,17 +1,21 @@
 "use client";
 
-import { Check, Copy, Link2, Plus } from "lucide-react";
+import { Ban, Check, Copy, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
+import { ActionModal } from "@/components/common/ActionModal";
 import { Modal } from "@/components/common/Modal";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { GuestsTabLink } from "@/components/guests/GuestsTabLink";
+import { DataTable, RowTitle } from "@/components/ui/DataTable";
 import { useInvites } from "@/hooks/useInvites";
 
 type Created = { url: string; role: "MEMBER" | "ADMIN"; expiresAt: Date | string };
 
 const dateLabel = (value: Date | string) =>
   new Intl.DateTimeFormat("en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(value));
+
+const joinedLabel = (invite: { uses: number; maxUses: number | null }) => invite.maxUses ? `${invite.uses} of ${invite.maxUses} joined` : `${invite.uses} joined`;
 
 const field = "mt-1.5 min-h-10 w-full rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary focus-visible:border-brand-link focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60";
 
@@ -51,6 +55,7 @@ export function InviteLinks({ workspaceId }: { workspaceId: string }) {
   };
   const limitInvalid = maxUses.trim() !== "" && !(Number.isInteger(Number(maxUses)) && Number(maxUses) >= 1 && Number(maxUses) <= 100);
   const items = list.data?.items ?? [];
+  const revoking = items.find((invite) => invite.id === confirming && invite.status === "ACTIVE");
 
   return <div className="space-y-4">
     <div>
@@ -66,31 +71,23 @@ export function InviteLinks({ workspaceId }: { workspaceId: string }) {
 
     {list.isLoading ? <LoadingState label="Loading invite links..." /> : null}
     {list.error ? <ErrorState title="Could not load invite links" onRetry={() => void list.refetch()} retrying={list.isFetching} /> : null}
-    {items.length ? <ul aria-label="Invite links" className="divide-y divide-border border-y border-border">
-      {items.map((invite) => <li key={invite.id} className="py-3">
-        <div className="flex min-w-0 items-start gap-2.5">
-          <Link2 size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-text-muted" />
-          <div className="min-w-0 flex-1">
-            <p className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-text-primary">
-              <span className="truncate">{invite.name ?? "Invite link"}</span>
-              <span className={`rounded-sm px-1.5 py-0.5 text-xs font-semibold ${invite.role === "ADMIN" ? "bg-surface-active text-text-primary" : "bg-surface-active text-text-secondary"}`}>{invite.role === "ADMIN" ? "Admin" : "Member"}</span>
-            </p>
-            <p className="mt-0.5 text-xs leading-5 text-text-muted">
-              {invite.maxUses ? `${invite.uses} of ${invite.maxUses} joined` : `${invite.uses} joined`}
-              {" · "}{invite.status === "ACTIVE" ? <>Expires <time dateTime={new Date(invite.expiresAt).toISOString()}>{dateLabel(invite.expiresAt)}</time></> : invite.status === "USED_UP" ? "Used up" : "Expired"}
-              {" · "}by {invite.createdBy}
-            </p>
-          </div>
-          {invite.status === "ACTIVE" && confirming !== invite.id ? <button type="button" onClick={() => setConfirming(invite.id)} aria-label={`Revoke ${invite.name ?? "invite link"}`} className="min-h-9 shrink-0 rounded-sm px-2 text-xs font-semibold text-danger hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">Revoke</button> : null}
-        </div>
-        {confirming === invite.id ? <div role="group" aria-label="Confirm revoking" className="mt-2 flex flex-wrap items-center gap-2 pl-6 text-xs">
-          <span className="text-text-secondary">The link stops working at once.</span>
-          <button type="button" autoFocus disabled={revoke.isPending} onClick={() => revoke.mutate({ workspaceId, inviteId: invite.id }, { onSuccess: () => setConfirming(null) })} className="min-h-9 rounded-sm bg-danger-action px-3 font-semibold text-on-danger-action disabled:opacity-60">{revoke.isPending ? "Revoking..." : "Revoke link"}</button>
-          <button type="button" onClick={() => setConfirming(null)} className="min-h-9 rounded-sm px-2 font-semibold text-text-secondary hover:bg-surface-hover">Keep</button>
-        </div> : null}
-      </li>)}
-    </ul> : null}
-    {revoke.error ? <p role="alert" className="text-sm text-danger">Could not revoke that link. Try again.</p> : null}
+    {items.length ? <DataTable
+      label="Invite links"
+      rows={items}
+      rowKey={(invite) => invite.id}
+      rowName={(invite) => invite.name ?? "Invite link"}
+      columns={[
+        { key: "name", header: "Link", cell: (invite) => <RowTitle>{invite.name ?? "Invite link"}</RowTitle> },
+        { key: "uses", header: "Joined", width: "w-28", cell: (invite) => invite.status === "ACTIVE" ? joinedLabel(invite) : invite.status === "USED_UP" ? "Used up" : "Expired", detail: joinedLabel },
+        { key: "role", header: "Join as", width: "w-24", from: "sm", cell: (invite) => invite.role === "ADMIN" ? "Admin" : "Member" },
+        { key: "ends", header: "Expires", width: "w-40", from: "md", cell: (invite) => <time dateTime={new Date(invite.expiresAt).toISOString()}>{dateLabel(invite.expiresAt)}</time> },
+        { key: "by", header: "Created by", width: "w-32", from: "lg", cell: (invite) => invite.createdBy },
+      ]}
+      actions={(invite) => invite.status === "ACTIVE" ? [{ key: "revoke", label: "Revoke link", icon: Ban, danger: true, onSelect: () => { revoke.reset(); setConfirming(invite.id); } }] : []}
+    /> : null}
+    {revoking ? <ActionModal title={`Revoke ${revoking.name ?? "this invite link"}?`} description="The link stops working at once. People who already joined stay." confirmLabel="Revoke link" busyLabel="Revoking…" danger
+      busy={revoke.isPending} error={revoke.error ? "Could not revoke that link. Try again." : null} onClose={() => setConfirming(null)}
+      onConfirm={() => revoke.mutate({ workspaceId, inviteId: revoking.id }, { onSuccess: () => setConfirming(null) })} /> : null}
 
     {open ? <Modal title={created ? "Your invite link" : "Invite people"} description={created ? undefined : "Create a link to share in chat, email or a meeting."} onClose={() => setOpen(false)} busy={create.isPending} initialFocus={created ? "[data-invite-copy]" : undefined}>
       {created ? <div className="space-y-4">

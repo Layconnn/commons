@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { TableFrame, tableClasses } from "@/components/ui/Canopy";
+import { DataTable } from "@/components/ui/DataTable";
 import { countsText } from "@/lib/imports/labels";
 import { plural } from "@/lib/imports/paths";
 import { TASK_FIELD_LABELS, TASK_FIELDS, type TaskField, type TaskMapping } from "@/lib/imports/task-fields";
@@ -40,12 +41,18 @@ export function ImportPreview({ plan }: { plan: ImportPlan }) {
     <Warnings warnings={plan.warnings} label="Before you import" />
     {names.length ? <div>
       <h3 className="m-0 text-sm font-semibold text-text-primary">{tops.length ? "At the top" : "First rows"}</h3>
-      <ul className="m-0 mt-2 list-none divide-y divide-border rounded-sm border border-border p-0 text-sm">
-        {names.map((item) => <li key={item.sourceKey} className="flex items-center justify-between gap-3 px-3 py-2">
-          <span className="min-w-0 truncate">{item.title || "Untitled"}</span>
-          <span className="shrink-0 text-xs text-text-muted">{item.type === "database" ? "Database" : item.type === "page" ? "Page" : item.type === "task" ? "Task" : "Row"}</span>
-        </li>)}
-      </ul>
+      <div className="mt-2"><DataTable
+        label={tops.length ? "At the top" : "First rows"}
+        rows={names}
+        rowKey={(item) => item.sourceKey}
+        rowName={(item) => item.title || "Untitled"}
+        columns={[
+          { key: "name", header: "Name", cell: (item) => item.title || "Untitled" },
+          { key: "type", header: "Becomes", width: "w-24", cell: (item) => item.type === "database" ? "Database" : item.type === "page" ? "Page" : item.type === "task" ? "Task" : "Row" },
+        ]}
+        // Nothing exists yet, so there is nothing to do to a row.
+        details={false}
+      /></div>
       {more > 0 ? <p className="m-0 mt-1.5 text-xs text-text-muted">And {more.toLocaleString("en-US")} more.</p> : null}
     </div> : null}
   </section>;

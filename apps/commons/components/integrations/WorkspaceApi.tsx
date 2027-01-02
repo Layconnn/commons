@@ -21,8 +21,7 @@ export function WorkspaceApi({ workspaceId }: { workspaceId: string }) {
   const [open, setOpen] = useState(false);
   const [created, setCreated] = useState<CreatedToken | null>(null);
   const openDialog = () => { create.reset(); setCreated(null); setOpen(true); };
-  // Which list a failed revoke belongs to, so the message shows under it.
-  const failedIn = (tokens: readonly { id: string }[]) => Boolean(revoke.error) && tokens.some((token) => token.id === revoke.variables?.tokenId);
+  const revokeError = revoke.error ? "Could not revoke that token. Try again." : null;
 
   if (list.isLoading) return <LoadingState label="Loading tokens..." />;
   if (!list.data) return <ErrorState title="Could not load the tokens" onRetry={() => void list.refetch()} retrying={list.isFetching} />;
@@ -38,7 +37,7 @@ export function WorkspaceApi({ workspaceId }: { workspaceId: string }) {
       </div>
       {workspaceTokens.length ? <TokenList
         label="Workspace tokens" tokens={workspaceTokens} warning="Anything using this token stops working at once."
-        revoking={revoke.isPending} failed={failedIn(workspaceTokens)}
+        revoking={revoke.isPending} error={revokeError} onAsk={revoke.reset}
         onRevoke={(token, done) => revoke.mutate({ workspaceId, tokenId: token.id }, { onSuccess: done })}
       /> : <EmptyState title="No workspace tokens yet." description="Create one to read this workspace from another tool." />}
     </section>
@@ -47,7 +46,7 @@ export function WorkspaceApi({ workspaceId }: { workspaceId: string }) {
       <p className="mb-4 mt-2 max-w-[62ch] text-sm leading-6 text-text-secondary">These act as the member who made them. Revoking one here stops it in this workspace only.</p>
       {personalTokens.length ? <TokenList
         label="Members' personal tokens" tokens={personalTokens} warning="It stops working in this workspace at once, and can't be allowed again. Its other workspaces are not affected."
-        revoking={revoke.isPending} failed={failedIn(personalTokens)}
+        revoking={revoke.isPending} error={revokeError} onAsk={revoke.reset}
         onRevoke={(token, done) => revoke.mutate({ workspaceId, tokenId: token.id }, { onSuccess: done })}
       /> : <EmptyState title="No personal tokens reach this workspace." />}
     </section>

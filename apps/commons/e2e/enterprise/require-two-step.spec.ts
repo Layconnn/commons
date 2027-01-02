@@ -85,8 +85,8 @@ test("the owner requires two-step: open pages ask for it live, and open again af
   await amy.page.goto(settings);
   await expect(amy.page.getByText("You don't have access to this page.")).toBeVisible({ timeout: 20_000 });
   await amy.page.goto(`/workspace/${workspace.id}/members`);
-  const people = amy.page.getByRole("list", { name: "Members", exact: true });
-  const samRow = people.getByRole("listitem").filter({ hasText: `@${sam.username}` });
+  const people = amy.page.getByRole("table", { name: "Members", exact: true });
+  const samRow = people.getByRole("row").filter({ hasText: `@${sam.username}` });
   await expect(samRow).toBeVisible({ timeout: 20_000 });
   await expect(amy.page.getByText("No two-step", { exact: true })).toHaveCount(0);
   await waitUntilLive(amy.page);

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { chooseRowAction, openRowMenu, renderUi as render } from "@/components/ui/rowMenu.testing";
 
 const mocks = vi.hoisted(() => ({
   leave: vi.fn(),
@@ -32,41 +33,42 @@ describe("Your workspaces", () => {
 
   it("lists each workspace with its role and notification level", () => {
     render(<YourWorkspaces titleId="t" />);
-    const rows = within(screen.getByRole("list", { name: "Your workspaces" })).getAllByRole("listitem");
+    const rows = within(screen.getByRole("table", { name: "Your workspaces" })).getAllByRole("row").slice(1);
     expect(rows.map((row) => row.textContent)).toEqual([
-      expect.stringContaining("PlatformOwnerNotifications: Everything"),
-      expect.stringContaining("MarketingMemberNotifications: Only what involves me"),
-      expect.stringContaining("Design GuildAdminNotifications: Nothing"),
+      expect.stringContaining("PlatformOwnerEverything"),
+      expect.stringContaining("MarketingMemberOnly what involves me"),
+      expect.stringContaining("Design GuildAdminNothing"),
     ]);
   });
 
-  it("tells an owner to transfer ownership first", () => {
+  it("tells an owner to transfer ownership first", async () => {
     render(<YourWorkspaces titleId="t" />);
-    const leave = screen.getByRole("button", { name: "Leave Platform" });
-    expect(leave.hasAttribute("disabled")).toBe(true);
-    expect(leave.getAttribute("aria-describedby")).toBe("owner-w1");
-    expect(screen.getByRole("link", { name: "transfer ownership" }).getAttribute("href")).toBe("/workspace/w1/members");
+    expect(screen.getByText(/To leave a workspace you own, transfer its ownership/)).toBeTruthy();
+    const menu = await openRowMenu("Platform");
+    expect(within(menu).getAllByRole("menuitem").map((item) => item.textContent?.trim())).toEqual(["Open", "View details", "Your permissions", "Change notifications", "Transfer ownership"]);
+    expect(within(menu).getByRole("menuitem", { name: "Transfer ownership" }).getAttribute("href")).toBe("/workspace/w1/members");
   });
 
-  it("asks before leaving, then says it's done", () => {
+  it("asks before leaving, then says it's done", async () => {
     render(<YourWorkspaces titleId="t" />);
-    fireEvent.click(screen.getByRole("button", { name: "Leave Marketing" }));
-    const confirm = screen.getByRole("group", { name: "Confirm leaving Marketing" });
-    expect(confirm.textContent).toContain("You’ll lose access to its discussions and decisions");
-    fireEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByRole("group", { name: "Confirm leaving Marketing" })).toBeNull();
+    await chooseRowAction("Marketing", "Leave workspace");
+    const dialog = await screen.findByRole("dialog", { name: "Leave Marketing?" });
+    expect(dialog.textContent).toContain("You’ll lose access to its discussions and decisions");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(mocks.leave).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Leave Marketing" }));
-    fireEvent.click(screen.getByRole("button", { name: "Leave workspace" }));
+    await chooseRowAction("Marketing", "Leave workspace");
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Leave workspace" }));
     expect(mocks.leave).toHaveBeenCalledWith({ workspaceId: "w2" }, expect.any(Object));
     act(() => { void mocks.leave.mock.calls[0]![1].onSuccess(); });
     expect(screen.getByRole("status").textContent).toBe("You left Marketing.");
   });
 
-  it("explains a refusal", () => {
+  it("explains a refusal in the dialog", async () => {
     mocks.error = { data: { code: "CONFLICT" } };
     render(<YourWorkspaces titleId="t" />);
-    expect(screen.getByRole("alert").textContent).toBe("Transfer ownership before leaving this workspace.");
+    await chooseRowAction("Marketing", "Leave workspace");
+    expect(within(await screen.findByRole("dialog")).getByRole("alert").textContent).toBe("Transfer ownership before leaving this workspace.");
   });
 });

@@ -1,12 +1,13 @@
 "use client";
 
-import { Plus, UserRound, UsersRound, X } from "lucide-react";
+import { Plus, UserCog, UserRound, UsersRound, X } from "lucide-react";
 import { useRef, useState } from "react";
 
 import type { CapabilityGrantView, CapabilityKey, CapabilityRole, CapabilityRow } from "@repo/validators/enterprise";
 
+import { ActionModal } from "@/components/common/ActionModal";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
-import { Button } from "@/components/ui/Button";
+import { DataTable, RowTitle } from "@/components/ui/DataTable";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { LOWEST_LABELS } from "@/lib/enterprise/capabilities";
 import { ExplainPanel } from "./ExplainPanel";
@@ -23,28 +24,18 @@ const grantNote = (grant: CapabilityGrantView) => [
   grant.target.kind === "team" && grant.target.archived ? "archived, not applied" : null,
 ].filter(Boolean).join(" · ");
 
-function GrantChip({ row, grant, onRemove, removing }: { row: CapabilityRow; grant: CapabilityGrantView; onRemove?: () => void; removing: boolean }) {
-  const Icon = grant.target.kind === "team" ? UsersRound : UserRound;
-  const note = grantNote(grant);
-  return <li className={`inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-sm border border-border bg-surface-subtle pl-2 text-xs text-text-primary ${onRemove ? "pr-0.5" : "pr-2"} ${removing ? "opacity-60" : ""}`}>
-    <Icon size={13} aria-hidden="true" className="shrink-0 text-text-muted" />
-    <span className="min-w-0 wrap-anywhere">{targetName(grant)}{note ? <span className="text-text-muted"> · {note}</span> : null}</span>
-    {onRemove ? <button type="button" disabled={removing} onClick={onRemove} aria-label={`Remove “${row.label}” from ${targetName(grant)}${grant.scope === "TEAM_OWN" ? " (own decisions)" : ""}`}
-      className="grid size-7 shrink-0 place-items-center rounded-sm text-text-muted pointer-coarse:size-11 hover:bg-surface-hover hover:text-text-primary disabled:opacity-50"><X size={13} aria-hidden="true" /></button> : null}
-  </li>;
-}
+const grantedTo = (row: CapabilityRow) => row.grantable === "none" ? "By role only" : row.grants.map(targetName).join(", ") || "Nobody";
 
 // Permissions (H7 FRD, F3; FR-15, FR-16): one row per capability with its
-// lowest role and its grants. The owner changes them, everyone else reads
-// them. The table becomes stacked rows where space is narrow; explicit roles keep its
-// semantics there. Live: permissions.changed.
+// lowest role, and one per grant. The owner changes them from each row's menu,
+// everyone else reads them. Live: permissions.changed.
 export function PermissionsPage({ workspaceId }: { workspaceId: string }) {
   const matrix = usePermissionsMatrix(workspaceId);
   const { role } = useCapabilities(workspaceId);
   const { setLowestRole, removeGrant } = usePermissionActions(workspaceId);
-  const [granting, setGranting] = useState<CapabilityKey | null>(null);
+  const [dialog, setDialog] = useState<{ kind: "role" | "grant"; capability: CapabilityKey } | { kind: "remove"; grantId: string } | null>(null);
   const [saved, setSaved] = useState(false);
-  const addButtons = useRef(new Map<CapabilityKey, HTMLButtonElement>());
+  const grantsTitle = useRef<HTMLHeadingElement>(null);
 
   if (!matrix.data) {
     return matrix.error
@@ -53,22 +44,13 @@ export function PermissionsPage({ workspaceId }: { workspaceId: string }) {
   }
   const { canEdit, rows, teams, grantCount, grantLimit } = matrix.data;
   const full = grantCount >= grantLimit;
-  const dialogRow = canEdit ? rows.find((row) => row.capability === granting) : undefined;
-  const problem = permissionError(setLowestRole.error ?? removeGrant.error);
-  const starting = () => { setSaved(false); setLowestRole.reset(); removeGrant.reset(); };
-
-  const change = (capability: CapabilityKey, lowestRole: CapabilityRole) => {
-    starting();
-    setLowestRole.mutate({ workspaceId, capability, lowestRole }, { onSuccess: () => setSaved(true) });
-  };
-  const remove = (row: CapabilityRow, grantId: string) => {
-    starting();
-    removeGrant.mutate({ grantId }, { onSuccess: () => {
-      setSaved(true);
-      // The chip goes; keep the keyboard in its row.
-      addButtons.current.get(row.capability)?.focus();
-    } });
-  };
+  const close = () => setDialog(null);
+  const open = (next: NonNullable<typeof dialog>) => { setSaved(false); setLowestRole.reset(); removeGrant.reset(); setDialog(next); };
+  const grants = rows.flatMap((row) => row.grants.map((grant) => ({ row, grant })));
+  // The dialogs follow the live list.
+  const dialogRow = canEdit && dialog && dialog.kind !== "remove" ? rows.find((row) => row.capability === dialog.capability) : undefined;
+  const removing = canEdit && dialog?.kind === "remove" ? grants.find(({ grant }) => grant.id === dialog.grantId) : undefined;
+  const grantName = ({ row, grant }: (typeof grants)[number]) => `“${row.label}” for ${targetName(grant)}${grant.scope === "TEAM_OWN" ? " (own decisions)" : ""}`;
 
   // Widths follow the space beside the rail, not the window.
   return <><div className="@container min-w-0"><div className="flex min-w-0 flex-col gap-8 @5xl:flex-row @5xl:items-start">
@@ -82,58 +64,41 @@ export function PermissionsPage({ workspaceId }: { workspaceId: string }) {
           : "Only the workspace owner can change permissions. The owner always holds every permission; guests hold none."}
       </p>
       <div aria-live="polite" className="empty:hidden">
-        {saved && !problem ? <p role="status" className="m-0 mt-3 border-l-[3px] border-success bg-callout px-3 py-2 text-sm text-text-primary">{SAVED}</p> : null}
+        {saved ? <p role="status" className="m-0 mt-3 border-l-[3px] border-success bg-callout px-3 py-2 text-sm text-text-primary">{SAVED}</p> : null}
       </div>
-      {problem ? <p role="alert" className="m-0 mt-3 border-l-[3px] border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{problem}</p> : null}
 
-      <div className="mt-4 border-y border-border">
-        <table role="table" className="w-full border-collapse text-sm wrap-break-word @max-2xl:block">
-          <caption className="sr-only">Permissions, the lowest role that holds each one, and the teams and people it is granted to</caption>
-          <thead role="rowgroup" className="@max-2xl:sr-only">
-            <tr role="row">
-              <th role="columnheader" scope="col" className="w-[36%] px-4 py-2.5 text-left text-xs font-semibold text-text-secondary">Permission</th>
-              <th role="columnheader" scope="col" className="w-[16rem] px-4 py-2.5 text-left text-xs font-semibold text-text-secondary">Lowest role</th>
-              <th role="columnheader" scope="col" className="px-4 py-2.5 text-left text-xs font-semibold text-text-secondary">Also granted to</th>
-            </tr>
-          </thead>
-          <tbody role="rowgroup" className="@max-2xl:block">
-            {rows.map((row) => {
-              // The choice shows at once and settles to the saved value.
-              const saving = setLowestRole.isPending && setLowestRole.variables?.capability === row.capability;
-              const value = saving ? setLowestRole.variables!.lowestRole : row.lowestRole;
-              return <tr key={row.capability} role="row" className="border-t border-border @max-2xl:block @max-2xl:py-4 @max-2xl:first:border-t-0">
-                <th role="rowheader" scope="row" className="px-4 py-3.5 text-left align-top font-normal @max-2xl:block @max-2xl:p-0">
-                  <span className="block font-semibold text-text-primary">{row.label}</span>
-                  <span className="mt-0.5 block max-w-[46ch] text-xs leading-5 text-text-muted">{row.description}</span>
-                </th>
-                <td role="cell" className="px-4 py-3 align-top @max-2xl:mt-3 @max-2xl:block @max-2xl:p-0">
-                  {canEdit ? <>
-                    <select aria-label={`Lowest role for “${row.label}”`} value={value} disabled={setLowestRole.isPending}
-                      onChange={(event) => change(row.capability, event.target.value as CapabilityRole)}
-                      className="min-h-9 w-full pointer-coarse:min-h-11 min-w-0 rounded-sm border border-control-border bg-surface px-3 text-sm text-text-primary disabled:opacity-60">
-                      {row.allowedLowest.map((choice) => <option key={choice} value={choice}>{ROLE_WORDS[choice]}</option>)}
-                    </select>
-                    {value !== row.defaultLowest ? <span className="mt-1 block text-xs text-text-muted">Default: {ROLE_WORDS[row.defaultLowest]}</span> : null}
-                  </> : <span className="inline-block py-0.5 text-text-secondary">{ROLE_WORDS[row.lowestRole]}</span>}
-                </td>
-                <td role="cell" className="px-4 py-3 align-top @max-2xl:mt-3 @max-2xl:block @max-2xl:p-0">
-                  {row.grantable === "none" ? <span className="inline-block py-1 text-xs text-text-muted">By role only</span> : <div className="flex flex-wrap items-center gap-1.5">
-                    {row.grants.length ? <ul aria-label={`Granted “${row.label}”`} className="m-0 flex min-w-0 list-none flex-wrap gap-1.5 p-0">
-                      {row.grants.map((grant) => <GrantChip key={grant.id} row={row} grant={grant}
-                        removing={removeGrant.isPending && removeGrant.variables?.grantId === grant.id}
-                        onRemove={canEdit ? () => remove(row, grant.id) : undefined} />)}
-                    </ul> : canEdit ? null : <span className="py-1 text-xs text-text-muted">Nobody</span>}
-                    {canEdit ? <Button ref={(node) => { if (node) addButtons.current.set(row.capability, node); else addButtons.current.delete(row.capability); }}
-                      size="sm" variant="ghost" icon={<Plus size={13} aria-hidden="true" />} disabled={full}
-                      aria-label={`Add grant for “${row.label}”`} onClick={() => { starting(); setGranting(row.capability); }}>Add grant</Button> : null}
-                  </div>}
-                </td>
-              </tr>;
-            })}
-          </tbody>
-        </table>
-      </div>
+      <div className="mt-4"><DataTable
+        label="Permissions"
+        rows={rows}
+        rowKey={(row) => row.capability}
+        rowName={(row) => `“${row.label}”`}
+        columns={[
+          { key: "permission", header: "Permission", cell: (row) => <RowTitle>{row.label}</RowTitle> },
+          { key: "about", header: "What it allows", from: "details", cell: (row) => row.description },
+          { key: "lowest", header: "Lowest role", width: "w-44", from: "sm", cell: (row) => ROLE_WORDS[row.lowestRole] },
+          { key: "default", header: "Default", from: "details", cell: (row) => ROLE_WORDS[row.defaultLowest] },
+          { key: "granted", header: "Also granted to", width: "w-44", from: "lg", cell: grantedTo },
+        ]}
+        details={canEdit || "button"}
+        button={(row) => canEdit ? { key: "role", label: "Change role", icon: UserCog, onSelect: () => open({ kind: "role", capability: row.capability }) } : null}
+        actions={(row) => canEdit && row.grantable !== "none" ? [{ key: "grant", label: "Add grant", icon: Plus, disabled: full, onSelect: () => open({ kind: "grant", capability: row.capability }) }] : []}
+      /></div>
       {canEdit && full ? <p className="m-0 mt-3 text-sm text-text-muted">This workspace has all {grantLimit} grants it can hold. Remove one to add another.</p> : null}
+
+      <h2 ref={grantsTitle} tabIndex={-1} id="grants-title" className="type-card-title m-0 mt-9 rounded-sm">Grants</h2>
+      {grants.length ? <div className="mt-3"><DataTable
+        label="Grants"
+        rows={grants}
+        rowKey={({ grant }) => grant.id}
+        rowName={grantName}
+        columns={[
+          { key: "who", header: "Granted to", cell: ({ grant }) => <RowTitle icon={grant.target.kind === "team" ? <UsersRound size={16} aria-hidden="true" /> : <UserRound size={16} aria-hidden="true" />}>{targetName(grant)}</RowTitle> },
+          { key: "permission", header: "Permission", width: "w-44", from: "sm", cell: ({ row }) => row.label },
+          { key: "note", header: "Applies to", width: "w-52", from: "lg", cell: ({ grant }) => grantNote(grant) || "Everything" },
+        ]}
+        details={canEdit || "button"}
+        button={({ grant }) => canEdit ? { key: "remove", label: "Remove grant", icon: X, danger: true, onSelect: () => open({ kind: "remove", grantId: grant.id }) } : null}
+      /></div> : <p className="m-0 mt-3 border-y border-border py-5 text-sm text-text-secondary">No grants. {canEdit ? "Choose Add grant in a permission’s menu to give it to a team or a person." : "Everyone’s permissions come from their role."}</p>}
     </section>
 
     <div className="min-w-0 @5xl:sticky @5xl:top-24 @5xl:w-[21rem] @5xl:shrink-0">
@@ -141,6 +106,29 @@ export function PermissionsPage({ workspaceId }: { workspaceId: string }) {
     </div>
 
   </div></div>
-    {dialogRow ? <GrantDialog workspaceId={workspaceId} row={dialogRow} teams={teams} onClose={() => setGranting(null)} onGranted={() => setSaved(true)} /> : null}
+    {dialogRow && dialog?.kind === "grant" ? <GrantDialog workspaceId={workspaceId} row={dialogRow} teams={teams} onClose={close} onGranted={() => setSaved(true)} /> : null}
+    {dialogRow && dialog?.kind === "role" ? <LowestRoleDialog key={dialogRow.capability} row={dialogRow} busy={setLowestRole.isPending} error={permissionError(setLowestRole.error)} onClose={close}
+      onSave={(lowestRole) => setLowestRole.mutate({ workspaceId, capability: dialogRow.capability, lowestRole }, { onSuccess: () => { setSaved(true); close(); } })} /> : null}
+    {removing ? <ActionModal title={`Remove ${grantName(removing)}?`} description="They keep only what their role and other grants allow. This applies at once." confirmLabel="Remove grant" busyLabel="Removing…" danger
+      busy={removeGrant.isPending} error={permissionError(removeGrant.error)} onClose={close}
+      onConfirm={() => removeGrant.mutate({ grantId: removing.grant.id }, { onSuccess: () => {
+        setSaved(true);
+        close();
+        // The row goes with its buttons; keep the keyboard in this section.
+        requestAnimationFrame(() => grantsTitle.current?.focus());
+      } })} /> : null}
   </>;
+}
+
+function LowestRoleDialog({ row, busy, error, onSave, onClose }: { row: CapabilityRow; busy: boolean; error: string | null; onSave: (role: CapabilityRole) => void; onClose: () => void }) {
+  const [role, setRole] = useState(row.lowestRole);
+  return <ActionModal title={`Lowest role for “${row.label}”`} description={row.description} confirmLabel="Change role" busy={busy} disabled={role === row.lowestRole} error={error} onClose={onClose} onConfirm={() => onSave(role)}>
+    <label className="block text-sm font-semibold text-text-primary">Lowest role
+      <select value={role} disabled={busy} onChange={(event) => setRole(event.target.value as CapabilityRole)}
+        className="mt-1.5 min-h-10 w-full rounded-sm border border-control-border bg-surface px-3 text-sm font-normal text-text-primary pointer-coarse:min-h-11 disabled:opacity-60">
+        {row.allowedLowest.map((choice) => <option key={choice} value={choice}>{ROLE_WORDS[choice]}</option>)}
+      </select>
+    </label>
+    <p className="m-0 mt-2 text-xs text-text-muted">Default: {ROLE_WORDS[row.defaultLowest]}</p>
+  </ActionModal>;
 }

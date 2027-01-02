@@ -1,38 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import type { inferRouterOutputs } from "@trpc/server";
 import {
   ArrowLeft,
   Crown,
-  Ellipsis,
   LoaderCircle,
-  Trash2,
+  MessageCircle,
+  UserCog,
+  UserMinus,
 } from "lucide-react";
-import { Menu, Portal } from "@chakra-ui/react";
 
 import type { AppRouter } from "@/server/api/root";
 import { AddMemberForm } from "@/components/workspace/AddMemberForm";
 import { GuestsTabLink } from "@/components/guests/GuestsTabLink";
 import { MemberTeams } from "@/components/teams/MemberTeams";
 import { InviteLinks } from "@/components/workspace/InviteLinks";
-import { MessageButton } from "@/components/direct/MessageButton";
+import { directError, useOpenDirect } from "@/components/direct/useDirect";
 import { NoTwoStep } from "@/components/two-step/NoTwoStep";
 import { useAuth } from "@/hooks/useAuth";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
 import { useWorkspaceMembers } from "@/hooks/useWorkspaceMembers";
+import { ActionModal } from "@/components/common/ActionModal";
 import { ErrorState } from "@/components/common/StateNotice";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { PresenceDot } from "@/components/presence/PresenceDot";
 import { StatusText } from "@/components/presence/StatusText";
 import { resolveUserIdentity } from "@/lib/user-identity";
-import { floatPanelClasses, menuItemClasses } from "@/components/ui/overlay";
+import { DataTable, RowTitle } from "@/components/ui/DataTable";
 
 type Member =
   inferRouterOutputs<AppRouter>["workspace"]["listMembers"]["items"][number];
-type ConfirmAction = { kind: "remove" | "transfer"; member: Member };
+type MemberDialog = { kind: "role" | "remove" | "transfer"; userId: string };
+
+const roleName = (role: Member["role"]) => role.charAt(0) + role.slice(1).toLowerCase();
 
 function errorCode(error: unknown): string | undefined {
   return typeof error === "object" && error !== null && "data" in error
@@ -70,89 +73,35 @@ export function WorkspaceMembersPanel({
     [members.data],
   );
   const isOwner = Boolean(user && workspace.data?.ownerId === user.id);
-  const [confirm, setConfirm] = useState<ConfirmAction | null>(null);
+  const message = useOpenDirect(workspaceId);
+  const messageError = directError(message.error, "Could not open the conversation.");
+  const [dialog, setDialog] = useState<MemberDialog | null>(null);
+  // Follows the list, so someone who leaves closes their dialog.
+  const current = dialog ? allMembers.find((member) => member.userId === dialog.userId) : undefined;
   const [actionError, setActionError] = useState("");
   const [actionStatus, setActionStatus] = useState("");
-  const [roleDraft, setRoleDraft] = useState<{
-    userId: string;
-    role: "ADMIN" | "MEMBER";
-  } | null>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const lastTriggerRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (confirm) {
-      if (!dialogRef.current?.open) dialogRef.current?.showModal();
-      cancelRef.current?.focus();
-    }
-  }, [confirm]);
-
-  const closeConfirm = () => {
-    dialogRef.current?.close();
-    setConfirm(null);
-    requestAnimationFrame(() => lastTriggerRef.current?.focus());
-  };
-
-  const onRoleChange = async (member: Member, role: "ADMIN" | "MEMBER") => {
+  const openDialog = (kind: MemberDialog["kind"], userId: string) => {
     setActionError("");
     setActionStatus("");
-    setRoleDraft({ userId: member.userId, role });
-    try {
-      await updateRole.mutateAsync({
-        workspaceId,
-        userId: member.userId,
-        role,
-      });
-      setActionStatus(
-        `Role updated for ${resolveUserIdentity(member.user).label}.`,
-      );
-    } catch (error) {
-      setActionError(
-        errorCode(error) === "FORBIDDEN"
-          ? "You no longer have permission to change roles."
-          : "Could not change that role. Please try again.",
-      );
-      void members.refetch();
-      void workspace.refetch();
-    } finally {
-      setRoleDraft(null);
-    }
+    setDialog({ kind, userId });
   };
 
-  const confirmMutation = async () => {
-    if (!confirm) return;
-    const { kind, member } = confirm;
-    const label = resolveUserIdentity(member.user).label;
+  const change = async (run: () => Promise<unknown>, done: string, failed: (error: unknown) => string) => {
     setActionError("");
-    setActionStatus("");
     try {
-      if (kind === "remove") {
-        await removeMember.mutateAsync({ workspaceId, userId: member.userId });
-        setActionStatus(`${label} was removed from the workspace.`);
-      } else {
-        await transferOwnership.mutateAsync({
-          workspaceId,
-          newOwnerUserId: member.userId,
-        });
-        setActionStatus(
-          `Ownership transferred to ${label}. You are now an admin.`,
-        );
-      }
-      closeConfirm();
+      await run();
+      setActionStatus(done);
+      setDialog(null);
     } catch (error) {
-      setActionError(
-        errorCode(error) === "FORBIDDEN"
-          ? "You no longer have permission for this action."
-          // The next owner has no two-step where it is required (FR-86).
-          : kind === "transfer" && errorCode(error) === "CONFLICT" && error instanceof Error
-          ? error.message
-          : "Could not complete this change. Please try again.",
-      );
+      setActionError(failed(error));
       void members.refetch();
       void workspace.refetch();
     }
   };
+  const refusal = (error: unknown) => errorCode(error) === "FORBIDDEN"
+    ? "You no longer have permission for this action."
+    : "Could not complete this change. Please try again.";
 
   const denied =
     workspace.error?.data?.code === "FORBIDDEN" ||
@@ -272,7 +221,7 @@ export function WorkspaceMembersPanel({
         <div className="flex min-w-0 flex-col gap-8 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:gap-0">
           <section
             aria-labelledby="member-directory-heading"
-            className="@container min-w-0 flex-1 min-[1100px]:mr-10"
+            className="min-w-0 flex-1 min-[1100px]:mr-10"
           >
             <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-3">
               <h2 id="member-directory-heading" className="type-card-title m-0">
@@ -286,12 +235,12 @@ export function WorkspaceMembersPanel({
                   : "members"}
               </span>
             </div>
-            {actionError ? (
+            {messageError ? (
               <p
                 role="alert"
                 className="mb-4 border-l-[3px] border-danger bg-surface-subtle px-3 py-2.5 text-sm text-danger"
               >
-                {actionError}
+                {messageError}
               </p>
             ) : null}
             {actionStatus ? (
@@ -326,148 +275,45 @@ export function WorkspaceMembersPanel({
                 No members are available right now.
               </p>
             ) : (
-              <ul aria-label="Members" className="canopy-rise border-y border-border">
-                {allMembers.map((member) => {
-                  const identity = resolveUserIdentity(member.user);
-                  const mayRemove =
-                    member.role !== "OWNER" &&
-                    (isOwner || member.role === "MEMBER");
-                  const mayTransfer = isOwner && member.role !== "OWNER";
-                  return (
-                    <li
-                      key={member.id}
-                      className="canopy-row flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-border py-3.5 first:border-t-0 hover:bg-surface-hover @lg:flex-nowrap"
-                    >
-                      <UserAvatar
-                        name={identity.avatarName}
-                        photo={identity.photo}
-                        className="size-9"
-                      />
-                      {/* H3 slots (member presence): real-time rows replace their own placeholder with one line. */}
-                      <PresenceDot workspaceId={workspaceId} userId={member.userId} label={identity.label} className="-ml-[1.4375rem] translate-y-3" />
-                      {/* /H3 slots */}
-                      <div className="min-w-0 flex-1">
-                        <p className="wrap-anywhere text-sm font-semibold leading-5 text-text-primary">
-                          {identity.label}
-                          {member.userId === user?.id ? (
-                            <span className="ml-2 text-xs font-normal text-text-muted">
-                              You
-                            </span>
-                          ) : null}
-                        </p>
-                        <StatusText workspaceId={workspaceId} userId={member.userId} className="mt-0.5 block" />
-                        {member.user.username &&
-                        identity.label !== member.user.username ? (
-                          <p className="mt-0.5 wrap-anywhere text-xs text-text-muted">
-                            @{member.user.username}
-                          </p>
-                        ) : null}
-                        {/* H7 slots (member teams): enterprise rows fill their own component's body. */}
-                        <MemberTeams workspaceId={workspaceId} userId={member.userId} />
-                        {/* /H7 slots */}
-                        <NoTwoStep workspaceId={workspaceId} userId={member.userId} viewerRole={workspace.data?.viewerRole} />
-                        <p className="mt-0.5 text-xs text-text-muted">
-                          Joined{" "}
-                          <time
-                            dateTime={new Date(member.createdAt).toISOString()}
-                          >
-                            {memberDate(member.createdAt)}
-                          </time>
-                        </p>
-                      </div>
-                      <div className="flex w-full flex-wrap items-center gap-2 pl-12 @lg:w-auto @lg:shrink-0 @lg:flex-nowrap @lg:pl-0">
-                        {/* H3 slots (member actions): real-time rows replace their own placeholder with one line. */}
-                        {member.userId !== user?.id ? <MessageButton workspaceId={workspaceId} userId={member.userId} label={identity.label} /> : null}
+              <DataTable
+                label="Members"
+                rows={allMembers}
+                rowKey={(member) => member.id}
+                rowName={(member) => resolveUserIdentity(member.user).label}
+                columns={[
+                  { key: "member", header: "Member", cell: (member) => {
+                    const identity = resolveUserIdentity(member.user);
+                    const username = member.user.username && identity.label !== member.user.username ? `@${member.user.username}` : null;
+                    return <span className="flex min-w-0 items-center gap-2">
+                      <RowTitle note={username} icon={<span className="relative grid">
+                        <UserAvatar name={identity.avatarName} photo={identity.photo} className="size-9" />
+                        {/* H3 slots (member presence): real-time rows replace their own placeholder with one line. */}
+                        <PresenceDot workspaceId={workspaceId} userId={member.userId} label={identity.label} className="absolute right-0 bottom-0" />
                         {/* /H3 slots */}
-                        {isOwner && member.role !== "OWNER" ? (
-                          <select
-                            aria-label={`Role for ${identity.label}`}
-                            value={
-                              roleDraft?.userId === member.userId
-                                ? roleDraft.role
-                                : member.role
-                            }
-                            disabled={updateRole.isPending}
-                            onChange={(event) =>
-                              void onRoleChange(
-                                member,
-                                event.target.value as "ADMIN" | "MEMBER",
-                              )
-                            }
-                            className="h-9 rounded-sm border border-control-border bg-surface px-2.5 text-sm pointer-coarse:h-11 text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60"
-                          >
-                            <option value="MEMBER">Member</option>
-                            <option value="ADMIN">Admin</option>
-                          </select>
-                        ) : (
-                          <span
-                            className="text-sm text-text-secondary @lg:px-2.5"
-                          >
-                            {member.role.charAt(0) +
-                              member.role.slice(1).toLowerCase()}
-                          </span>
-                        )}
-                        {mayRemove || mayTransfer ? (
-                          <Menu.Root
-                            positioning={{
-                              placement: "bottom-end",
-                              strategy: "fixed",
-                            }}
-                          >
-                            <Menu.Trigger asChild>
-                              <button
-                                type="button"
-                                onClick={(event) => {
-                                  lastTriggerRef.current = event.currentTarget;
-                                }}
-                                aria-label={`Actions for ${identity.label}`}
-                                title="Member actions"
-                                disabled={
-                                  removeMember.isPending ||
-                                  transferOwnership.isPending
-                                }
-                                className="grid size-9 place-items-center rounded-sm text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60"
-                              >
-                                <Ellipsis size={18} aria-hidden="true" />
-                              </button>
-                            </Menu.Trigger>
-                            <Portal>
-                              <Menu.Positioner className="z-50">
-                                <Menu.Content unstyled className={`${floatPanelClasses} min-w-48 p-1`}>
-                                  {mayTransfer ? (
-                                    <Menu.Item
-                                      value="transfer"
-                                      onSelect={() =>
-                                        setConfirm({ kind: "transfer", member })
-                                      }
-                                      unstyled className={`${menuItemClasses} cursor-pointer`}
-                                    >
-                                      <Crown size={15} aria-hidden="true" />{" "}
-                                      Transfer ownership
-                                    </Menu.Item>
-                                  ) : null}
-                                  {mayRemove ? (
-                                    <Menu.Item
-                                      value="remove"
-                                      onSelect={() =>
-                                        setConfirm({ kind: "remove", member })
-                                      }
-                                      unstyled className={`${menuItemClasses} cursor-pointer !text-danger`}
-                                    >
-                                      <Trash2 size={15} aria-hidden="true" />{" "}
-                                      Remove member
-                                    </Menu.Item>
-                                  ) : null}
-                                </Menu.Content>
-                              </Menu.Positioner>
-                            </Portal>
-                          </Menu.Root>
-                        ) : null}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+                      </span>}>{identity.label}</RowTitle>
+                      {member.userId === user?.id ? <span className="shrink-0 text-xs text-text-muted">You</span> : null}
+                      <NoTwoStep workspaceId={workspaceId} userId={member.userId} viewerRole={workspace.data?.viewerRole} />
+                    </span>;
+                  } },
+                  { key: "role", header: "Role", width: "w-24", from: "sm", cell: (member) => roleName(member.role) },
+                  { key: "username", header: "Username", from: "details", cell: (member) => member.user.username ? `@${member.user.username}` : null },
+                  { key: "status", header: "Status", width: "w-36", from: "md", cell: (member) => <StatusText workspaceId={workspaceId} userId={member.userId} /> },
+                  /* H7 slots (member teams): enterprise rows fill their own component's body. */
+                  { key: "teams", header: "Teams", width: "w-40", from: "lg", cell: (member) => <MemberTeams workspaceId={workspaceId} userId={member.userId} /> },
+                  /* /H7 slots */
+                  { key: "joined", header: "Joined", width: "w-32", from: "lg", cell: (member) => <time dateTime={new Date(member.createdAt).toISOString()}>{memberDate(member.createdAt)}</time> },
+                ]}
+                button={(member) => member.userId === user?.id ? null : { key: "message", label: "Message", icon: MessageCircle, disabled: message.isPending, onSelect: () => message.open([member.userId]) }}
+                actions={(member) => [
+                  ...(isOwner && member.role !== "OWNER" ? [
+                    { key: "role", label: "Change role", icon: UserCog, onSelect: () => openDialog("role", member.userId) },
+                    { key: "transfer", label: "Transfer ownership", icon: Crown, onSelect: () => openDialog("transfer", member.userId) },
+                  ] : []),
+                  ...(member.role !== "OWNER" && (isOwner || member.role === "MEMBER") ? [
+                    { key: "remove", label: "Remove member", icon: UserMinus, danger: true, onSelect: () => openDialog("remove", member.userId) },
+                  ] : []),
+                ]}
+              />
             )}
             {members.hasNextPage ? (
               <button
@@ -543,62 +389,46 @@ export function WorkspaceMembersPanel({
         </div>
       )}
 
-      {confirm ? (
-        <dialog
-          ref={dialogRef}
-          onCancel={(event) => {
-            event.preventDefault();
-            closeConfirm();
-          }}
-          className="canopy-panel canopy-pop m-auto w-[min(30rem,calc(100vw-2rem))] max-w-none rounded-sm border border-border bg-surface p-0 text-text-primary shadow-float backdrop:bg-[var(--scrim)]"
-        >
-          <div className="p-5 sm:p-6">
-            <h2 className="type-section-title m-0">
-              {confirm.kind === "transfer"
-                ? "Transfer ownership?"
-                : "Remove this member?"}
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-text-secondary">
-              {confirm.kind === "transfer"
-                ? `Transfer this workspace to ${resolveUserIdentity(confirm.member.user).label}? You will become an admin.`
-                : `${resolveUserIdentity(confirm.member.user).label} will lose access to this workspace and its discussions.`}
-            </p>
-            {actionError ? (
-              <p role="alert" className="mt-3 text-sm text-danger">
-                {actionError}
-              </p>
-            ) : null}
-            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button
-                ref={cancelRef}
-                type="button"
-                onClick={closeConfirm}
-                disabled={removeMember.isPending || transferOwnership.isPending}
-                className="inline-flex min-h-9 items-center justify-center rounded-sm px-3.5 text-sm font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => void confirmMutation()}
-                disabled={removeMember.isPending || transferOwnership.isPending}
-                className={`inline-flex min-h-9 items-center justify-center gap-2 rounded-sm px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60 ${confirm.kind === "remove" ? "bg-danger-action text-on-danger-action hover:opacity-90" : "bg-brand-action text-on-brand-action hover:bg-brand-action-hover"}`}
-              >
-                {removeMember.isPending || transferOwnership.isPending ? (
-                  <LoaderCircle
-                    size={16}
-                    className="animate-spin"
-                    aria-hidden="true"
-                  />
-                ) : null}
-                {confirm.kind === "transfer"
-                  ? "Transfer ownership"
-                  : "Remove member"}
-              </button>
-            </div>
-          </div>
-        </dialog>
+      {current && dialog?.kind === "role" ? (
+        <RoleDialog key={current.userId} member={current} busy={updateRole.isPending} error={actionError} onClose={() => setDialog(null)}
+          onSave={(role) => void change(
+            () => updateRole.mutateAsync({ workspaceId, userId: current.userId, role }),
+            `Role updated for ${resolveUserIdentity(current.user).label}.`,
+            (error) => errorCode(error) === "FORBIDDEN" ? "You no longer have permission to change roles." : "Could not change that role. Please try again.",
+          )} />
+      ) : null}
+      {current && dialog?.kind === "transfer" ? (
+        <ActionModal title="Transfer ownership?" description={`Transfer this workspace to ${resolveUserIdentity(current.user).label}? You will become an admin.`}
+          confirmLabel="Transfer ownership" busyLabel="Transferring…" busy={transferOwnership.isPending} error={actionError} onClose={() => setDialog(null)}
+          onConfirm={() => void change(
+            () => transferOwnership.mutateAsync({ workspaceId, newOwnerUserId: current.userId }),
+            `Ownership transferred to ${resolveUserIdentity(current.user).label}. You are now an admin.`,
+            // The next owner has no two-step where it is required (FR-86).
+            (error) => errorCode(error) === "CONFLICT" && error instanceof Error ? error.message : refusal(error),
+          )} />
+      ) : null}
+      {current && dialog?.kind === "remove" ? (
+        <ActionModal title="Remove this member?" description={`${resolveUserIdentity(current.user).label} will lose access to this workspace and its discussions.`}
+          confirmLabel="Remove member" busyLabel="Removing…" danger busy={removeMember.isPending} error={actionError} onClose={() => setDialog(null)}
+          onConfirm={() => void change(
+            () => removeMember.mutateAsync({ workspaceId, userId: current.userId }),
+            `${resolveUserIdentity(current.user).label} was removed from the workspace.`,
+            refusal,
+          )} />
       ) : null}
     </div>
   );
+}
+
+function RoleDialog({ member, busy, error, onSave, onClose }: { member: Member; busy: boolean; error: string; onSave: (role: "ADMIN" | "MEMBER") => void; onClose: () => void }) {
+  const [role, setRole] = useState<"ADMIN" | "MEMBER">(member.role === "ADMIN" ? "ADMIN" : "MEMBER");
+  const label = resolveUserIdentity(member.user).label;
+  return <ActionModal title={`Change ${label}’s role`} description="Admins can manage members, discussions and decisions." confirmLabel="Change role" busy={busy} disabled={role === member.role} error={error} onClose={onClose} onConfirm={() => onSave(role)}>
+    <label className="block text-sm font-semibold text-text-primary">Role
+      <select value={role} disabled={busy} onChange={(event) => setRole(event.target.value as "ADMIN" | "MEMBER")} className="mt-1.5 min-h-10 w-full rounded-sm border border-control-border bg-surface px-3 text-sm font-normal text-text-primary pointer-coarse:min-h-11">
+        <option value="MEMBER">Member</option>
+        <option value="ADMIN">Admin</option>
+      </select>
+    </label>
+  </ActionModal>;
 }

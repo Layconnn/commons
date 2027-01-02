@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { chooseRowAction, renderUi as render } from "@/components/ui/rowMenu.testing";
 
 // Installable app and push (real time FRD, F14; FR-56 to FR-62): the account
 // menu item, the banner, Devices and push, and the app badge.
@@ -31,7 +32,7 @@ vi.mock("@/lib/trpc/api-client", () => ({
       badge: { useQuery: () => ({ data: { count: mocks.badge } }) },
       subscribe: { useMutation: () => ({ mutateAsync: vi.fn() }) },
       unsubscribe: { useMutation: () => ({ mutateAsync: vi.fn() }) },
-      remove: { useMutation: () => ({ mutate: mocks.remove, isPending: false, error: null, variables: undefined }) },
+      remove: { useMutation: () => ({ mutate: mocks.remove, reset: vi.fn(), isPending: false, error: null, variables: undefined }) },
       test: { useMutation: () => ({ mutate: mocks.test, isPending: false }) },
       setSettings: { useMutation: () => ({ mutate: mocks.setSettings, isPending: false, error: null }) },
     },
@@ -143,19 +144,23 @@ describe("PushSettings", () => {
     expect(await screen.findByText(PUSH_SETTINGS_COPY.unsupported)).toBeTruthy();
   });
 
-  it("lists devices with a test and a remove for each", () => {
+  it("lists devices with a test and a remove for each", async () => {
     mocks.devices = [
       { id: "d1", deviceLabel: "Chrome on Windows", createdAt: new Date("2026-12-01T10:00:00Z"), lastSuccessAt: null },
       { id: "d2", deviceLabel: "Safari on iPhone", createdAt: new Date("2026-12-02T10:00:00Z"), lastSuccessAt: new Date("2026-12-30T09:00:00Z") },
     ];
     render(<PushSettings />);
-    const list = screen.getByRole("list", { name: "Your devices" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
-    expect(within(list).getByText(/Not used yet/)).toBeTruthy();
-    expect(within(list).getByText(/Last used 30 Dec/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Remove Safari on iPhone" }));
-    expect(mocks.remove).toHaveBeenCalledWith({ deviceId: "d2" });
-    fireEvent.click(screen.getByRole("button", { name: "Send a test push to Chrome on Windows" }));
+    const [, first, second] = within(screen.getByRole("table", { name: "Your devices" })).getAllByRole("row");
+    expect(first!.textContent).toContain("Not used yet");
+    expect(second!.textContent).toContain("30 Dec");
+    await chooseRowAction("Safari on iPhone", "Remove device");
+    const remove = await screen.findByRole("dialog", { name: "Remove Safari on iPhone?" });
+    expect(mocks.remove).not.toHaveBeenCalled();
+    fireEvent.click(within(remove).getByRole("button", { name: "Remove device" }));
+    expect(mocks.remove).toHaveBeenCalledWith({ deviceId: "d2" }, expect.anything());
+    fireEvent.click(within(remove).getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send test: Chrome on Windows" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Send a test push to Chrome on Windows?" })).getByRole("button", { name: "Send test" }));
     expect(mocks.test).toHaveBeenCalledWith({ deviceId: "d1" }, expect.anything());
   });
 

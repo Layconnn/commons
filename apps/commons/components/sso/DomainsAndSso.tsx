@@ -1,5 +1,6 @@
 "use client";
 
+import { BadgeCheck, Globe, Trash2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 
@@ -9,11 +10,12 @@ import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { ConfirmDialog } from "@/components/integrations/webhooks/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Canopy";
+import { DataTable, RowTitle } from "@/components/ui/DataTable";
 import { DOMAINS_PER_WORKSPACE } from "@/lib/enterprise/limits";
 import { SSO_FAILURES, isSsoFailure } from "@/lib/enterprise/sso-messages";
 import { ConnectionForm } from "./ConnectionForm";
-import { DomainRow } from "./DomainRow";
 import { RequireSsoDialog } from "./RequireSsoDialog";
+import { VerifyDomainDialog, When } from "./VerifyDomainDialog";
 import { ssoError, useSso, useSsoActions } from "./useSso";
 
 const time = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -37,6 +39,10 @@ function Domains({ view }: { view: SsoView }) {
   const [name, setName] = useState("");
   const [invalid, setInvalid] = useState<string | null>(null);
   const [removing, setRemoving] = useState<DomainView | null>(null);
+  // The domain whose record is open; it closes by itself once verified.
+  const [verifying, setVerifying] = useState<string | null>(null);
+  const pending = view.domains.find((domain) => domain.domain === verifying && !domain.verifiedAt);
+  const justVerified = view.domains.find((domain) => domain.domain === verifying && domain.verifiedAt);
   const full = view.domains.length >= DOMAINS_PER_WORKSPACE;
   const problem = invalid ?? ssoError(addDomain.error, "Could not add the domain. Please try again.");
   const lastVerified = Boolean(removing?.verifiedAt) && view.domains.filter((domain) => domain.verifiedAt).length === 1;
@@ -47,7 +53,7 @@ function Domains({ view }: { view: SsoView }) {
     const domain = domainFrom(name);
     if (!domain) { setInvalid("Enter a domain such as acme.com."); return; }
     setInvalid(null);
-    addDomain.mutate({ workspaceId: view.workspaceId, domain }, { onSuccess: () => setName("") });
+    addDomain.mutate({ workspaceId: view.workspaceId, domain }, { onSuccess: () => { setName(""); checkDomain.reset(); setVerifying(domain); } });
   };
 
   return <section aria-labelledby={`${id}-title`} className="@container min-w-0">
@@ -56,15 +62,22 @@ function Domains({ view }: { view: SsoView }) {
       <p className="m-0 text-xs text-text-muted">{view.domains.length} of {DOMAINS_PER_WORKSPACE}</p>
     </div>
     <p className="m-0 mt-1.5 max-w-[70ch] text-sm leading-6 text-text-muted">Prove that your organization owns its email domain. Single sign-on works only for addresses at a verified domain.</p>
-    {view.domains.length ? <ul aria-label="Domains" className="m-0 mt-4 list-none border-y border-border p-0">
-      {view.domains.map((domain) => {
-        const mine = checkDomain.variables?.domainId === domain.id;
-        return <DomainRow key={domain.id} domain={domain} now={now} checking={mine && checkDomain.isPending} checked={mine && checkDomain.isSuccess}
-          problem={mine ? ssoError(checkDomain.error, "Could not check the domain. Please try again.") : null}
-          onCheck={() => checkDomain.mutate({ workspaceId: view.workspaceId, domainId: domain.id })}
-          onRemove={() => { removeDomain.reset(); setRemoving(domain); }} />;
-      })}
-    </ul> : null}
+    {justVerified ? <p role="status" className="m-0 mt-3 border-l-[3px] border-success bg-callout px-3 py-2 text-sm text-text-primary wrap-anywhere">{justVerified.domain} is verified.</p> : null}
+    {view.domains.length ? <div className="mt-4"><DataTable
+      label="Domains"
+      rows={view.domains}
+      rowKey={(domain) => domain.id}
+      rowName={(domain) => domain.domain}
+      columns={[
+        { key: "domain", header: "Domain", cell: (domain) => <RowTitle icon={<Globe size={16} aria-hidden="true" />}>{domain.domain}</RowTitle> },
+        { key: "status", header: "Status", width: "w-36", cell: (domain) => <StatusPill tone={domain.verifiedAt ? "decided" : domain.verifiedElsewhere ? "attention" : "proposal"}>{domain.verifiedAt ? "Verified" : domain.verifiedElsewhere ? "Used elsewhere" : "Waiting for DNS"}</StatusPill> },
+        { key: "verified", header: "Verified", width: "w-36", from: "lg", cell: (domain) => domain.verifiedAt ? <When value={domain.verifiedAt} /> : "Not yet" },
+        { key: "checked", header: "Last checked", from: "details", cell: (domain) => domain.lastCheckedAt ? <When value={domain.lastCheckedAt} /> : "Not yet" },
+      ]}
+      details="button"
+      button={(domain) => domain.verifiedAt ? null : { key: "verify", label: "Verify", icon: BadgeCheck, onSelect: () => { checkDomain.reset(); setVerifying(domain.domain); } }}
+      actions={(domain) => [{ key: "remove", label: "Remove", icon: Trash2, danger: true, onSelect: () => { removeDomain.reset(); setRemoving(domain); } }]}
+    /></div> : null}
     {full ? <p className="m-0 mt-3 text-sm text-text-muted">This workspace has the most domains it can. Remove one to add another.</p> : <form onSubmit={add} noValidate className="mt-4">
       <label htmlFor={id} className="text-sm font-semibold text-text-primary">Add a domain</label>
       <div className="mt-1.5 flex max-w-xl flex-col gap-2 @md:flex-row">
@@ -75,6 +88,9 @@ function Domains({ view }: { view: SsoView }) {
       </div>
       {problem ? <p id={`${id}-problem`} role="alert" className="m-0 mt-2 text-sm text-danger">{problem}</p> : null}
     </form>}
+    {pending ? <VerifyDomainDialog key={pending.id} domain={pending} now={now} checking={checkDomain.isPending} checked={checkDomain.isSuccess}
+      problem={ssoError(checkDomain.error, "Could not check the domain. Please try again.")} onClose={() => setVerifying(null)}
+      onCheck={() => checkDomain.mutate({ workspaceId: view.workspaceId, domainId: pending.id })} /> : null}
     {removing ? <ConfirmDialog title={`Remove ${removing.domain}?`} confirm="Remove domain" working="Removing…" danger busy={removeDomain.isPending} error={ssoError(removeDomain.error, "Could not remove the domain. Please try again.")}
       onClose={() => setRemoving(null)} onConfirm={() => removeDomain.mutate({ workspaceId: view.workspaceId, domainId: removing.id }, { onSuccess: () => setRemoving(null) })}>
       {removing.verifiedAt ? <p className="m-0">People at {removing.domain} can’t use SSO here until it is verified again.{lastVerified && view.required ? " It is your last verified domain, so SSO is no longer required either." : ""}</p> : <p className="m-0">Its DNS record stops working. You can add the domain again later with a new record.</p>}
