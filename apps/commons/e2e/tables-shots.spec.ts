@@ -23,7 +23,7 @@ test("table shots", async ({ browser }) => {
   await prisma.workspace.update({ where: { id: ws.id }, data: { name: "Platform engineering and reliability" } });
   const by = { workspaceId: ws.id, createdById: maya.id, createdByLabel: maya.name };
   const safe = <T,>(what: string, run: Promise<T>) => run.catch((error: Error) => { notes.push(`seed ${what}: ${error.message.slice(-250)}`); return null; });
-  const talks = [];
+  const talks: { id: string; title: string }[] = [];
   for (const title of ["Where should web sessions live?", LONG, "Do we still need a nightly restart window?"]) talks.push(await prisma.discussion.create({ data: { workspaceId: ws.id, authorId: talks.length ? sam.id : maya.id, title, body: "Say what you would keep and what you would drop." } }));
   const reply = await prisma.comment.create({ data: { workspaceId: ws.id, discussionId: talks[1]!.id, authorId: sam.id, body: "Redis, because we already run it, the restart is under two seconds and nobody has to learn anything new to look after it." } });
   const decide = (question: string, status: string, ago: number, over: object = {}) => prisma.decision.create({ data: { ...by, sourceWorkspaceId: ws.id, sourceDiscussionId: talks[0]!.id, sourceDiscussionTitle: talks[0]!.title, ownerId: maya.id, question, outcome: "Redis.", rationale: "Reads happen on every request.", status, decidedAt: status === "PROPOSED" ? null : at(-ago), createdAt: at(-ago - 2), idempotencyKey: randomUUID(), ...over } as never });
