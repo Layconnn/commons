@@ -48,7 +48,7 @@ export function usePageRows(workspaceId: string, items: PageListItem[]) {
       ...(viewer?.canEdit ? [{ key: "rename", label: "Rename", icon: PencilLine, onSelect: open("rename") }] : []),
       ...(viewer?.canEdit && !inside ? [{ key: "move", label: "Move to…", icon: FolderInput, onSelect: open("move") }] : []),
       ...(!inside ? [{ key: "template", label: "Save as template", icon: LayoutTemplate, onSelect: open("template") }] : []),
-      { key: "export", label: item.kind === "DATABASE" ? "Export as CSV" : "Export as Markdown", icon: Download, href: `/api/pages/${item.id}/export?format=${item.kind === "DATABASE" ? "csv" : "md"}`, download: true },
+      { key: "export", label: item.kind === "DATABASE" ? "Export as CSV" : "Export as Markdown", icon: Download, href: `/api/pages/${item.id}/export?format=${item.kind === "DATABASE" ? "csv" : "md"}`, file: true },
       ...(viewer?.canTrash ? [{ key: "trash", label: "Move to trash", icon: Trash2, danger: true, onSelect: open("trash") }] : []),
     ];
   };

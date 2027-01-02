@@ -59,7 +59,7 @@ test("send later: scheduled from the reply form, listed live on a second device,
   // The second device lists it without a reload (FR-42, live updates).
   const pending = mayaPhone.page.getByRole("table", { name: "Scheduled messages" });
   await expectLive(mayaPhone.page, async () => {
-    await expect(pending.getByText("Changelog is drafted; I'll post the link at standup.")).toBeVisible({ timeout: LIVE_WITHIN });
+    await expect(pending.getByRole("rowheader", { name: "Changelog is drafted; I'll post the link at standup." })).toBeVisible({ timeout: LIVE_WITHIN });
   });
   await mayaPhone.page.getByRole("button", { name: /^Actions for Changelog is drafted/ }).click();
   await expect(mayaPhone.page.getByRole("menuitem", { name: "Open Release checklist" })).toHaveAttribute("href", path);

@@ -61,7 +61,7 @@ export function useDecisionRows(workspaceId: string) {
     copyAction(`/workspace/${workspaceId}/decisions/${decision.id}`),
     ...saveAction({ decisionId: decision.id }, nameOf(decision)),
     { key: "remind", label: "Remind me", icon: BellRing, onSelect: open("remind", decision) },
-    ...(decision.number ? [{ key: "adr", label: "Download as ADR", icon: FileDown, href: adrDownloadUrl(decision.id), download: true }] : []),
+    ...(decision.number ? [{ key: "adr", label: "Download as ADR", icon: FileDown, href: adrDownloadUrl(decision.id), file: true }] : []),
     ...(decision.status === "DECIDED" && capabilities.can("FINALIZE_DECISION", { teamId: decision.teamId })
       ? [{ key: "replace", label: "Supersede", icon: Replace, onSelect: open("replace", decision) }] : []),
     ...(decision.status && (manager || (decision.status === "PROPOSED" && user && decision.createdById === user.id))

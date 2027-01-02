@@ -10,7 +10,8 @@ import { Modal } from "./Modal";
 // The dialog behind one action on one item: what will happen, any fields it
 // needs, and a button that says what it does ("Remove guest", not "OK").
 // It stays open with the error when the action fails. It is drawn over the
-// whole page, also from inside another dialog or a column of its own.
+// whole page, also from inside another dialog or a column of its own. A
+// destructive one starts on Cancel, so a stray Enter does nothing.
 export function ActionModal({ title, description, confirmLabel, busyLabel, danger = false, busy = false, disabled = false, error, onConfirm, onClose, children }: {
   title: string;
   description?: ReactNode;

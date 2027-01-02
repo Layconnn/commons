@@ -5,6 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { clearNotificationBacklog, db, expectLive, sharedWorkspace, signUp, waitUntilLive } from "../helpers/live";
 import { motionSettled } from "../helpers/motion";
+import { chooseRowAction } from "../helpers/rowActions";
 
 // Required two-step, row 13 (H7 TDD, test plan; FRD F9b, FR-81, FR-82, FR-85,
 // FR-87, NFR-6): Olu (the owner) requires two-step while Sam has a page of the
@@ -125,7 +126,8 @@ test("the owner requires two-step: open pages ask for it live, and open again af
   await amy.page.setViewportSize(wide);
   const guests = await amy.context.newPage();
   await guests.goto(`/workspace/${workspace.id}/settings/guests`);
-  await expect(guests.getByRole("rowheader").filter({ hasText: "Gus" }).getByText("No two-step", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await chooseRowAction(guests, "Gus", "View details");
+  await expect(guests.getByRole("dialog", { name: "Gus" }).getByText("No two-step", { exact: true })).toBeVisible({ timeout: 20_000 });
   problems.push(...await check(guests, "guests"));
   await guests.close();
   problems.push(...await check(sam.page, "gate"));

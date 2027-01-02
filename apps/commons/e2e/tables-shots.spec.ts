@@ -36,8 +36,8 @@ test("table shots", async ({ browser }) => {
   const kit = await page("Runbooks", "a0", { icon: "📘" });
   const doc = await page(`Restart Redis: ${LONG}`, "a1", { parentId: kit.id });
   await page("On-call guide", "a2", { access: "PRIVATE" });
-  await page("Old deploy notes", "a5", { archivedAt: at(-2), archivedById: maya.id, archivedByLabel: maya.name });
-  await page(LONG, "a6", { archivedAt: at(-9), archivedById: sam.id, archivedByLabel: sam.name });
+  await page("Old deploy notes", "a5", { archivedAt: at(-2), archivedById: maya.id });
+  await page(LONG, "a6", { archivedAt: at(-9), archivedById: sam.id });
   await page(`Incident review, ${LONG}`, "a7", { isTemplate: true, templateDescription: "After an outage: what happened, what we changed, and what we will look at again in thirty days" });
   await prisma.decision.update({ where: { id: restart.id }, data: { sourceWorkspaceId: null, sourceDiscussionId: null, sourcePageId: doc.id } });
   for (const data of [{ decisionId: restart.id }, { discussionId: talks[1]!.id }, { commentId: reply.id }, { pageId: doc.id }]) await safe("saved", prisma.savedItem.create({ data: { userId: maya.id, workspaceId: ws.id, ...data } }));
@@ -62,7 +62,7 @@ test("table shots", async ({ browser }) => {
   await seedRegister({ published: [9, 31, 47, 55, 60, 70, 71, 85], drafts: [18, 62, 69] });
   const [curator] = await signInCurator(browser); await turnOnTwoStep(); await expireRegister(curator.page);
   const fact = await prisma.premise.findFirstOrThrow({ where: { number: 31 } });
-  await safe("finding", prisma.premiseFinding.create({ data: { premiseId: fact.id, before: {}, observed: {} } as never }));
+  await safe("finding", prisma.premiseFinding.create({ data: { premiseId: fact.id, before: { endsOn: "2028-04-30" }, observed: { endsOn: "2026-12-01" } } as never }));
   await maya.page.waitForTimeout(65_000);
 
   const base = `/workspace/${ws.id}`;
