@@ -26,7 +26,7 @@ test("a proposal joins the open thread live and keeps the reader's words; the pa
   const sam = await signUp(browser, "Sam");
   const workspace = await sharedWorkspace(maya, sam);
   const prisma = await db();
-  const discussion = await prisma.discussion.create({ data: { workspaceId: workspace.id, authorId: maya.id, title: "Where do sessions go?", body: "We should agree before the next upgrade." } });
+  const discussion = await prisma.discussion.create({ data: { workspaceId: workspace.id, authorId: maya.id, title: "What should happen when a background job fails more than three times?", body: "We should agree before the next upgrade." } });
   const path = `/workspace/${workspace.id}/discussions/${discussion.id}`;
 
   const page = maya.page;
@@ -69,15 +69,13 @@ test("a proposal joins the open thread live and keeps the reader's words; the pa
   await page.setViewportSize({ width: 390, height: 300 });
   for (const opened of [path, `/workspace/${workspace.id}/discussions`]) {
     await page.goto(opened);
-    await expect(page.getByRole("link", { name: "Move sessions to Valkey" }).or(page.getByRole("link", { name: "Where do sessions go?" })).first()).toBeAttached();
+    await expect(page.getByRole("link", { name: "Move sessions to Valkey" }).or(page.getByRole("link", { name: "What should happen when a background job fails more than three times?" })).first()).toBeAttached();
     await waitUntilLive(page);
     await page.evaluate(() => document.fonts.ready);
     expect(await page.evaluate(() => window.scrollY), opened).toBe(0);
   }
 
   // The list beside the menu leaves its titles room at every width.
-  await prisma.discussion.update({ where: { id: discussion.id }, data: { title: "What should happen when a background job fails more than three times?" } });
-  await page.reload();
   const title = page.getByRole("list", { name: "Discussions" }).getByRole("link", { name: "What should happen" });
   for (const width of [1440, 1024, 820, 700, 390, 360]) {
     await page.setViewportSize({ width, height: 900 });
