@@ -28,8 +28,8 @@ function Bars({ points, value, color, label }: { points: CycleTrendPoint[]; valu
     <p className="m-0 mb-1.5 text-xs text-text-secondary">{label}</p>
     <div className="grid h-24 items-end gap-2" style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }}>
       {points.map((point) => <div key={point.number} className="flex h-full min-w-0 flex-col items-center justify-end gap-1">
-        <span className="text-[11px] tabular-nums text-text-secondary">{value(point)}</span>
-        <span className="canopy-grow block w-full max-w-10 rounded-t-[5px]" style={{ height: `${Math.max(3, (value(point) / max) * 72)}px`, background: color }} />
+        <span className="text-xs tabular-nums text-text-secondary">{value(point)}</span>
+        <span className="canopy-grow block w-full max-w-10 rounded-sm" style={{ height: `${Math.max(3, (value(point) / max) * 72)}px`, background: color }} />
       </div>)}
     </div>
   </div>;
@@ -41,7 +41,7 @@ export function TrendChart({ points, timeZone }: { points: CycleTrendPoint[]; ti
     <Bars points={points} value={(point) => point.decisionsDelivered} color={COLORS.decisions} label="Decisions delivered" />
     <Bars points={points} value={(point) => point.tasksCompleted} color={COLORS.tasks} label="Tasks completed" />
     <div className="grid gap-2 border-t border-border-subtle pt-1.5" style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }}>
-      {points.map((point) => <span key={point.number} className="truncate text-center text-[11px] text-text-muted">{point.number}</span>)}
+      {points.map((point) => <span key={point.number} className="truncate text-center text-xs text-text-muted">{point.number}</span>)}
     </div>
   </div>;
   const table = <TableFrame label="Trend of completed cycles">

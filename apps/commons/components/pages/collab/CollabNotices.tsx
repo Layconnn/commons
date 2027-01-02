@@ -22,7 +22,7 @@ import { usePresence } from "./presence";
 // polite status messages.
 export type CollabNoticesProps = { page: PageMeta };
 
-const noticeClasses = "flex items-start gap-2.5 rounded-[10px] border-l-2 px-3.5 py-2.5 text-sm leading-6 text-text-primary";
+const noticeClasses = "flex items-start gap-2.5 rounded-sm border-l-2 px-3.5 py-2.5 text-sm leading-6 text-text-primary";
 
 // Whether live editing is limited: off at once, or down for a while.
 export function useLiveLimited(pageId: string): boolean {
@@ -64,7 +64,7 @@ export function CollabNotices({ page }: CollabNoticesProps) {
     {showReadOnly ? <p className={`${noticeClasses} border-attention bg-attention-soft`}>
       <Eye size={16} aria-hidden="true" className="mt-1 shrink-0 text-attention-text" />
       <span className="min-w-0 flex-1">{ERROR_COPY.readOnlyNow}</span>
-      <button type="button" onClick={() => setReadOnlyNow(false)} aria-label="Dismiss" className="-my-1 -mr-2 grid size-8 shrink-0 place-items-center rounded-md text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">
+      <button type="button" onClick={() => setReadOnlyNow(false)} aria-label="Dismiss" className="-my-1 -mr-2 grid size-9 pointer-coarse:size-11 shrink-0 place-items-center rounded-md text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">
         <X size={15} aria-hidden="true" />
       </button>
     </p> : null}

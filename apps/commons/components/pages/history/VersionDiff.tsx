@@ -25,7 +25,7 @@ function Words({ words }: { words: VersionDiffBlock["words"] }) {
 }
 
 function TitleChange({ before, after }: { before: string; after: string }) {
-  return <li className="rounded-xl border border-border-subtle bg-surface px-4 py-3">
+  return <li className="border-t border-border py-4">
     <div className="flex flex-wrap items-center gap-2">
       <StatusPill tone="proposal">Changed</StatusPill>
       <span className="text-xs text-text-muted">Title</span>
@@ -52,7 +52,7 @@ export function VersionDiff({ diff, versionTitle, currentTitle }: { diff: Versio
         {titleChanged ? <TitleChange before={versionTitle} after={currentTitle} /> : null}
         {diff.blocks.map((block) => {
           const change = CHANGE[block.change];
-          return <li key={`${block.change}-${block.blockId}`} className="rounded-xl border border-border-subtle bg-surface px-4 py-3">
+          return <li key={`${block.change}-${block.blockId}`} className="border-t border-border py-4">
             <div className="flex flex-wrap items-center gap-2">
               <StatusPill tone={change.tone}>{change.label}</StatusPill>
               <span className="text-xs text-text-muted">{blockTypeLabel(block.type)}</span>

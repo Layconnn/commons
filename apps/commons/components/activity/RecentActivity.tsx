@@ -59,7 +59,7 @@ export function RecentActivity({ workspaceId }: { workspaceId: string }) {
   return (
     <section aria-labelledby="recent-activity-heading" className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="recent-activity-heading" className="type-canopy-label m-0">Recent activity</h2>
+        <h2 id="recent-activity-heading" className="type-section-title m-0">Recent activity</h2>
         <SegmentedControl label="Filter activity" options={FILTERS} value={filter} onChange={setFilter} />
       </div>
 
@@ -103,7 +103,7 @@ export function RecentActivity({ workspaceId }: { workspaceId: string }) {
             const authority = authorityFromSummary(item.summary);
             const via = viaSuffix(item.via?.kind, item.via?.label);
             return (
-              <li key={item.id} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border-subtle py-3.5 text-sm">
+              <li key={item.id} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border py-3.5">
                 <p className="min-w-0 flex-1 wrap-anywhere text-text-secondary">
                   <span className="font-semibold text-text-primary">{item.actor.label}</span><GuestLabel workspaceId={workspaceId} member={item.actor} /> {sentence.lead}{sentence.subject ? <> {sentence.subject}</> : null}
                   {sentence.tail ? ` ${sentence.tail}` : null}
@@ -111,7 +111,7 @@ export function RecentActivity({ workspaceId }: { workspaceId: string }) {
                   {via ? <span className="text-text-muted"> {via}</span> : null}
                   {sentence.gone ? <span className="text-text-muted"> (no longer available)</span> : null}
                 </p>
-                <time dateTime={new Date(item.createdAt).toISOString()} className="shrink-0 text-xs text-text-muted">{timeAgo(item.createdAt)}</time>
+                <time dateTime={new Date(item.createdAt).toISOString()} className="shrink-0 text-sm text-text-muted">{timeAgo(item.createdAt)}</time>
               </li>
             );
           })}
@@ -123,7 +123,7 @@ export function RecentActivity({ workspaceId }: { workspaceId: string }) {
           type="button"
           disabled={activity.isFetchingNextPage}
           onClick={() => void activity.fetchNextPage()}
-          className="mt-4 min-h-11 rounded-sm border border-border px-4 text-sm font-semibold text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60"
+          className="mt-4 min-h-9 rounded-sm border border-control-border bg-surface px-4 pointer-coarse:min-h-11 text-sm font-semibold text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60"
         >
           {activity.isFetchingNextPage ? "Loading..." : "Load more activity"}
         </button>

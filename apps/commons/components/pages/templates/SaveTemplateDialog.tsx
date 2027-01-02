@@ -18,7 +18,7 @@ import { templateError, useTemplateActions } from "./useTemplates";
 // optional description (up to 200). Workspace templates are readable by every
 // member, so saving a private page warns first.
 
-const fieldClasses = "w-full min-w-0 rounded-[10px] border border-control-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25";
+const fieldClasses = "w-full min-w-0 rounded-sm border border-control-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25";
 
 export type SaveTemplateDialogProps = { page: Pick<PageMeta, "id" | "workspaceId" | "title" | "access">; onClose: () => void; onSaved?: (templateId: string) => void };
 
@@ -63,7 +63,7 @@ export function SaveTemplateDialog({ page, onClose, onSaved }: SaveTemplateDialo
           onChange={(event) => setDescription(event.target.value)} placeholder="When to use it" className={`${fieldClasses} mt-1.5 resize-y`} />
         <p id={ids.hint} className="m-0 mt-1.5 text-xs text-text-muted">{description.length}/{TEMPLATE_DESCRIPTION_MAX}</p>
       </div>
-      {page.access === "PRIVATE" ? <p className="m-0 rounded-[10px] border-l-2 border-attention bg-attention-soft px-3 py-2 text-sm text-attention-text">
+      {page.access === "PRIVATE" ? <p className="m-0 rounded-sm border-l-2 border-attention bg-attention-soft px-3 py-2 text-sm text-attention-text">
         This page is private. Its content will be visible to everyone in this workspace as a template.
       </p> : null}
       {error ? <p id={ids.problem} role="alert" className="m-0 text-sm text-danger">{error}</p> : null}

@@ -49,7 +49,7 @@ export function usePagePrefill(workspaceId: string, params: Pick<URLSearchParams
 
 // Above the form's fields: the quote the decision keeps, and where it came from.
 export function PageSourceQuote({ source, pageTitle }: { source: PagePrefill; pageTitle?: string }) {
-  return <div className="flex min-w-0 items-start gap-3 rounded-xl border border-border-subtle bg-surface-subtle px-4 py-3">
+  return <div className="flex min-w-0 items-start gap-3 border-y border-border py-3.5">
     <FileText size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-brand-link" />
     <figure className="m-0 min-w-0 flex-1 text-sm">
       <figcaption className="text-xs text-text-muted">{pageTitle ? <>From page <span className="font-medium text-text-secondary">{pageTitle}</span></> : "From a page"} · the decision is embedded after this text</figcaption>

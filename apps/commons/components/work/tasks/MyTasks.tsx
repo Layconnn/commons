@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, ListTodo } from "lucide-react";
+import { FileText } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -80,10 +80,10 @@ function MyTaskRow({ item, showWorkspace, today }: { item: Item; showWorkspace: 
     return <div className="flex min-w-0 items-start gap-3">
       <TaskDoneBox item={item} />
       <div className="min-w-0 flex-1">
-        <Link href={taskHref(task)} className="block min-w-0 text-sm leading-6 text-text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">
-          <span className="mr-2 font-mono text-xs text-text-muted">{task.key}</span><span className="wrap-anywhere">{task.title}</span>
+        <Link href={taskHref(task)} className="block min-w-0 text-base text-text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">
+          <span className="mr-2 text-sm tabular-nums text-text-muted">{task.key}</span><span className="wrap-anywhere">{task.title}</span>
         </Link>
-        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-text-secondary">
+        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-secondary">
           <span className="inline-flex items-center gap-1"><StatusIcon status={task.status} size={13} />{STATUS_LABELS[task.status]}</span>
           {task.priority !== "NONE" ? <span className="inline-flex items-center gap-1"><PriorityIcon priority={task.priority} size={13} />{PRIORITY_LABELS[task.priority]}</span> : null}
           <DueChip due={task.dueOn} today={today} />
@@ -97,9 +97,9 @@ function MyTaskRow({ item, showWorkspace, today }: { item: Item; showWorkspace: 
   return <div className="flex min-w-0 items-start gap-3">
     <ActionDoneBox item={item} />
     <div className="min-w-0 flex-1">
-      <p className="m-0 wrap-anywhere text-sm leading-6 text-text-primary">{actionItem.text || "Untitled action item"}</p>
-      <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
-        <StatusPill tone="neutral" className="!px-1.5 !py-px text-[0.6875rem]">{CHIP_COPY.actionItem}</StatusPill>
+      <p className="m-0 wrap-anywhere text-base text-text-primary">{actionItem.text || "Untitled action item"}</p>
+      <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <StatusPill tone="neutral" className="!px-1.5 !py-px text-xs">{CHIP_COPY.actionItem}</StatusPill>
         <DueChip due={actionItem.dueOn} today={today} />
         <Link href={`/workspace/${item.workspace.id}/pages/${actionItem.pageId}#b-${actionItem.blockId}`} className="inline-flex min-h-6 min-w-0 items-center gap-1 font-medium text-brand-link underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">
           <FileText size={12} aria-hidden="true" /><span className="truncate">{actionItem.pageTitle}</span>
@@ -120,30 +120,29 @@ export function MyTasks() {
   const count = items.length;
 
   const list = (id: string, title: string, rows: Item[]) => <section key={id} aria-labelledby={id} className="min-w-0">
-    <h2 id={id} className="mb-2.5 font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted">{title} · {rows.length}</h2>
-    <ul aria-label={title} className="canopy-rise m-0 list-none overflow-hidden rounded-2xl border border-border-subtle bg-surface p-0 shadow-card">
-      {rows.map((item) => <li key={itemKey(item)} className="canopy-row border-t border-border-subtle px-4 py-3.5 first:border-t-0 sm:px-5">
+    <h2 id={id} className="type-card-title m-0 mb-2">{title} · {rows.length}</h2>
+    <ul aria-label={title} className="canopy-rise m-0 list-none border-y border-border p-0">
+      {rows.map((item) => <li key={itemKey(item)} className="canopy-row border-t border-border py-4 first:border-t-0">
         <MyTaskRow item={item} showWorkspace={showWorkspace} today={today} />
       </li>)}
     </ul>
   </section>;
 
   return <div className="w-full min-w-0 max-w-none pb-12">
-    <header className="canopy-rise border-b border-border-subtle pb-5">
-      <p className="type-canopy-label m-0 text-xs tracking-[0.06em]">Just for you</p>
+    <header className="canopy-rise border-b border-border pb-7">
+      <p className="type-canopy-label m-0">Just for you</p>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
-        <h1 className="type-canopy-title text-[2.35rem] sm:text-[2.875rem]">My tasks</h1>
+        <h1 className="type-canopy-title text-[2.125rem] sm:text-[2.875rem]">My tasks</h1>
         <SegmentedControl<Layout> label="View" value={layout} onChange={setLayout} options={[{ value: "list", label: "List", count }, { value: "board", label: "Board" }]} />
       </div>
-      <p className="mt-3 max-w-[64ch] text-[0.8125rem] leading-6 text-text-muted">Open tasks assigned to you in every workspace, with your action items from pages you can read. Ticking one here closes it for everyone.</p>
+      <p className="m-0 mt-4 max-w-[64ch] text-text-secondary">Open tasks assigned to you in every workspace, with your action items from pages you can read. Ticking one here closes it for everyone.</p>
     </header>
     <div className="mt-6 space-y-8">
       {mine.isLoading ? <LoadingState label="Loading your tasks…" /> : null}
       {mine.error && !mine.data ? <ErrorState title="Could not load your tasks" description={taskError(mine.error, "Please try again in a moment.") ?? undefined} onRetry={() => void mine.refetch()} retrying={mine.isFetching} /> : null}
-      {mine.data && !count ? <div className="rounded-2xl border border-dashed border-border px-6 py-9">
-        <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-callout text-brand-link"><ListTodo size={18} /></span>
-        <h2 className="mt-4 font-serif text-[1.5rem] leading-tight text-text-primary">All clear</h2>
-        <p className="mt-1 text-sm leading-6 text-text-secondary">{EMPTY_COPY.myTasks}</p>
+      {mine.data && !count ? <div className="border-y border-border py-10">
+        <h2 className="type-section-title m-0">All clear</h2>
+        <p className="m-0 mt-2 max-w-[60ch] text-text-secondary">{EMPTY_COPY.myTasks}</p>
       </div> : null}
       {count && layout === "list" ? groups.map((group) => list(`my-tasks-${group.group}`, MY_TASKS_GROUP_LABELS[group.group as MyTasksGroup], group.items)) : null}
       {count && layout === "board" ? <div role="region" aria-label="My tasks board" tabIndex={0} className="-mx-1 overflow-x-auto px-1 pb-2 focus-visible:outline-2 focus-visible:outline-focus-ring">

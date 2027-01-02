@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { PageIntro } from "@/components/ui/PageIntro";
+import { metaDot, metaLine } from "@/components/ui/metaLine";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
 
 import { TemplateBrowser } from "./TemplateBrowser";
@@ -19,12 +20,12 @@ export function TemplatesPage({ workspaceId }: { workspaceId: string }) {
   const saved = list.data ? list.data.length - builtIn : null;
   return <div className="w-full min-w-0 max-w-none pb-10">
     <PageIntro
-      eyebrow={workspace.data ? <Link href={`/workspace/${workspaceId}`} className="font-sans normal-case tracking-normal text-brand-link hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{workspace.data.name}</Link> : "Workspace"}
+      eyebrow={workspace.data ? <Link href={`/workspace/${workspaceId}`} className="text-brand-link hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">{workspace.data.name}</Link> : "Workspace"}
       title="Templates"
-      meta={<>
+      meta={<div className={metaLine}>
         <span>Start a page from a proven layout.</span>
-        {saved !== null ? <><span aria-hidden="true">·</span><span>{builtIn} built in, {saved} from this workspace</span></> : null}
-      </>}
+        {saved !== null ? <span className={metaDot}>{builtIn} built in, {saved} from this workspace</span> : null}
+      </div>}
     />
     <div className="mt-6 min-w-0">
       <TemplateBrowser workspaceId={workspaceId} headingLevel={2} />

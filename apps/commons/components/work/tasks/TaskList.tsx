@@ -1,6 +1,6 @@
 "use client";
 
-import { ListTodo, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { TaskGroup, TaskListItem, TaskPriorityValue, TaskStatusValue } from "@repo/validators/task";
@@ -72,8 +72,8 @@ export function TaskList({ query, onCreate }: { query: TaskListQuery; onCreate: 
   };
 
   if (list.isLoading) {
-    return <div role="status" aria-label="Loading tasks" className="overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card">
-      {[1, 2, 3, 4].map((row) => <div key={row} aria-hidden="true" className="flex items-center gap-3 border-t border-border-subtle px-4 py-3 first:border-t-0">
+    return <div role="status" aria-label="Loading tasks" className="border-y border-border">
+      {[1, 2, 3, 4].map((row) => <div key={row} aria-hidden="true" className="flex items-center gap-3 border-t border-border py-4 first:border-t-0">
         <span className="h-3 w-12 animate-pulse rounded-sm bg-surface-active" /><span className="h-3 flex-1 animate-pulse rounded-sm bg-surface-subtle" />
       </div>)}
     </div>;
@@ -82,36 +82,35 @@ export function TaskList({ query, onCreate }: { query: TaskListQuery; onCreate: 
     return <ErrorState title="Could not load tasks" description={taskError(list.error, "Please try again in a moment.") ?? undefined} onRetry={() => void list.refetch()} retrying={list.isFetching} />;
   }
   if (!items.length) {
-    return <div className="rounded-2xl border border-dashed border-border px-6 py-10">
-      <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-callout text-brand-link"><ListTodo size={18} /></span>
-      <h2 className="mt-4 font-serif text-[1.5rem] leading-tight text-text-primary">{query.filters && Object.keys(query.filters).length || query.tab !== "all" ? "No tasks match" : "No tasks yet"}</h2>
-      <p className="mt-1 max-w-[60ch] text-sm leading-6 text-text-secondary">{query.filters && Object.keys(query.filters).length || query.tab !== "all" ? "Try another tab or clear the filters." : EMPTY_COPY.tasks}</p>
+    return <div className="border-y border-border py-10">
+      <h2 className="type-section-title m-0">{query.filters && Object.keys(query.filters).length || query.tab !== "all" ? "No tasks match" : "No tasks yet"}</h2>
+      <p className="m-0 mt-2 max-w-[60ch] text-text-secondary">{query.filters && Object.keys(query.filters).length || query.tab !== "all" ? "Try another tab or clear the filters." : EMPTY_COPY.tasks}</p>
       <Button variant="primary" className="mt-4" icon={<Plus size={15} aria-hidden="true" />} onClick={() => onCreate()}>New task</Button>
     </div>;
   }
 
-  return <div className="min-w-0 space-y-6">
+  return <div className="@container min-w-0 space-y-8">
     <p role="status" className="sr-only">{total} {total === 1 ? "task" : "tasks"}</p>
-    {error ? <p role="alert" className="m-0 rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
+    {error ? <p role="alert" className="m-0 rounded-sm border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
     {sections.map((section, index) => {
       const id = `task-group-${index}`;
       return <section key={`${section.value ?? "none"}-${index}`} aria-labelledby={id} className="min-w-0">
-        {query.group !== "none" ? <div className="mb-2 flex items-center justify-between gap-3">
-          <h2 id={id} className="m-0 flex min-w-0 items-center gap-2 text-[0.8125rem] font-semibold text-text-primary">
+        {query.group !== "none" ? <div className="mb-1.5 flex items-center justify-between gap-3">
+          <h2 id={id} className="m-0 type-card-title flex min-w-0 items-center gap-2.5">
             {section.icon}<span className="truncate">{section.label}</span>
-            <span className="font-mono text-[11px] font-normal text-text-muted">{section.count}<span className="sr-only"> {section.count === 1 ? "task" : "tasks"}</span></span>
+            <span className="font-sans text-sm font-normal tracking-normal tabular-nums text-text-muted">{section.count}<span className="sr-only"> {section.count === 1 ? "task" : "tasks"}</span></span>
           </h2>
           {query.group === "status" || query.group === "priority" ? <button
             type="button"
             onClick={() => onCreate(query.group === "status" ? { status: section.value as TaskStatusValue } : { priority: section.value as TaskPriorityValue })}
             aria-label={`New task in ${section.label}`}
-            className="grid size-7 place-items-center rounded-md text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
+            className="grid size-9 pointer-coarse:size-11 place-items-center rounded-md text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
           ><Plus size={15} aria-hidden="true" /></button> : null}
         </div> : <h2 id={id} className="sr-only">Tasks</h2>}
         <ul
           aria-labelledby={id}
           onFocus={(event) => { const row = (event.target as HTMLElement).closest<HTMLElement>("[data-task-id]"); if (row?.dataset.taskId) setFocusId(row.dataset.taskId); }}
-          className="m-0 list-none rounded-2xl border border-border-subtle bg-surface p-0 shadow-card">
+          className="m-0 list-none border-y border-border p-0">
           {section.items.map((task) => <TaskRow
             key={task.id}
             task={task}

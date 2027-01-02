@@ -21,7 +21,7 @@ import { WhyResult } from "./WhyResult";
 // decision and task notice (lib/live/rules.ts), so the answer keeps up while
 // it is open.
 
-const fieldClass = "min-h-11 w-full min-w-0 rounded-[10px] border border-control-border bg-surface px-3.5 text-sm text-text-primary placeholder:text-text-muted hover:border-text-muted focus-visible:border-brand-link focus-visible:!outline-none focus-visible:ring-2 focus-visible:ring-focus-ring";
+const fieldClass = "min-h-11 w-full min-w-0 rounded-sm border border-control-border bg-surface px-3.5 text-sm text-text-primary placeholder:text-text-muted hover:border-text-muted focus-visible:border-brand-link focus-visible:!outline-none focus-visible:ring-2 focus-visible:ring-focus-ring";
 
 const FIELD_LABEL = "Paste a pull request, issue or commit link, or a commit SHA";
 
@@ -60,7 +60,7 @@ function LookupForm({ q, repoParam, asked, onAsk }: { q: string; repoParam: stri
 
   const shownError = error ?? (asked && !asked.input ? asked.error : null);
   return <form role="search" aria-label="Why is this here?" onSubmit={submit} noValidate className="mt-6 max-w-[56rem] min-w-0">
-    <label htmlFor={fieldId} className="mb-1.5 block text-sm font-medium text-text-primary">{FIELD_LABEL}</label>
+    <label htmlFor={fieldId} className="mb-1.5 block text-sm font-semibold text-text-primary">{FIELD_LABEL}</label>
     <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
       <input
         id={fieldId}
@@ -100,10 +100,10 @@ export function WhyLookup() {
   };
 
   return <div className="w-full min-w-0 max-w-none pb-12">
-    <header className="canopy-rise border-b border-border-subtle pb-5">
-      <p className="type-canopy-label m-0 text-xs tracking-[0.06em]">Just for you</p>
-      <h1 className="type-canopy-title mt-2 text-[2.35rem] sm:text-[2.875rem]">Why is this here?</h1>
-      <p className="mt-3 max-w-[64ch] text-[0.8125rem] leading-6 text-text-muted">From a pull request, issue or commit on GitHub back to the task and the decision behind it, in every workspace you belong to.</p>
+    <header className="canopy-rise border-b border-border pb-7">
+      <p className="type-canopy-label m-0">Just for you</p>
+      <h1 className="type-canopy-title mt-2 text-[2.125rem] sm:text-[2.875rem]">Why is this here?</h1>
+      <p className="m-0 mt-4 max-w-[64ch] text-text-secondary">From a pull request, issue or commit on GitHub back to the task and the decision behind it, in every workspace you belong to.</p>
     </header>
 
     <LookupForm key={`${q} ${repoParam}`} q={q} repoParam={repoParam} asked={asked} onAsk={ask} />

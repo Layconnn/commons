@@ -80,7 +80,7 @@ export function BoardView({ workspaceId, info, view, rows, canEdit, actions, pic
   const groupable = info.schema.properties.filter((property) => GROUPABLE_TYPES.includes(property.type));
 
   if (!group) {
-    return <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-border p-6">
+    return <div className="flex flex-col items-start gap-3 border-y border-border py-8">
       <p className="text-sm text-text-secondary">{groupable.length ? "Choose a select, person or checkbox property to group this board by." : "A board groups rows by a select, person or checkbox property. Add one to start."}</p>
       {canEdit && groupable.length ? <label className="flex items-center gap-2 text-sm text-text-primary">Group by
         <select defaultValue="" onChange={(event) => event.target.value && actions.updateView.mutate({ viewId: view.id, groupBy: event.target.value })} className={compactFieldClasses}>
@@ -88,7 +88,7 @@ export function BoardView({ workspaceId, info, view, rows, canEdit, actions, pic
           {groupable.map((property) => <option key={property.id} value={property.id}>{property.name}</option>)}
         </select>
       </label> : null}
-      {canEdit && !groupable.length ? <button type="button" onClick={onAddProperty} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-medium text-text-primary hover:bg-surface-hover"><Plus size={14} aria-hidden="true" /> Add a property</button> : null}
+      {canEdit && !groupable.length ? <button type="button" onClick={onAddProperty} className="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-medium text-text-primary hover:bg-surface-hover"><Plus size={14} aria-hidden="true" /> Add a property</button> : null}
     </div>;
   }
 
@@ -123,9 +123,9 @@ export function BoardView({ workspaceId, info, view, rows, canEdit, actions, pic
         onDragOver={(event) => { if (!canEdit) return; event.preventDefault(); setDropTarget(column.key); }}
         onDragLeave={() => setDropTarget((current) => (current === column.key ? null : current))}
         onDrop={(event) => canEdit && onDrop(event, column)}
-        className={`flex w-72 shrink-0 flex-col gap-2 rounded-xl border p-2 transition-colors duration-150 ease-out ${dropTarget === column.key ? "border-focus-ring bg-surface-active" : "border-border-subtle bg-surface-subtle"}`}
+        className={`flex w-72 shrink-0 flex-col gap-2 border-t-2 pt-3 transition-colors duration-150 ease-out ${dropTarget === column.key ? "border-focus-ring bg-surface-active" : "border-border"}`}
       >
-        <h3 id={headingId} className="flex min-h-8 items-center justify-between gap-2 px-1 text-xs font-medium text-text-secondary">
+        <h3 id={headingId} className="flex min-h-8 items-center justify-between gap-2 text-sm font-semibold text-text-primary">
           <span className="min-w-0 truncate">{column.color ? <OptionChip label={column.label} color={column.color} /> : column.label}</span>
           <span className="tabular-nums text-text-muted" aria-label={`${cards.length} ${cards.length === 1 ? "card" : "cards"}`}>{cards.length}</span>
         </h3>
@@ -135,22 +135,22 @@ export function BoardView({ workspaceId, info, view, rows, canEdit, actions, pic
               aria-label={pageTitleOrUntitled(row.title)}
               draggable={canEdit}
               onDragStart={(event) => { event.dataTransfer.setData("text/x-commons-row", row.id); event.dataTransfer.effectAllowed = "move"; }}
-              className="canopy-lift group flex flex-col gap-2 rounded-lg border border-border-subtle bg-surface p-2.5 shadow-card"
+              className="group flex flex-col gap-2 rounded-sm border border-border bg-surface p-3"
             >
               <div className="flex items-start gap-1.5">
                 {canEdit ? <GripVertical size={14} aria-hidden="true" className="mt-0.5 shrink-0 cursor-grab text-text-muted" /> : null}
-                <Link href={rowHref(workspaceId, row.id)} className={`min-w-0 flex-1 break-words text-[0.8125rem] font-medium hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring ${row.title.trim() ? "text-text-primary" : "text-text-muted"}`}>
+                <Link href={rowHref(workspaceId, row.id)} className={`min-w-0 flex-1 break-words text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring ${row.title.trim() ? "text-text-primary" : "text-text-muted"}`}>
                   {row.icon ? <span aria-hidden="true" className="mr-1">{row.icon}</span> : null}{pageTitleOrUntitled(row.title)}
                 </Link>
                 {canEdit ? <Menu.Root positioning={{ placement: "bottom-end", strategy: "fixed" }}>
                   <Menu.Trigger asChild>
-                    <button type="button" aria-label={`Move ${pageTitleOrUntitled(row.title)} to…`} className={`${iconButtonClasses} !size-7`}><ArrowRightLeft size={13} aria-hidden="true" /></button>
+                    <button type="button" aria-label={`Move ${pageTitleOrUntitled(row.title)} to…`} className={`${iconButtonClasses} !size-8 pointer-coarse:!size-11`}><ArrowRightLeft size={13} aria-hidden="true" /></button>
                   </Menu.Trigger>
                   <Portal>
                     <Menu.Positioner className="z-50">
                       <Menu.Content unstyled className={`${floatPanelClasses} max-h-72 min-w-44 overflow-y-auto p-1`}>
                         <Menu.ItemGroup>
-                          <Menu.ItemGroupLabel className="px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted">Move to</Menu.ItemGroupLabel>
+                          <Menu.ItemGroupLabel className="px-2.5 py-1.5 text-xs text-text-muted">Move to</Menu.ItemGroupLabel>
                           {destinations.map((destination) => <Menu.Item key={destination.key} value={destination.key} disabled={columnKeyOf(group, row) === destination.key} onSelect={() => moveTo(row, destination)} unstyled className={`${itemClasses} data-[disabled]:opacity-50`}>
                             {destination.label}
                           </Menu.Item>)}
@@ -176,7 +176,7 @@ export function BoardView({ workspaceId, info, view, rows, canEdit, actions, pic
         {canEdit ? <button
           type="button"
           onClick={() => onAdd({ [group.id]: column.value })}
-          className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-xs text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
+          className="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
         >
           <Plus size={14} aria-hidden="true" /> New<span className="sr-only"> in {column.label}</span>
         </button> : null}

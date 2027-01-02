@@ -107,7 +107,7 @@ export function CommentsPanel({ page, open, onClose }: CommentsPanelProps) {
   return <SidePanelFrame title="Comments" onClose={onClose}>
     <div className="flex min-w-0 flex-col gap-3">
       <SegmentedControl label="Threads" options={tabs} value={tab} onChange={setTab} className="self-start" />
-      {draft && canComment ? <section aria-label="New comment" className="min-w-0 rounded-xl border border-attention bg-surface p-3 shadow-card">
+      {draft && canComment ? <section aria-label="New comment" className="min-w-0 border-l-[3px] border-attention pl-3">
         <p className="mb-2 rounded-md border-l-2 border-attention bg-attention-soft px-2 py-1 text-xs leading-5 text-text-secondary">
           <span className="line-clamp-3 whitespace-pre-line wrap-anywhere">{draft.quote || "Comment on a block"}</span>
         </p>
@@ -131,7 +131,7 @@ export function CommentsPanel({ page, open, onClose }: CommentsPanelProps) {
             : (resolvedThreads.data ?? []).length ? <ul className="flex min-w-0 flex-col gap-3" aria-label="Resolved threads">
               {(resolvedThreads.data ?? []).map((thread) => <li key={thread.id}><CommentThread thread={thread} workspaceId={page.workspaceId} place="unknown" active={false} /></li>)}
             </ul>
-              : <p className="py-6 text-center text-sm text-text-muted">No resolved threads yet.</p>}
+              : <p className="m-0 py-4 text-text-secondary">No resolved threads yet.</p>}
     </div>
   </SidePanelFrame>;
 }
@@ -144,7 +144,7 @@ function OpenThreads({ ordered, workspaceId, activeId, showEmpty, onShow }: {
   onShow?: (threadId: string) => void;
 }) {
   const { attached, detached, placeOf } = ordered;
-  if (!attached.length && !detached.length) return showEmpty ? <p className="py-6 text-center text-sm text-text-muted">{EMPTY_COPY.comments}</p> : null;
+  if (!attached.length && !detached.length) return showEmpty ? <p className="m-0 py-4 text-text-secondary">{EMPTY_COPY.comments}</p> : null;
   return <>
     {attached.length ? <ul className="flex min-w-0 flex-col gap-3" aria-label="Open threads">
       {attached.map((thread) => <li key={thread.id}>
@@ -152,7 +152,7 @@ function OpenThreads({ ordered, workspaceId, activeId, showEmpty, onShow }: {
       </li>)}
     </ul> : null}
     {detached.length ? <section aria-labelledby="detached-threads" className="min-w-0">
-      <h3 id="detached-threads" className="type-canopy-label mb-1 mt-2 text-xs tracking-[0.06em]">Detached</h3>
+      <h3 id="detached-threads" className="type-card-title mb-1 mt-2 text-xs">Detached</h3>
       <p className="mb-2 text-xs text-text-muted">The text these threads were on was deleted. They keep their quote.</p>
       <ul className="flex min-w-0 flex-col gap-3" aria-label="Detached threads">
         {detached.map((thread) => <li key={thread.id}><CommentThread thread={thread} workspaceId={workspaceId} place="detached" active={thread.id === activeId} /></li>)}

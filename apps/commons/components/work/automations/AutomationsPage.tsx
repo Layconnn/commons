@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ArrowDown, ArrowUp, Bot, LayoutTemplate, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, LayoutTemplate, Pencil, Plus, Trash2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 
@@ -9,6 +9,7 @@ import { timeAgo } from "@/components/activity/RecentActivity";
 import { Modal } from "@/components/common/Modal";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { Button } from "@/components/ui/Button";
+import { metaDot, metaLine } from "@/components/ui/metaLine";
 import { StatusPill } from "@/components/ui/Canopy";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -89,21 +90,20 @@ function RuleCard({ rule, index, count, selected, workspaceId, canManage, onSele
   const attention = rule.problems.length > 0 || isTurnedOff(rule);
   return <article
     aria-label={rule.name}
-    className={`canopy-row flex min-w-0 gap-3 rounded-[12px] border p-3.5 transition-colors sm:p-4 ${selected ? "border-focus-ring bg-surface-active" : "border-border-subtle bg-surface hover:bg-surface-hover"}`}
+    className={`canopy-row flex min-w-0 gap-3 py-4 transition-colors ${selected ? "-mx-3 border-l-[3px] border-brand-action bg-surface px-3 pl-[9px]" : ""}`}
   >
-    <span aria-hidden="true" className="mt-0.5 hidden w-5 shrink-0 font-mono text-xs text-text-muted sm:block">{index + 1}</span>
+    <span aria-hidden="true" className="mt-0.5 hidden w-5 shrink-0 text-sm tabular-nums text-text-muted sm:block">{index + 1}</span>
     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-      <h3 className="m-0 min-w-0 text-sm font-semibold leading-5">
-        <button type="button" onClick={onSelect} aria-current={selected ? "true" : undefined} className="max-w-full truncate text-left text-text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">
+      <h3 className="m-0 min-w-0 text-base font-semibold">
+        <button type="button" onClick={onSelect} aria-current={selected ? "true" : undefined} className="max-w-full wrap-anywhere text-left text-text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">
           {rule.name}
         </button>
       </h3>
-      <p className="m-0 line-clamp-2 text-xs leading-5 text-text-secondary">{rule.summary}</p>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
+      <p className="m-0 line-clamp-2 text-sm text-text-secondary">{rule.summary}</p>
+      <div className={`text-xs text-text-muted ${metaLine}`}>
         <StatusPill tone={rule.enabled ? "decided" : "neutral"}>{rule.enabled ? "On" : "Off"}</StatusPill>
         <span>{lastRunLabel(rule)}</span>
-        <span aria-hidden="true">·</span>
-        <span>{rule.runs30d} {rule.runs30d === 1 ? "run" : "runs"} in 30 days</span>
+        <span className={metaDot}>{rule.runs30d} {rule.runs30d === 1 ? "run" : "runs"} in 30 days</span>
         {attention ? <span className="inline-flex items-center gap-1 font-medium text-attention-text"><AlertTriangle size={13} aria-hidden="true" />{isTurnedOff(rule) ? "Turned off after failures" : "Needs a fix"}</span> : null}
       </div>
     </div>
@@ -144,12 +144,11 @@ function RuleDetail({ rule, workspaceId, canManage, onEdit, onDelete }: { rule: 
   const conditions = rule.conditions.map((condition) => conditionPhrase(condition, names)).filter((phrase): phrase is string => Boolean(phrase));
   // "A task's status changes from Todo to In review": the trigger with its from and to.
   const when = summarizeRule({ trigger: rule.trigger, conditions: rule.conditions.filter((condition) => condition.type === "statusChange"), actions: [] }).replace(/^When /, "").replace(/\.$/, "");
-  return <section aria-labelledby={`${id}-title`} className="canopy-rise flex min-w-0 flex-col gap-5 rounded-[14px] border border-border-subtle bg-surface p-4 shadow-card sm:p-6">
+  return <section aria-labelledby={`${id}-title`} className="canopy-rise flex min-w-0 flex-col gap-6 max-lg:border-t max-lg:border-border max-lg:pt-8 lg:border-l lg:border-border lg:pl-8">
     <header className="flex flex-wrap items-start gap-3">
       <div className="min-w-0 flex-[1_1_16rem]">
-        <p className="type-canopy-label m-0 text-[0.6875rem]">Rule</p>
-        <h2 id={`${id}-title`} className="m-0 mt-1 text-lg font-semibold leading-7 text-text-primary wrap-anywhere">{rule.name}</h2>
-        <p className="m-0 mt-1 text-xs text-text-muted">Created by {rule.createdBy} · {lastRunLabel(rule)} · {rule.runs30d} {rule.runs30d === 1 ? "run" : "runs"} in 30 days</p>
+        <h2 id={`${id}-title`} className="type-section-title m-0 wrap-anywhere">{rule.name}</h2>
+        <p className="m-0 mt-2 text-sm text-text-muted">Created by {rule.createdBy} · {lastRunLabel(rule)} · {rule.runs30d} {rule.runs30d === 1 ? "run" : "runs"} in 30 days</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {canManage ? <>
@@ -160,24 +159,24 @@ function RuleDetail({ rule, workspaceId, canManage, onEdit, onDelete }: { rule: 
       </div>
     </header>
 
-    {isTurnedOff(rule) ? <p className="m-0 flex items-start gap-2 rounded-[10px] bg-attention-soft px-3 py-2.5 text-sm leading-6 text-attention-text">
+    {isTurnedOff(rule) ? <p className="m-0 flex items-start gap-2 rounded-sm bg-attention-soft px-3 py-2.5 text-sm leading-6 text-attention-text">
       <AlertTriangle size={16} aria-hidden="true" className="mt-1 shrink-0" />
       <span>{ERROR_COPY.ruleOff((rule.lastError ?? "").replace(/\.$/, ""))}</span>
     </p> : null}
-    {rule.problems.length ? <div className="rounded-[10px] bg-attention-soft px-3 py-2.5 text-sm leading-6 text-attention-text">
+    {rule.problems.length ? <div className="rounded-sm bg-attention-soft px-3 py-2.5 text-sm leading-6 text-attention-text">
       <p className="m-0 flex items-center gap-2 font-medium"><AlertTriangle size={16} aria-hidden="true" />This rule needs a fix{canManage ? "" : " from an owner or admin"}</p>
       <ul className="m-0 mt-1 list-disc pl-8">{rule.problems.map((problem) => <li key={problem}>{problem}</li>)}</ul>
     </div> : null}
 
-    <p className="m-0 rounded-[12px] border border-callout-line bg-callout px-4 py-3 text-sm leading-6 text-text-primary">{rule.summary}</p>
+    <p className="m-0 max-w-[72ch] text-text-primary">{rule.summary}</p>
 
-    <SegmentedControl<DetailTab> label="Rule view" value={tab} onChange={setTab} options={[{ value: "rule", label: "Rule" }, { value: "log", label: "Log" }]} />
-    {tab === "rule" ? <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-4 text-sm sm:grid-cols-[5rem_minmax(0,1fr)]">
-      <dt className="type-canopy-label pt-0.5 text-xs">When</dt>
+    <div className="self-start"><SegmentedControl<DetailTab> label="Rule view" value={tab} onChange={setTab} options={[{ value: "rule", label: "Rule" }, { value: "log", label: "Log" }]} /></div>
+    {tab === "rule" ? <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-[5rem_minmax(0,1fr)]">
+      <dt className="type-canopy-label pt-0.5">When</dt>
       <dd className="m-0 text-text-primary">{capital(when)}</dd>
-      <dt className="type-canopy-label pt-0.5 text-xs">If</dt>
+      <dt className="type-canopy-label pt-0.5">If</dt>
       <dd className="m-0 text-text-primary">{conditions.length ? <ul className="m-0 list-disc pl-5">{conditions.map((phrase, index) => <li key={index}>{capital(phrase)}</li>)}</ul> : <span className="text-text-muted">Always</span>}</dd>
-      <dt className="type-canopy-label pt-0.5 text-xs">Then</dt>
+      <dt className="type-canopy-label pt-0.5">Then</dt>
       <dd className="m-0 text-text-primary"><ol className="m-0 list-decimal pl-5">{rule.actions.map((action, index) => <li key={index}>{capital(actionPhrase(action, names))}{"message" in action ? <span className="text-text-secondary">: &ldquo;{action.message}&rdquo;</span> : "body" in action ? <span className="text-text-secondary">: &ldquo;{action.body}&rdquo;</span> : null}</li>)}</ol></dd>
     </dl> : <RuleLog workspaceId={workspaceId} automationId={rule.id} ruleName={rule.name} />}
   </section>;
@@ -238,37 +237,35 @@ export function AutomationsPage({ workspaceId }: { workspaceId: string }) {
     <PageIntro
       eyebrow={workspace.data?.name ?? "Work"}
       title="Automations"
-      meta={rules.data ? <>
+      meta={rules.data ? <div className={metaLine}>
         <span>{list.length} {list.length === 1 ? "rule" : "rules"}</span>
-        <span aria-hidden="true">·</span>
-        <span>{on} on</span>
-        {!canManage ? <><span aria-hidden="true">·</span><span>Owners and admins change rules</span></> : null}
-      </> : null}
+        <span className={metaDot}>{on} on</span>
+        {!canManage ? <span className={metaDot}>Owners and admins change rules</span> : null}
+      </div> : null}
       actions={actions}
     />
     <p aria-live="polite" className="sr-only">{announcement}</p>
 
-    <div className="mt-6 min-w-0" aria-busy={rules.isFetching || undefined}>
+    <div className="mt-8 min-w-0" aria-busy={rules.isFetching || undefined}>
       {rules.isLoading ? <LoadingState label="Loading rules…" /> : null}
       {rules.error ? <ErrorState title="Rules didn't load" description={rules.error.message} onRetry={() => void rules.refetch()} retrying={rules.isFetching} /> : null}
-      {rules.data && !list.length ? <div className="canopy-rise flex flex-col items-center gap-3 rounded-[14px] border border-dashed border-border px-6 py-14 text-center">
-        <span aria-hidden="true" className="grid size-12 place-items-center rounded-2xl bg-surface-subtle text-text-muted"><Bot size={22} /></span>
-        <h2 className="m-0 text-base font-semibold text-text-primary">No rules yet</h2>
-        <p className="m-0 max-w-md text-sm leading-6 text-text-secondary">{EMPTY_COPY.automations}{canManage ? "" : " Owners and admins create rules."}</p>
-        {canManage ? <div className="flex flex-wrap justify-center gap-2">
+      {rules.data && !list.length ? <div className="canopy-rise flex flex-col items-start gap-3 border-y border-border py-10">
+        <h2 className="type-section-title m-0">No rules yet</h2>
+        <p className="m-0 max-w-[60ch] text-text-secondary">{EMPTY_COPY.automations}{canManage ? "" : " Owners and admins create rules."}</p>
+        {canManage ? <div className="flex flex-wrap gap-2">
           <Button variant="primary" icon={<LayoutTemplate size={15} aria-hidden="true" />} onClick={() => setGallery(true)}>Browse templates</Button>
           <Button variant="ghost" icon={<Plus size={15} aria-hidden="true" />} onClick={() => setEditing({ mode: "new" })}>New rule</Button>
         </div> : null}
       </div> : null}
 
-      {list.length ? <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
+      {list.length ? <div className="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
         <section aria-labelledby="rules-heading" className="flex min-w-0 flex-col gap-3">
           <div className="flex items-baseline justify-between gap-2">
-            <h2 id="rules-heading" className="type-canopy-label m-0 text-xs">Rules, in run order</h2>
-            <span className="text-xs text-text-muted">{list.length} of 25</span>
+            <h2 id="rules-heading" className="type-card-title m-0">Rules, in run order</h2>
+            <span className="text-sm text-text-muted">{list.length} of 25</span>
           </div>
-          <ul aria-label="Rules" className="canopy-stagger m-0 flex list-none flex-col gap-2 p-0">
-            {list.map((rule, index) => <li key={rule.id} className="min-w-0">
+          <ul aria-label="Rules" className="canopy-stagger m-0 list-none border-y border-border p-0">
+            {list.map((rule, index) => <li key={rule.id} className="min-w-0 border-t border-border first:border-t-0">
               <RuleCard
                 rule={rule}
                 index={index}
@@ -290,9 +287,8 @@ export function AutomationsPage({ workspaceId }: { workspaceId: string }) {
             canManage={canManage}
             onEdit={() => setEditing({ mode: "edit", rule: selected })}
             onDelete={() => setDeleting(selected)}
-          /> : <div className="flex h-full min-h-48 flex-col items-center justify-center gap-2 rounded-[14px] border border-dashed border-border px-6 py-10 text-center">
-            <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-surface-subtle text-text-muted"><ListChecks size={18} /></span>
-            <p className="m-0 max-w-sm text-sm leading-6 text-text-secondary">Choose a rule to see what it does and its log.</p>
+          /> : <div className="lg:border-l lg:border-border lg:py-2 lg:pl-8">
+            <p className="m-0 max-w-[48ch] text-text-secondary">Choose a rule to see what it does and its log.</p>
           </div>}
         </div>
       </div> : null}

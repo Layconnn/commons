@@ -163,11 +163,11 @@ export function DecisionGraph({ workspaceId, nodes, edges }: { workspaceId: stri
   };
 
   const touching = (edge: GraphEdgeData) => active !== null && (edge.from === active || edge.to === active);
-  const control = "inline-flex size-9 items-center justify-center rounded-[9px] border border-border bg-surface text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring";
+  const control = "inline-flex size-9 items-center justify-center rounded-sm border border-control-border bg-surface text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring";
 
   return <div className="flex min-w-0 flex-col gap-3">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <ul aria-label="Legend" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-text-secondary">
+      <ul aria-label="Legend" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-text-secondary">
         {(["PROPOSED", "DECIDED", "SUPERSEDED"] as const).map((status) => <li key={status} className="inline-flex items-center gap-1.5">
           <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><StatusShape status={status} x={2} y={2} /></svg>{STATUS_TEXT[status]}
         </li>)}
@@ -185,7 +185,7 @@ export function DecisionGraph({ workspaceId, nodes, edges }: { workspaceId: stri
         <button type="button" onClick={fit} aria-label="Fit the graph" title="Fit the graph" className={control}><Maximize2 size={15} aria-hidden="true" /></button>
       </div>
     </div>
-    <div ref={frame} className="relative h-[min(70dvh,44rem)] min-h-80 overflow-hidden rounded-2xl border border-border-subtle bg-surface-subtle">
+    <div ref={frame} className="relative h-[min(70dvh,44rem)] min-h-80 border-y border-border-subtle">
       <svg
         ref={svg}
         role="group"
@@ -216,7 +216,7 @@ export function DecisionGraph({ workspaceId, nodes, edges }: { workspaceId: stri
             if (!node) return null;
             const fill = STATUS_FILL[node.status];
             const lines = wrapLabel(node.question);
-            const chipWidth = 22 + STATUS_TEXT[node.status].length * 6.6;
+            const chipWidth = 24 + STATUS_TEXT[node.status].length * 7.4;
             // The focusable link holds only shapes and its aria-label; the words
             // drawn on the card sit beside it, hidden from assistive tech, so the
             // name a screen reader hears (question first) is the only one
@@ -229,14 +229,14 @@ export function DecisionGraph({ workspaceId, nodes, edges }: { workspaceId: stri
                 onClick={() => open(node.id)} onKeyDown={(event) => onNodeKey(event, node.id)}
                 onFocus={() => { setActive(node.id); reveal(placed); }} onBlur={() => setActive(null)}
                 onPointerEnter={() => setActive(node.id)} onPointerLeave={() => setActive((current) => (current === node.id ? null : current))}>
-                <rect x={-4} y={-4} width={NODE_WIDTH + 8} height={NODE_HEIGHT + 8} rx={14} fill="none" stroke="var(--focus-ring)" strokeWidth={2.5} className="opacity-0 group-focus-visible:opacity-100" />
-                <rect width={NODE_WIDTH} height={NODE_HEIGHT} rx={11} fill="var(--surface)" stroke={active === node.id ? "var(--brand-link)" : "var(--border)"} strokeWidth={active === node.id ? 1.5 : 1} />
+                <rect x={-4} y={-4} width={NODE_WIDTH + 8} height={NODE_HEIGHT + 8} rx={2} fill="none" stroke="var(--focus-ring)" strokeWidth={2.5} className="opacity-0 group-focus-visible:opacity-100" />
+                <rect width={NODE_WIDTH} height={NODE_HEIGHT} rx={2} fill="var(--surface)" stroke={active === node.id ? "var(--brand-link)" : "var(--border)"} strokeWidth={active === node.id ? 1.5 : 1} />
               </g>
               <g aria-hidden="true" pointerEvents="none">
-                <rect x={10} y={8} width={chipWidth} height={18} rx={5} fill={fill.chip} />
+                <rect x={10} y={8} width={chipWidth} height={19} rx={2} fill={fill.chip} />
                 <StatusShape status={node.status} x={16} y={13} />
-                <text x={29} y={21} fontSize={11} fontWeight={500} fill={fill.ink}>{STATUS_TEXT[node.status]}</text>
-                {lines.map((line, index) => <text key={index} x={12} y={42 + index * 15} fontSize={12.5} fill="var(--text-primary)">{line}</text>)}
+                <text x={29} y={22} fontSize={13} fontWeight={600} fill={fill.ink}>{STATUS_TEXT[node.status]}</text>
+                {lines.map((line, index) => <text key={index} x={12} y={42 + index * 15} fontSize={13} fill="var(--text-primary)">{line}</text>)}
               </g>
             </g>;
           })}

@@ -50,7 +50,7 @@ function RowPropertiesBody({ page, databaseId, row }: { page: PageMeta; database
         const editable = canEdit && !isReadOnlyType(property.type);
         const isEditing = editing === property.id;
         return <div key={property.id} className="grid grid-cols-[minmax(7rem,11rem)_1fr] items-start gap-3 py-1">
-          <dt className="flex min-h-9 items-center gap-1.5 text-[0.8125rem] text-text-muted">
+          <dt className="flex min-h-9 items-center gap-1.5 text-sm text-text-muted">
             <PropertyIcon type={property.type} /><span className="truncate">{property.name}</span><span className="sr-only">, {PROPERTY_TYPE_LABELS[property.type]}</span>
           </dt>
           <dd className="relative min-w-0">
@@ -65,7 +65,7 @@ function RowPropertiesBody({ page, databaseId, row }: { page: PageMeta; database
                   if (property.type === "checkbox") commit(property, { type: "checkbox", value: !(cell?.type === "checkbox" && cell.value) });
                   else setEditing(property.id);
                 }}
-                className="flex min-h-9 w-full min-w-0 items-center rounded-lg px-2 text-left text-[0.8125rem] text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring disabled:cursor-default disabled:hover:bg-transparent"
+                className="flex min-h-9 pointer-coarse:min-h-11 w-full min-w-0 items-center rounded-lg px-2 text-left text-sm text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring disabled:cursor-default disabled:hover:bg-transparent"
               >
                 <span id={`row-value-${property.id}`} className="min-w-0 flex-1">
                   {cell ? <CellDisplay property={property} cell={cell} /> : <span className="text-text-muted">{editable ? "Empty" : "—"}</span>}

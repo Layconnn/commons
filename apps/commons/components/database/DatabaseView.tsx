@@ -179,7 +179,7 @@ function DatabaseBody({ page, info }: { page: PageMeta; info: DatabaseInfo }) {
               />
               {!rows.length ? <p className="px-1 text-sm text-text-secondary">{filtered ? "No rows match these filters." : EMPTY_COPY.rows}</p> : null}
               {canEdit && !full ? <div>
-                <button type="button" onClick={() => addRow()} disabled={actions.addRow.isPending} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-[0.8125rem] text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50">
+                <button type="button" onClick={() => addRow()} disabled={actions.addRow.isPending} className="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50">
                   <Plus size={14} aria-hidden="true" /> New row
                 </button>
               </div> : null}
@@ -203,7 +203,7 @@ function LayoutPanel({ info, view, canEdit, onSave, onAddProperty }: {
   const others = info.schema.properties.filter((property) => property.type !== "title");
   const groupable = info.schema.properties.filter((property) => GROUPABLE_TYPES.includes(property.type));
   const board = view.type === "BOARD";
-  return <section aria-label={board ? "Board layout" : "Properties"} className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-surface-subtle p-3">
+  return <section aria-label={board ? "Board layout" : "Properties"} className="flex flex-col gap-3 border-y border-border py-4">
     {board ? <label className="flex flex-wrap items-center gap-2 text-sm text-text-primary">Group by
       <select value={view.groupBy ?? ""} disabled={!canEdit} onChange={(event) => onSave({ groupBy: event.target.value || null })} className={compactFieldClasses}>
         <option value="">Choose a property</option>
@@ -217,7 +217,7 @@ function LayoutPanel({ info, view, canEdit, onSave, onAddProperty }: {
           const checked = board ? view.cardProps.includes(property.id) : !view.hidden.includes(property.id);
           const atLimit = board && !checked && view.cardProps.length >= DATABASE_LIMITS.cardProps;
           return <li key={property.id}>
-            <label className="flex min-h-8 items-center gap-2 text-[0.8125rem] text-text-primary">
+            <label className="flex min-h-8 items-center gap-2 text-sm text-text-primary">
               <input
                 type="checkbox"
                 checked={checked}

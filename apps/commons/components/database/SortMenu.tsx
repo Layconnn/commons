@@ -22,7 +22,7 @@ export function SortMenu({ schema, sorts, onChange, note }: SortMenuProps) {
   const used = new Set(sorts.map((sort) => sort.propertyId));
   const nextProperty = schema.properties.find((property) => !used.has(property.id));
   const replace = (index: number, next: DatabaseSort) => onChange(sorts.map((sort, at) => (at === index ? next : sort)));
-  return <section aria-label="Sorts" className="flex flex-col gap-2 rounded-xl border border-border-subtle bg-surface-subtle p-3">
+  return <section aria-label="Sorts" className="flex flex-col gap-2 border-y border-border py-4">
     {sorts.length ? <ol className="flex flex-col gap-2">
       {sorts.map((sort, index) => {
         const n = index + 1;

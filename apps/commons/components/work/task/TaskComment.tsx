@@ -29,8 +29,8 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
-const fieldClass = "w-full resize-y rounded-[10px] border border-control-border bg-surface px-3 py-2 text-sm leading-6 text-text-primary placeholder:text-text-muted hover:border-text-muted focus-visible:border-brand-link focus-visible:!outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-60";
-const iconButton = "grid size-8 place-items-center rounded-lg text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50";
+const fieldClass = "w-full resize-y rounded-sm border border-control-border bg-surface px-3 py-2 text-base text-text-primary placeholder:text-text-muted hover:border-text-muted focus-visible:border-brand-link focus-visible:!outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-60";
+const iconButton = "grid size-9 pointer-coarse:size-11 place-items-center rounded-lg text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50";
 
 // This tab refreshes at once; other tabs and members follow task.comments.
 export function useTaskCommentActions(workspaceId: string, taskId: string) {
@@ -141,9 +141,9 @@ export function TaskComment({ workspaceId, taskId, comment }: { workspaceId: str
   return <li id={`comment-${comment.id}`} className="group/comment relative flex min-w-0 gap-3" aria-label={`Comment by ${comment.author.label}`}>
     {rule ? <span aria-hidden="true" className="relative z-[1] mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-surface-active text-brand-link"><Bot size={16} /></span>
       : <UserAvatar name={comment.author.label} photo={comment.author.avatarKey} className="relative z-[1] mt-0.5 size-8 shrink-0" />}
-    <div className="min-w-0 flex-1 rounded-xl border border-border-subtle bg-surface px-3.5 py-2.5">
+    <div className="min-w-0 flex-1 pt-1">
       <div className="flex min-w-0 items-start gap-2">
-        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 text-xs">
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-sm">
           <span className="font-semibold text-text-primary">{comment.author.label}</span>
           <time dateTime={created.toISOString()} title={created.toLocaleString("en")} className="text-text-muted">{timeAgo(created)}</time>
           {comment.editedAt && !comment.deleted ? <span className="text-text-muted">(edited)</span> : null}
@@ -165,7 +165,7 @@ export function TaskComment({ workspaceId, taskId, comment }: { workspaceId: str
             onCancel={() => setEditing(false)}
           />
         </div>
-          : <div className="mt-1 min-w-0 text-sm leading-6 text-text-primary wrap-anywhere"><Markdown text={comment.body} /></div>}
+          : <div className="mt-1 min-w-0 max-w-[72ch] text-text-primary wrap-anywhere"><Markdown text={comment.body} /></div>}
       {problem ? <p role="alert" className="mt-1 text-xs text-danger">{problem}</p> : null}
       {confirming ? <div role="group" aria-label="Delete this comment?" className="mt-2 flex flex-wrap items-center gap-2 text-xs">
         <span className="text-text-secondary">Delete this comment?</span>

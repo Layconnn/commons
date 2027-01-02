@@ -13,7 +13,7 @@ const TONES: Record<ChipTone, string> = {
 export function chipElement(text: string, tone: ChipTone, title?: string): HTMLElement {
   const chip = document.createElement("span");
   chip.contentEditable = "false";
-  chip.className = `mx-1 inline-flex select-none items-center rounded-md px-1.5 align-[0.1em] font-sans text-[0.6875rem] font-medium leading-[1.125rem] ${TONES[tone]}`;
+  chip.className = `mx-1 inline-flex select-none items-center rounded-md px-1.5 align-[0.1em] font-sans text-xs font-medium leading-[1.125rem] ${TONES[tone]}`;
   chip.textContent = text;
   if (title) chip.title = title;
   return chip;

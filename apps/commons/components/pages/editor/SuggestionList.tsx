@@ -127,14 +127,14 @@ export function SuggestionList({ snapshot, hub, label, options, onChoose, status
       {options.map((option, position) => {
         const header = headers[position];
         return <div key={option.id} role="presentation">
-          {header ? <div role="presentation" className="px-2.5 pb-1 pt-2 font-mono text-[10.5px] uppercase tracking-[0.08em] text-text-muted">{header}</div> : null}
+          {header ? <div role="presentation" className="px-2.5 pb-1 pt-2 text-xs text-text-muted">{header}</div> : null}
           <div
             id={`${listId}-${position}`}
             role="option"
             aria-selected={position === selected}
             onMouseEnter={() => setActive(position)}
             onClick={() => onChoose(position)}
-            className={`flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[0.8125rem] ${position === selected ? "bg-surface-active text-text-primary" : "text-text-secondary"}`}
+            className={`flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm ${position === selected ? "bg-surface-active text-text-primary" : "text-text-secondary"}`}
           >
             {option.icon ? <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-md border border-border-subtle bg-surface text-text-secondary">{option.icon}</span> : null}
             <span className="min-w-0 flex-1">
@@ -144,8 +144,8 @@ export function SuggestionList({ snapshot, hub, label, options, onChoose, status
           </div>
         </div>;
       })}
-      {!options.length ? <p role="status" className="px-2.5 py-3 text-[0.8125rem] text-text-muted">{status ?? "No matches"}</p> : null}
+      {!options.length ? <p role="status" className="px-2.5 py-3 text-sm text-text-muted">{status ?? "No matches"}</p> : null}
     </div>
-    {footer ? <div className="border-t border-border-subtle px-2.5 py-1.5 text-[11px] text-text-muted">{footer}</div> : null}
+    {footer ? <div className="border-t border-border-subtle px-2.5 py-1.5 text-xs text-text-muted">{footer}</div> : null}
   </div>, document.body);
 }

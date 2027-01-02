@@ -34,7 +34,7 @@ function LiveDecisionChip({ workspaceId, decisionId, pageId }: { workspaceId: st
     aria-label={status ? `Decision, ${STATUS_WORD[status]}: ${question}` : `Decision: ${question}`}
     className={`${chip} border-border-subtle bg-surface-subtle font-medium text-text-primary no-underline hover:border-brand-link hover:text-brand-link focus-visible:outline-2 focus-visible:outline-focus-ring`}
   >
-    <span aria-hidden="true" className={`size-1.5 shrink-0 self-center rounded-full ${status ? STATUS_DOT[status] : "bg-border"}`} />
+    <span aria-hidden="true" className={`size-1.5 shrink-0 self-center ${status ? STATUS_DOT[status] : "bg-border"}`} />
     {status ? <span className="shrink-0 text-text-muted">{STATUS_WORD[status]}</span> : null}
     <span className="min-w-0 truncate">{question}</span>
   </Link>;

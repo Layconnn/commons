@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 // bar above it adds and removes rows and columns, switches the header row
 // and deletes the table.
 
-const toolClasses = "inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50";
+const toolClasses = "inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50";
 
 export function TableTools() {
   const { editor } = useCurrentEditor();

@@ -43,29 +43,29 @@ export function ConnectionCard({ workspaceId, connection, canManage }: { workspa
   const optionError = githubError(setOptions.error, "Could not save. Please try again.");
   const kind = connection.accountType === "Organization" ? "Organization" : "Personal account";
 
-  return <article aria-labelledby={ids.title} className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-card sm:p-6">
+  return <article aria-labelledby={ids.title} className="border-t border-border pt-6">
     <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h3 id={ids.title} className="m-0 flex min-w-0 flex-wrap items-center gap-2 text-base font-semibold text-text-primary">
+        <h3 id={ids.title} className="m-0 flex min-w-0 flex-wrap items-center gap-2 type-card-title">
           <span className="wrap-anywhere">{connection.accountLogin}</span>
-          {connection.suspended ? <StatusPill tone="attention" className="!py-px text-[11px]">Suspended on GitHub</StatusPill> : <StatusPill tone="decided" className="!py-px text-[11px]">Connected</StatusPill>}
+          {connection.suspended ? <StatusPill tone="attention" className="!py-px text-xs">Suspended on GitHub</StatusPill> : <StatusPill tone="decided" className="!py-px text-xs">Connected</StatusPill>}
         </h3>
-        <p className="m-0 mt-1 text-[0.8125rem] text-text-muted">{kind} · connected by {connection.connectedBy} on {dateOf(connection.createdAt)}</p>
+        <p className="m-0 mt-1 text-sm text-text-muted">{kind} · connected by {connection.connectedBy} on {dateOf(connection.createdAt)}</p>
       </div>
-      <a href={connection.manageUrl} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-9 items-center gap-2 rounded-[9px] px-3 text-[0.8125rem] font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
+      <a href={connection.manageUrl} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-9 items-center gap-2 rounded-sm px-3 text-sm font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
         Manage on GitHub <ExternalLink size={14} aria-hidden="true" /><span className="sr-only"> (opens GitHub)</span>
       </a>
     </div>
-    {connection.suspended ? <p className="m-0 mt-3 rounded-[10px] border-l-2 border-attention bg-attention-soft px-3 py-2 text-sm text-attention-text">GitHub reports this installation as suspended. Nothing links until it is resumed on GitHub.</p> : null}
+    {connection.suspended ? <p className="m-0 mt-3 rounded-sm border-l-2 border-attention bg-attention-soft px-3 py-2 text-sm text-attention-text">GitHub reports this installation as suspended. Nothing links until it is resumed on GitHub.</p> : null}
 
     <div className="mt-5">
       <h4 className="m-0 text-xs font-medium text-text-muted">{connection.repositories.length === 1 ? "1 repository" : `${connection.repositories.length} repositories`}</h4>
-      {connection.repositories.length ? <ul aria-label={`Repositories of ${connection.accountLogin}`} className="mt-2 flex flex-wrap gap-2">
-        {repos.map((repo) => <li key={repo.id} className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-md border border-border-subtle px-2 py-1 font-mono text-xs text-text-secondary">
+      {connection.repositories.length ? <ul aria-label={`Repositories of ${connection.accountLogin}`} className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+        {repos.map((repo) => <li key={repo.id} className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-sm text-text-secondary">
           {repo.isPrivate ? <><Lock size={12} aria-hidden="true" /><span className="sr-only">Private: </span></> : null}
           <span className="min-w-0 truncate">{repo.fullName}</span>
         </li>)}
-        {hidden > 0 ? <li><button type="button" onClick={() => setShowAll(true)} className="min-h-8 rounded-md px-2 text-xs font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">Show {hidden} more</button></li> : null}
+        {hidden > 0 ? <li><button type="button" onClick={() => setShowAll(true)} className="min-h-9 pointer-coarse:min-h-11 rounded-md px-2 text-xs font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">Show {hidden} more</button></li> : null}
       </ul> : <p className="m-0 mt-2 text-sm text-text-secondary">No repositories yet. Choose some in Manage on GitHub.</p>}
     </div>
 

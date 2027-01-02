@@ -57,7 +57,7 @@ export function CellDisplay({ property, cell }: { property: PropertyDef; cell: D
       return <span className="block text-right tabular-nums">{formatNumber(cell.value, property.format)}</span>;
     case "personView":
       return <span className="inline-flex max-w-full items-center gap-1.5">
-        <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded-full bg-surface-active text-[10px] font-semibold text-text-secondary">{cell.label.slice(0, 1).toUpperCase()}</span>
+        <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-surface-active text-xs font-semibold text-text-secondary">{cell.label.slice(0, 1).toUpperCase()}</span>
         <span className="truncate">{cell.label}</span>
       </span>;
     case "decisionView":
@@ -161,8 +161,8 @@ function MultiSelectEditor({ property, cell, onCommit, onCancel }: CellEditorPro
       </li>)}
     </ul> : <p className="px-1.5 text-xs text-text-muted">No options yet. Add some from the column&apos;s menu.</p>}
     <div className="flex justify-end gap-1.5">
-      <button type="button" onClick={onCancel} className="min-h-8 rounded-lg px-2.5 text-xs text-text-secondary hover:bg-surface-hover">Cancel</button>
-      <button type="button" autoFocus={!options.length} onClick={() => onCommit(chosen.length ? { type: "multiSelect", value: chosen } : null)} className="min-h-8 rounded-lg bg-brand-action px-2.5 text-xs font-medium text-on-brand-action hover:bg-brand-action-hover">Done</button>
+      <button type="button" onClick={onCancel} className="min-h-9 pointer-coarse:min-h-11 rounded-lg px-2.5 text-xs text-text-secondary hover:bg-surface-hover">Cancel</button>
+      <button type="button" autoFocus={!options.length} onClick={() => onCommit(chosen.length ? { type: "multiSelect", value: chosen } : null)} className="min-h-9 pointer-coarse:min-h-11 rounded-lg bg-brand-action px-2.5 text-xs font-medium text-on-brand-action hover:bg-brand-action-hover">Done</button>
     </div>
   </div>;
 }
@@ -196,9 +196,9 @@ function PersonEditor({ property, cell, pickers, onCommit, onCancel }: CellEdito
           type="button"
           aria-pressed={member.id === current}
           onClick={() => onCommit({ type: "person", value: member.id })}
-          className="flex min-h-9 w-full items-center gap-2 rounded-md px-1.5 text-left text-[0.8125rem] text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring aria-pressed:bg-surface-active"
+          className="flex min-h-9 pointer-coarse:min-h-11 w-full items-center gap-2 rounded-md px-1.5 text-left text-sm text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring aria-pressed:bg-surface-active"
         >
-          <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded-full bg-surface-active text-[10px] font-semibold text-text-secondary">{member.label.slice(0, 1).toUpperCase()}</span>
+          <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-surface-active text-xs font-semibold text-text-secondary">{member.label.slice(0, 1).toUpperCase()}</span>
           <span className="min-w-0 truncate">{member.label}{member.id === pickers.meId ? " (you)" : ""}</span>
           <span className="ml-auto shrink-0 text-xs text-text-muted">@{member.username}</span>
         </button>
@@ -206,8 +206,8 @@ function PersonEditor({ property, cell, pickers, onCommit, onCancel }: CellEdito
       {!people.length ? <li className="px-1.5 py-2 text-xs text-text-muted">{found.isFetching ? "Searching…" : "No members match."}</li> : null}
     </ul>
     <div className="flex justify-between gap-1.5">
-      <button type="button" onClick={() => onCommit(null)} disabled={!current} className="min-h-8 rounded-lg px-2.5 text-xs text-text-secondary hover:bg-surface-hover disabled:opacity-50">Clear</button>
-      <button type="button" onClick={onCancel} className="min-h-8 rounded-lg px-2.5 text-xs text-text-secondary hover:bg-surface-hover">Cancel</button>
+      <button type="button" onClick={() => onCommit(null)} disabled={!current} className="min-h-9 pointer-coarse:min-h-11 rounded-lg px-2.5 text-xs text-text-secondary hover:bg-surface-hover disabled:opacity-50">Clear</button>
+      <button type="button" onClick={onCancel} className="min-h-9 pointer-coarse:min-h-11 rounded-lg px-2.5 text-xs text-text-secondary hover:bg-surface-hover">Cancel</button>
     </div>
   </div>;
 }
@@ -230,10 +230,10 @@ function DateEditor({ property, cell, onCommit, onCancel }: CellEditorProps) {
       <input type="time" value={time} onChange={(event) => setTime(event.target.value)} className={compactFieldClasses} />
     </label> : null}
     <div className="flex justify-between gap-1.5">
-      <button type="button" onClick={() => onCommit(null)} className="min-h-8 rounded-lg px-2.5 text-xs text-text-secondary hover:bg-surface-hover">Clear</button>
+      <button type="button" onClick={() => onCommit(null)} className="min-h-9 pointer-coarse:min-h-11 rounded-lg px-2.5 text-xs text-text-secondary hover:bg-surface-hover">Clear</button>
       <span className="flex gap-1.5">
-        <button type="button" onClick={onCancel} className="min-h-8 rounded-lg px-2.5 text-xs text-text-secondary hover:bg-surface-hover">Cancel</button>
-        <button type="submit" className="min-h-8 rounded-lg bg-brand-action px-2.5 text-xs font-medium text-on-brand-action hover:bg-brand-action-hover">Done</button>
+        <button type="button" onClick={onCancel} className="min-h-9 pointer-coarse:min-h-11 rounded-lg px-2.5 text-xs text-text-secondary hover:bg-surface-hover">Cancel</button>
+        <button type="submit" className="min-h-9 pointer-coarse:min-h-11 rounded-lg bg-brand-action px-2.5 text-xs font-medium text-on-brand-action hover:bg-brand-action-hover">Done</button>
       </span>
     </div>
   </form>;
@@ -261,7 +261,7 @@ function DecisionEditor({ property, cell, pickers, onCommit, onCancel }: CellEdi
           type="button"
           aria-pressed={decision.id === current}
           onClick={() => onCommit({ type: "decision", value: decision.id })}
-          className="flex min-h-9 w-full items-center gap-2 rounded-md px-1.5 text-left text-[0.8125rem] text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring aria-pressed:bg-surface-active"
+          className="flex min-h-9 pointer-coarse:min-h-11 w-full items-center gap-2 rounded-md px-1.5 text-left text-sm text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring aria-pressed:bg-surface-active"
         >
           <DecisionStatus status={decision.status} />
           <span className="min-w-0 truncate">{decision.question}</span>
@@ -270,8 +270,8 @@ function DecisionEditor({ property, cell, pickers, onCommit, onCancel }: CellEdi
       {!shown.length ? <li className="px-1.5 py-2 text-xs text-text-muted">No decisions match.</li> : null}
     </ul>
     <div className="flex justify-between gap-1.5">
-      <button type="button" onClick={() => onCommit(null)} disabled={!current} className="min-h-8 rounded-lg px-2.5 text-xs text-text-secondary hover:bg-surface-hover disabled:opacity-50">Clear</button>
-      <button type="button" onClick={onCancel} className="min-h-8 rounded-lg px-2.5 text-xs text-text-secondary hover:bg-surface-hover">Cancel</button>
+      <button type="button" onClick={() => onCommit(null)} disabled={!current} className="min-h-9 pointer-coarse:min-h-11 rounded-lg px-2.5 text-xs text-text-secondary hover:bg-surface-hover disabled:opacity-50">Clear</button>
+      <button type="button" onClick={onCancel} className="min-h-9 pointer-coarse:min-h-11 rounded-lg px-2.5 text-xs text-text-secondary hover:bg-surface-hover">Cancel</button>
     </div>
   </div>;
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { History } from "lucide-react";
 
 import type { AutomationRunView } from "@repo/validators/automation";
 import { ErrorState, LoadingState } from "@/components/common/StateNotice";
@@ -29,19 +28,18 @@ export function RuleLog({ workspaceId, automationId, ruleName }: { workspaceId: 
   if (runs.error) return <ErrorState title="The log didn't load" description={runs.error.message} onRetry={() => void runs.refetch()} retrying={runs.isFetching} />;
   const list = runs.data ?? [];
   if (!list.length) {
-    return <div className="flex flex-col items-center gap-2 rounded-[12px] border border-dashed border-border px-6 py-10 text-center">
-      <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-surface-subtle text-text-muted"><History size={18} /></span>
-      <p className="m-0 text-sm text-text-secondary">{EMPTY_COPY.ruleLog}</p>
+    return <div className="border-y border-border py-8">
+      <p className="m-0 text-text-secondary">{EMPTY_COPY.ruleLog}</p>
     </div>;
   }
 
   return <div className="flex min-w-0 flex-col gap-2">
     <p className="m-0 text-xs text-text-muted">{list.length === 100 ? "The last 100 runs" : `${list.length} ${list.length === 1 ? "run" : "runs"}`} in the last 30 days.</p>
-    <div className="overflow-hidden rounded-[12px] border border-border-subtle">
+    <div className="border-y border-border">
       <TableFrame label={`Runs of ${ruleName}`}>
         <table className={`${tableClasses.table} min-w-[36rem]`}>
           <caption className="sr-only">Runs of {ruleName}, newest first</caption>
-          <thead className="bg-surface-subtle">
+          <thead>
             <tr>
               <th scope="col" className={tableClasses.th}>Time</th>
               <th scope="col" className={tableClasses.th}>Event</th>

@@ -22,7 +22,7 @@ const STATUS_TONES: Record<Decision["status"], StatusTone> = { PROPOSED: "propos
 const SOURCE_WORDS: Record<WhySource["kind"], string> = { discussion: "Discussion", comment: "Comment", message: "Message", poll: "Poll", page: "Page" };
 
 const linkClass = "font-medium text-brand-link underline-offset-4 hover:text-brand-link-hover hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring";
-const termClass = "font-mono text-[10.5px] uppercase tracking-[0.08em] text-text-muted";
+const termClass = "text-sm text-text-muted";
 
 export function whyDate(value: Date | string): string {
   return new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(new Date(value));
@@ -35,7 +35,7 @@ export function decisionTitle(decision: Pick<Decision, "number">): string {
 export function Person({ person, none = "No one" }: { person: MemberRef | null; none?: string }) {
   if (!person) return <span className="text-text-muted">{none}</span>;
   return <span className="inline-flex min-w-0 items-center gap-1.5">
-    <UserAvatar name={person.label} photo={person.avatarKey} className="size-5 shrink-0 text-[9px]" />
+    <UserAvatar name={person.label} photo={person.avatarKey} className="size-6 shrink-0" />
     <span className="min-w-0 truncate">{person.label}{person.member ? "" : " (former member)"}</span>
   </span>;
 }
@@ -47,8 +47,8 @@ export function DeliveryProgress({ delivery }: { delivery: Decision["delivery"] 
   const text = delivery.delivered ? deliveryChipLabel(delivery)
     : delivery.total ? `${delivery.done} of ${delivery.total} ${delivery.total === 1 ? "task" : "tasks"} done` : deliveryChipLabel(delivery);
   return <span className="flex min-w-0 items-center gap-2">
-    <span aria-hidden="true" className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-surface-active">
-      <span className={`block h-full rounded-full ${delivery.delivered ? "bg-live" : "bg-brand-link"}`} style={{ width: `${percent}%` }} />
+    <span aria-hidden="true" className="h-1.5 w-16 shrink-0 overflow-hidden bg-surface-active">
+      <span className={`block h-full ${delivery.delivered ? "bg-live" : "bg-brand-link"}`} style={{ width: `${percent}%` }} />
     </span>
     <span>{text}</span>
   </span>;
@@ -91,18 +91,18 @@ export function TaskSourceLine({ workspaceId, source }: { workspaceId: string; s
 export function DecisionCard({ workspaceId, decision, source, headingLevel = 3 }: { workspaceId: string; decision: Decision; source: WhySource | null; headingLevel?: 3 | 4 }) {
   const Heading = headingLevel === 3 ? "h3" : "h4";
   const href = `/workspace/${workspaceId}/decisions/${decision.id}`;
-  return <div className="min-w-0 rounded-xl border border-border-subtle bg-surface p-4 shadow-card sm:p-5">
+  return <div className="min-w-0 border-l-[3px] border-brand-action pl-5">
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       <StatusPill tone={STATUS_TONES[decision.status]}>{DECISION_STATUS_WORDS[decision.status]}</StatusPill>
-      <span className="font-mono text-xs text-text-muted">{decisionTitle(decision)}</span>
+      <span className="text-xs tabular-nums text-text-muted">{decisionTitle(decision)}</span>
     </div>
-    <Heading className="m-0 mt-2 font-serif text-[1.25rem] leading-snug text-text-primary wrap-anywhere">
+    <Heading className="type-card-title m-0 mt-2 wrap-anywhere">
       <Link href={href} className="rounded-sm underline-offset-4 hover:text-brand-link hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">
         <span className="sr-only">{decisionTitle(decision)}, {DECISION_STATUS_WORDS[decision.status]}: </span>{decision.question}
       </Link>
     </Heading>
-    {decision.outcome ? <p className="m-0 mt-2 text-sm leading-6 text-text-primary wrap-anywhere"><span className="font-semibold">Outcome: </span>{decision.outcome}</p> : null}
-    {decision.excerpt ? <p className="m-0 mt-2 border-l-2 border-brand-link pl-3 text-sm leading-6 text-text-secondary wrap-anywhere">{decision.excerpt}</p> : null}
+    {decision.outcome ? <p className="m-0 mt-2 max-w-[72ch] text-text-primary wrap-anywhere"><span className="font-semibold">Outcome: </span>{decision.outcome}</p> : null}
+    {decision.excerpt ? <p className="m-0 mt-2 max-w-[72ch] text-text-secondary wrap-anywhere">{decision.excerpt}</p> : null}
     <dl className="m-0 mt-4 grid min-w-0 grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
       <div className="min-w-0">
         <dt className={termClass}>Owner</dt>
@@ -126,12 +126,12 @@ export function DecisionCard({ workspaceId, decision, source, headingLevel = 3 }
 
 // A task line: key, title, status and assignee (F14.2).
 export function WhyTaskLine({ task }: { task: NonNullable<WhyChain["task"]> }) {
-  return <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+  return <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-base">
     <Link href={`/workspace/${task.workspaceId}/tasks/${encodeURIComponent(task.key)}`} className="inline-flex min-w-0 items-baseline gap-2 rounded-sm text-text-primary hover:text-brand-link focus-visible:outline-2 focus-visible:outline-focus-ring">
-      <span className="shrink-0 font-mono text-xs text-text-muted">{task.key}</span>
+      <span className="shrink-0 text-sm tabular-nums text-text-muted">{task.key}</span>
       <span className="min-w-0 font-medium wrap-anywhere underline-offset-4 hover:underline">{task.title}</span>
     </Link>
-    <span className="rounded-md border border-border-subtle px-1.5 py-px text-xs text-text-secondary"><span className="sr-only">Status: </span>{STATUS_LABELS[task.status]}</span>
-    <span className="text-xs text-text-secondary"><span className="sr-only">Assignee: </span><Person person={task.assignee} /></span>
+    <span className="text-sm text-text-secondary"><span className="sr-only">Status: </span>{STATUS_LABELS[task.status]}</span>
+    <span className="text-sm text-text-secondary"><span className="sr-only">Assignee: </span><Person person={task.assignee} /></span>
   </div>;
 }

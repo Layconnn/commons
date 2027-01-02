@@ -37,9 +37,9 @@ function MemberPicker({ workspaceId, label, action, exclude, onPick, disabled }:
   const members = useMentionMembers(workspaceId, query, Boolean(text.trim()));
   const results = (members.data ?? []).filter((member) => !exclude.includes(member.id));
   return <div>
-    <label htmlFor={inputId} className="block text-[0.8125rem] font-medium text-text-primary">{label}</label>
+    <label htmlFor={inputId} className="block text-sm font-medium text-text-primary">{label}</label>
     <input id={inputId} value={text} onChange={(event) => setText(event.target.value)} placeholder="Search by name or username" autoComplete="off" disabled={disabled} className={`${fieldClasses} mt-1.5`} />
-    {text.trim() ? <ul aria-label={`${label}: results`} className="mt-1.5 max-h-48 overflow-y-auto rounded-[10px] border border-border-subtle">
+    {text.trim() ? <ul aria-label={`${label}: results`} className="mt-1.5 max-h-48 overflow-y-auto rounded-sm border border-border-subtle">
       {results.map((member) => <li key={member.id} className="border-t border-border-subtle first:border-t-0">
         <button type="button" disabled={disabled} onClick={() => { onPick(member); setText(""); }}
           className="flex min-h-10 w-full items-center gap-2.5 px-3 text-left text-sm text-text-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60">
@@ -78,7 +78,7 @@ export function ShareDialog({ page, workspaceName, onClose }: { page: PageMeta; 
 
   return <Modal title="Share and access" description={<span className={overlayLabelClasses}>{page.title.trim() || "Untitled"}</span>} onClose={onClose} busy={busy}>
     <div className="space-y-6">
-      {page.access === "PRIVATE" ? <div className="rounded-[12px] border border-callout-line bg-callout px-4 py-3.5">
+      {page.access === "PRIVATE" ? <div className="rounded-sm border border-callout-line bg-callout px-4 py-3.5">
         <p className="text-sm font-medium text-text-primary">{accessExplanation("PRIVATE", workspaceName)}</p>
         <p className="mt-1 text-xs leading-5 text-text-secondary">Publishing moves it and the pages inside it to the workspace’s Pages, where everyone in {workspaceName} can read and edit them.</p>
         {canManage ? <Button variant="primary" size="sm" className="mt-3" disabled={busy} onClick={() => changeAccess("WORKSPACE")}>Publish to workspace</Button> : null}
@@ -91,7 +91,7 @@ export function ShareDialog({ page, workspaceName, onClose }: { page: PageMeta; 
             const Icon = ACCESS_ICON[access];
             const checked = page.access === access;
             const privateBlocked = access === "PRIVATE" && (!isCreator || page.isTemplate);
-            return <label key={access} className={`flex min-h-11 items-start gap-3 rounded-[10px] border px-3 py-2.5 text-sm transition-colors duration-150 ${checked ? "border-brand-link bg-callout" : "border-border-subtle hover:bg-surface-hover"} ${privateBlocked ? "opacity-60" : "cursor-pointer"}`}>
+            return <label key={access} className={`flex min-h-11 items-start gap-3 rounded-sm border px-3 py-2.5 text-sm transition-colors duration-150 ${checked ? "border-brand-link bg-callout" : "border-border-subtle hover:bg-surface-hover"} ${privateBlocked ? "opacity-60" : "cursor-pointer"}`}>
               <input type="radio" name={`access-${page.id}`} value={access} checked={checked} disabled={privateBlocked} onChange={() => changeAccess(access)} className="mt-0.5 size-4 accent-[var(--color-brand-action)]" />
               <span className="min-w-0">
                 <span className="flex items-center gap-1.5 font-medium text-text-primary"><Icon size={14} aria-hidden="true" />{ACCESS_LABELS[access]}</span>
@@ -122,12 +122,12 @@ export function ShareDialog({ page, workspaceName, onClose }: { page: PageMeta; 
       {page.access === "LOCKED" && !isRow ? <section aria-labelledby={`editors-${page.id}`}>
         <h3 id={`editors-${page.id}`} className="text-sm font-medium text-text-primary">Page editors <span className="font-normal text-text-muted">{page.editors.length} of {PAGE_EDITORS_MAX}</span></h3>
         <p className="mt-0.5 text-xs text-text-muted">Besides the owner and workspace managers, these members can edit.</p>
-        {page.editors.length ? <ul aria-label="Page editors" className="mt-2 divide-y divide-border-subtle rounded-[10px] border border-border-subtle">
+        {page.editors.length ? <ul aria-label="Page editors" className="mt-2 divide-y divide-border-subtle rounded-sm border border-border-subtle">
           {page.editors.map((editor) => <li key={editor.id} className="flex min-h-10 items-center gap-2.5 px-3 text-sm text-text-primary">
             <UserAvatar name={editor.label} className="size-6" />
             <span className="min-w-0 flex-1 truncate">{editor.label}</span>
             {canManage ? <button type="button" disabled={busy} aria-label={`Remove ${editor.label} as a page editor`} onClick={() => setEditors(editorIds.filter((id) => id !== editor.id), `${editor.label} can no longer edit.`)}
-              className="grid size-8 place-items-center rounded-lg text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50"><X size={15} aria-hidden="true" /></button> : null}
+              className="grid size-9 pointer-coarse:size-11 place-items-center rounded-lg text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50"><X size={15} aria-hidden="true" /></button> : null}
           </li>)}
         </ul> : <p className="mt-2 text-xs text-text-muted">No page editors yet.</p>}
         {canManage && page.editors.length < PAGE_EDITORS_MAX ? <div className="mt-3">

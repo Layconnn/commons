@@ -7,6 +7,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import { DECISION_TYPE_LABELS, DECISION_TYPES, type DecisionFilters } from "@repo/validators/decision";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/StateNotice";
 import { Button } from "@/components/ui/Button";
+import { metaDot, metaLine } from "@/components/ui/metaLine";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { useDecisionGraph } from "@/hooks/useDecisionLinks";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
@@ -25,7 +26,7 @@ import { STATUS_TEXT, type GraphEdgeData, type GraphNodeData } from "./graphText
 type Tab = "graph" | "list";
 const TABS: ReadonlyArray<{ value: Tab; label: string }> = [{ value: "graph", label: "Graph" }, { value: "list", label: "List" }];
 
-const selectClass = "min-h-9 rounded-[9px] border border-control-border bg-surface px-2.5 text-[0.8125rem] text-text-primary";
+const selectClass = "min-h-9 pointer-coarse:min-h-11 rounded-sm border border-control-border bg-surface px-2.5 text-sm text-text-primary";
 
 export function DecisionGraphPage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
@@ -65,18 +66,17 @@ export function DecisionGraphPage() {
     <PageIntro
       eyebrow={`${workspace.data?.name ?? "Workspace"} · decision record`}
       title="Decision graph"
-      meta={data ? <>
+      meta={data ? <div className={metaLine}>
         <span>{data.truncated ? `${nodes.length} of ${data.total} decisions` : `${nodes.length} ${nodes.length === 1 ? "decision" : "decisions"}`}</span>
-        <span aria-hidden="true">·</span>
-        <span>{edges.length} {edges.length === 1 ? "link" : "links"}</span>
-      </> : <span>How the workspace&apos;s decisions depend on, replace, conflict with and relate to each other.</span>}
+        <span className={metaDot}>{edges.length} {edges.length === 1 ? "link" : "links"}</span>
+      </div> : <span>How the workspace&apos;s decisions depend on, replace, conflict with and relate to each other.</span>}
     />
 
     <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
-      <div role="tablist" aria-label="Show the graph as" className="inline-flex gap-1 rounded-[9px] bg-surface-active p-[3px]">
+      <div role="tablist" aria-label="Show the graph as" className="inline-flex gap-1 rounded-sm border border-control-border bg-surface p-[3px]">
         {TABS.map((item, index) => <button key={item.value} ref={(element) => { tabRefs.current[index] = element; }} type="button" role="tab" id={`graph-tab-${item.value}`} aria-selected={tab === item.value} aria-controls={`graph-panel-${item.value}`} tabIndex={tab === item.value ? 0 : -1}
           onClick={() => setTab(item.value)} onKeyDown={(event) => onTabKey(event, index)}
-          className={`min-h-8 rounded-[7px] px-3.5 text-[0.8125rem] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-focus-ring ${tab === item.value ? "bg-surface font-medium text-text-primary shadow-[0_1px_2px_rgba(21,32,26,0.12)]" : "text-text-secondary hover:text-text-primary"}`}>{item.label}</button>)}
+          className={`min-h-9 pointer-coarse:min-h-11 rounded-sm px-3.5 text-sm transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-focus-ring ${tab === item.value ? "bg-brand-action font-semibold text-on-brand-action" : "text-text-secondary hover:text-text-primary"}`}>{item.label}</button>)}
       </div>
       <div role="group" aria-label="Filters" className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-xs font-medium text-text-secondary">Type
@@ -95,7 +95,7 @@ export function DecisionGraphPage() {
       </div>
     </div>
 
-    {data?.truncated ? <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-callout-line bg-callout px-4 py-3 text-sm text-text-secondary">
+    {data?.truncated ? <div className="mt-4 flex flex-wrap items-center gap-3 border-y border-border py-3.5 text-text-secondary">
       <p className="m-0 flex-1">Showing the {nodes.length} most recently updated of {data.total} decisions.</p>
       {!all ? <Button variant="secondary" size="sm" onClick={() => setAll(true)}>Show all</Button> : null}
     </div> : null}
@@ -105,7 +105,7 @@ export function DecisionGraphPage() {
       {graph.error && !data ? <ErrorState title="Could not load the graph" onRetry={() => void graph.refetch()} retrying={graph.isFetching} /> : null}
       {data && !nodes.length ? <EmptyState title={filtered ? "No decisions match these filters." : "No decisions yet."} description={filtered ? "Clear the filters to see the whole graph." : "Proposals start from a discussion or a comment."} /> : null}
       {data && nodes.length ? <>
-        {!edges.length ? <p className="mb-4 rounded-xl border border-dashed border-border px-4 py-3 text-sm text-text-secondary">No links yet. Link a decision from its page to see how your reasoning connects.</p> : null}
+        {!edges.length ? <p className="mb-4 border-y border-border py-4 text-text-secondary">No links yet. Link a decision from its page to see how your reasoning connects.</p> : null}
         <div role="tabpanel" id="graph-panel-graph" aria-labelledby="graph-tab-graph" hidden={tab !== "graph"}>
           {tab === "graph" ? <DecisionGraph workspaceId={workspaceId} nodes={nodes} edges={edges} /> : null}
         </div>

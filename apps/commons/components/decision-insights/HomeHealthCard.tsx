@@ -27,7 +27,7 @@ export function HomeHealthCard() {
           </div>
           <ul className="m-0 mt-1 list-none p-0">
             {HEALTH_MEASURES.filter((measure) => workspace.counts[measure.key] > 0).map((measure) => <li key={measure.key}>
-              <Link href={measureHref(workspace.id, measure)} className="canopy-row group flex min-h-9 items-center justify-between gap-3 text-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary pointer-coarse:min-h-11">
+              <Link href={measureHref(workspace.id, measure)} className="canopy-row group flex min-h-9 pointer-coarse:min-h-11 items-center justify-between gap-3 text-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary pointer-coarse:min-h-11">
                 <span className="min-w-0">{measureSentence(measure, workspace.counts[measure.key])}</span>
                 <ArrowRight aria-hidden="true" size={15} className="shrink-0" />
               </Link>

@@ -71,7 +71,7 @@ export function ViewTabs({ databaseId, views, selectedId, canEdit, actions, pane
         aria-controls={panelId}
         tabIndex={view.id === selectedId ? 0 : -1}
         onClick={() => onSelect(view.id)}
-        className="-mb-px inline-flex min-h-9 shrink-0 items-center gap-1.5 border-b-2 border-transparent px-2.5 text-[0.8125rem] text-text-secondary transition-colors duration-150 ease-out hover:text-text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring aria-selected:border-brand-action aria-selected:font-medium aria-selected:text-text-primary"
+        className="-mb-px inline-flex min-h-9 shrink-0 items-center gap-1.5 border-b-2 border-transparent px-2.5 text-sm text-text-secondary transition-colors duration-150 ease-out hover:text-text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring aria-selected:border-brand-action aria-selected:font-medium aria-selected:text-text-primary"
       >
         <ViewIcon type={view.type} />
         <span className="max-w-40 truncate">{view.name}</span>
@@ -94,7 +94,7 @@ export function ViewTabs({ databaseId, views, selectedId, canEdit, actions, pane
     </Menu.Root> : null}
     {canEdit ? <Menu.Root positioning={{ placement: "bottom-start", strategy: "fixed" }}>
       <Menu.Trigger asChild>
-        <button type="button" disabled={views.length >= DATABASE_LIMITS.views || actions.createView.isPending} className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50">
+        <button type="button" disabled={views.length >= DATABASE_LIMITS.views || actions.createView.isPending} className="inline-flex min-h-9 pointer-coarse:min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-xs text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-50">
           <Plus size={14} aria-hidden="true" /> Add view
         </button>
       </Menu.Trigger>

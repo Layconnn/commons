@@ -37,6 +37,6 @@ export function CopyBranchName({ prefix, number, title }: CopyBranchNameProps) {
       {state === "copied" ? "Copied" : "Copy branch name"}
     </Button>
     <span role="status" className="sr-only">{state === "copied" ? `Copied branch name ${name}` : ""}</span>
-    {state === "failed" ? <code className="min-w-0 rounded-md bg-surface-active px-2 py-1 font-mono text-xs text-text-primary wrap-anywhere">{name}</code> : null}
+    {state === "failed" ? <code className="min-w-0 rounded-md bg-surface-active px-2 py-1 type-code wrap-anywhere">{name}</code> : null}
   </span>;
 }

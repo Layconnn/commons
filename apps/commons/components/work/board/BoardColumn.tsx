@@ -60,29 +60,29 @@ export function BoardColumn({ column, headingId, hiddenOnPhone, draggingId, canA
       setOver(null);
       onDropCard(taskId, index);
     }}
-    className={`${hiddenOnPhone ? "hidden sm:flex" : "flex"} max-h-full w-full min-w-0 shrink-0 flex-col rounded-xl border p-2 transition-colors duration-150 ease-out sm:w-[18.5rem] ${over !== null ? "border-focus-ring bg-surface-active" : "border-border-subtle bg-surface-subtle"}`}
+    className={`${hiddenOnPhone ? "hidden sm:flex" : "flex"} max-h-full w-full min-w-0 shrink-0 flex-col transition-colors duration-150 ease-out sm:w-[18.5rem] ${over !== null ? "bg-surface-active" : ""}`}
   >
-    <header className="flex min-h-9 items-center gap-2 px-1.5 pb-1">
-      <h3 id={headingId} className="m-0 min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-text-primary">{column.label}</h3>
-      <span className="rounded-full bg-surface px-2 py-0.5 text-xs tabular-nums text-text-secondary" aria-label={`${column.count} ${column.count === 1 ? "task" : "tasks"}`}>{column.count}</span>
+    <header className="flex min-h-11 items-center gap-2 border-b border-border">
+      <h3 id={headingId} className="m-0 min-w-0 flex-1 truncate type-card-title">{column.label}</h3>
+      <span className="text-sm tabular-nums text-text-muted" aria-label={`${column.count} ${column.count === 1 ? "task" : "tasks"}`}>{column.count}</span>
       {canAdd ? <button
         type="button"
         onClick={() => onAdd(column)}
         aria-label={`New task in ${column.label}`}
-        className="grid size-7 place-items-center rounded-md text-text-muted transition-colors duration-150 hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
+        className="grid size-9 pointer-coarse:size-11 place-items-center rounded-md text-text-muted transition-colors duration-150 hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
       >
         <Plus size={15} aria-hidden="true" />
       </button> : null}
     </header>
-    <ul className="m-0 flex min-h-16 list-none flex-col gap-2 overflow-y-auto p-0.5 sm:max-h-[calc(100dvh-20rem)]">
+    <ul className="m-0 flex min-h-16 list-none flex-col gap-2 overflow-y-auto px-0.5 pb-1 pt-3 sm:max-h-[calc(100dvh-20rem)]">
       {cards.map((task, index) => <li key={task.id} data-task-id={task.id} className="relative">
-        {over === index && draggingId !== task.id ? <span aria-hidden="true" className="absolute -top-1.5 left-1 right-1 h-0.5 rounded-full bg-focus-ring" /> : null}
+        {over === index && draggingId !== task.id ? <span aria-hidden="true" className="absolute -top-1.5 left-1 right-1 h-0.5 bg-focus-ring" /> : null}
         {renderCard(task)}
       </li>)}
-      {over !== null && over >= cards.length ? <li aria-hidden="true" className="h-0.5 rounded-full bg-focus-ring" /> : null}
-      {!cards.length ? <li className="grid min-h-14 place-items-center rounded-lg border border-dashed border-border-subtle px-3 text-center text-xs text-text-muted">No tasks</li> : null}
+      {over !== null && over >= cards.length ? <li aria-hidden="true" className="h-0.5 bg-focus-ring" /> : null}
+      {!cards.length ? <li className="py-2 text-sm text-text-muted">No tasks</li> : null}
     </ul>
-    {hidden > 0 ? <button type="button" onClick={() => setExpanded(true)} className="mt-2 min-h-8 rounded-md px-2 text-left text-xs font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
+    {hidden > 0 ? <button type="button" onClick={() => setExpanded(true)} className="mt-2 min-h-9 pointer-coarse:min-h-11 rounded-md px-2 text-left text-xs font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
       Show {hidden} more
     </button> : null}
     {others > 0 ? <p className="m-0 mt-2 px-2 text-xs text-text-muted">{others} more not shown. Narrow the filters to see them.</p> : null}
