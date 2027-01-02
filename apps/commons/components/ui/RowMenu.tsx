@@ -18,6 +18,8 @@ export type RowAction = {
   href?: string;
   /** Opens in a new tab, for links that leave Commons. */
   external?: boolean;
+  /** `href` is a file the server sends: a plain link, never fetched ahead. */
+  file?: boolean;
   danger?: boolean;
   disabled?: boolean;
 };
@@ -53,7 +55,7 @@ export function RowMenu({ name, actions, className = "", tabIndex }: {
             const inside = <><Icon size={15} aria-hidden="true" className="shrink-0" /> {action.label}</>;
             return action.href
               ? <Menu.Item key={action.key} value={action.key} disabled={action.disabled} asChild unstyled className={look}>
-                <Link href={action.href} {...(action.external ? { target: "_blank", rel: "noreferrer" } : {})}>{inside}</Link>
+                {action.file ? <a href={action.href}>{inside}</a> : <Link href={action.href} {...(action.external ? { target: "_blank", rel: "noreferrer" } : {})}>{inside}</Link>}
               </Menu.Item>
               : <Menu.Item key={action.key} value={action.key} disabled={action.disabled} onSelect={() => { if (action.onSelect) afterMenu(action.onSelect); }} unstyled className={look}>{inside}</Menu.Item>;
           })}
@@ -69,6 +71,7 @@ export function RowButton({ name, action, className = "" }: { name: string; acti
   const Icon = action.icon;
   const look = buttonClasses({ size: "sm", className: `whitespace-nowrap ${action.danger ? "!text-danger" : ""} ${className}` });
   const inside = <><Icon size={15} aria-hidden="true" />{action.label}</>;
+  if (action.href && action.file) return <a href={action.href} aria-label={`${action.label}: ${name}`} className={look}>{inside}</a>;
   return action.href
     ? <Link href={action.href} aria-label={`${action.label}: ${name}`} className={look} {...(action.external ? { target: "_blank", rel: "noreferrer" } : {})}>{inside}</Link>
     : <button type="button" aria-label={`${action.label}: ${name}`} disabled={action.disabled} onClick={action.onSelect} className={look}>{inside}</button>;

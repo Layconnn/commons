@@ -20,7 +20,8 @@ import { iconButtonClasses } from "./databaseUI";
 // order at a time; arrows, Home and End move; Enter (or F2) edits, Escape
 // cancels, Space or Enter ticks a checkbox; Alt+Shift+Up/Down moves a row
 // while no sort applies. A cell is one line and ends with an ellipsis; each
-// row has its menu of actions. Wide tables scroll inside their own region.
+// row has its menu of actions. Wide tables scroll inside their own region,
+// with the menus always in sight.
 
 export type TableViewProps = {
   workspaceId: string;
@@ -144,7 +145,7 @@ export function TableView(props: TableViewProps) {
     } : undefined,
   });
 
-  return <><div role="region" aria-label={label} className="relative overflow-x-auto border-y border-border">
+  return <><div role="region" aria-label={label} className="relative scroll-pr-12 overflow-x-auto border-y border-border">
     <table ref={grid} role="grid" aria-label={label} aria-rowcount={rows.length + 1} aria-colcount={columns.length + 1} onKeyDown={onKeyDown} className="w-full min-w-max border-collapse text-sm">
       <thead>
         <tr role="row" aria-rowindex={1} className="border-b border-border-subtle bg-surface-subtle">
@@ -177,7 +178,7 @@ export function TableView(props: TableViewProps) {
             data-cell={`0:${actionsCol}`}
             tabIndex={tabIndexOf(0, actionsCol)}
             onFocus={() => setActive({ row: 0, col: actionsCol })}
-            className="w-12 px-1.5 text-left align-middle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
+            className="sticky right-0 w-12 bg-surface-subtle px-1.5 text-left align-middle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
           >
             {canEdit ? <button type="button" tabIndex={-1} aria-label="Add a property" onClick={onAddProperty} className={iconButtonClasses}><Plus size={15} aria-hidden="true" /></button>
               : <span className="sr-only">Row actions</span>}
@@ -225,7 +226,7 @@ export function TableView(props: TableViewProps) {
               data-cell={`${rowNumber}:${actionsCol}`}
               tabIndex={tabIndexOf(rowNumber, actionsCol)}
               onFocus={(event) => { if (event.target === event.currentTarget) setActive({ row: rowNumber, col: actionsCol }); }}
-              className="w-12 px-1.5 align-middle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
+              className="sticky right-0 w-12 bg-canvas px-1.5 align-middle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
             >
               <RowMenu name={databaseRowName(record)} actions={menu.actions(record)} tabIndex={-1} />
             </td>

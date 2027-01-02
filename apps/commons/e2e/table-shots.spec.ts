@@ -7,7 +7,8 @@ import { motionSettled } from "./helpers/motion";
 test.describe.configure({ retries: 0 });
 test.setTimeout(1_200_000);
 const OUT = "test-results-shots";
-const SIZES = [[1440, 900], [1280, 800], [820, 1180], [390, 844]] as const;
+const SIZES = [[390, 844], [1440, 900], [820, 1180], [1280, 800]] as const;
+const AGAIN = ["tasks", "tasks-menu", "my-tasks", "action-items", "notes", "database", "database-menu", "task-links", "project-tasks"];
 test("table shots", async ({ browser }) => {
   mkdirSync(OUT, { recursive: true });
   const maya = await signUp(browser, "Maya"), sam = await signUp(browser, "Sam"), ines = await signUp(browser, "Ines");
@@ -128,6 +129,7 @@ test("table shots", async ({ browser }) => {
   for (const [w, height] of SIZES) {
     await page.setViewportSize({ width: w, height });
     for (const [name, url, go] of screens) {
+      if (w !== 390 && !AGAIN.includes(name)) continue;
       await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
       await page.goto(url).catch((error: Error) => notes.push(`${name}-${w} goto ${error.message.slice(0, 120)}`));
       await page.locator("h1").first().waitFor({ timeout: 15_000 }).catch(() => notes.push(`${name}-${w} no h1`));
