@@ -15,11 +15,9 @@ export function DataProviders({ children }: { children: ReactNode }) {
     () =>
       trpc.createClient({
         links: [
-          loggerLink({
-            enabled: (opts) =>
-              process.env.NODE_ENV === "development" ||
-              (opts.direction === "down" && opts.result instanceof Error),
-          }),
+          // Writes each request's input to the console, a password included, so
+          // it is for development only.
+          loggerLink({ enabled: () => process.env.NODE_ENV === "development" }),
           httpBatchLink({
             url: "/api/trpc",
             transformer: superjson,
