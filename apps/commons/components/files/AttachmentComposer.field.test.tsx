@@ -13,22 +13,24 @@ import { AttachmentComposer } from "@/components/files/AttachmentComposer";
 afterEach(cleanup);
 
 const uploader = { items: [], attachmentIds: [], notice: null, add: vi.fn(), remove: vi.fn(), retry: vi.fn(), reset: vi.fn() } as unknown as Parameters<typeof AttachmentComposer>[0]["uploader"];
-const view = () => <AttachmentComposer uploader={uploader}><textarea aria-label="Message" /></AttachmentComposer>;
+const view = (actions?: React.ReactNode) => <AttachmentComposer uploader={uploader} actions={actions}><textarea aria-label="Message" /></AttachmentComposer>;
 
 // Replacing the field while someone types loses the focus and the words.
-it("keeps the same field, focus and text as it learns whether files are allowed and who is writing", () => {
-  const { rerender } = render(view());
+it.each([["on their own", undefined], ["beside the form's buttons", <button key="send" type="button">Send</button>]])("keeps the same field, focus and text as it learns whether files are allowed and who is writing (files %s)", (_place, actions) => {
+  state.enabled = undefined;
+  state.guest = false;
+  const { rerender } = render(view(actions));
   const field = screen.getByLabelText<HTMLTextAreaElement>("Message");
   field.focus();
   fireEvent.change(field, { target: { value: "Hello" } });
 
   state.enabled = true;
-  rerender(view());
+  rerender(view(actions));
   expect(screen.getByRole("button", { name: "Attach files" })).toBeTruthy();
   expect(screen.getByLabelText("Message")).toBe(field);
 
   state.guest = true;
-  rerender(view());
+  rerender(view(actions));
   expect(screen.queryByRole("button", { name: "Attach files" })).toBeNull();
   expect(screen.getByLabelText("Message")).toBe(field);
   expect(document.activeElement).toBe(field);

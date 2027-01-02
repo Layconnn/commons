@@ -75,7 +75,7 @@ describe("Discussions page", () => {
     mocks.discussions.hasNextPage = true;
     render(<DiscussionListPage />);
     expect(screen.getByRole("heading", { level: 1, name: "Discussions" })).toBeTruthy();
-    expect(screen.getByText("Open Atlas · Discussions")).toBeTruthy();
+    expect(screen.getByText("Open Atlas")).toBeTruthy();
     expect(screen.getByText("3 discussions+")).toBeTruthy();
     expect(screen.getByText("1 open proposal")).toBeTruthy();
     expect(screen.getByText("1 decided")).toBeTruthy();

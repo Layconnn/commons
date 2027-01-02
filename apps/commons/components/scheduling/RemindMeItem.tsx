@@ -28,7 +28,7 @@ export type RemindMeItemProps = {
   variant: "menu" | "button";
 };
 
-const fieldClasses = "w-full min-w-0 resize-y rounded-[10px] border border-control-border bg-surface px-3 py-2 text-sm leading-6 text-text-primary placeholder:text-text-muted !outline-none focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25 disabled:opacity-60";
+const fieldClasses = "w-full min-w-0 resize-y rounded-sm border border-control-border bg-surface px-3 py-2 text-sm leading-6 text-text-primary placeholder:text-text-muted !outline-none focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25 disabled:opacity-60";
 
 const NOUN: Record<string, string> = { messageId: "message", commentId: "reply", discussionId: "discussion", decisionId: "decision" };
 
@@ -56,7 +56,7 @@ export function RemindMeDialog({ workspaceId, target, onClose }: { workspaceId: 
         We&apos;ll remind you about this {noun} <span className="font-medium text-text-primary" title={formatFull(setFor, timeZone)}>{formatWhen(setFor, timeZone)}</span>.
       </p>
       <div className="mt-6 flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
-        <Link href="/scheduled/reminders" onClick={onClose} className="inline-flex min-h-9 items-center justify-center rounded-[9px] px-3.5 text-[0.8125rem] font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">View reminders</Link>
+        <Link href="/scheduled/reminders" onClick={onClose} className="inline-flex min-h-9 items-center justify-center rounded-sm px-3.5 text-sm font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">View reminders</Link>
         <Button variant="primary" onClick={onClose} data-autofocus>Done</Button>
       </div>
     </Modal></DialogLayer>;
@@ -70,7 +70,7 @@ export function RemindMeDialog({ workspaceId, target, onClose }: { workspaceId: 
         <textarea id={noteId} value={note} onChange={(event) => setNote(event.target.value)} maxLength={REMINDER_NOTE_MAX} rows={2} disabled={busy} placeholder="What should you do?" aria-describedby={`${noteId}-count`} className={fieldClasses} />
         <p id={`${noteId}-count`} className="mt-1 text-right text-xs text-text-muted">{note.length}/{REMINDER_NOTE_MAX}</p>
       </div>
-      {error ? <p role="alert" className="mt-3 rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
+      {error ? <p role="alert" className="mt-3 rounded-sm border-l-2 border-danger bg-surface-subtle px-3 py-2 text-sm text-danger">{error}</p> : null}
       <div className="mt-5 flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
         <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
         <Button type="submit" variant="primary" disabled={busy} icon={busy ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : <BellRing size={16} aria-hidden="true" />}>

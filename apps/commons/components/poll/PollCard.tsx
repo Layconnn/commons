@@ -114,7 +114,7 @@ export function PollCard({ workspaceId, pollId, showQuestion = true, privateSour
 
   return <section aria-labelledby={questionId} className="mt-2 w-full max-w-[36rem] min-w-0 rounded-xl border border-border-subtle bg-surface p-3.5 shadow-card sm:p-4">
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted"><ChartColumnBig size={13} aria-hidden="true" />Poll</span>
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-secondary"><ChartColumnBig size={13} aria-hidden="true" />Poll</span>
       {data.multiple ? <StatusPill tone="neutral">Multiple choice</StatusPill> : null}
       {data.anonymous ? <StatusPill tone="neutral"><Lock size={11} aria-hidden="true" />Anonymous</StatusPill> : null}
       {data.convertedTo ? <StatusPill tone="decided">Converted</StatusPill> : closed ? <StatusPill tone="replaced">Closed</StatusPill> : <StatusPill tone="proposal">Open</StatusPill>}

@@ -4,6 +4,7 @@ import { AlertCircle, FileText, Paperclip, RotateCw, X } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 
 import { ALLOWED_FILE_TYPES, allowedFileType } from "@repo/validators/files";
+import { textAction } from "@/components/ui/textAction";
 import { useViewerIsGuest } from "@/components/guests/GuestContext";
 import { formatBytes, useAttachmentConfig, type Uploader } from "@/hooks/useAttachments";
 
@@ -12,7 +13,12 @@ const ACCEPT = Object.keys(ALLOWED_FILE_TYPES).map((extension) => `.${extension}
 // File uploads PRD (FR-1, NFR-5): wraps a composer's text field so files can
 // be dropped on it or pasted into it, adds an "Attach files" button, and lists
 // the files with progress, errors and remove. Hidden when uploads are off.
-export function AttachmentComposer({ uploader, disabled = false, children }: { uploader: Uploader; disabled?: boolean; children: ReactNode }) {
+export function AttachmentComposer({ uploader, disabled = false, actions, children }: {
+  uploader: Uploader; disabled?: boolean; children: ReactNode;
+  // The form's own buttons, on one line with "Attach files" under the field
+  // (the reply box, arch redesign FR-28). The line is there with uploads off too.
+  actions?: ReactNode;
+}) {
   const config = useAttachmentConfig();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -48,13 +54,13 @@ export function AttachmentComposer({ uploader, disabled = false, children }: { u
   >
     {children}
     {enabled ? <>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
+      {actions ? null : <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" disabled={disabled} onClick={() => inputRef.current?.click()} className="inline-flex min-h-10 items-center gap-2 rounded-sm px-2.5 text-sm font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60">
           <Paperclip size={16} aria-hidden="true" /> Attach files
         </button>
         <span className="text-xs text-text-muted max-sm:hidden">or drop or paste them here · up to 10 MB each</span>
-        <input ref={inputRef} type="file" multiple accept={ACCEPT} hidden tabIndex={-1} aria-hidden="true" onChange={(event) => { uploader.add(filesFrom(event.target.files)); event.target.value = ""; }} />
-      </div>
+      </div>}
+      <input ref={inputRef} type="file" multiple accept={ACCEPT} hidden tabIndex={-1} aria-hidden="true" onChange={(event) => { uploader.add(filesFrom(event.target.files)); event.target.value = ""; }} />
       <p id={statusId} role="status" className="sr-only">{uploadingCount ? `Uploading ${uploadingCount} ${uploadingCount === 1 ? "file" : "files"}` : ""}</p>
       {uploader.notice ? <p role="alert" className="mt-2 text-sm text-danger">{uploader.notice}</p> : null}
       {uploader.items.length ? <ul aria-label="Attached files" className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -81,5 +87,9 @@ export function AttachmentComposer({ uploader, disabled = false, children }: { u
         })}
       </ul> : null}
     </> : null}
+    {actions ? <div className="mt-2.5 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 border-t border-border py-2.5 pl-[18px] pr-2.5">
+      {enabled ? <button type="button" disabled={disabled} onClick={() => inputRef.current?.click()} title="Up to 10 MB each" className={`${textAction} disabled:opacity-60`}>Attach files</button> : null}
+      {actions}
+    </div> : null}
   </div>;
 }

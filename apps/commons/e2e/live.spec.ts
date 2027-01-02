@@ -96,9 +96,10 @@ test.describe("a live discussion", () => {
     const thread = maya.page.getByRole("list", { name: "Replies" });
     await expect(thread.getByText("Earlier point 24")).toBeAttached();
     const reading = thread.getByText("Earlier point 6:");
-    await reading.scrollIntoViewIfNeeded();
     const draft = maya.page.getByRole("region", { name: "Add your perspective" }).getByRole("textbox").first();
     await draft.fill("Half a thought about retries");
+    // She goes back up to read before finishing; the newest replies end the thread, out of sight.
+    await reading.scrollIntoViewIfNeeded();
     const before = (await reading.boundingBox())!.y;
 
     await sam.page.goto(path);

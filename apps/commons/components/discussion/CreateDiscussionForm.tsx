@@ -74,7 +74,7 @@ export function CreateDiscussionForm({ workspaceId, onCancel, open = true, initi
   };
 
   return (
-    <form onSubmit={onSubmit} className="max-w-3xl space-y-4" noValidate>
+    <form onSubmit={onSubmit} className="max-w-3xl space-y-5" noValidate>
       <div>
         <label htmlFor="discussion-title" className="block text-sm font-semibold text-text-primary">Title</label>
         <MentionTextarea
@@ -84,7 +84,7 @@ export function CreateDiscussionForm({ workspaceId, onCancel, open = true, initi
           value={title}
           onInsert={(value) => form.setValue("title", value, { shouldDirty: true, shouldValidate: true })}
           id="discussion-title"
-          className="mt-2 min-h-11 w-full rounded-[10px] border border-control-border bg-surface px-3.5 text-base text-text-primary placeholder:text-text-muted hover:border-text-muted focus-visible:border-brand-link focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-focus-ring disabled:opacity-60"
+          className="mt-2 min-h-11 w-full rounded-sm border border-control-border bg-surface px-3.5 text-base text-text-primary placeholder:text-text-muted disabled:opacity-60"
           placeholder="What needs a conversation?"
           aria-invalid={Boolean(form.formState.errors.title)}
           aria-describedby={form.formState.errors.title ? "discussion-title-error" : undefined}
@@ -94,7 +94,7 @@ export function CreateDiscussionForm({ workspaceId, onCancel, open = true, initi
         {form.formState.errors.title ? <p id="discussion-title-error" role="alert" className="mt-1.5 text-sm text-danger">Please add a clear title within the allowed length.</p> : null}
       </div>
       <div>
-        <label htmlFor="discussion-body" className="block text-sm font-semibold text-text-primary">Context</label>
+        <label htmlFor="discussion-body" className="mb-2 block text-sm font-semibold text-text-primary">Context</label>
         <AttachmentComposer uploader={uploader} disabled={busy}>
         <MarkdownField>
         <MentionTextarea
@@ -103,7 +103,7 @@ export function CreateDiscussionForm({ workspaceId, onCancel, open = true, initi
           value={form.watch("body")}
           onInsert={(value) => form.setValue("body", value, { shouldDirty: true, shouldValidate: true })}
           id="discussion-body"
-          className="mt-2 min-h-32 w-full resize-y rounded-[10px] border border-control-border bg-surface px-3.5 py-3 text-sm leading-6 text-text-primary placeholder:text-text-muted hover:border-text-muted focus-visible:border-brand-link focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-focus-ring disabled:opacity-60"
+          className="min-h-32 w-full resize-y rounded-sm border border-control-border bg-surface px-3.5 py-2.5 text-[1.0625rem] leading-[1.5] text-text-primary placeholder:text-text-muted disabled:opacity-60"
           placeholder="Share the background, question, or update so others can contribute."
           rows={5}
           aria-invalid={Boolean(form.formState.errors.body)}
@@ -120,10 +120,10 @@ export function CreateDiscussionForm({ workspaceId, onCancel, open = true, initi
         {form.formState.errors.body ? <p id="discussion-body-error" role="alert" className="mt-1.5 text-sm text-danger">Please add some context within the allowed length.</p> : null}
       </div>
       {blocked && uploadBlocker(uploader) ? <p role="alert" className="text-sm text-danger">{uploadBlocker(uploader)}</p> : null}
-      {createDiscussion.error ? <p role="alert" className="rounded-[10px] border-l-2 border-danger bg-surface-subtle px-3 py-2.5 text-sm text-danger">{discussionActionError(createDiscussion.error, "Your discussion could not be published. Your draft is still here; please try again.")}</p> : null}
+      {createDiscussion.error ? <p role="alert" className="border-l-2 border-danger bg-surface-subtle px-3 py-2.5 text-sm text-danger">{discussionActionError(createDiscussion.error, "Your discussion could not be published. Your draft is still here; please try again.")}</p> : null}
       {posted ? (
-        <p role="status" className="rounded-[10px] border-l-2 border-success bg-callout px-3 py-2.5 text-sm text-text-secondary">
-          Discussion published. <Link href={`/workspace/${workspaceId}/discussions/${posted.id}`} className="font-semibold text-brand-link hover:text-brand-link-hover">Open {posted.title}</Link>
+        <p role="status" className="border-l-2 border-success bg-callout px-3 py-2.5 text-sm text-text-secondary">
+          Discussion published. <Link href={`/workspace/${workspaceId}/discussions/${posted.id}`} className="font-semibold text-brand-link underline decoration-1 underline-offset-4 hover:decoration-2">Open {posted.title}</Link>
         </p>
       ) : null}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">

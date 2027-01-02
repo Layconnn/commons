@@ -170,11 +170,11 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
     {/* H6 slots (below the question): intelligence rows replace their own placeholder with one line. */}
     <SimilarDecisionsForForm workspaceId={workspaceId} control={form.control} />{check.dialog}
     {/* /H6 slots */}
-    <fieldset disabled={busy} className="min-w-0 border-t border-border-subtle pt-5">
+    <fieldset disabled={busy} className="@container min-w-0 border-t border-border-subtle pt-5">
       <legend className="sr-only">Confidence, reversibility and revisit date</legend>
       <p className="text-sm font-medium text-text-primary">How sure, how reversible, and when to look again</p>
       <p className="mt-1 text-xs leading-5 text-text-muted">Optional. You become the owner; stewards can change these later.</p>
-      <div className="mt-3 grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-3 grid min-w-0 gap-4 @min-[30rem]:grid-cols-2 @min-[46rem]:grid-cols-3">
         <div className="min-w-0">
           <label htmlFor="propose-decision-confidence" className="block text-sm font-medium text-text-primary">Confidence</label>
           <select id="propose-decision-confidence" value={confidence} onChange={(event) => setConfidence(event.target.value as DecisionConfidence | "")} className={selectClass}>
@@ -189,12 +189,12 @@ export function CreateDecisionForm({ workspaceId, discussionId, discussionTitle,
             {DECISION_REVERSIBILITIES.map((value) => <option key={value} value={value}>{REVERSIBILITY_LABELS[value]}</option>)}
           </select>
         </div>
-        <div className="min-w-0 sm:col-span-2 xl:col-span-1">
+        <div className="min-w-0 @min-[30rem]:col-span-2 @min-[46rem]:col-span-1">
           <label htmlFor="propose-decision-revisit" className="block text-sm font-medium text-text-primary">Revisit on</label>
           <input id="propose-decision-revisit" type="date" min={tomorrowInput()} value={revisitAt} onChange={(event) => setRevisitAt(event.target.value)} aria-describedby="propose-decision-revisit-picks" className={`${selectClass} pr-3`} />
           <div id="propose-decision-revisit-picks" role="group" aria-label="Revisit in" className="mt-2 flex flex-wrap gap-1.5">
-            {REVISIT_QUICK_PICKS.map((months) => <button key={months} type="button" onClick={() => setRevisitAt(monthsFromNowInput(months))} className="min-h-8 rounded-full border border-border-subtle px-2.5 text-xs text-text-secondary hover:bg-surface-hover hover:text-text-primary">{months === 12 ? "1 year" : `${months} ${months === 1 ? "month" : "months"}`}</button>)}
-            {revisitAt ? <button type="button" onClick={() => setRevisitAt("")} className="min-h-8 rounded-full px-2.5 text-xs text-brand-link hover:bg-surface-hover">Clear</button> : null}
+            {REVISIT_QUICK_PICKS.map((months) => <button key={months} type="button" onClick={() => setRevisitAt(monthsFromNowInput(months))} className="min-h-8 rounded-sm border border-control-border px-2.5 pointer-coarse:min-h-11 text-xs text-text-secondary hover:bg-surface-hover hover:text-text-primary">{months === 12 ? "1 year" : `${months} ${months === 1 ? "month" : "months"}`}</button>)}
+            {revisitAt ? <button type="button" onClick={() => setRevisitAt("")} className="min-h-8 rounded-sm px-2.5 pointer-coarse:min-h-11 text-xs text-brand-link hover:bg-surface-hover">Clear</button> : null}
           </div>
         </div>
       </div>

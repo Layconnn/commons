@@ -300,7 +300,7 @@ export function WorkspaceHome({ workspaceId }: { workspaceId: string }) {
               </div>
             ) : null}
             {recent.length > 0 ? (
-              <ol className="canopy-rise m-0 list-none border-y border-border p-0">
+              <ol className="canopy-rise @container m-0 list-none border-y border-border p-0">
                 {recent.map((item) => <DiscussionRow key={item.id} discussion={item} workspaceId={workspaceId} />)}
               </ol>
             ) : null}
