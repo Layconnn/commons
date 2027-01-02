@@ -125,7 +125,8 @@ test("the owner requires two-step: open pages ask for it live, and open again af
   await amy.page.setViewportSize(wide);
   const guests = await amy.context.newPage();
   await guests.goto(`/workspace/${workspace.id}/settings/guests`);
-  await expect(guests.getByRole("rowheader").filter({ hasText: "Gus" }).getByText("No two-step", { exact: true })).toBeVisible({ timeout: 20_000 });
+  // The state is a column where there is room for it, and always in "View details".
+  await expect(guests.getByRole("row").filter({ hasText: "Gus" }).getByText("No two-step", { exact: true })).toHaveCount(1, { timeout: 20_000 });
   problems.push(...await check(guests, "guests"));
   await guests.close();
   problems.push(...await check(sam.page, "gate"));

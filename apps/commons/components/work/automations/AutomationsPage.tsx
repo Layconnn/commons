@@ -2,7 +2,7 @@
 
 import { AlertTriangle, ArrowUpDown, LayoutTemplate, Link2, PanelRightOpen, Pencil, Plus, Power, ScrollText, Trash2, X, Zap, ZapOff } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useRef, useId, useState } from "react";
 
 import type { AutomationTemplate, AutomationView, RuleDefinition } from "@repo/validators/automation";
 import { timeAgo } from "@/components/activity/RecentActivity";
@@ -195,9 +195,12 @@ export function AutomationsPage({ workspaceId }: { workspaceId: string }) {
     router.replace(`/workspace/${workspaceId}/automations${automationId ? `?rule=${automationId}` : ""}`, { scroll: false });
   };
 
-  // A rule deleted elsewhere leaves the detail.
+  // A rule deleted elsewhere leaves the detail. A rule just saved may not be
+  // in the list yet, so only one that was here counts.
+  const shownId = useRef<string | null>(null);
   useEffect(() => {
-    if (requested && rules.data && !selected) router.replace(`/workspace/${workspaceId}/automations`, { scroll: false });
+    if (selected) shownId.current = selected.id;
+    else if (requested && rules.data && shownId.current === requested) router.replace(`/workspace/${workspaceId}/automations`, { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requested, rules.data, selected]);
 

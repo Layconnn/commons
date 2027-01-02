@@ -19,7 +19,6 @@ const PHONE = { width: 390, height: 844 };
 
 const board = (page: Page) => page.getByRole("region", { name: /board, grouped by status/ });
 const column = (page: Page, name: string) => board(page).getByRole("region", { name, exact: true });
-const card = (page: Page, key: string) => board(page).getByRole("article", { name: key, exact: true });
 const rules = (page: Page) => page.getByRole("table", { name: "Rules" });
 const noPageScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 

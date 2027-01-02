@@ -126,7 +126,8 @@ test("GitHub links: a signed pull request naming the key links the task live, an
     await expectLive(member.page, async () => {
       const links = member.page.getByRole("table", { name: "GitHub links" });
       await expect(links.getByRole("link", { name: /^Pull request: .*Add the search index/ })).toBeVisible({ timeout: LIVE_WITHIN });
-      await expect(links.getByText("Open", { exact: true })).toBeVisible();
+      // The state has no column on a phone; it is in the details there.
+      await expect(links.getByText("Open", { exact: true })).toHaveCount(1);
       await expect(links).toContainText("Closes this task");
     });
   }
