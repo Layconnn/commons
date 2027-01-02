@@ -72,7 +72,7 @@ function VerdictRow({ item, workspaceId, decisionId, steward, onDismiss, dismiss
   const cites = item.cites.map((n) => (n === 1
     ? { n, label: "This decision", href: `#checks` }
     : { n, label: decisionName(item.candidate), href: item.candidate.href }));
-  return <li className="canopy-row border-t border-border-subtle px-4 py-3.5 first:border-t-0">
+  return <li className="canopy-row border-t border-border py-4 first:border-t-0">
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       <StatusPill tone={TONE[item.verdict]}>{VERDICT_LABELS[item.verdict]}</StatusPill>
       <DecisionStatus status={item.candidate.status} />
@@ -85,7 +85,7 @@ function VerdictRow({ item, workspaceId, decisionId, steward, onDismiss, dismiss
     </a>
     <p className="m-0 mt-0.5 text-xs text-text-muted">{candidateMeta(item.candidate)}</p>
     <VerdictReason reason={item.reason}>
-      {cites.length ? <span className="ml-1 inline-flex flex-wrap gap-1 align-baseline">{cites.map((cite) => <a key={cite.n} href={cite.href} {...(cite.n === 1 ? {} : { target: "_blank", rel: "noreferrer" })} aria-label={`Source ${cite.n}: ${cite.label}`} className="inline-grid min-h-6 min-w-6 place-items-center rounded-md border border-border-subtle bg-surface px-1 text-xs text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">{cite.n}</a>)}</span> : null}
+      {cites.length ? <span className="ml-1 inline-flex flex-wrap gap-1 align-baseline">{cites.map((cite) => <a key={cite.n} href={cite.href} {...(cite.n === 1 ? {} : { target: "_blank", rel: "noreferrer" })} aria-label={`Source ${cite.n}: ${cite.label}`} className="inline-grid min-h-6 min-w-6 place-items-center rounded-sm border border-border bg-surface px-1 text-xs text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">{cite.n}</a>)}</span> : null}
     </VerdictReason>
     {steward && item.id && !item.dismissed ? <div className="mt-2.5 flex flex-wrap items-center gap-2">
       <LinkControl workspaceId={workspaceId} decisionId={decisionId} candidateId={item.candidate.id} question={item.candidate.question} />
@@ -138,20 +138,20 @@ export function DecisionChecks({ workspaceId, decisionId }: { workspaceId: strin
         {checkAgain.isPending ? "Checking..." : "Check again"}
       </Button> : null}
     </div>
-    <div className="mt-3 overflow-hidden rounded-sm border border-border-subtle bg-surface">
-      <p className="m-0 flex min-w-0 flex-wrap items-center gap-2 border-b border-border-subtle bg-surface-subtle px-4 py-2.5 text-xs text-text-secondary">
+    <div className="mt-3 border-y border-border">
+      <p className="m-0 flex min-w-0 flex-wrap items-center gap-2 border-b border-border py-2.5 text-sm text-text-secondary">
         <ShieldCheck size={15} aria-hidden="true" className={summary.checked && !summary.stale ? "text-brand-link" : "text-text-muted"} />
         <span data-testid="checks-summary">{summary.text}</span>
-        {view.dismissed ? <button type="button" onClick={() => setShowDismissed((value) => !value)} aria-expanded={showDismissed} className="ml-auto min-h-6 rounded-md px-1.5 text-xs font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
+        {view.dismissed ? <button type="button" onClick={() => setShowDismissed((value) => !value)} aria-expanded={showDismissed} className="ml-auto min-h-6 rounded-sm px-1.5 text-xs font-medium text-brand-link hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
           {showDismissed ? "Hide dismissed" : `${view.dismissed} dismissed`}
         </button> : null}
       </p>
-      {checkAgain.error ? <p role="alert" className="m-0 border-b border-border-subtle px-4 py-2.5 text-sm text-danger">{checkAgain.error.message || "Could not check this decision. Try again."}</p> : null}
-      {dismiss.error ? <p role="alert" className="m-0 border-b border-border-subtle px-4 py-2.5 text-sm text-danger">{dismiss.error.message || "Could not dismiss that check."}</p> : null}
+      {checkAgain.error ? <p role="alert" className="m-0 border-b border-border py-2.5 text-sm text-danger">{checkAgain.error.message || "Could not check this decision. Try again."}</p> : null}
+      {dismiss.error ? <p role="alert" className="m-0 border-b border-border py-2.5 text-sm text-danger">{dismiss.error.message || "Could not dismiss that check."}</p> : null}
       {shown.length ? <ul aria-label="Check results" className="m-0 list-none p-0">
         {shown.map((item) => <VerdictRow key={item.id ?? item.candidate.id} item={item} workspaceId={workspaceId} decisionId={decisionId} steward={steward} dismissing={dismiss.isPending} onDismiss={(checkId) => dismiss.mutate({ workspaceId, checkId })} />)}
       </ul> : summary.checked ? <p className="m-0 px-4 py-3.5 text-sm text-text-secondary">No possible duplicates or contradictions found.</p> : null}
-      {!summary.checked && view.similar.length ? <div className="border-t border-border-subtle px-4 py-3">
+      {!summary.checked && view.similar.length ? <div className="border-t border-border py-4">
         <p id="checks-similar-heading" className="type-canopy-label m-0 text-xs">Similar decisions</p>
         <SimilarDecisionList items={view.similar} labelledBy="checks-similar-heading" />
       </div> : null}

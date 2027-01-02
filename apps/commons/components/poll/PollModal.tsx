@@ -40,9 +40,9 @@ export function PollModal({ titleId, label, title, description, busy, onClose, c
       <h2 id={titleId} className={`${dialogTitleClasses} mt-1.5`}>{title}</h2>
       {description ? <div id={`${titleId}-description`} className="mt-2 wrap-anywhere text-sm leading-6 text-text-secondary">{description}</div> : null}
       {children}
-      <div className="mt-6 flex flex-col-reverse gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">{footer}</div>
+      <div className="mt-6 flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">{footer}</div>
     </div>
   </div>;
 }
 
-export const pollFieldClasses = "w-full min-w-0 rounded-[10px] border border-control-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted !outline-none hover:border-text-muted focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25 disabled:opacity-60";
+export const pollFieldClasses = "w-full min-w-0 rounded-sm border border-control-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted !outline-none hover:border-text-muted disabled:opacity-60";

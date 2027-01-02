@@ -32,7 +32,7 @@ export function PromoteMessageDialog({ workspaceId, conversation }: { workspaceI
   if (!source) return null;
   const isPrivate = conversation.kind !== "PUBLIC_CHANNEL";
   return <Modal title="Propose a decision" description="The decision links back to the message for people who can see this conversation." onClose={close} size="wide" initialFocus="[name=question]">
-    {isPrivate ? <p role="note" className="mb-4 flex items-start gap-2 rounded-[10px] border-l-2 border-attention bg-attention-soft px-3.5 py-2.5 text-sm leading-6 text-text-primary">
+    {isPrivate ? <p role="note" className="mb-4 flex items-start gap-2 rounded-sm border-l-2 border-attention bg-attention-soft px-3.5 py-2.5 text-sm leading-6 text-text-primary">
       <TriangleAlert size={16} aria-hidden="true" className="mt-1 shrink-0 text-attention-text" />
       {ERROR_COPY.privatePromote(workspace.data?.name ?? "this workspace")}
     </p> : null}

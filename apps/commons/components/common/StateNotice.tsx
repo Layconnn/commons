@@ -11,9 +11,9 @@ export function LoadingState({ label = "Loading..." }: { label?: string }) {
 
 export function EmptyState({ title, description }: { title: string; description?: string }) {
   return (
-    <div role="status" className="min-w-0 wrap-anywhere rounded-2xl border border-dashed border-border px-5 py-5 text-text-primary">
-      <p className="font-serif text-[1.25rem] leading-snug">{title}</p>
-      {description ? <p className="mt-1 text-sm text-text-secondary">{description}</p> : null}
+    <div role="status" className="min-w-0 wrap-anywhere border-y border-border py-6 text-text-primary">
+      <p className="type-card-title m-0">{title}</p>
+      {description ? <p className="m-0 mt-1.5 max-w-[66ch] text-text-secondary">{description}</p> : null}
     </div>
   );
 }

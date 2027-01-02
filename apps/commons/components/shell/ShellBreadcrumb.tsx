@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { parseFilters, serializeFilters } from "@/lib/decision-filters";
+import { trpc } from "@/lib/trpc/api-client";
 
 // Where you are, in the top bar (arch redesign FRD, FR-24): the workspace, then
 // its section. Inside a section its name leads back to the list; from a
@@ -30,6 +31,17 @@ const crumb = "underline decoration-1 underline-offset-4 hover:decoration-2 hove
 function DecisionsCrumb({ href }: { href: string }) {
   const filters = serializeFilters(parseFilters(useSearchParams()).filters);
   return <Link href={filters ? `${href}?${filters}` : href} className={crumb}>Decisions</Link>;
+}
+
+// A conversation's section: Channels has a list to go back to; direct messages
+// live in the side menu only. The page asks for the conversation; this reads
+// the same answer and never asks itself.
+function ConversationCrumb({ workspaceId, conversationId }: { workspaceId: string; conversationId: string }) {
+  const draft = conversationId === "new";
+  const kind = trpc.conversation.get.useQuery({ workspaceId, conversationId }, { enabled: false }).data?.kind;
+  if (!kind && !draft) return null;
+  const channel = kind === "PUBLIC_CHANNEL" || kind === "PRIVATE_CHANNEL";
+  return <span><span aria-hidden="true"> / </span>{channel ? <Link href={`/workspace/${workspaceId}/channels`} className={crumb}>Channels</Link> : "Direct messages"}</span>;
 }
 
 export function ShellBreadcrumb({ pathname, workspaceId, workspaceName, guest, held = false }: {
@@ -63,5 +75,6 @@ export function ShellBreadcrumb({ pathname, workspaceId, workspaceName, guest, h
 
   return <nav aria-label="Breadcrumb" className="min-w-0 text-[0.9375rem] leading-normal text-text-secondary">
     {trail.map(([key, item], index) => <span key={key}>{index ? <span aria-hidden="true"> / </span> : null}{item}</span>)}
+    {workspaceId && !guest && segment === "c" && deeper[0] ? <ConversationCrumb workspaceId={workspaceId} conversationId={deeper[0]} /> : null}
   </nav>;
 }

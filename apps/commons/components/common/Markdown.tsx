@@ -86,7 +86,8 @@ function CodeBlock({ language, code }: { language: string | null; code: string }
     }).catch(() => undefined);
     return () => { active = false; };
   }, [code, language]);
-  return <pre className="md-code" data-language={language ?? undefined}>
+  // Long lines scroll sideways, so the block takes focus and the arrow keys.
+  return <pre tabIndex={0} className="md-code focus-visible:outline-2 focus-visible:outline-focus-ring" data-language={language ?? undefined}>
     {html !== null
       ? <code className={`hljs language-${language}`} dangerouslySetInnerHTML={{ __html: html }} />
       : <code className={language ? `language-${language}` : undefined}>{code}</code>}

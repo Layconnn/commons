@@ -11,7 +11,7 @@ import { IntelligenceShell } from "@/components/intelligence/IntelligenceShell";
 import { SourceList } from "@/components/intelligence/SourceList";
 import { useAiState } from "@/components/intelligence/useAiState";
 import { Button } from "@/components/ui/Button";
-import { SectionLabel } from "@/components/ui/Canopy";
+import { textAction } from "@/components/ui/textAction";
 import { useWorkspaceDetail } from "@/hooks/useWorkspace";
 import { trpc } from "@/lib/trpc/api-client";
 
@@ -138,26 +138,26 @@ export function AskPage({ workspaceId }: { workspaceId: string }) {
   return <IntelligenceShell
     title="Ask"
     description={<>Ask about decisions, discussions, channels and pages in {workspaceName}. Answers cite their sources.</>}
-    actions={entries.length ? <Button variant="ghost" size="sm" onClick={clear}>Clear</Button> : undefined}
-    aside={rail && ai.data?.state !== "hidden" ? <div className="sticky top-20 hidden xl:block">
-      <SectionLabel as="h2">Sources of the latest answer</SectionLabel>
-      <div className="mt-3"><SourceList sources={rail.answer.sources} skippedPrivate={rail.answer.skippedPrivate} /></div>
+    actions={entries.length ? <button type="button" className={textAction} onClick={clear}>Clear</button> : undefined}
+    aside={rail && ai.data?.state !== "hidden" ? <div className="sticky top-8 hidden xl:block">
+      <h2 className="sr-only">Sources of the latest answer</h2>
+      <div><SourceList sources={rail.answer.sources} skippedPrivate={rail.answer.skippedPrivate} /></div>
     </div> : undefined}
   >
     <AiAvailability workspaceId={workspaceId} feature="ASK">
       <p role="status" aria-live="polite" className="sr-only">{announcement}</p>
 
-      {entries.length || pending ? <ol aria-label="Questions and answers" className="m-0 flex list-none flex-col gap-8 p-0">
-        {entries.map((entry) => <li key={entry.id} className="canopy-rise flex min-w-0 flex-col gap-3">
+      {entries.length || pending ? <ol aria-label="Questions and answers" className="m-0 flex list-none flex-col gap-10 p-0">
+        {entries.map((entry) => <li key={entry.id} className="canopy-rise flex min-w-0 flex-col gap-3 border-border not-first:border-t not-first:pt-6">
           <Question text={entry.question} scope={entry.scope} />
           <AskAnswer workspaceId={workspaceId} question={entry.question} answer={entry.answer}
             onFollowUp={(followUp) => void submit(followUp, entry.scope)} followUpsDisabled={Boolean(pending)}
             sourcesClassName={entry === rail ? "xl:hidden" : ""} />
         </li>)}
-        {pending ? <li className="flex min-w-0 flex-col gap-3">
+        {pending ? <li className="flex min-w-0 flex-col gap-3 border-border not-first:border-t not-first:pt-6">
           <Question text={pending.question} scope={pending.scope} />
-          <div className="border-l-2 border-border pl-4 sm:pl-5">
-            <p role="status" className="m-0 flex items-center gap-2.5 text-[0.875rem] text-text-secondary">
+          <div className="min-w-0">
+            <p role="status" className="m-0 flex items-center gap-2.5 text-text-secondary">
               <span aria-hidden="true" className="size-3.5 animate-spin rounded-full border-2 border-border border-t-live motion-reduce:animate-none" />
               Searching the record…
             </p>
@@ -168,21 +168,21 @@ export function AskPage({ workspaceId }: { workspaceId: string }) {
             </div>
           </div>
         </li> : null}
-      </ol> : <div className="rounded-2xl border border-dashed border-border px-5 py-6">
-        <p className="m-0 flex items-center gap-2 font-serif text-[1.25rem] leading-snug text-text-primary"><Sparkles size={18} aria-hidden="true" className="text-text-muted" />What would you like to know?</p>
-        <p className="m-0 mt-1.5 max-w-[60ch] text-sm leading-6 text-text-secondary">Ask in plain words, such as “What did we decide about search?” or “Why did we pick Postgres?”. Commons reads what you can open and cites every source.</p>
+      </ol> : <div>
+        <p className="type-section-title m-0">What would you like to know?</p>
+        <p className="m-0 mt-2 max-w-[66ch] text-text-secondary">Ask in plain words, such as “What did we decide about search?” or “Why did we pick Postgres?”. Commons reads what you can open and cites every source.</p>
       </div>}
 
-      <form onSubmit={onSubmit} aria-label="Ask Commons" className={`${entries.length || pending ? "mt-8" : "mt-5"} canopy-field-frame rounded-2xl border border-border-subtle bg-surface p-3 shadow-card sm:p-4`}>
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="type-canopy-label text-[11px]">Asking about</span>
-          <span className="inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-full bg-surface-active py-0.5 pl-2.5 pr-1 text-xs font-medium text-text-secondary">
-            <ScopeIcon size={13} aria-hidden="true" className="shrink-0" />
+      <form onSubmit={onSubmit} aria-label="Ask Commons" className={`${entries.length || pending ? "mt-10" : "mt-6"} canopy-field-frame rounded-sm border border-control-border bg-surface`}>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 px-[18px] pt-3.5 text-sm">
+          <span className="font-semibold text-text-primary">Asking about</span>
+          <span className="inline-flex min-h-8 max-w-full items-center gap-1.5 text-text-secondary">
+            <ScopeIcon size={15} aria-hidden="true" className="shrink-0" />
             <span className="min-w-0 truncate">{scope ? scope.label : `Workspace · ${workspaceName}`}</span>
             {scope ? <button type="button" onClick={clearScope} aria-label={`Remove the scope ${scope.label}`}
-              className="grid size-6 shrink-0 place-items-center rounded-full text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">
-              <X size={13} aria-hidden="true" />
-            </button> : <span className="w-1.5" aria-hidden="true" />}
+              className="grid size-8 shrink-0 place-items-center rounded-sm text-text-secondary pointer-coarse:size-11 hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">
+              <X size={15} aria-hidden="true" />
+            </button> : null}
           </span>
         </div>
         <label htmlFor={fieldId} className="sr-only">{placeholder}</label>
@@ -197,12 +197,12 @@ export function AskPage({ workspaceId }: { workspaceId: string }) {
           placeholder={placeholder}
           aria-describedby={hintId}
           aria-invalid={error ? true : undefined}
-          className="canopy-inset mt-2 block w-full resize-none border-0 bg-transparent px-1 py-1.5 text-[0.9375rem] leading-6 text-text-primary placeholder:text-text-muted"
+          className="canopy-inset block w-full resize-none border-0 bg-transparent px-[18px] py-1.5 text-[1.0625rem] leading-[1.5] text-text-primary placeholder:text-text-muted"
         />
-        {error ? <p role="alert" className="m-0 mt-1 px-1 text-[0.8125rem] leading-5 text-danger">{error}</p> : null}
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-          <p id={hintId} className="m-0 px-1 text-xs text-text-muted"><span className="max-sm:hidden">Enter to ask · Shift+Enter for a new line · </span>{question.length}/{ASK_QUESTION_MAX}</p>
-          <Button type="submit" variant="primary" size="sm" disabled={Boolean(pending)}>{pending ? "Asking…" : "Ask"}</Button>
+        {error ? <p role="alert" className="m-0 px-[18px] pb-1 text-sm text-danger">{error}</p> : null}
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border py-2.5 pl-[18px] pr-2.5">
+          <p id={hintId} className="m-0 text-xs text-text-muted"><span className="max-sm:hidden">Enter to ask · Shift+Enter for a new line · </span>{question.length}/{ASK_QUESTION_MAX}</p>
+          <Button type="submit" variant="primary" disabled={Boolean(pending)} className="min-h-11">{pending ? "Asking…" : "Ask"}</Button>
         </div>
       </form>
     </AiAvailability>
@@ -211,8 +211,8 @@ export function AskPage({ workspaceId }: { workspaceId: string }) {
 
 // The member's question, with the scope it was asked in.
 function Question({ text, scope }: { text: string; scope: AskScopeChip | null }) {
-  return <div className="flex min-w-0 flex-col items-end gap-1">
-    <h2 className="m-0 max-w-[min(36rem,100%)] rounded-2xl rounded-br-md bg-surface-active px-4 py-2.5 text-[0.9375rem] font-medium leading-6 text-text-primary wrap-anywhere">{text}</h2>
-    {scope ? <p className="m-0 text-xs text-text-muted">About {scope.label}</p> : null}
+  return <div className="min-w-0">
+    <h2 className="type-section-title m-0 max-w-[40ch] text-balance wrap-anywhere">{text}</h2>
+    {scope ? <p className="m-0 mt-1 text-sm text-text-secondary">About {scope.label}</p> : null}
   </div>;
 }

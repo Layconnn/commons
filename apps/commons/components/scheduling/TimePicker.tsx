@@ -10,7 +10,7 @@ import { formatFull, formatWhen, fromLocalInput, timeProblem, toLocalInput, type
 
 export type TimeChoice = { preset: string; custom: string };
 
-const fieldClasses = "w-full min-w-0 rounded-[10px] border border-control-border bg-surface px-3 py-2 text-sm text-text-primary !outline-none focus-visible:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring/25 disabled:opacity-60";
+const fieldClasses = "w-full min-w-0 rounded-sm border border-control-border bg-surface px-3 py-2 text-sm text-text-primary !outline-none disabled:opacity-60";
 
 // The chosen instant, and why it cannot be used (null when it can).
 export function resolveChoice(choice: TimeChoice, presets: TimePreset[], timeZone: string, bounds: TimeBounds, now = new Date()): { at: Date | null; problem: string | null } {
@@ -52,7 +52,7 @@ export function TimePicker({ legend, presets, choice, onChange, timeZone, bounds
   const { problem } = resolveChoice(choice, presets, timeZone, bounds);
   const min = toLocalInput(new Date(now.getTime() + bounds.minAheadMs), timeZone);
   const max = toLocalInput(new Date(now.getTime() + bounds.maxAheadMs), timeZone);
-  const optionClasses = (selected: boolean) => `flex min-h-11 min-w-0 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm transition-colors duration-150 ease-out focus-within:outline-2 focus-within:outline-focus-ring ${selected ? "border-brand-link bg-callout text-text-primary" : "border-border-subtle bg-surface hover:bg-surface-hover"}`;
+  const optionClasses = (selected: boolean) => `flex min-h-11 min-w-0 cursor-pointer items-center gap-3 rounded-sm border px-3 py-2 text-sm transition-colors duration-150 ease-out focus-within:outline-2 focus-within:outline-focus-ring ${selected ? "border-brand-link bg-callout text-text-primary" : "border-border bg-surface hover:bg-surface-hover"}`;
   return <fieldset className="min-w-0" disabled={disabled}>
     <legend className="mb-2 text-sm font-medium text-text-primary">{legend}</legend>
     <div className="grid min-w-0 gap-2 sm:grid-cols-2">

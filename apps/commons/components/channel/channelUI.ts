@@ -3,9 +3,9 @@ import { CHANNEL_NAME_PATTERN, normalizeChannelName } from "@repo/validators/con
 // Shared words and classes for the channel screens (real time FRD, F1 to F3,
 // States and copy).
 
-export const fieldClasses = "w-full min-w-0 rounded-[10px] border border-control-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:border-focus-ring focus-visible:!outline-none focus-visible:ring-2 focus-visible:ring-focus-ring/25 disabled:opacity-70";
+export const fieldClasses = "w-full min-w-0 rounded-sm border border-control-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted disabled:opacity-70";
 
-export const noticeClasses = "rounded-[10px] border-l-2 px-3 py-2 text-sm";
+export const noticeClasses = "rounded-sm border-l-2 px-3 py-2 text-sm";
 
 // What typing a name becomes (F1): lower case, spaces as hyphens, no "#".
 export function previewChannelName(raw: string): string {

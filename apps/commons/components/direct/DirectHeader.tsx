@@ -65,16 +65,16 @@ export function DirectHeader({ workspaceId, conversation }: DirectHeaderProps) {
   const shown = people.slice(0, 3);
   const hideError = directError(hide.error, "Could not close the conversation. Please try again.");
 
-  return <div className="flex min-w-0 items-center gap-3 pt-1">
+  return <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
     {conversation.kind === "GROUP" ? <span aria-hidden="true" className="flex shrink-0 -space-x-2">
-      {shown.map((person) => <UserAvatar key={person.id} name={person.label} photo={person.avatarKey} className="size-8 ring-2 ring-canvas" />)}
+      {shown.map((person) => <UserAvatar key={person.id} name={person.label} photo={person.avatarKey} className="size-10 ring-2 ring-canvas" />)}
     </span> : <span className="relative shrink-0">
-      <UserAvatar name={people[0]?.label ?? conversation.label} photo={people[0]?.avatarKey} className="size-9" />
+      <UserAvatar name={people[0]?.label ?? conversation.label} photo={people[0]?.avatarKey} className="size-11" />
       {people[0] ? <PresenceDot workspaceId={workspaceId} userId={people[0].id} label={people[0].label} className="absolute -bottom-0.5 -right-0.5" /> : null}
     </span>}
-    <div className="min-w-0 flex-1">
-      <p className="truncate text-base font-semibold leading-6 text-text-primary" aria-hidden="true">{conversation.label}</p>
-      <p className="truncate text-xs text-text-muted">{subtitle(conversation)}</p>
+    <div className="min-w-0 flex-[1_1_10rem]">
+      <p className="type-canopy-title m-0 line-clamp-2 wrap-anywhere text-[1.5rem] sm:text-[2rem]" aria-hidden="true">{conversation.label}</p>
+      <p className="m-0 mt-0.5 truncate text-text-secondary">{subtitle(conversation)}</p>
       {conversation.kind === "GROUP" ? <ul aria-label="People in this conversation" className="sr-only">
         {people.map((person) => <li key={person.id}>{person.label}</li>)}
       </ul> : null}
@@ -82,7 +82,7 @@ export function DirectHeader({ workspaceId, conversation }: DirectHeaderProps) {
     <Menu.Root positioning={{ placement: "bottom-end", strategy: "fixed" }}>
       <Menu.Trigger asChild>
         <button type="button" aria-label="Conversation options" title="Conversation options"
-          className="grid size-9 shrink-0 place-items-center rounded-lg text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">
+          className="grid size-9 shrink-0 place-items-center pointer-coarse:size-11 rounded-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring">
           <Ellipsis size={18} aria-hidden="true" />
         </button>
       </Menu.Trigger>
@@ -99,7 +99,7 @@ export function DirectHeader({ workspaceId, conversation }: DirectHeaderProps) {
         </Menu.Positioner>
       </Portal>
     </Menu.Root>
-    {hideError ? <p role="alert" className="text-xs text-danger">{hideError}</p> : null}
+    {hideError ? <p role="alert" className="m-0 w-full text-sm text-danger">{hideError}</p> : null}
     {leaving ? <LeaveDialog workspaceId={workspaceId} conversation={conversation} onClose={() => setLeaving(false)} /> : null}
   </div>;
 }

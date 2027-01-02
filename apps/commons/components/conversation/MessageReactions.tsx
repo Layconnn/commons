@@ -42,11 +42,11 @@ export function ReactionPicker({ reactions, onPick, onClose, className = "" }: {
         buttons[(index + (event.key === "ArrowRight" ? 1 : buttons.length - 1)) % buttons.length]?.focus();
       }
     }}
-    className={`z-30 flex gap-0.5 rounded-xl border border-border bg-surface p-1 shadow-float ${className}`}
+    className={`z-30 flex gap-0.5 rounded-sm border border-control-border bg-surface p-1 shadow-float ${className}`}
   >
     {REACTION_EMOJI.map((emoji) => {
       const mine = reactions.some((item) => item.emoji === emoji && item.mine);
-      return <button key={emoji} type="button" role="menuitemcheckbox" aria-checked={mine} aria-label={`React with ${REACTION_NAMES[emoji]}`} onClick={() => onPick(emoji)} className={`grid size-9 place-items-center rounded-lg text-lg hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring ${mine ? "bg-surface-active" : ""}`}>{emoji}</button>;
+      return <button key={emoji} type="button" role="menuitemcheckbox" aria-checked={mine} aria-label={`React with ${REACTION_NAMES[emoji]}`} onClick={() => onPick(emoji)} className={`grid size-9 place-items-center rounded-sm text-lg hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring ${mine ? "bg-surface-active" : ""}`}>{emoji}</button>;
     })}
   </div>;
 }
@@ -75,7 +75,7 @@ export function MessageReactions({ workspaceId, messageId, reactions, canReact, 
         aria-pressed={item.mine}
         aria-label={`${REACTION_NAMES[item.emoji] ?? item.emoji} ${item.count}${item.mine ? ", you reacted" : ""}. ${who}`}
         title={who}
-        className={`inline-flex min-h-7 items-center gap-1 rounded-full border px-2 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring disabled:cursor-default motion-reduce:transition-none ${item.mine ? "border-brand-link bg-surface-active text-brand-link" : "border-border-subtle text-text-secondary hover:bg-surface-hover"}`}
+        className={`inline-flex min-h-8 items-center gap-1 rounded-sm border px-2 pointer-coarse:min-h-11 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring disabled:cursor-default motion-reduce:transition-none ${item.mine ? "border-brand-link bg-surface-active text-brand-link" : "border-control-border text-text-secondary hover:bg-surface-hover"}`}
       ><span aria-hidden="true" className="text-sm leading-none">{item.emoji}</span>{item.count}</button>;
     })}
     {canReact && reactions.length ? <button
@@ -85,7 +85,7 @@ export function MessageReactions({ workspaceId, messageId, reactions, canReact, 
       aria-expanded={picking}
       aria-label="Add reaction"
       title="Add reaction"
-      className="inline-flex size-7 items-center justify-center rounded-full text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
+      className="inline-flex size-8 items-center justify-center rounded-sm pointer-coarse:size-11 text-text-muted hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
     ><SmilePlus size={15} aria-hidden="true" /></button> : null}
     {picking ? <ReactionPicker className="absolute bottom-full left-0 mb-1" reactions={reactions} onPick={(emoji) => { toggle(emoji); setPicking(false); triggerRef.current?.focus(); }} onClose={() => setPicking(false)} /> : null}
   </div>;

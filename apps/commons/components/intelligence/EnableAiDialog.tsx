@@ -33,10 +33,10 @@ export function EnableAiDialog({ workspaceName, terms, renewing = false, busy, e
     <dl className="m-0 mt-5 space-y-3.5">
       {disclosureSections(terms).map((section) => <div key={section.title} className="border-l-2 border-callout-line pl-3">
         <dt className="text-sm font-medium text-text-primary">{section.title}</dt>
-        <dd className="m-0 mt-0.5 text-[0.8125rem] leading-6 text-text-secondary">{section.text}</dd>
+        <dd className="m-0 mt-0.5 text-sm leading-6 text-text-secondary">{section.text}</dd>
       </div>)}
     </dl>
-    <label htmlFor={checkId} className="mt-5 flex min-h-11 cursor-pointer items-start gap-3 rounded-[10px] border border-border-subtle px-3 py-2.5 hover:bg-surface-hover">
+    <label htmlFor={checkId} className="mt-5 flex min-h-11 cursor-pointer items-start gap-3 rounded-sm border border-border px-3 py-2.5 hover:bg-surface-hover">
       <input id={checkId} type="checkbox" checked={accepted} disabled={busy} onChange={(event) => setAccepted(event.target.checked)} className="mt-0.5 size-4 accent-[var(--color-brand-action)]" />
       <span className="text-sm font-medium text-text-primary">{acknowledgement(workspaceName)}</span>
     </label>
