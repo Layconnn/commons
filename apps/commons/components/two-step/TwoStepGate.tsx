@@ -52,8 +52,8 @@ export function TwoStepGate({ workspaceId, workspaceName, onSettingUp }: {
   });
 
   const alreadyOn = step === "why" && status.data?.enabled;
-  return <div className="mx-auto w-full min-w-0 max-w-[44rem] pb-10 pt-2 sm:pt-8">
-    <h1 ref={heading} tabIndex={-1} className="type-canopy-title m-0 wrap-anywhere !outline-none">
+  return <div className="w-full min-w-0 max-w-[44rem] pb-10 pt-2 sm:pt-8">
+    <h1 ref={heading} tabIndex={-1} className="type-canopy-title m-0 wrap-anywhere text-[2.125rem] sm:text-[2.875rem] !outline-none">
       {step === "codes" ? "Two-step sign-in is on" : step === "set-up" ? "Set up two-step sign-in" : `${workspaceName} requires two-step sign-in`}
     </h1>
     {step === "why" ? <>

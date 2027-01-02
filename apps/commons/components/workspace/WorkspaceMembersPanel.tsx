@@ -219,7 +219,7 @@ export function WorkspaceMembersPanel({
           <Link href={`/workspace/${workspaceId}`} className="wrap-anywhere text-brand-link underline underline-offset-2 hover:decoration-2 focus-visible:outline-2 focus-visible:outline-focus-ring">{workspace.data.name}</Link>
           {" · "}/{workspace.data.slug}
         </p>
-        <h1 className="type-canopy-title m-0 mt-1">Members</h1>
+        <h1 className="type-canopy-title m-0 mt-1 text-[2.125rem] sm:text-[2.875rem]">Members</h1>
         <p className="mt-3 max-w-[60ch] text-sm leading-6 text-text-secondary">
           The people who can contribute to this workspace and the roles they hold.
         </p>
@@ -401,7 +401,7 @@ export function WorkspaceMembersPanel({
                           </select>
                         ) : (
                           <span
-                            className="px-2.5 text-sm text-text-secondary"
+                            className="text-sm text-text-secondary @lg:px-2.5"
                           >
                             {member.role.charAt(0) +
                               member.role.slice(1).toLowerCase()}

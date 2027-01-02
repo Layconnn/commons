@@ -236,7 +236,7 @@ export function TwoStepSettings() {
       : data.enabled ? <>
         <section aria-label="Status" className="flex flex-wrap items-center gap-4 pt-6">
           <div className="min-w-0 flex-1">
-            <p className="type-card-title m-0 flex flex-wrap items-center gap-2">Authenticator app <StatusPill tone="decided" className="!py-px">On</StatusPill></p>
+            <p className="type-card-title m-0 flex flex-wrap items-center gap-2">Authenticator app <StatusPill tone="decided" className="font-sans">On</StatusPill></p>
             <p className="m-0 mt-1 text-sm text-text-secondary">Turned on {data.enabledAt ? fullDate(data.enabledAt) : ""}</p>
           </div>
         </section>
@@ -267,7 +267,7 @@ export function TwoStepSettings() {
       </> : <section aria-label="Status" className="max-w-[48rem] pt-6">
         <div className="flex flex-wrap items-start gap-4">
           <div className="min-w-0 flex-1">
-            <p className="type-card-title m-0 flex flex-wrap items-center gap-2">Authenticator app <StatusPill tone="neutral" className="!py-px">Off</StatusPill></p>
+            <p className="type-card-title m-0 flex flex-wrap items-center gap-2">Authenticator app <StatusPill tone="neutral" className="font-sans">Off</StatusPill></p>
             <p className="m-0 mt-1 max-w-[56ch] text-sm text-text-secondary">You’ll need an authenticator app on your phone. Setting up takes about a minute, and you’ll get ten recovery codes for when your phone isn’t with you.</p>
           </div>
         </div>

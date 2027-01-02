@@ -67,7 +67,7 @@ function GuestTable({ workspaceId, viewerRole, guests, canPromote, onOpen }: { w
   return <div className="@container mt-4 min-w-0"><TableFrame label="Guests">
     <table className={`${tableClasses.table} @5xl:table-fixed @max-5xl:block`}>
       <thead className="@max-5xl:sr-only">
-        <tr>{[["Guest", ""], ["Invited by", "w-[12%]"], ["Can open", "w-[20%]"], ["Ends", "w-28"], ["Last active", "w-32"]].map(([name, width]) => <th key={name} scope="col" className={`${tableClasses.th} whitespace-nowrap ${width}`}>{name}</th>)}<th scope="col" className={`${tableClasses.th} w-64`}><span className="sr-only">Actions</span></th></tr>
+        <tr>{[["Guest", ""], ["Invited by", "w-[12%]"], ["Can open", "w-[20%]"], ["Ends", "w-28"], ["Last active", "w-32"]].map(([name, width]) => <th key={name} scope="col" className={`${tableClasses.th} whitespace-nowrap ${width}`}>{name}</th>)}<th scope="col" className={`${tableClasses.th} w-72`}><span className="sr-only">Actions</span></th></tr>
       </thead>
       <tbody className="@max-5xl:block">
         {guests.map((guest) => <tr key={guest.userId} className={`${tableClasses.row} @max-5xl:block @max-5xl:py-3.5`}>
