@@ -297,7 +297,7 @@ export function WorkspaceMembersPanel({
                   } },
                   { key: "role", header: "Role", width: "w-24", from: "sm", cell: (member) => roleName(member.role) },
                   { key: "username", header: "Username", from: "details", cell: (member) => member.user.username ? `@${member.user.username}` : null },
-                  { key: "status", header: "Status", width: "w-36", from: "md", cell: (member) => <StatusText workspaceId={workspaceId} userId={member.userId} /> },
+                  { key: "status", header: "Status", width: "w-36", from: "lg", cell: (member) => <StatusText workspaceId={workspaceId} userId={member.userId} /> },
                   /* H7 slots (member teams): enterprise rows fill their own component's body. */
                   { key: "teams", header: "Teams", width: "w-40", from: "lg", cell: (member) => <MemberTeams workspaceId={workspaceId} userId={member.userId} /> },
                   /* /H7 slots */

@@ -36,7 +36,7 @@ export function ExportsTable({ label, exports }: { label: string; exports: Expor
     rowName={nameOf}
     columns={[
       { key: "export", header: "Export", cell: (entry) => <RowTitle>{nameOf(entry)}</RowTitle> },
-      { key: "status", header: "Status", width: "w-36", cell: (entry) => <StatusPill tone={STATUS[entry.status].tone}>{STATUS[entry.status].label}</StatusPill> },
+      { key: "status", header: "Status", width: "w-28", cell: (entry) => <StatusPill tone={STATUS[entry.status].tone}>{STATUS[entry.status].label}</StatusPill> },
       { key: "problem", header: "Problem", from: "details", cell: (entry) => entry.status === "FAILED" ? entry.error ?? "The export could not be prepared." : "None" },
       { key: "by", header: "Started by", width: "w-32", from: "lg", cell: (entry) => entry.requestedBy.label },
       { key: "size", header: "Size", width: "w-24", from: "lg", cell: (entry) => entry.sizeBytes && entry.status !== "FAILED" ? sizeLabel(entry.sizeBytes) : "—" },

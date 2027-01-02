@@ -72,7 +72,7 @@ export function AuditTable({ entries, onPerson }: {
       </span> },
       { key: "when", header: "When", width: "w-44", from: "sm", cell: (entry) => <When at={entry.at} /> },
       { key: "role", header: "Role", width: "w-36", from: "lg", cell: roleText, detail: roleDetail },
-      { key: "how", header: "How", width: "w-32", from: "lg", cell: (entry) => viaLabel(entry.via.kind, entry.via.label) },
+      { key: "how", header: "How", width: "w-32", from: "xl", cell: (entry) => viaLabel(entry.via.kind, entry.via.label) },
       { key: "more", header: "Changes", from: "details", cell: (entry) => entry.details ? <AuditDetails details={entry.details} /> : "Nothing else was recorded" },
     ]}
     details="button"

@@ -89,7 +89,7 @@ test("permissions: a team grant, the recorded authority, policy changes live, an
   await expect(ada.page.getByText(/Only the workspace owner can change permissions/)).toBeVisible({ timeout: 20_000 });
   await expect(ada.page.getByRole("button", { name: /^Change role/ })).toHaveCount(0);
   const discussions = ada.page.getByRole("row").filter({ has: ada.page.getByRole("rowheader", { name: /^Start discussions/ }) });
-  await expect(discussions.getByText("Members and above")).toBeVisible();
+  await expect(discussions.getByText("Members and above").first()).toBeVisible();
   await waitUntilLive(ada.page);
   await chooseRowAction(olu.page, "“Start discussions”", "Change role");
   const lowest = olu.page.getByRole("dialog", { name: "Lowest role for “Start discussions”" });
